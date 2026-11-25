@@ -49,6 +49,11 @@
 
 5. 浏览器访问 `http://local.hola.colajs.com/`，首次需带登录门 token（见根 README）。
 
+   若 `curl` 正常但浏览器报连不上，通常是系统代理没放行该域名（macOS 可用 `scutil --proxy`
+   查看）。把 `local.hola.colajs.com` 加入「代理绕过 / ExceptionsList」后重试。
+
+> 不要把生产域名 `hola.colajs.com` 当本地入口：生产配置监听 443 且需要证书，本地容器只加载 local 配置。
+
 ## 生产使用
 
 - DNS 将 `hola.colajs.com` / `test.hola.colajs.com` 指向 nginx 所在主机。
