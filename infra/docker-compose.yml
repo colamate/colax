@@ -1,0 +1,53 @@
+name: colax
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: colax-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-colax-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-colax}
+      MYSQL_USER: ${MYSQL_USER:-colax}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-colax}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - '${MYSQL_PORT:-3306}:3306'
+    volumes:
+      - colax-mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'mysqladmin',
+          'ping',
+          '-h',
+          '127.0.0.1',
+          '-u',
+          'root',
+          '-p${MYSQL_ROOT_PASSWORD:-colax-root}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: redis:7-alpine
+    container_name: colax-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - colax-redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  colax-mysql-data:
+  colax-redis-data:

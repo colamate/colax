@@ -1,0 +1,46 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+build/
+lib/
+*.tsbuildinfo
+
+# env
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+logs/
+
+# test / coverage
+coverage/
+
+# tooling caches
+.oxlintcache
+.eslintcache
+.vite/
+.turbo/
+
+# editor / os
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# local data
+data/
+*.sqlite
+*.sqlite3
+
+# harness home for local profiles (DSH_HOME=$PWD/.dsh)
+.dsh/
+
+# rust / tauri
+apps/hola/src-tauri/target/
+apps/hola/src-tauri/gen/

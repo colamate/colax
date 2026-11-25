@@ -1,0 +1,25 @@
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+}
+
+.login-brand {
+  padding: 0 0 16px;
+}
+
+.login-api {
+  font-size: 12px;
+  margin: 16px 0 0;
+  word-break: break-all;
+}

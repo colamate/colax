@@ -1,0 +1,241 @@
+# AGENTS.md
+
+CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当前落地了 **Server**、一个最小可用的
+**Manager Web（`apps/manager`）** 和四个 **DeepSeek Harness 插件**；README 里的 `apps/hola`、
+`packages/contracts` **仍不存在**，别按 README 的目录树找文件。
+以磁盘和 `pnpm-workspace.yaml` 为准。
+
+## 当前实现状态（先读，省掉大量无效探索）
+
+- 已完成：M0 地基、M1 认证/RBAC、M2 Harness spike（客户端插件 + MySQL 会话 + 每用户独立 Host）。
+- Manager：`apps/manager`（React 18 + Vite 8 + **Ant Design 6.7.2**）已实现四个模块：个人中心、
+  用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
+  UI 全部用 antd 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
+  （ConfigProvider + Design Token）。Web 目录已按规范 §3.3 落地：`common/`、
+  `pages/<Page>/`、`widgets/{apis,components,libs,constants,themes}`，`index.html` 在 `src/`
+  （Vite `root: 'src'`）。侧边栏「主题」可切明亮/暗色/紧凑/暗色紧凑、选主色、调圆角，
+  存 `colax.manager.theme.v1`。
+  对应 Server 路由在 `modules/manager/auth/auth.routes.ts`（认证 + `/me`）与
+  `modules/manager/admin/admin.routes.ts`（RBAC + 审计）；业务按实体拆在
+  `modules/manager/admin/{users,managers,roles,audit}.service.ts`，测试在
+  `admin/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<Page>/`、`components/`、`lib/`，
+  保持侧边栏 tab 切换、不改变 URL。产品端的 AI 服务商 / Skills / MCP / Agent 设置页仍未做。
+- `ai_providers` / `skills` / `mcp_servers` / `agents` 表已建，但**没有任何 API 或业务代码使用**；
+  `audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
+- 产品层 `/sessions` 读写的是 `hola_sessions` / `hola_session_events`；Harness 会话在
+  `dsh_sessions` / `dsh_session_events`。两层目前**没有映射关系**（M3 待定），不要以为 `/sessions` 能读到
+  Harness 里聊出来的会话。
+- `INTERNAL_API_TOKEN` 只有 schema 定义，未被使用。
+- 桌面端未开始；本机 `rustc 1.75.0` 低于 Tauri 2 要求的 1.77.2。
+
+## 命令（在仓库根执行）
+
+```sh
+pnpm install                    # Node >=24.9、pnpm 12；.npmrc 有 engine-strict
+pnpm infra:up                   # MySQL 8.4 + Redis 7（infra/docker-compose.yml）
+pnpm --filter @colax/server db:seed   # 迁移 + 种子；根目录没有 db:seed 别名
+pnpm dev                        # 只启动 Server（tsx watch，http://127.0.0.1:3000/healthz）
+pnpm --filter @colax/manager dev # Manager Web（Vite，http://127.0.0.1:5174/）
+```
+
+质量门（CI 顺序就是这套）：
+
+```sh
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm --filter @colax/server db:seed
+pnpm test
+pnpm build
+```
+
+单包 / 单文件：
+
+```sh
+pnpm --filter @colax/server test -- src/modules/session/session.test.ts
+pnpm --filter @colax/hola-account test -- test/hop.test.ts
+pnpm --filter @colax/server typecheck
+pnpm --filter @colax/manager typecheck
+pnpm --filter @colax/hola-account build
+pnpm --filter @colax/session-persistence-mysql test   # 没有 TEST_DATABASE_URL 时整组 skip
+```
+
+数据库迁移（改 `apps/server/src/db/schema.ts` 后）：
+
+```sh
+pnpm db:generate                          # 生成 apps/server/drizzle/*.sql + meta，必须提交
+pnpm db:migrate                           # drizzle-kit migrate
+pnpm --filter @colax/server db:studio     # 根目录没有 db:studio 别名
+```
+
+### 本地 Harness（登录门 + 每用户 Host）
+
+先起本地模型桩（本机常常连不上 `api.openai.com`）：
+
+```sh
+node scripts/dev/mock-llm.mjs &        # http://127.0.0.1:4599/v1，默认回复 colax-persistence-spike-ok
+```
+
+再起登录门（**必须**指向仓库内的 `DSH_HOME`，否则 profile/插件都不对）：
+
+```sh
+DSH_HOME=$PWD/.dsh DATABASE_URL='mysql://colax:colax@127.0.0.1:3306/colax' \
+  COLAX_MOCK_API_KEY=mock-key \
+  pnpm dsh --profile web --no-open --host 127.0.0.1 --port 4517
+```
+
+stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一次**必须用带 `?token=` 的地址进入；
+裸 `4517/` 在拿到 `dsh-auth-*` Cookie 之前只会返回 401。Cookie 存在 `.dsh/.credentials.yaml`，重启后仍有效。
+
+## 环境与端口
+
+| 项             | 值                                                                    |
+| -------------- | --------------------------------------------------------------------- |
+| Server         | `127.0.0.1:3000`（`HOST`/`PORT` 可覆盖）                              |
+| Manager Web    | `127.0.0.1:5174`（Vite，`VITE_API_BASE` 指向 Server）                 |
+| Harness 登录门 | `127.0.0.1:4517`（`DSH_PORTAL_URL`，也是 `hola-host` 的 `portalUrl`） |
+| 每用户 Host    | 随机回环端口（`--port 0`），`DSH_MAX_HOSTS` 默认 16                   |
+| MySQL / Redis  | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）          |
+| 本地模型桩     | `127.0.0.1:4599/v1`                                                   |
+
+- **MySQL 是硬依赖**；Redis 不可用时限流会退回进程内计数（`lib/rate-limit.ts`），本地不必强求。
+- 环境变量优先级：**进程环境 > 根 `.env`**。`apps/server/.env` 不会覆盖根 `.env`
+  （`env.ts` 用 `dotenv` 按数组加载，默认不 override；要临时改值请用命令行前缀）。
+- 新增 Server 配置：改 `apps/server/src/config/env.ts` 的 zod schema，并同步 `.env.example`。
+  只有 `host.service.ts` 里显式透传的变量才会进入每用户 Host 进程（例如 `COLAX_DEFAULT_*`）。
+- CORS：非 production 额外放行任意 `http://(127.0.0.1|localhost):<port>`（因为每用户 Host 端口随机）。
+  不要为了“收紧”删掉它；生产态由 `CORS_ORIGINS` 白名单控制。
+
+## 真实入口与请求流
+
+```
+apps/server/src/index.ts
+  └─ app.ts  (helmet/cors/错误处理/健康检查 + 路由注册 + onClose 清理子进程)
+       ├─ /healthz, /readyz
+       ├─ /auth/*            modules/auth/auth.routes.ts
+       ├─ /me                modules/auth/account.routes.ts
+       ├─ /sessions/*        modules/session/session.routes.ts   ← 产品层会话（hola_*）
+       ├─ /hosts/ensure      modules/host/host.routes.ts          ← 每用户 Host 启动器
+       ├─ /manager/auth/*    modules/manager/auth/auth.routes.ts  ← 认证 + /me
+       └─ /manager/users|roles|permissions|managers|audit-logs
+                            modules/manager/admin/admin.routes.ts ← 管理端业务（RBAC + 审计）
+```
+
+Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*`，用 `Authorization: Bearer`
+（JWT，audience=`manager`）；登录态存在自己的 `colax.manager.session.v1` localStorage，
+**与产品端 `colax.auth.v1` Cookie 完全无关**，不要混用或复用。
+
+- 鉴权在 `plugins/auth.ts`：`authenticateUser` / `authenticateManager` / `requirePermission`。
+  JWT 的 `audience` 区分 `user` 与 `manager`，两种令牌**不能混用**。
+- **会话归属永远取 JWT 的 `sub`**，不接受 body/query 传入 `userId`；所有查询都带 `owner_id` 条件，
+  他人会话按 404 处理。改任何 `/sessions` 代码时保持这个不变量。
+- 刷新令牌是一次性轮换（存 hash）；access token 是短时 JWT。
+- 每用户 Host：`host.service.ts` 用 `pnpm dsh --profile web --port 0` 拉起进程，
+  `DSH_HOME=<repo>/.dsh/users/<userId>`，并把 `profiles` 目录软链到共享的 `.dsh/profiles`。
+  Host 的 `COLAX_USER_SCOPE=<userId>` 同时决定 MySQL `user_id` 过滤和 `/api/colax/identity` 的返回值。
+- **Server 重启（含 `tsx watch` 热重启）会杀掉所有已拉起的用户 Host**。浏览器停在旧端口时不会自动恢复；
+  回到 `4517` 登录门重新进入即可。异常残留的 `--port 0` 进程会占满 `DSH_MAX_HOSTS`，报
+  `HOST_CAPACITY` 时先清理它们。
+
+## Harness 插件（`packages/harness-plugins/*`）
+
+| 包                          | 角色                                                        | 构建    |
+| --------------------------- | ----------------------------------------------------------- | ------- |
+| `hola-brand`                | client：占 `sidebar.brand.name` 渲染 “Hola”                 | esbuild |
+| `hola-account`              | client：登录门 / 登录注册 / 退出 / Host 路由 / 密钥告警条   | esbuild |
+| `hola-host`                 | Host：`/api/colax/identity` 与 `/api/colax/health` 凭据体检 | tsc     |
+| `session-persistence-mysql` | Host：MySQL 会话日志（租约、批量提交、`userScope` 隔离）    | tsc     |
+
+硬规则（违反会静默坏掉或直接加载失败）：
+
+1. **不 fork 上游、不改 `node_modules`。** `@deepseek-ai/dsh*` 固定 `0.2.2-rc.5`；升级需单独验证
+   （ADR-0001）。客户端侧只通过 profile patch + 自研插件扩展。
+2. client 插件的 `lib/client.js` **不是**普通 ESM，必须由 `scripts/build.mjs` 包成
+   `window.__ModuleLoader__.load({ id, factory })`；不要绕过脚本直接用 tsc/esbuild 产物。
+   `lib/`、`dist/` 都在 `.gitignore` 里 —— 改完插件源码先 `pnpm build`（或单包 build），再重启 `dsh`。
+3. 覆盖上游已占用的槽必须 `priority: -1`。`hola-account` 只声明 `settings.launcher` 本体；
+   **不要**再声明 `settings.launcher.notifications`（上游 launcher 已声明，重复必报
+   `slot ... is already declared`）。
+4. Host 侧 HTTP 路由用 `ctx.connection.fetch.register`，`path` 必须是 `/api` 之下的绝对路径
+   （如 `/api/colax/identity`），并返回 disposer、放在 `ctx.effect` 里；`ctx.get('credentials')`
+   可能为 `undefined`，要容错。
+5. `.dsh/` 是 gitignored 的机器本地目录：profile patch、provider 凭据、每用户工作区都在里面。
+   `.dsh/profiles/web/package.json` 用的是**绝对路径 `link:`** 指向本仓库，换机器/搬目录后必须重建。
+   `host.service.ts` 找不到 profile 时会提示先跑一次 `pnpm dsh --profile web`。
+6. 每用户 Host 的调试入口：`.dsh/users/<userId>/host.log`；凭据在
+   `.dsh/users/<userId>/.credentials.yaml`。模型密钥目前是在 Host 设置里直接填的，**不是** `ai_providers` 表。
+7. 模型路由在 `.dsh/profiles/web/cordis.patch.yml`：本地默认挂 `colax-mock`（mock-chat → 4599）；
+   真实网关用 `COLAX_DEFAULT_PROVIDER=deepseek-official`、`COLAX_DEFAULT_MODEL=deepseek-flash` 覆盖。
+   本机常连不上 OpenAI；先用 mock 桩完成链路验证。
+
+### 登录态与 Host 路由（最容易改坏的地方）
+
+- **Cookie `colax.auth.v1` 是唯一事实源**（`127.0.0.1` 上跨端口共享）。`localStorage` 按 origin 隔离，
+  不要再做兜底读取：登录门与用户 Host 会因此各认为对方“登录/未登录”，互相 `location.replace` 成死循环。
+- 自动跳转写 `colax.route.v1`（记录 `from → to`）；15 秒内出现反向跳转或目标就是当前页时**拒绝跳转**，
+  显示“重试 / 回登录页”。`submitAuth`、退出、重试都会 `clearHop()`。相关纯逻辑在
+  `src/client/hop.ts`，改路由必须跑 `pnpm --filter @colax/hola-account test`。
+- **每用户 Host 上永远不出现登录表单**：无会话 / token 失效 / 退出登录一律送回登录门，
+  否则下一个账号的会话会写进当前 Host 的 `userScope`。
+- `/api/colax/identity` 读不到时不要盲目跳转（用户 Host 与登录门的未知身份都表现为 `null`）。
+
+## 数据归属
+
+- Drizzle 管的表：`users`、`managers`、RBAC、`refresh_tokens`、`hola_sessions`、`hola_session_events`、
+  `ai_providers`、`skills`、`mcp_servers`、`agents`、`audit_logs`。改表走 `pnpm db:generate` + 提交 SQL。
+- `dsh_sessions` / `dsh_session_events` **不归 Drizzle**：由 `session-persistence-mysql` 在挂载时
+  `CREATE TABLE IF NOT EXISTS` / `ALTER TABLE` 自建。别往 `schema.ts` 里加它们。
+- `pnpm db:seed` 幂等，会先跑迁移；管理端种子账号来自 `SEED_MANAGER_*`。
+- 测试会复用配置里的 `DATABASE_URL` 并对它跑迁移 + 种子；不要把测试指向共享/生产库。
+
+## 测试的坑
+
+- `apps/server` 的测试**不是**纯内存：`prepareDatabase()` 会跑迁移和种子，必须能连 MySQL。
+- vitest 会把 `NODE_ENV` 设为 `test`，因此 `DSH_LAUNCHER=disabled`、日志关闭；
+  `host.test.ts` 断言 `503 HOST_LAUNCHER_DISABLED`，不要在测试态尝试真的拉 Host。
+- `session-persistence-mysql` 只有设置 `TEST_DATABASE_URL` 才会跑真实 DB 用例，否则整组 skip；
+  它会建/删自己的 `session-mysql-test-*` 行。
+- Server 测试自建 `@colax.*.test` 用户并在 `afterAll` 清理，不要依赖测试前的手工数据。
+- `apps/server/src/test-support/database.ts` 是测试入口；新增需要 DB 的测试沿用它。
+
+## 约定与工具链
+
+- Prettier：单引号、无分号、宽 100、尾逗号 all（`.prettierrc.json`）。`pnpm format` 会写文件。
+- Oxlint：`style` 分类整体关闭；`oxc/no-async-endpoint-handlers` 故意关闭（Fastify handler 本来就 async）。
+  不要“顺手修复”这两项。
+- TypeScript 5.9.3：`apps/server` 与 Harness 插件用 `moduleResolution: NodeNext`，相对导入要写 `.js`
+  后缀（如 `from './keys.js'`），即使源文件是 `.ts`；`apps/manager` 用 `Bundler`，**不要**加后缀。
+- Ant Design 6.x：用 `ConfigProvider theme`（见 `src/widgets/themes/config.ts`）；v6 弃用了 `Space direction`、
+  `Tag bordered`、`Modal destroyOnClose`，分别改用 `orientation`、`variant="filled"`、
+  `destroyOnHidden`。全局 `~/.config/opencode/opencode.json` 已配 `antd` MCP
+  （`npx -y @ant-design/cli mcp`），需要组件文档时优先用它。
+- 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch
+  （`1.0.1 → 1.0.2`），破坏性变更 bump major；需求必须跑全量回归，缺陷必须先补一条修复前失败的
+  回归用例。每个产品独立递增，`packages/config` 与根版本不参与。分支命名：需求 `feat_<slug>`、
+  缺陷 `bug_<slug>`（提交仍用 `feat`/`fix`）。合并到 `main` 前必须有 CI 自动化测试全绿，
+  本地通过不能替代。详见 `docs/prd/v0.0.2_标准化规范.md` §16、§17 与
+  `.github/pull_request_template.md`。
+- `apps/server` 的 `typecheck` 含测试文件，`build` 用 `tsconfig.build.json` 排除 `*.test.ts`。
+- 注释/标识符用英文，产品文案用中文；文档与 PRD 是中文。
+- 生成物（`dist/`、各包 `lib/`、`.dsh/`、`.env`）不要提交。
+
+## 文档地图（与代码有出入时以代码为准）
+
+- `docs/architecture.md`：多租户边界、Harness 结论、数据表。注意其中 `packages/contracts` 等仍是规划。
+- `docs/api.md`：认证、`/sessions`、`/hosts/ensure`、Host 只读接口、错误码。
+- `docs/adr/0001-harness-integration.md`：不 fork 上游的理由与版本锁定策略。
+- `docs/prd/v0.0.1_项目初始化.md`：产品范围、域名、生产 Node 26。
+- `docs/prd/v0.0.2_标准化规范.md`：目录、文件命名、基础设施（`infra/` 资源、`deploy/` 发布）、数据、测试、脚本、CI 的强制规范；
+  新增目录或文件类型前先改这份。
+- `packages/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
+
+## 不要做
+
+- 不要新增对 `@colax/hola` / `@colax/contracts` 的引用或脚本——它们还不存在（`@colax/manager` 已存在）。
+- 不要把产品端 `colax.auth.v1` Cookie 当成 Manager 登录态；Manager 用 JWT Bearer + 自己的 localStorage。
+- 不要把 `owner_id` / `userId` 从请求体传进 `/sessions` 或 `/hosts/ensure`。
+- 不要恢复 `localStorage` 登录态兜底，也不要移除 `hop.ts` 的熔断。
+- 不要在用户 Host 上渲染登录表单或注册入口。
+- 不要给 `settings.launcher` 再声明子槽。
+- 不要用 `pnpm update` 跨版本升级 `@deepseek-ai/*`。
+- 不要假设 `ai_providers`、Skills、MCP、Agent 已有接口（审计日志 `/manager/audit-logs` 已有）。

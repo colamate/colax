@@ -1,0 +1,95 @@
+/* 仅保留跨页面共享的布局细节；组件与页面私有样式放在各自目录。 */
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+.manager-sider {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: auto;
+}
+
+.manager-sider .ant-menu {
+  flex: 1;
+}
+
+.sider-footer {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid rgba(127, 127, 127, 0.18);
+}
+
+.sider-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+
+.sider-account > div {
+  min-width: 0;
+}
+
+.sider-account-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sider-account-email {
+  font-size: 11px;
+  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manager-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.15);
+}
+
+.header-api {
+  font-size: 12px;
+}
+
+.manager-content {
+  margin: 16px;
+  padding: 0;
+  min-height: 0;
+}
+
+.panel-card {
+  padding: 20px;
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.04);
+  border: 1px solid rgba(127, 127, 127, 0.12);
+}
+
+.panel-card .ant-table-wrapper .ant-table-thead > tr > th {
+  background: transparent;
+}
+
+@media (max-width: 720px) {
+  .manager-sider {
+    height: auto;
+    position: static;
+  }
+
+  .manager-content {
+    margin: 12px;
+  }
+}
