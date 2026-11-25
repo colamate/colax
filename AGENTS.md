@@ -95,6 +95,7 @@ stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一
 | Manager Web    | `127.0.0.1:5174`（Vite，`VITE_API_BASE` 指向 Server）                 |
 | Harness 登录门 | `127.0.0.1:4517`（`DSH_PORTAL_URL`，也是 `hola-host` 的 `portalUrl`） |
 | 每用户 Host    | 随机回环端口（`--port 0`），`DSH_MAX_HOSTS` 默认 16                   |
+| Hola 本地域名  | `local.hola.colajs.com`（需 hosts + `infra/nginx`，见其 README）      |
 | MySQL / Redis  | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）          |
 | 本地模型桩     | `127.0.0.1:4599/v1`                                                   |
 
@@ -227,6 +228,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - `docs/prd/v0.0.1_项目初始化.md`：产品范围、域名、生产 Node 26。
 - `docs/prd/v0.0.2_标准化规范.md`：目录、文件命名、基础设施（`infra/` 资源、`deploy/` 发布）、数据、测试、脚本、CI 的强制规范；
   新增目录或文件类型前先改这份。
+- `infra/nginx/README.md`：Hola 生产/测试/本地域名、`/colax-api` 同源代理与证书前置条件。
 - `packages/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
 
 ## 不要做

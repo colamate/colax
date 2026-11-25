@@ -4,7 +4,7 @@
 
 围绕 PRD v0.0.1 交付两端一服务：
 
-- **Hola**（产品端）：Web（`x.colajs.com`）+ 桌面（Tauri）。
+- **Hola**（产品端）：Web（`hola.colajs.com`）+ 桌面（Tauri）。
 - **Manager**（管理端）：Web（`manager.colajs.com`）。
 - **Server**：认证、云端会话、服务商密钥托管、管理端 API。
 
@@ -161,7 +161,7 @@ token 在挂载时通过 `GET /me` 校验，失效则清空并重新拦截。
 | Server   | `http://localhost:3000`                 |
 | MySQL    | `127.0.0.1:3306`（docker compose）      |
 | Redis    | `127.0.0.1:6379`（docker compose）      |
-| Hola Web | 规划 `https://local.x.colajs.com`       |
+| Hola Web | 规划 `https://local.hola.colajs.com`    |
 | Manager  | 规划 `https://local.manager.colajs.com` |
 
 ## 相关文档

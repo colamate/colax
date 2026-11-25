@@ -26,7 +26,7 @@ const EnvSchema = z.object({
   CORS_ORIGINS: z
     .string()
     .default(
-      'https://local.x.colajs.com,https://x.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com',
+      'https://local.hola.colajs.com,https://hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com',
     ),
   DATABASE_URL: z.string().min(1).default('mysql://colax:colax@127.0.0.1:3306/colax'),
   REDIS_URL: z.string().min(1).default('redis://127.0.0.1:6379'),

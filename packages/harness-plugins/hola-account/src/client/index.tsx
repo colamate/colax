@@ -27,9 +27,9 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createHop, isBounce as isBounceHop, isSameOrigin, type RouteHop } from './hop.js'
+import { apiBaseFor } from './api-base.js'
 
-/** Dev address of the Hola Server. Switch to the deployed origin in production. */
-const API_BASE = 'http://127.0.0.1:3000'
+const API_BASE = apiBaseFor(typeof location === 'undefined' ? '127.0.0.1' : location.hostname)
 /** Legacy per-origin store; only removed now, never read (see `readAuth`). */
 const STORAGE_KEY = 'colax.auth.v1'
 /** Cookie shared by every loopback Harness Host (cookies ignore ports). */

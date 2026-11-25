@@ -6,7 +6,7 @@ CodeX 项目：打造综合 AI 场景，将虚拟 AI 与真实物理世界交叉
 
 | 端     | 名称                   | 技术栈                                                 | 域名                 |
 | ------ | ---------------------- | ------------------------------------------------------ | -------------------- |
-| 产品端 | **Hola**（Web / 桌面） | React + Vite + DeepSeek Harness；桌面为 Tauri 2 + Rust | `x.colajs.com`       |
+| 产品端 | **Hola**（Web / 桌面） | React + Vite + DeepSeek Harness；桌面为 Tauri 2 + Rust | `hola.colajs.com`    |
 | 管理端 | **Manager**            | React + Vite                                           | `manager.colajs.com` |
 | 服务端 | **Server**（API）      | Fastify + Drizzle + MySQL 8 + Redis 7                  | 内部服务             |
 
@@ -21,7 +21,7 @@ packages/
   config/          # 共享 tsconfig / prettier
   contracts/       # 共享协议与类型（zod）
   harness-plugins/ # DeepSeek Harness 插件（品牌、设置、扩展、会话持久化、策略）
-infra/             # 基础设施资源：docker-compose（MySQL / Redis）、nginx/redis/mysql 配置
+infra/             # 基础设施资源：docker-compose（MySQL / Redis）、Hola 域名反代、redis/mysql 配置
 deploy/            # 生产发布编排（规划中：镜像、k8s/Helm、灰度回滚）
 docs/              # PRD、架构、ADR
 ```
