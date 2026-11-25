@@ -24,7 +24,22 @@ describe('Hola domain configuration', () => {
 
     const routes = read('infra/nginx/snippets/hola-locations.conf')
     expect(routes).toContain('/colax-api/')
-    expect(routes).toContain('127.0.0.1:4517')
+    expect(routes, '同源 API 需剥掉前缀').toContain('rewrite ^/colax-api/(.*)$ /$1 break;')
+  })
+
+  it('routes one shared origin to the per-user Host through auth_request', () => {
+    const routing = read('infra/nginx/snippets/hola-routing.conf')
+    expect(routing, '应按 cookie 查询用户 Host').toContain('/hosts/route')
+    expect(routing).toContain('auth_request /_colax_route;')
+    expect(routing, '端口来自 Server 响应头').toContain(
+      'auth_request_set $colax_host_port $upstream_http_x_colax_host_port;',
+    )
+    expect(routing, '未登录应落到登录门').toContain('error_page 401 403 = @colax_gate;')
+    expect(routing, 'Host 需要 WebSocket 升级').toContain('proxy_set_header Upgrade $http_upgrade;')
+
+    const docker = read('infra/nginx/docker/hola-local.conf')
+    expect(docker, '容器内经网关访问宿主机').toContain('host.docker.internal')
+    expect(docker, '变量 host 需要运行时解析').toContain('resolver 127.0.0.11')
   })
 
   it('keeps .env.example aligned with the Server defaults', () => {

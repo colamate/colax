@@ -27,7 +27,7 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createHop, isBounce as isBounceHop, isSameOrigin, type RouteHop } from './hop.js'
-import { apiBaseFor } from './api-base.js'
+import { apiBaseFor, usesSharedOrigin } from './api-base.js'
 
 const API_BASE = apiBaseFor(typeof location === 'undefined' ? '127.0.0.1' : location.hostname)
 /** Legacy per-origin store; only removed now, never read (see `readAuth`). */
@@ -179,11 +179,17 @@ function navigateTo(target: string): boolean {
 }
 
 /** Ask the current Host which product user it serves. */
-async function fetchHostIdentity(): Promise<{ identity: HostIdentity; reachable: boolean }> {
+async function fetchHostIdentity(): Promise<{
+  identity: HostIdentity
+  reachable: boolean
+  /** Set by nginx when it proxied this request to a per-user Host. */
+  routed: boolean
+}> {
   try {
     const response = await fetch(HOST_IDENTITY_PATH, {
       headers: { accept: 'application/json' },
     })
+    const routed = response.headers.get('x-colax-host-routed') === '1'
     if (response.ok) {
       const body = (await response.json()) as Partial<HostIdentity>
       if (body.userId === null || typeof body.userId === 'string') {
@@ -193,6 +199,7 @@ async function fetchHostIdentity(): Promise<{ identity: HostIdentity; reachable:
             portalUrl: typeof body.portalUrl === 'string' ? body.portalUrl : DEFAULT_PORTAL_URL,
           },
           reachable: true,
+          routed,
         }
       }
     }
@@ -200,7 +207,11 @@ async function fetchHostIdentity(): Promise<{ identity: HostIdentity; reachable:
     // An older Host without the identity route behaves like the sign-in Host,
     // but `reachable: false` keeps the caller from redirecting blind.
   }
-  return { identity: { userId: null, portalUrl: DEFAULT_PORTAL_URL }, reachable: false }
+  return {
+    identity: { userId: null, portalUrl: DEFAULT_PORTAL_URL },
+    reachable: false,
+    routed: false,
+  }
 }
 
 /** Ask the current Host whether its model credentials match their providers. */
@@ -537,11 +548,29 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
         if (!live) {
           return
         }
-        if (!navigateTo(url)) {
-          blocked(
-            '账号与当前 Host 的归属不一致，已停止自动跳转以免来回循环。请重试，或退出后重新登录。',
-          )
+
+        if (!usesSharedOrigin(location.hostname)) {
+          if (!navigateTo(url)) {
+            blocked(
+              '账号与当前 Host 的归属不一致，已停止自动跳转以免来回循环。请重试，或退出后重新登录。',
+            )
+          }
+          return
         }
+
+        // Deployed domains keep one origin: the proxy routes the same URL to
+        // this account's Host, and the auth cookie only travels within that
+        // origin. Reload only once the proxy reports it is serving the Host,
+        // otherwise the shell would keep talking to the sign-in gate.
+        const probe = await fetchHostIdentity()
+        if (!live) {
+          return
+        }
+        if (!probe.routed || probe.identity.userId !== stored.userId) {
+          blocked('代理未把请求路由到本账号的 Harness Host，请检查 nginx 的 /_colax_route 配置。')
+          return
+        }
+        window.location.reload()
       } catch (cause) {
         if (!live) return
         // Stay on the routing screen: this Host belongs to another user, so it
@@ -573,6 +602,11 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       if (stored === undefined) {
         if (probe.identity.userId !== null) {
           setRedirecting(true)
+          if (usesSharedOrigin(location.hostname)) {
+            // Same origin: without the cookie the proxy serves the gate itself.
+            window.location.reload()
+            return
+          }
           if (!navigateTo(probe.identity.portalUrl)) {
             blocked('登录态已失效，但返回登录页被拦截以避免来回循环。请重试。')
           }
@@ -643,6 +677,12 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       setPassword('')
       setDialogOpen(false)
       setMenuOpen(false)
+
+      // On a deployed domain the document was served by the sign-in gate; the
+      // same URL is served by this account's Host once the cookie exists.
+      if (usesSharedOrigin(location.hostname)) {
+        window.location.reload()
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -674,7 +714,13 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       // moment where waiting for a round trip would expose a login form here.
       if (hostIdentity !== undefined && hostIdentity.userId !== null) {
         clearHop()
-        window.location.replace(hostIdentity.portalUrl)
+        if (usesSharedOrigin(location.hostname)) {
+          // Same origin: dropping the cookie makes the proxy send the next
+          // request to the sign-in gate, without leaving the domain.
+          window.location.reload()
+        } else {
+          window.location.replace(hostIdentity.portalUrl)
+        }
       }
     }
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { apiBaseFor } from '../src/client/api-base.js'
+import { apiBaseFor, usesSharedOrigin } from '../src/client/api-base.js'
 
 describe('apiBaseFor', () => {
   it('keeps the direct Server address for loopback development', () => {
@@ -16,5 +16,18 @@ describe('apiBaseFor', () => {
 
   it('does not use the old product domain', () => {
     expect(apiBaseFor('x.colajs.com')).toBe('/colax-api')
+  })
+})
+
+describe('usesSharedOrigin', () => {
+  it('keeps loopback on per-user Host ports', () => {
+    expect(usesSharedOrigin('127.0.0.1')).toBe(false)
+    expect(usesSharedOrigin('localhost')).toBe(false)
+  })
+
+  it('keeps deployed domains on one origin so the proxy can route', () => {
+    expect(usesSharedOrigin('local.hola.colajs.com')).toBe(true)
+    expect(usesSharedOrigin('hola.colajs.com')).toBe(true)
+    expect(usesSharedOrigin('test.hola.colajs.com')).toBe(true)
   })
 })
