@@ -32,7 +32,7 @@ CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当�
 
 ```sh
 pnpm install                    # Node >=24.9、pnpm 12；.npmrc 有 engine-strict
-pnpm infra:up                   # MySQL 8.4 + Redis 7（infra/docker-compose.yml）
+pnpm infra:up                   # MySQL 8.4 + Redis 7 + nginx（infra/docker-compose.yml）
 pnpm --filter @colax/server db:seed   # 迁移 + 种子；根目录没有 db:seed 别名
 pnpm dev                        # 只启动 Server（tsx watch，http://127.0.0.1:3000/healthz）
 pnpm --filter @colax/manager dev # Manager Web（Vite，http://127.0.0.1:5174/）
@@ -89,15 +89,16 @@ stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一
 
 ## 环境与端口
 
-| 项             | 值                                                                    |
-| -------------- | --------------------------------------------------------------------- |
-| Server         | `127.0.0.1:3000`（`HOST`/`PORT` 可覆盖）                              |
-| Manager Web    | `127.0.0.1:5174`（Vite，`VITE_API_BASE` 指向 Server）                 |
-| Harness 登录门 | `127.0.0.1:4517`（`DSH_PORTAL_URL`，也是 `hola-host` 的 `portalUrl`） |
-| 每用户 Host    | 随机回环端口（`--port 0`），`DSH_MAX_HOSTS` 默认 16                   |
-| Hola 本地域名  | `local.hola.colajs.com`（需 hosts + `infra/nginx`，见其 README）      |
-| MySQL / Redis  | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）          |
-| 本地模型桩     | `127.0.0.1:4599/v1`                                                   |
+| 项              | 值                                                                    |
+| --------------- | --------------------------------------------------------------------- |
+| Server          | `127.0.0.1:3000`（`HOST`/`PORT` 可覆盖）                              |
+| Manager Web     | `127.0.0.1:5174`（Vite，`VITE_API_BASE` 指向 Server）                 |
+| Harness 登录门  | `127.0.0.1:4517`（`DSH_PORTAL_URL`，也是 `hola-host` 的 `portalUrl`） |
+| 每用户 Host     | 随机回环端口（`--port 0`），`DSH_MAX_HOSTS` 默认 16                   |
+| Hola 本地域名   | `local.hola.colajs.com`（需 hosts + `infra/nginx`，见其 README）      |
+| Hola 本地 nginx | `127.0.0.1:80`（容器 `colax-nginx`，`pnpm infra:nginx:up`）           |
+| MySQL / Redis   | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）          |
+| 本地模型桩      | `127.0.0.1:4599/v1`                                                   |
 
 - **MySQL 是硬依赖**；Redis 不可用时限流会退回进程内计数（`lib/rate-limit.ts`），本地不必强求。
 - 环境变量优先级：**进程环境 > 根 `.env`**。`apps/server/.env` 不会覆盖根 `.env`

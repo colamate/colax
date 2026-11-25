@@ -27,14 +27,27 @@
    ```
 
 2. 先按根 README 启动 MySQL、Server、登录门（4517）。
-3. 校验与启动：
+3. 用 Docker 启动 nginx（推荐，无需本机安装）：
+
+   ```sh
+   pnpm infra:nginx:up
+   pnpm infra:nginx:logs
+   ```
+
+   容器 `colax-nginx` 只挂载 `docker/hola-local.conf`，上游为宿主机
+   `host.docker.internal:3000` / `:4517`；生产配置不会在本地加载（缺证书）。
+   宿主机端口默认 `80`，可用 `NGINX_HTTP_PORT` 覆盖。
+
+4. 原生 nginx（可选，未安装时可跳过）：
 
    ```sh
    nginx -p infra/nginx -c nginx.conf -t
    nginx -p infra/nginx -c nginx.conf
    ```
 
-4. 浏览器访问 `http://local.hola.colajs.com/`，首次需带登录门 token（见根 README）。
+   此时使用 `conf.d/hola-local.conf`（上游 `127.0.0.1`）。
+
+5. 浏览器访问 `http://local.hola.colajs.com/`，首次需带登录门 token（见根 README）。
 
 ## 生产使用
 

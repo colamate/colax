@@ -38,7 +38,7 @@ docs/              # PRD、架构、ADR
 ```sh
 pnpm install
 cp .env.example .env
-pnpm infra:up          # 启动 MySQL 8 + Redis 7
+pnpm infra:up          # 启动 MySQL 8 + Redis 7 + nginx（local.hola.colajs.com）
 pnpm --filter @colax/server db:seed   # 迁移 + 种子（角色/权限/管理员）
 pnpm dev               # 启动后端 API（http://localhost:3000/healthz）
 pnpm --filter @colax/manager dev   # 管理端 Web（http://127.0.0.1:5174/）
