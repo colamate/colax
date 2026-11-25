@@ -1,10 +1,10 @@
 {
-  "name": "@colax/hola-account",
-  "version": "0.0.2",
+  "name": "@colax/hola-brand",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Email sign-in / sign-out control for Hola in the DeepSeek Harness web client",
+  "description": "Hola brand occupants for the DeepSeek Harness web client",
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",
@@ -30,8 +30,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.client.json --noEmit"
   },
   "devDependencies": {
     "@types/react": "^18.3.0",
@@ -41,12 +40,6 @@
     "@deepseek-ai/dsh-client-ui-slots": "0.2.2-rc.5",
     "esbuild": "^0.25.12",
     "react": "^18.2.0",
-    "typescript": "^5.9.3",
-    "@deepseek-ai/dsh-client-ui-settings": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-client-ui-account-notifications": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-client-ui-settings-account": "0.2.2-rc.5",
-    "@types/react-dom": "^18.3.0",
-    "react-dom": "^18.2.0",
-    "vitest": "^5.1.1"
+    "typescript": "^5.9.3"
   }
 }

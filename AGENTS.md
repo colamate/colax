@@ -1,13 +1,16 @@
 # AGENTS.md
 
 CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当前落地了 **Server**、一个最小可用的
-**Manager Web（`apps/manager`）** 和四个 **DeepSeek Harness 插件**；README 里的 `apps/hola`、
-`packages/contracts` **仍不存在**，别按 README 的目录树找文件。
+**Manager Web（`apps/manager`）** 和四个 **DeepSeek Harness 插件
+（`apps/hola/harness-plugins/*`）**；`apps/hola` 的 Web / 桌面前端与 `packages/contracts`
+**仍不存在**（插件已落地），别按 README 的目录树找文件。
 以磁盘和 `pnpm-workspace.yaml` 为准。
 
 ## 当前实现状态（先读，省掉大量无效探索）
 
 - 已完成：M0 地基、M1 认证/RBAC、M2 Harness spike（客户端插件 + MySQL 会话 + 每用户独立 Host）。
+- Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件，版本 0.1.0）；`apps/hola` 的 Web /
+  桌面前端仍为规划中，禁止引用 `apps/hola/src`。
 - Manager：`apps/manager`（React 18 + Vite 8 + **Ant Design 6.7.2**）已实现四个模块：个人中心、
   用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
   UI 全部用 antd 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
@@ -137,7 +140,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   回到 `4517` 登录门重新进入即可。异常残留的 `--port 0` 进程会占满 `DSH_MAX_HOSTS`，报
   `HOST_CAPACITY` 时先清理它们。
 
-## Harness 插件（`packages/harness-plugins/*`）
+## Harness 插件（`apps/hola/harness-plugins/*`）
 
 | 包                          | 角色                                                        | 构建    |
 | --------------------------- | ----------------------------------------------------------- | ------- |
@@ -227,7 +230,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - `docs/prd/v0.0.1_项目初始化.md`：产品范围、域名、生产 Node 26。
 - `docs/prd/v0.0.2_标准化规范.md`：目录、文件命名、基础设施（`infra/` 资源、`deploy/` 发布）、数据、测试、脚本、CI 的强制规范；
   新增目录或文件类型前先改这份。
-- `packages/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
+- `apps/hola/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
 
 ## 不要做
 

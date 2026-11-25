@@ -45,7 +45,7 @@ Tauri Shell (Rust) ── sidecar: dsh host（sqlite profile）
 ## 仓库边界
 
 - `apps/server`：唯一对外 HTTP API；不直接暴露 DSH Host。
-- `packages/harness-plugins/*`：只在 Host 内运行，禁止依赖 `apps/server` 内部实现。
+- `apps/hola/harness-plugins/*`：只在 Host 内运行，禁止依赖 `apps/server` 内部实现。
 - `packages/contracts`：服务端与前端共享的 zod schema / 类型，是唯一跨端协议来源。
 - `apps/hola`（Web 与桌面共享同一份 UI）、`apps/manager`：只通过 HTTP API 与 Host 客户端协议访问后端。
 
@@ -95,12 +95,12 @@ v0.0.1 采用 **每用户独立 Harness Host + 会话按用户隔离 + 工具白
 
 M2 用三个独立包验证了"不改上游、外挂扩展"这条路可行：
 
-| 包                                                   | 作用                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `packages/harness-plugins/hola-brand`                | client 插件样例：占用 `sidebar.brand.name` 槽渲染 "Hola" 品牌                         |
-| `packages/harness-plugins/hola-account`              | client 插件：未登录全屏拦截 + 侧栏登录 / 注册 / 退出，并把浏览器路由到账号自己的 Host |
-| `packages/harness-plugins/hola-host`                 | Host 插件：通过 `/api/colax/identity` 暴露本 Host 所属的产品用户，并体检模型密钥      |
-| `packages/harness-plugins/session-persistence-mysql` | Host 插件：把会话日志写入 MySQL，替代官方 JSONL 后端，并按 `userScope` 隔离           |
+| 包                                                    | 作用                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `apps/hola/harness-plugins/hola-brand`                | client 插件样例：占用 `sidebar.brand.name` 槽渲染 "Hola" 品牌                         |
+| `apps/hola/harness-plugins/hola-account`              | client 插件：未登录全屏拦截 + 侧栏登录 / 注册 / 退出，并把浏览器路由到账号自己的 Host |
+| `apps/hola/harness-plugins/hola-host`                 | Host 插件：通过 `/api/colax/identity` 暴露本 Host 所属的产品用户，并体检模型密钥      |
+| `apps/hola/harness-plugins/session-persistence-mysql` | Host 插件：把会话日志写入 MySQL，替代官方 JSONL 后端，并按 `userScope` 隔离           |
 
 `hola-account` 以 `priority: -1` 覆盖上游 `settings.launcher` 单槽（即侧边栏底部原来显示"更多 / 登录"的账号入口）。
 菜单包含「设置」和账号动作：未登录为「邮箱登录」「注册账号」（点开独立弹窗），登录后为「退出登录」；
