@@ -50,7 +50,11 @@ browser ──> nginx:80/443
 
    ```
    127.0.0.1  local.hola.colajs.com
+   127.0.0.1  login.local.hola.colajs.com
    ```
+
+   两个域名都必须有：`local.hola.colajs.com` 是产品域，`login.local.hola.colajs.com`
+   是独立的登录门域（nginx `server_name` 已配置），缺后者浏览器会报 DNS 解析失败。
 
 2. 先按根 README 启动 MySQL、Server、登录门（4517）。
 3. 用 Docker 启动 nginx（推荐，无需本机安装）：

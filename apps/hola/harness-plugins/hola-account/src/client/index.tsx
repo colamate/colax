@@ -27,7 +27,14 @@ import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createHop, isBounce as isBounceHop, isSameOrigin, type RouteHop } from './hop.js'
-import { apiBaseFor, usesSharedOrigin } from './api-base.js'
+import {
+  apiBaseFor,
+  authCookieDomain,
+  isLoginOrigin,
+  loginHostnameFor,
+  productHostnameFor,
+  usesSharedOrigin,
+} from './api-base.js'
 
 const API_BASE = apiBaseFor(typeof location === 'undefined' ? '127.0.0.1' : location.hostname)
 /** Legacy per-origin store; only removed now, never read (see `readAuth`). */
@@ -131,7 +138,11 @@ function readAuth(): AuthState | undefined {
 }
 
 function writeAuth(next: AuthState): void {
-  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(next))}; path=/; SameSite=Lax; max-age=${60 * 60 * 24 * 30}`
+  // `originOf` is a pure helper; the Domain attribute is what carries the
+  // session from the sign-in origin to the product origin.
+  const domain = authCookieDomain(location.hostname)
+  const suffix = domain === undefined ? '' : `; Domain=${domain}`
+  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(next))}; path=/${suffix}; SameSite=Lax; max-age=${60 * 60 * 24 * 30}`
 }
 
 function clearAuth(): void {
@@ -140,7 +151,13 @@ function clearAuth(): void {
   } catch {
     // Ignore storage errors during sign-out.
   }
+  // Clear both variants: an older build wrote a host-only cookie, and the
+  // current build writes one scoped to the product domain.
   document.cookie = `${COOKIE_NAME}=; path=/; SameSite=Lax; max-age=0`
+  const domain = authCookieDomain(location.hostname)
+  if (domain !== undefined) {
+    document.cookie = `${COOKIE_NAME}=; path=/; Domain=${domain}; SameSite=Lax; max-age=0`
+  }
 }
 
 function readHop(): RouteHop | undefined {
@@ -289,6 +306,50 @@ function writeBootstrap(token: string | undefined): void {
     }
   } catch {
     // Storage can be unavailable in hardened browsers.
+  }
+}
+
+/** URL on a sibling authority that shares this host and port. */
+function originOf(hostname: string): string {
+  const port = location.port === '' ? '' : `:${location.port}`
+  return `${location.protocol}//${hostname}${port}`
+}
+
+/**
+ * Sign-in page to send the browser to. On a deployed domain that is the
+ * dedicated `login.` authority, never the loopback portal URL: the gate and the
+ * user Hosts mint cookies with the same name, so they must not share an origin.
+ */
+function portalTarget(portalUrl: string | undefined): string {
+  if (isLoginOrigin(location.hostname)) {
+    return `${location.origin}/`
+  }
+  const loginHost = loginHostnameFor(location.hostname)
+  if (loginHost !== undefined) {
+    return `${originOf(loginHost)}/`
+  }
+  return portalUrl ?? DEFAULT_PORTAL_URL
+}
+
+/**
+ * nginx appends `?next=<product origin>/` when it bounces an anonymous request
+ * to the sign-in origin. Only the product origin is accepted, so a crafted link
+ * cannot turn sign-in into an open redirect.
+ */
+function readNext(): string | undefined {
+  const raw = new URLSearchParams(location.search).get('next')
+  if (raw === null || raw === '') {
+    return undefined
+  }
+  try {
+    const target = new URL(raw, location.href)
+    const expected = productHostnameFor(location.hostname)
+    if (expected === undefined || target.hostname !== expected) {
+      return undefined
+    }
+    return `${target.origin}${target.pathname === '' ? '/' : target.pathname}`
+  } catch {
+    return undefined
   }
 }
 
@@ -627,13 +688,68 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       }
     }
 
+    /**
+     * This page is served by the dedicated sign-in origin, which has its own
+     * dsh-auth cookie and can only run the gate. A signed-in visitor must be
+     * handed over to the product origin; the Host there still needs its own
+     * bootstrap token, so it is passed along in the same navigation.
+     */
+    async function handOffToProduct(stored: AuthState): Promise<void> {
+      setRedirecting(true)
+      try {
+        if (!(await validate(stored))) {
+          if (!live) return
+          clearAuth()
+          clearHop()
+          setAuth(undefined)
+          return
+        }
+        const url = await ensureUserHost(stored)
+        if (!live) return
+        const token = hostToken(url)
+        const productHost = productHostnameFor(location.hostname)
+        const target =
+          readNext() ?? (productHost === undefined ? undefined : `${originOf(productHost)}/`)
+        if (token === undefined || target === undefined) {
+          blocked('服务器未返回 Harness Host 的登录令牌，无法在同一域名内完成跳转。')
+          return
+        }
+        window.location.replace(`${target}?token=${encodeURIComponent(token)}`)
+      } catch (cause) {
+        if (!live) return
+        setError(cause instanceof Error ? cause.message : String(cause))
+        setRedirecting(true)
+      }
+    }
+
     void (async () => {
+      const stored = auth
+
+      if (isLoginOrigin(location.hostname)) {
+        if (stored !== undefined) {
+          await handOffToProduct(stored)
+          return
+        }
+        // No session: show the sign-in form, unless the gate itself rejects
+        // this browser (it needs its own `?token=` bootstrap once).
+        const probe = await fetchHostIdentity()
+        if (!live) {
+          return
+        }
+        setHostIdentity(probe.identity)
+        if (!probe.reachable) {
+          blocked('登录页尚未完成 Harness 认证。请用带 ?token= 的登录地址重新打开本页。')
+          return
+        }
+        setChecking(false)
+        return
+      }
+
       const probe = await fetchHostIdentity()
       if (!live) {
         return
       }
       setHostIdentity(probe.identity)
-      const stored = auth
 
       // An unreadable identity on a user Host is indistinguishable from the
       // shared sign-in Host. Redirecting from both sides in that state is what
@@ -757,17 +873,18 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       setAuth(undefined)
       setBusy(false)
       setMenuOpen(false)
-      // A per-user Host must send the browser back to the shared sign-in Host;
+      // A per-user Host must send the browser back to the sign-in origin;
       // otherwise the next account would land inside this account's Host. The
       // routing effect above also enforces this, but signing out is the one
       // moment where waiting for a round trip would expose a login form here.
       if (hostIdentity !== undefined && hostIdentity.userId !== null) {
         clearHop()
-        if (usesSharedOrigin(location.hostname)) {
-          // Same origin: dropping the cookie makes the proxy send the next
-          // request to the sign-in gate, without leaving the domain.
-          window.location.reload()
-        } else {
+        if (usesSharedOrigin(location.hostname) && !isLoginOrigin(location.hostname)) {
+          // Drop the cookie and leave for the dedicated sign-in origin. A plain
+          // reload would also work (nginx bounces it), but a direct navigation
+          // skips the extra round trip through a 401.
+          window.location.replace(portalTarget(hostIdentity.portalUrl))
+        } else if (!usesSharedOrigin(location.hostname)) {
           window.location.replace(hostIdentity.portalUrl)
         }
       }
@@ -933,7 +1050,7 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
                       style={primary}
                       onClick={() => {
                         clearHop()
-                        window.location.replace(hostIdentity?.portalUrl ?? DEFAULT_PORTAL_URL)
+                        window.location.replace(portalTarget(hostIdentity?.portalUrl))
                       }}
                     >
                       回登录页

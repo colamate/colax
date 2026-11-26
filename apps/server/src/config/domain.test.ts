@@ -34,12 +34,37 @@ describe('Hola domain configuration', () => {
     expect(routing, '端口来自 Server 响应头').toContain(
       'auth_request_set $colax_host_port $upstream_http_x_colax_host_port;',
     )
-    expect(routing, '未登录应落到登录门').toContain('error_page 401 403 = @colax_gate;')
+    expect(routing, '未登录应回到专用登录域').toContain('error_page 401 403 = @colax_login;')
+    expect(routing, '登录域要带回跳地址').toContain('next=$scheme://$http_host/')
     expect(routing, 'Host 需要 WebSocket 升级').toContain('proxy_set_header Upgrade $http_upgrade;')
 
     const docker = read('infra/nginx/docker/hola-local.conf')
     expect(docker, '容器内经网关访问宿主机').toContain('host.docker.internal')
     expect(docker, '变量 host 需要运行时解析').toContain('resolver 127.0.0.11')
+  })
+
+  it('splits the sign-in gate onto its own authority', () => {
+    const local = read('infra/nginx/conf.d/hola-local.conf')
+    const prod = read('infra/nginx/conf.d/hola-prod.conf')
+    const docker = read('infra/nginx/docker/hola-local.conf')
+    const login = read('infra/nginx/snippets/hola-login-locations.conf')
+
+    for (const [name, config, loginHost] of [
+      ['本地', local, 'login.local.hola.colajs.com'],
+      ['容器', docker, 'login.local.hola.colajs.com'],
+      ['生产', prod, 'login.hola.colajs.com'],
+    ] as const) {
+      expect(config, `${name} nginx 应服务专用登录域`).toContain(`server_name ${loginHost}`)
+      expect(config, `${name} nginx 应把匿名请求送到登录域`).toContain(`$colax_login_origin`)
+    }
+
+    // The gate and the Hosts use the same cookie name, so they must not share
+    // an origin: the sign-in authority only proxies the gate plus the API.
+    expect(login).toContain('/colax-api/')
+    expect(login, '登录域只代理登录门').toContain(
+      'proxy_pass http://$colax_upstream_host:$colax_portal_port;',
+    )
+    expect(login).not.toContain('auth_request')
   })
 
   it('keeps .env.example aligned with the Server defaults', () => {

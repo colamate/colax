@@ -23,7 +23,8 @@ describe('Hola workspace layout', () => {
   it('keeps every plugin at or above the 0.1.0 placement baseline', () => {
     const expected: Record<string, string> = {
       // Bumped independently since the placement move (see §16 version rules).
-      'hola-account': '0.2.0',
+      'hola-account': '0.3.0',
+      'hola-brand': '0.2.0',
     }
 
     for (const name of plugins) {
