@@ -77,6 +77,9 @@ interface CredentialWarning {
   readonly message: string
 }
 
+/** One-shot guard for the same-origin Host token hop, so a refusal cannot loop. */
+const BOOTSTRAP_KEY = 'colax.bootstrap.v1'
+
 function readCookie(name: string): string | undefined {
   const prefix = `${name}=`
   for (const part of document.cookie.split(';')) {
@@ -253,6 +256,40 @@ async function ensureUserHost(auth: AuthState): Promise<string> {
     throw new Error('服务器未返回 Harness Host 地址')
   }
   return url
+}
+
+/**
+ * Each Harness Host mints its own browser-auth cookie, so on a deployed domain
+ * the browser has to present that Host's bootstrap token once. The token is the
+ * `?token=` already present in the URL the Server returns.
+ */
+function hostToken(url: string): string | undefined {
+  try {
+    const token = new URL(url, location.href).searchParams.get('token')
+    return token === null || token === '' ? undefined : token
+  } catch {
+    return undefined
+  }
+}
+
+function readBootstrap(): string | undefined {
+  try {
+    return window.sessionStorage.getItem(BOOTSTRAP_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+function writeBootstrap(token: string | undefined): void {
+  try {
+    if (token === undefined) {
+      window.sessionStorage.removeItem(BOOTSTRAP_KEY)
+    } else {
+      window.sessionStorage.setItem(BOOTSTRAP_KEY, token)
+    }
+  } catch {
+    // Storage can be unavailable in hardened browsers.
+  }
 }
 
 async function errorMessage(response: Response): Promise<string> {
@@ -541,36 +578,45 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       setRedirecting(true)
     }
 
+    /**
+     * Deployed domains keep one origin: the proxy routes the same URL to this
+     * account's Host, but that Host mints its own browser cookie, so the first
+     * visit has to pass its bootstrap token. Reloading first would only land on
+     * the Host's "authentication required" page.
+     */
+    async function bootstrapHost(stored: AuthState): Promise<void> {
+      setRedirecting(true)
+      const url = await ensureUserHost(stored)
+      const token = hostToken(url)
+      if (token === undefined) {
+        blocked('服务器未返回 Harness Host 的登录令牌，无法在同一域名内完成跳转。')
+        return
+      }
+      if (readBootstrap() === token) {
+        blocked('已用该令牌尝试进入 Host，但仍被拒绝。请退出后重新登录，或检查 Host 日志。')
+        return
+      }
+      writeBootstrap(token)
+      window.location.replace(`/?token=${encodeURIComponent(token)}`)
+    }
+
     async function routeToOwner(stored: AuthState): Promise<void> {
       setRedirecting(true)
       try {
+        if (usesSharedOrigin(location.hostname)) {
+          await bootstrapHost(stored)
+          return
+        }
+
         const url = await ensureUserHost(stored)
         if (!live) {
           return
         }
-
-        if (!usesSharedOrigin(location.hostname)) {
-          if (!navigateTo(url)) {
-            blocked(
-              '账号与当前 Host 的归属不一致，已停止自动跳转以免来回循环。请重试，或退出后重新登录。',
-            )
-          }
-          return
+        if (!navigateTo(url)) {
+          blocked(
+            '账号与当前 Host 的归属不一致，已停止自动跳转以免来回循环。请重试，或退出后重新登录。',
+          )
         }
-
-        // Deployed domains keep one origin: the proxy routes the same URL to
-        // this account's Host, and the auth cookie only travels within that
-        // origin. Reload only once the proxy reports it is serving the Host,
-        // otherwise the shell would keep talking to the sign-in gate.
-        const probe = await fetchHostIdentity()
-        if (!live) {
-          return
-        }
-        if (!probe.routed || probe.identity.userId !== stored.userId) {
-          blocked('代理未把请求路由到本账号的 Harness Host，请检查 nginx 的 /_colax_route 配置。')
-          return
-        }
-        window.location.reload()
       } catch (cause) {
         if (!live) return
         // Stay on the routing screen: this Host belongs to another user, so it
@@ -593,6 +639,12 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       // shared sign-in Host. Redirecting from both sides in that state is what
       // produced the loop, so stop and let the user retry instead.
       if (!probe.reachable) {
+        if (stored !== undefined && usesSharedOrigin(location.hostname)) {
+          // The proxy already routed this request to the account's Host; the
+          // Host rejects the browser until its own bootstrap token is used.
+          await routeToOwner(stored)
+          return
+        }
         blocked('无法确认当前 Harness Host 的归属，已停止自动跳转以免来回循环。请重试。')
         return
       }
@@ -627,6 +679,7 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       }
 
       if (probe.identity.userId === stored.userId) {
+        writeBootstrap(undefined)
         setChecking(false)
         return
       }
@@ -673,16 +726,12 @@ function HolaLauncher({ wide, openSettings }: PropsRuntime<'settings.launcher'>)
       }
       writeAuth(next)
       clearHop()
+      // A fresh sign-in invalidates any previous Host bootstrap attempt.
+      writeBootstrap(undefined)
       setAuth(next)
       setPassword('')
       setDialogOpen(false)
       setMenuOpen(false)
-
-      // On a deployed domain the document was served by the sign-in gate; the
-      // same URL is served by this account's Host once the cookie exists.
-      if (usesSharedOrigin(location.hostname)) {
-        window.location.reload()
-      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
     } finally {

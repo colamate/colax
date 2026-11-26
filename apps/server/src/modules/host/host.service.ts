@@ -103,6 +103,9 @@ async function prepareHome(userId: string): Promise<string> {
 async function launchHost(userId: string): Promise<HostRecord> {
   const home = await prepareHome(userId)
   const command = process.env.DSH_LAUNCH_COMMAND ?? 'pnpm'
+  const trustedHosts = env.COLAX_DSH_TRUSTED_HOSTS.split(',')
+    .map((host) => host.trim())
+    .filter((host) => host !== '')
   const args = [
     'dsh',
     '--profile',
@@ -112,6 +115,7 @@ async function launchHost(userId: string): Promise<HostRecord> {
     '127.0.0.1',
     '--port',
     '0',
+    ...trustedHosts.flatMap((host) => ['--trusted-host', host]),
   ]
 
   const child = spawn(command, args, {

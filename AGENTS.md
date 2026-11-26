@@ -1,13 +1,16 @@
 # AGENTS.md
 
 CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当前落地了 **Server**、一个最小可用的
-**Manager Web（`apps/manager`）** 和四个 **DeepSeek Harness 插件**；README 里的 `apps/hola`、
-`packages/contracts` **仍不存在**，别按 README 的目录树找文件。
+**Manager Web（`apps/manager`）** 和四个 **DeepSeek Harness 插件
+（`apps/hola/harness-plugins/*`）**；`apps/hola` 的 Web / 桌面前端与 `packages/contracts`
+**仍不存在**（插件已落地），别按 README 的目录树找文件。
 以磁盘和 `pnpm-workspace.yaml` 为准。
 
 ## 当前实现状态（先读，省掉大量无效探索）
 
 - 已完成：M0 地基、M1 认证/RBAC、M2 Harness spike（客户端插件 + MySQL 会话 + 每用户独立 Host）。
+- Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）；`apps/hola` 的 Web /
+  桌面前端仍为规划中，禁止引用 `apps/hola/src`。
 - Manager：`apps/manager`（React 18 + Vite 8 + **Ant Design 6.7.2**）已实现四个模块：个人中心、
   用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
   UI 全部用 antd 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
@@ -87,18 +90,27 @@ DSH_HOME=$PWD/.dsh DATABASE_URL='mysql://colax:colax@127.0.0.1:3306/colax' \
 stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一次**必须用带 `?token=` 的地址进入；
 裸 `4517/` 在拿到 `dsh-auth-*` Cookie 之前只会返回 401。Cookie 存在 `.dsh/.credentials.yaml`，重启后仍有效。
 
+走域名（`infra/nginx`）时再加两条约束：
+
+- 登录门与每个用户 Host 都要 `--trusted-host <域名>`，否则 `/api` 的 browser-trust fence 返回 403。
+  Server 通过 `COLAX_DSH_TRUSTED_HOSTS`（逗号分隔，读根 `.env`）给用户 Host 追加该参数。
+- **`DSH_*` 不能写进仓库根 `.env`**：dsh 自己也会读这个文件，并拒绝由 `.env` 提供的 `DSH_*`。
+  所以 Server 侧的这类配置用 `COLAX_DSH_*` 前缀。
+- 域名下 `GET /` 由 nginx 按 `colax.auth.v1` 调 `/hosts/route` 选端口，不再跳 `127.0.0.1:<port>`；
+  每个 Host 自己的 `dsh-auth-*` Cookie 靠 URL 里的 `?token=` 在同域名下 bootstrap 一次。
+
 ## 环境与端口
 
-| 项              | 值                                                                    |
-| --------------- | --------------------------------------------------------------------- |
-| Server          | `127.0.0.1:3000`（`HOST`/`PORT` 可覆盖）                              |
-| Manager Web     | `127.0.0.1:5174`（Vite，`VITE_API_BASE` 指向 Server）                 |
-| Harness 登录门  | `127.0.0.1:4517`（`DSH_PORTAL_URL`，也是 `hola-host` 的 `portalUrl`） |
-| 每用户 Host     | 随机回环端口（`--port 0`），`DSH_MAX_HOSTS` 默认 16                   |
-| Hola 本地域名   | `local.hola.colajs.com`（需 hosts + `infra/nginx`，见其 README）      |
-| Hola 本地 nginx | `127.0.0.1:80`（容器 `colax-nginx`，`pnpm infra:nginx:up`）           |
-| MySQL / Redis   | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）          |
-| 本地模型桩      | `127.0.0.1:4599/v1`                                                   |
+| 项              | 值                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------- |
+| Server          | `127.0.0.1:3000`（`HOST`/`PORT` 可覆盖）                                           |
+| Manager Web     | `127.0.0.1:5174`（Vite，`VITE_API_BASE` 指向 Server）                              |
+| Harness 登录门  | `127.0.0.1:4517`（`DSH_PORTAL_URL`，也是 `hola-host` 的 `portalUrl`）              |
+| 每用户 Host     | 随机回环端口（`--port 0`），`DSH_MAX_HOSTS` 默认 16；域名下由 nginx 按 Cookie 反代 |
+| Hola 本地域名   | `local.hola.colajs.com`（需 hosts + `infra/nginx`，见其 README）                   |
+| Hola 本地 nginx | `127.0.0.1:80`（容器 `colax-nginx`，`pnpm infra:nginx:up`）                        |
+| MySQL / Redis   | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）                       |
+| 本地模型桩      | `127.0.0.1:4599/v1`                                                                |
 
 - **MySQL 是硬依赖**；Redis 不可用时限流会退回进程内计数（`lib/rate-limit.ts`），本地不必强求。
 - 环境变量优先级：**进程环境 > 根 `.env`**。`apps/server/.env` 不会覆盖根 `.env`
@@ -118,6 +130,7 @@ apps/server/src/index.ts
        ├─ /me                modules/auth/account.routes.ts
        ├─ /sessions/*        modules/session/session.routes.ts   ← 产品层会话（hola_*）
        ├─ /hosts/ensure      modules/host/host.routes.ts          ← 每用户 Host 启动器
+       ├─ /hosts/route       modules/host/host.routes.ts          ← nginx auth_request 取用户 Host 端口
        ├─ /manager/auth/*    modules/manager/auth/auth.routes.ts  ← 认证 + /me
        └─ /manager/users|roles|permissions|managers|audit-logs
                             modules/manager/admin/admin.routes.ts ← 管理端业务（RBAC + 审计）
@@ -139,7 +152,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   回到 `4517` 登录门重新进入即可。异常残留的 `--port 0` 进程会占满 `DSH_MAX_HOSTS`，报
   `HOST_CAPACITY` 时先清理它们。
 
-## Harness 插件（`packages/harness-plugins/*`）
+## Harness 插件（`apps/hola/harness-plugins/*`）
 
 | 包                          | 角色                                                        | 构建    |
 | --------------------------- | ----------------------------------------------------------- | ------- |
@@ -230,7 +243,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - `docs/prd/v0.0.2_标准化规范.md`：目录、文件命名、基础设施（`infra/` 资源、`deploy/` 发布）、数据、测试、脚本、CI 的强制规范；
   新增目录或文件类型前先改这份。
 - `infra/nginx/README.md`：Hola 生产/测试/本地域名、`/colax-api` 同源代理与证书前置条件。
-- `packages/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
+- `apps/hola/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
 
 ## 不要做
 

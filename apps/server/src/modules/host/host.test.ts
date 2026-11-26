@@ -48,34 +48,34 @@ describe('/hosts/ensure', () => {
   })
 })
 
+function authCookie(userId: string, accessToken: string): string {
+  return `colax.auth.v1=${encodeURIComponent(
+    JSON.stringify({ email: 'route@test', userId, accessToken, refreshToken: 'refresh' }),
+  )}`
+}
+
+async function registerRouteUser(): Promise<{ userId: string; token: string }> {
+  const registered = await app.inject({
+    method: 'POST',
+    url: '/auth/register',
+    payload: {
+      email: `route-${Date.now()}${TEST_EMAIL_DOMAIN}`,
+      password: 'password-123',
+      displayName: 'Route',
+    },
+  })
+  const body = registered.json()
+  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+}
+
 describe('/hosts/route', () => {
-  function authCookie(userId: string, accessToken: string): string {
-    return `colax.auth.v1=${encodeURIComponent(
-      JSON.stringify({ email: 'route@test', userId, accessToken, refreshToken: 'refresh' }),
-    )}`
-  }
-
-  async function register(): Promise<{ userId: string; token: string }> {
-    const registered = await app.inject({
-      method: 'POST',
-      url: '/auth/register',
-      payload: {
-        email: `route-${Date.now()}${TEST_EMAIL_DOMAIN}`,
-        password: 'password-123',
-        displayName: 'Route',
-      },
-    })
-    const body = registered.json()
-    return { userId: body.user.id as string, token: body.tokens.accessToken as string }
-  }
-
   it('rejects requests without the shared auth cookie', async () => {
     const response = await app.inject({ method: 'GET', url: '/hosts/route' })
     expect(response.statusCode).toBe(401)
   })
 
   it('rejects a cookie whose token does not belong to the claimed user', async () => {
-    const { userId, token } = await register()
+    const { userId, token } = await registerRouteUser()
     const response = await app.inject({
       method: 'GET',
       url: '/hosts/route',
@@ -86,7 +86,7 @@ describe('/hosts/route', () => {
   })
 
   it('accepts a valid cookie and asks the launcher for the Host port', async () => {
-    const { userId, token } = await register()
+    const { userId, token } = await registerRouteUser()
     const response = await app.inject({
       method: 'GET',
       url: '/hosts/route',

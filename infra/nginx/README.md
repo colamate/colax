@@ -12,11 +12,37 @@
 
 ## 路由
 
-| 路径           | 转发到                       | 说明                                                  |
-| -------------- | ---------------------------- | ----------------------------------------------------- |
-| `/colax-api/*` | `127.0.0.1:3000`（去掉前缀） | 产品端 API：`/auth/*`、`/sessions/*`、`/hosts/ensure` |
-| `/healthz`     | `127.0.0.1:3000`             | Server 健康检查                                       |
-| `/`            | `127.0.0.1:4517`             | DSH 登录门（Hola 登录/注册表单由插件注入）            |
+所有用户共用一个对外 `host:port`。除 API 与健康检查外，每个请求先由 Server 判定归属，再反代到该用户自己的 Host：
+
+| 路径            | 转发到                       | 说明                                                                     |
+| --------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| `/colax-api/*`  | `127.0.0.1:3000`（去掉前缀） | 产品端 API：`/auth/*`、`/sessions/*`、`/hosts/ensure`                    |
+| `/healthz`      | `127.0.0.1:3000`             | Server 健康检查                                                          |
+| `/_colax_route` | `127.0.0.1:3000/hosts/route` | 内部 `auth_request`：读 `colax.auth.v1` Cookie，返回 `x-colax-host-port` |
+| `/`（已登录）   | `127.0.0.1:<用户 Host 端口>` | 该账号自己的 Harness Host，含 WebSocket                                  |
+| `/`（未登录）   | `127.0.0.1:4517`             | DSH 登录门（`error_page 401 403 = @colax_gate`）                         |
+
+请求流程图：
+
+```
+browser ──> nginx:80/443
+             ├─ /colax-api/*  ──────────────> Server:3000
+             └─ /  ── auth_request ──> Server /hosts/route
+                        │ 204 + x-colax-host-port
+                        └──> 127.0.0.1:<port>（该用户 Host；401/403 回登录门）
+```
+
+### Cookie 与 Host 令牌
+
+- `colax.auth.v1`（产品登录态）由插件写在**当前域名**下，nginx 用它判定用户，浏览器不再跳到
+  `127.0.0.1:<随机端口>`，因此 Cookie 不会跨主机名丢失。
+- 每个 `dsh web` 进程会自己签发 `dsh-auth-<hash>` Cookie；共享登录门签发的那个**不能**用于用户 Host。
+  所以首次进入某个 Host 时，客户端会用 `/hosts/ensure` 返回 URL 里的 `?token=` 在同域名下做一次
+  bootstrap，成功后 Cookie 才生效。
+- Host 启动时必须带 `--trusted-host <域名>`（Server 用 `COLAX_DSH_TRUSTED_HOSTS` 透传），否则
+  `/api` 的 browser-trust fence 会返回 403。
+- **不要把 `DSH_*` 变量写进仓库根 `.env`**：dsh 自己也会读这个文件，并拒绝由 `.env` 提供的
+  `DSH_*`（必须由启动进程的环境变量提供）。本项目的 Server 侧变量因此用 `COLAX_DSH_*`。
 
 ## 本地使用
 
@@ -47,7 +73,18 @@
 
    此时使用 `conf.d/hola-local.conf`（上游 `127.0.0.1`）。
 
-5. 浏览器访问 `http://local.hola.colajs.com/`，首次需带登录门 token（见根 README）。
+5. 启动登录门时要带上可信域名（dsh 的 `DSH_*` 只能来自进程环境，不能写进 `.env`）：
+
+   ```sh
+   COLAX_DSH_TRUSTED_HOSTS=local.hola.colajs.com \
+   DSH_HOME=$PWD/.dsh DATABASE_URL='mysql://colax:colax@127.0.0.1:3306/colax' \
+     pnpm dsh --profile web --no-open --host 127.0.0.1 --port 4517 \
+       --trusted-host local.hola.colajs.com
+   ```
+
+   用户 Host 由 Server 启动，`COLAX_DSH_TRUSTED_HOSTS`（默认读 `.env`）会自动变成 `--trusted-host`。
+
+6. 浏览器访问 `http://local.hola.colajs.com/?token=<登录门 token>`（首次必须带 token）。
 
    若 `curl` 正常但浏览器报连不上，通常是系统代理没放行该域名（macOS 可用 `scutil --proxy`
    查看）。把 `local.hola.colajs.com` 加入「代理绕过 / ExceptionsList」后重试。
@@ -59,11 +96,12 @@
 - DNS 将 `hola.colajs.com` / `test.hola.colajs.com` 指向 nginx 所在主机。
 - 证书放到 `/etc/nginx/certs/`（`*.fullchain.pem` + `*.key`），文件名与 `conf.d/hola-prod.conf` 一致。**禁止提交证书与私钥**。
 - Server 侧设置 `TRUST_PROXY=true`，并确认 `CORS_ORIGINS` 含 `https://hola.colajs.com`、`https://local.hola.colajs.com`（默认值已包含）。
+- `COLAX_DSH_TRUSTED_HOSTS=hola.colajs.com,test.hola.colajs.com`，登录门本身也要带 `--trusted-host`。
 - 管理端仍走 `manager.colajs.com`，与 Hola 域名分离。
 
-## 尚未实现（⏳）
+## 已知限制
 
-登录后用户会被跳转到各自的 Harness Host 随机端口（`127.0.0.1:<port>`）。当前配置只代理**公用入口**，
-还没做「按登录用户粘滞转发到该用户 Host 端口」的动态路由。生产上线前需要补这层（例如 `auth_request`
-向 Server 查询 `userScope → port`，再 `proxy_pass` 到变量 upstream），并确保同一用户的请求始终落到
-同一个 Host 进程。
+- 访问令牌 `ACCESS_TOKEN_TTL_SECONDS` 默认 900 秒。nginx 每个请求都用它判定归属，token 过期后
+  浏览器会被送回登录门；需要长时间在线时把 TTL 调大（如 43200），或补上刷新令牌的自动续期。
+- 生产环境的登录门本身仍受 dsh `?token=` 保护，首次访问必须带该 token；对公网发布前应先有
+  自家登录页或关闭 dsh 自带门禁（需要单独评估，勿直接把 token 固定写进 nginx）。
