@@ -153,6 +153,8 @@ token 在挂载时通过 `GET /me` 校验，失效则清空并重新拦截。
 - 崩溃时最后一段未提交事件会丢失（与官方 JSONL 的窗口相同）；如需更小的丢失窗口可缩短 checkpoint 间隔。
 - 租约到期前的重启会立刻报 `SessionAlreadyOwnedError`，后续可加短暂等待重试。
 - 上游 `dsh-session-persistence-sqlite` 用于桌面端，云端与桌面端事件格式需保持同一 catalog 版本。
+  Web / 桌面共享前端在 `apps/hola/src/widgets/constants/catalog.ts` 暴露 `EVENT_CATALOG_VERSION`（当前 v1）；
+  协议变更时同步 bump 并更新本节与桌面持久化后端。
 
 ## 环境与端口
 

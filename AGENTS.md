@@ -1,16 +1,16 @@
 # AGENTS.md
 
 CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当前落地了 **Server**、一个最小可用的
-**Manager Web（`apps/manager`）** 和四个 **DeepSeek Harness 插件
-（`apps/hola/harness-plugins/*`）**；`apps/hola` 的 Web / 桌面前端与 `packages/contracts`
-**仍不存在**（插件已落地），别按 README 的目录树找文件。
-以磁盘和 `pnpm-workspace.yaml` 为准。
+**Manager Web（`apps/manager`）**、**Hola 产品端 Web（`apps/hola`）** 和四个 **DeepSeek Harness 插件
+（`apps/hola/harness-plugins/*`）**；`apps/hola/src-tauri` 只是骨架（未打包），`packages/contracts`
+**仍不存在**。以磁盘和 `pnpm-workspace.yaml` 为准。
 
 ## 当前实现状态（先读，省掉大量无效探索）
 
 - 已完成：M0 地基、M1 认证/RBAC、M2 Harness spike（客户端插件 + MySQL 会话 + 每用户独立 Host）。
-- Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）；`apps/hola` 的 Web /
-  桌面前端仍为规划中，禁止引用 `apps/hola/src`。
+- Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）与
+  `apps/hola/src`（Web/桌面共享 React 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
+  `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。
 - Manager：`apps/manager`（React 18 + Vite 8 + **Ant Design 6.7.2**）已实现四个模块：个人中心、
   用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
   UI 全部用 antd 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
@@ -29,7 +29,9 @@ CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当�
   `dsh_sessions` / `dsh_session_events`。两层目前**没有映射关系**（M3 待定），不要以为 `/sessions` 能读到
   Harness 里聊出来的会话。
 - `INTERNAL_API_TOKEN` 只有 schema 定义，未被使用。
-- 桌面端未开始；本机 `rustc 1.75.0` 低于 Tauri 2 要求的 1.77.2。
+- 桌面端仅有 `apps/hola/src-tauri` 骨架（`bundle.active: false`，无图标），未做打包验证。
+  本机 Rust 已升级到 stable `1.100.0`（满足 Tauri 2 的 >= 1.77.2）；`dev:desktop` / `build:desktop`
+  脚本已定义，打包前仍需补图标并开启 `bundle.active`。
 
 ## 命令（在仓库根执行）
 
@@ -39,6 +41,7 @@ pnpm infra:up                   # MySQL 8.4 + Redis 7 + nginx（infra/docker-com
 pnpm --filter @colax/server db:seed   # 迁移 + 种子；根目录没有 db:seed 别名
 pnpm dev                        # 只启动 Server（tsx watch，http://127.0.0.1:3000/healthz）
 pnpm --filter @colax/manager dev # Manager Web（Vite，http://127.0.0.1:5174/）
+pnpm --filter @colax/hola dev    # Hola Web（Vite，http://127.0.0.1:5175/）
 ```
 
 质量门（CI 顺序就是这套）：

@@ -1,0 +1,12 @@
+.wrap {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.card {
+  max-width: 420px;
+  width: 100%;
+}
