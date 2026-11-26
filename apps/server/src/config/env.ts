@@ -26,7 +26,7 @@ const EnvSchema = z.object({
   CORS_ORIGINS: z
     .string()
     .default(
-      'https://local.x.colajs.com,https://x.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com',
+      'https://local.hola.colajs.com,https://login.local.hola.colajs.com,https://hola.colajs.com,https://login.hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com',
     ),
   DATABASE_URL: z.string().min(1).default('mysql://colax:colax@127.0.0.1:3306/colax'),
   REDIS_URL: z.string().min(1).default('redis://127.0.0.1:6379'),
@@ -59,6 +59,12 @@ const EnvSchema = z.object({
   DSH_PROFILE: z.string().min(1).default('web'),
   /** Root for per-user DSH_HOME directories; empty means `<repo>/.dsh/users`. */
   DSH_HOME_ROOT: z.string().default(''),
+  /**
+   * Extra authorities every per-user Host accepts for its `/api` browser-trust
+   * fence (comma separated, e.g. `local.hola.colajs.com`). Needed when a reverse
+   * proxy serves the Hosts from the product domain instead of loopback.
+   */
+  COLAX_DSH_TRUSTED_HOSTS: z.string().default(''),
   /** Maximum concurrently running per-user Hosts. */
   DSH_MAX_HOSTS: z.coerce.number().int().positive().default(16),
   /** How long to wait for a Host to print its browser URL, in seconds. */

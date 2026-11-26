@@ -94,13 +94,20 @@ Authorization: Bearer <accessToken>
 Harness 上游是单用户进程，因此每个登录用户由 Server 拉起独立的 `dsh web`（独立 `DSH_HOME` +
 MySQL `user_id` 作用域）。客户端登录成功后调用本接口，拿到属于自己的 Host 地址并跳转。
 
-| 方法 | 路径            | 说明                                                            |
-| ---- | --------------- | --------------------------------------------------------------- |
-| POST | `/hosts/ensure` | 确保当前用户的 Host 正在运行，返回 `{ userId, url, portalUrl }` |
+| 方法 | 路径            | 说明                                                              |
+| ---- | --------------- | ----------------------------------------------------------------- |
+| 方法 | 路径            | 说明                                                              |
+| ---- | --------------- | ----------------------------------------------------------------- |
+| POST | `/hosts/ensure` | 确保当前用户的 Host 正在运行，返回 `{ userId, url, portalUrl }`   |
+| GET  | `/hosts/route`  | 供 nginx `auth_request` 调用：读 Cookie 返回 Host 端口响应头      |
 
 - `Authorization: Bearer <accessToken>` 必需；用户身份取自 JWT `sub`，不接受请求体传入。
 - 本地开发用进程启动器；`DSH_LAUNCHER=disabled` 时返回 `503 HOST_LAUNCHER_DISABLED`。
 - 生产部署替换为每用户容器编排，接口契约保持不变。
+- `/hosts/route` 不接受 Bearer，只接受 `colax.auth.v1` Cookie（与产品端共享登录态同源）：
+  校验 Cookie 里的 access token 与 `userId` 一致、账号可用后，返回 `204` 和
+  `x-colax-host-port: <port>`；无 Cookie / token 失效 / 账号禁用分别返回 `401` / `401` / `403`。
+  它是给反向代理用的内部接口，浏览器不应直接依赖。
 
 Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带产品鉴权，只能读到本 Host 的公开信息）：
 

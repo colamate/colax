@@ -25,7 +25,7 @@ Hola 需要基于 DeepSeek Harness（DSH）二开，支持 Web 与桌面端。DS
 采用**选项 2**。具体约束：
 
 - 固定 `@deepseek-ai/*` 版本（`0.2.2-rc.5` 系列），禁止自动跨大版本升级；升级需单独 PR 并跑集成 spike。
-- 自研插件放在 `packages/harness-plugins/*`，每个插件单一职责，按「Service Definition / Provider / Consumer」拆分。
+- 自研插件放在 `apps/hola/harness-plugins/*`，每个插件单一职责，按「Service Definition / Provider / Consumer」拆分。
 - 不修改上游包内容；需要改变行为时新增插件或 patch，不 patch 已安装依赖。
 - 客户端优先复用 `@deepseek-ai/dsh-client-ui-*`，仅新增业务页面与品牌层。
 

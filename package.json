@@ -23,7 +23,9 @@
     "db:migrate": "pnpm --filter @colax/server db:migrate",
     "infra:up": "docker compose -f infra/docker-compose.yml up -d",
     "infra:down": "docker compose -f infra/docker-compose.yml down",
-    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f"
+    "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
+    "infra:nginx:up": "docker compose -f infra/docker-compose.yml up -d nginx",
+    "infra:nginx:logs": "docker compose -f infra/docker-compose.yml logs -f nginx"
   },
   "devDependencies": {
     "@deepseek-ai/dsh": "0.2.2-rc.5",

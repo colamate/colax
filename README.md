@@ -6,7 +6,7 @@ CodeX 项目：打造综合 AI 场景，将虚拟 AI 与真实物理世界交叉
 
 | 端     | 名称                   | 技术栈                                                 | 域名                 |
 | ------ | ---------------------- | ------------------------------------------------------ | -------------------- |
-| 产品端 | **Hola**（Web / 桌面） | React + Vite + DeepSeek Harness；桌面为 Tauri 2 + Rust | `x.colajs.com`       |
+| 产品端 | **Hola**（Web / 桌面） | React + Vite + DeepSeek Harness；桌面为 Tauri 2 + Rust | `hola.colajs.com`    |
 | 管理端 | **Manager**            | React + Vite                                           | `manager.colajs.com` |
 | 服务端 | **Server**（API）      | Fastify + Drizzle + MySQL 8 + Redis 7                  | 内部服务             |
 
@@ -15,13 +15,13 @@ CodeX 项目：打造综合 AI 场景，将虚拟 AI 与真实物理世界交叉
 ```
 apps/
   server/          # 后端 API：认证 / 云会话 / 管理端 / 同步
-  hola/            # 产品端（Web + 桌面，同一份 UI，两个构建目标）
-  manager/         # 管理端（React + Vite）
+  hola/            # 产品端容器（harness-plugins 已落地；Web + 桌面规划中）
+  │  harness-plugins/ # DeepSeek Harness 插件（品牌、登录、Host、会话持久化）
+  manager/         # 管理端（React + Vite + antd）
 packages/
   config/          # 共享 tsconfig / prettier
-  contracts/       # 共享协议与类型（zod）
-  harness-plugins/ # DeepSeek Harness 插件（品牌、设置、扩展、会话持久化、策略）
-infra/             # 基础设施资源：docker-compose（MySQL / Redis）、nginx/redis/mysql 配置
+  contracts/       # 共享协议与类型（zod，规划中）
+infra/             # 基础设施资源：docker-compose（MySQL / Redis）、Hola 域名反代、redis/mysql 配置
 deploy/            # 生产发布编排（规划中：镜像、k8s/Helm、灰度回滚）
 docs/              # PRD、架构、ADR
 ```
@@ -38,7 +38,7 @@ docs/              # PRD、架构、ADR
 ```sh
 pnpm install
 cp .env.example .env
-pnpm infra:up          # 启动 MySQL 8 + Redis 7
+pnpm infra:up          # 启动 MySQL 8 + Redis 7 + nginx（local.hola.colajs.com）
 pnpm --filter @colax/server db:seed   # 迁移 + 种子（角色/权限/管理员）
 pnpm dev               # 启动后端 API（http://localhost:3000/healthz）
 pnpm --filter @colax/manager dev   # 管理端 Web（http://127.0.0.1:5174/）

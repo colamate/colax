@@ -4,7 +4,7 @@
 
 围绕 PRD v0.0.1 交付两端一服务：
 
-- **Hola**（产品端）：Web（`x.colajs.com`）+ 桌面（Tauri）。
+- **Hola**（产品端）：Web（`hola.colajs.com`）+ 桌面（Tauri）。
 - **Manager**（管理端）：Web（`manager.colajs.com`）。
 - **Server**：认证、云端会话、服务商密钥托管、管理端 API。
 
@@ -45,7 +45,7 @@ Tauri Shell (Rust) ── sidecar: dsh host（sqlite profile）
 ## 仓库边界
 
 - `apps/server`：唯一对外 HTTP API；不直接暴露 DSH Host。
-- `packages/harness-plugins/*`：只在 Host 内运行，禁止依赖 `apps/server` 内部实现。
+- `apps/hola/harness-plugins/*`：只在 Host 内运行，禁止依赖 `apps/server` 内部实现。
 - `packages/contracts`：服务端与前端共享的 zod schema / 类型，是唯一跨端协议来源。
 - `apps/hola`（Web 与桌面共享同一份 UI）、`apps/manager`：只通过 HTTP API 与 Host 客户端协议访问后端。
 
@@ -95,12 +95,12 @@ v0.0.1 采用 **每用户独立 Harness Host + 会话按用户隔离 + 工具白
 
 M2 用三个独立包验证了"不改上游、外挂扩展"这条路可行：
 
-| 包                                                   | 作用                                                                                  |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `packages/harness-plugins/hola-brand`                | client 插件样例：占用 `sidebar.brand.name` 槽渲染 "Hola" 品牌                         |
-| `packages/harness-plugins/hola-account`              | client 插件：未登录全屏拦截 + 侧栏登录 / 注册 / 退出，并把浏览器路由到账号自己的 Host |
-| `packages/harness-plugins/hola-host`                 | Host 插件：通过 `/api/colax/identity` 暴露本 Host 所属的产品用户，并体检模型密钥      |
-| `packages/harness-plugins/session-persistence-mysql` | Host 插件：把会话日志写入 MySQL，替代官方 JSONL 后端，并按 `userScope` 隔离           |
+| 包                                                    | 作用                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `apps/hola/harness-plugins/hola-brand`                | client 插件样例：占用 `sidebar.brand.name` 槽渲染 "Hola" 品牌                         |
+| `apps/hola/harness-plugins/hola-account`              | client 插件：未登录全屏拦截 + 侧栏登录 / 注册 / 退出，并把浏览器路由到账号自己的 Host |
+| `apps/hola/harness-plugins/hola-host`                 | Host 插件：通过 `/api/colax/identity` 暴露本 Host 所属的产品用户，并体检模型密钥      |
+| `apps/hola/harness-plugins/session-persistence-mysql` | Host 插件：把会话日志写入 MySQL，替代官方 JSONL 后端，并按 `userScope` 隔离           |
 
 `hola-account` 以 `priority: -1` 覆盖上游 `settings.launcher` 单槽（即侧边栏底部原来显示"更多 / 登录"的账号入口）。
 菜单包含「设置」和账号动作：未登录为「邮箱登录」「注册账号」（点开独立弹窗），登录后为「退出登录」；
@@ -153,6 +153,8 @@ token 在挂载时通过 `GET /me` 校验，失效则清空并重新拦截。
 - 崩溃时最后一段未提交事件会丢失（与官方 JSONL 的窗口相同）；如需更小的丢失窗口可缩短 checkpoint 间隔。
 - 租约到期前的重启会立刻报 `SessionAlreadyOwnedError`，后续可加短暂等待重试。
 - 上游 `dsh-session-persistence-sqlite` 用于桌面端，云端与桌面端事件格式需保持同一 catalog 版本。
+  Web / 桌面共享前端在 `apps/hola/src/widgets/constants/catalog.ts` 暴露 `EVENT_CATALOG_VERSION`（当前 v1）；
+  协议变更时同步 bump 并更新本节与桌面持久化后端。
 
 ## 环境与端口
 
@@ -161,7 +163,7 @@ token 在挂载时通过 `GET /me` 校验，失效则清空并重新拦截。
 | Server   | `http://localhost:3000`                 |
 | MySQL    | `127.0.0.1:3306`（docker compose）      |
 | Redis    | `127.0.0.1:6379`（docker compose）      |
-| Hola Web | 规划 `https://local.x.colajs.com`       |
+| Hola Web | 规划 `https://local.hola.colajs.com`    |
 | Manager  | 规划 `https://local.manager.colajs.com` |
 
 ## 相关文档
