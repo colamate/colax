@@ -1,15 +1,12 @@
 /**
- * Hola brand occupants for the web client: the sidebar wordmark.
+ * Hola brand occupant for the web client: the sidebar wordmark.
  *
  * The official brand package only claims these slots when the client is built
  * with `DSH_CLIENT_BUILD_PROFILE=official`, so a normal profile leaves them
  * free for the product's own occupant.
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
-// The empty specifier imports exist only for the modules' slot-map augmentations.
-// oxlint-disable-next-line unicorn/require-module-specifiers
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-// oxlint-disable-next-line unicorn/require-module-specifiers
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import { createElement } from 'react'
 
@@ -43,4 +40,7 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('sidebar.brand.name', () =>
     ctx.slots.register({ name: 'sidebar.brand.name', priority: -1 }, HolaBrandName),
   )
+  // ctx.slots.inject('sidebar.brand.mark', () =>
+  //   ctx.slots.register({ name: 'sidebar.brand.mark', priority: -1 }, HolaBrandMarkHidden),
+  // )
 }
