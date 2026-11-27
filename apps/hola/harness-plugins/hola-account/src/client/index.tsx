@@ -28,6 +28,7 @@ import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode
 import { createPortal } from 'react-dom'
 import { createHop, isBounce as isBounceHop, isSameOrigin, type RouteHop } from './hop.js'
 import {
+  AUTH_COOKIE_MAX_AGE_SECONDS,
   apiBaseFor,
   authCookieDomain,
   isLoginOrigin,
@@ -142,7 +143,7 @@ function writeAuth(next: AuthState): void {
   // session from the sign-in origin to the product origin.
   const domain = authCookieDomain(location.hostname)
   const suffix = domain === undefined ? '' : `; Domain=${domain}`
-  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(next))}; path=/${suffix}; SameSite=Lax; max-age=${60 * 60 * 24 * 30}`
+  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(next))}; path=/${suffix}; SameSite=Lax; max-age=${AUTH_COOKIE_MAX_AGE_SECONDS}`
 }
 
 function clearAuth(): void {
