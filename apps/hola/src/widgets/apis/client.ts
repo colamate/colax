@@ -1,5 +1,5 @@
 import { platform } from '../../platform'
-import { SESSION_KEY } from '../constants/session'
+import { AUTH_COOKIE_MAX_AGE_SECONDS, SESSION_KEY } from '../constants/session'
 
 const COOKIE_NAME = 'colax.auth.v1'
 
@@ -116,7 +116,7 @@ export function readAuth(): AuthState | undefined {
 export function writeAuth(next: AuthState): void {
   const domain = platform.authCookieDomain()
   const suffix = domain === undefined ? '' : `; Domain=${domain}`
-  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(next))}; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 30}${suffix}`
+  document.cookie = `${COOKIE_NAME}=${encodeURIComponent(JSON.stringify(next))}; Path=/; SameSite=Lax; Max-Age=${AUTH_COOKIE_MAX_AGE_SECONDS}${suffix}`
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(next))
   } catch {

@@ -40,6 +40,9 @@ pnpm --filter @colax/hola build:desktop # Tauri 打包（仍需补图标 + 开�
 | 会话         | `GET/POST /sessions`、`PATCH/DELETE /sessions/:id`、`GET /sessions/:id/events` |
 | 打开 Harness | `POST /hosts/ensure`，返回 URL 交给平台适配层跳转                              |
 
+前端登录态 Cookie（`colax.auth.v1`）在登录/注册后有效 **1 天**（`AUTH_COOKIE_MAX_AGE_SECONDS`）；
+服务端 access token 仍为 15 分钟、refresh token 仍为 7 天，到期由前端自动刷新。
+
 Harness 内部的 `dsh_sessions` 与产品层 `hola_sessions` 目前没有映射（M3 待定）。
 
 ## 桌面落地前置条件

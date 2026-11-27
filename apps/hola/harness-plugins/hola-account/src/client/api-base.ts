@@ -1,3 +1,6 @@
+/** Product auth cookie lifetime: one day from sign-in. */
+export const AUTH_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60
+
 /**
  * Loopback development keeps the direct Server address; every deployed domain
  * uses the same-origin `/colax-api/` proxy defined in `infra/nginx`.
