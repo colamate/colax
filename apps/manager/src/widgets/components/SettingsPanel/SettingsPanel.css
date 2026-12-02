@@ -1,0 +1,132 @@
+.settings-drawer .ant-drawer-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.settings-drawer .ant-drawer-header {
+  border-bottom: 1px solid var(--border);
+  padding: 18px 20px;
+}
+
+.settings-drawer .ant-drawer-body {
+  background: var(--app-bg);
+}
+
+.settings-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.settings-group-title {
+  margin: 0 0 14px;
+  font-size: var(--font-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-2);
+}
+
+.settings-field + .settings-field {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--font-body);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.settings-preview,
+.settings-hint {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: var(--font-sm);
+  line-height: 1.5;
+}
+
+.settings-preview {
+  transition: font-size 0.15s ease;
+}
+
+.settings-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.settings-swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.settings-swatch:hover {
+  transform: scale(1.08);
+}
+
+.settings-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.settings-account .ant-avatar {
+  flex: none;
+  background: var(--hover-strong);
+  color: var(--text-2);
+}
+
+.settings-account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.settings-account-name {
+  font-size: var(--font-body);
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-account-email {
+  font-size: var(--font-sm);
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: var(--font-sm);
+}
+
+.settings-endpoint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -48,8 +48,9 @@ pnpm test
 
 默认管理员：`admin@colajs.com` / `colax-admin-dev`（见 `.env` 的 `SEED_MANAGER_*`，仅用于本地）。
 
-管理端使用 React 18 + Vite 8 + Ant Design 6。侧边栏「主题」可切换明亮 / 暗色 / 紧凑 / 暗色紧凑，
-也能选品牌主色和圆角，设置保存在浏览器 `colax.manager.theme.v1`。主题实现见
+管理端使用 React 18 + Vite 8 + Ant Design 6。侧边栏底部的账户入口打开「设置」，可分别调整
+外观（浅色 / 深色 / 跟随系统）、字体大小（小 / 标准 / 大）、布局密度（紧凑 / 标准 / 宽松）
+与强调色，并在同一面板退出登录；设置保存在浏览器 `colax.manager.theme.v2`（自动迁移 v1）。主题实现见
 `apps/manager/src/widgets/themes/config.ts`（目录规范见 §3.3）。如需在 IDE 里查询 antd 组件文档，全局 OpenCode 配置已注册官方 MCP
 （`npx -y @ant-design/cli mcp`）。
 
