@@ -13,13 +13,8 @@ export function Login(props: {
   const { token } = theme.useToken()
 
   return (
-    <div
-      className="login-wrap"
-      style={{
-        background: `radial-gradient(circle at 20% 10%, ${token.colorPrimaryBg}, transparent 45%), ${token.colorBgLayout}`,
-      }}
-    >
-      <div className="login-card" style={{ border: `1px solid ${token.colorBorderSecondary}` }}>
+    <div className="login-wrap">
+      <div className="login-card">
         <Brand className="login-brand" color={token.colorPrimary} />
         <Typography.Title level={3}>管理员登录</Typography.Title>
         <Typography.Paragraph type="secondary">

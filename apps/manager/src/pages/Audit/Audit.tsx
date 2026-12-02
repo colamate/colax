@@ -60,18 +60,22 @@ export function Audit(props: { token: string }) {
     {
       title: '时间',
       dataIndex: 'createdAt',
+      width: 160,
       render: (value: string) => (
-        <Typography.Text type="secondary">{formatDate(value)}</Typography.Text>
+        <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+          {formatDate(value)}
+        </Typography.Text>
       ),
     },
     {
       title: '操作者',
       dataIndex: 'actorKind',
+      width: 200,
       render: (value: string, record) => (
         <div>
           <Tag variant="filled">{value}</Tag>
           <div>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <Typography.Text type="secondary" style={{ fontSize: 12, wordBreak: 'break-all' }}>
               {record.actorId ?? '—'}
             </Typography.Text>
           </div>
@@ -81,15 +85,21 @@ export function Audit(props: { token: string }) {
     {
       title: '操作',
       dataIndex: 'action',
-      render: (value: string) => <Typography.Text code>{value}</Typography.Text>,
+      width: 150,
+      render: (value: string) => (
+        <Typography.Text code style={{ whiteSpace: 'nowrap' }}>
+          {value}
+        </Typography.Text>
+      ),
     },
     {
       title: '对象',
       key: 'target',
+      width: 190,
       render: (_, record) => (
         <div>
           <div>{record.targetKind ?? '—'}</div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12, wordBreak: 'break-all' }}>
             {record.targetId ?? '—'}
           </Typography.Text>
         </div>
@@ -115,8 +125,11 @@ export function Audit(props: { token: string }) {
     {
       title: 'IP',
       dataIndex: 'ip',
+      width: 120,
       render: (value: string | null) => (
-        <Typography.Text type="secondary">{value ?? '—'}</Typography.Text>
+        <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+          {value ?? '—'}
+        </Typography.Text>
       ),
     },
   ]

@@ -5,6 +5,57 @@ CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当�
 （`apps/hola/harness-plugins/*`）**；`apps/hola/src-tauri` 只是骨架（未打包），`packages/contracts`
 **仍不存在**。以磁盘和 `pnpm-workspace.yaml` 为准。
 
+## 开发流程强制要求（MUST，先读）
+
+> 本节优先于 `docs/prd/v0.0.2_标准化规范.md` §16.4、§17 中的旧分支命名；两份文档不一致时以本节为准。
+
+### 1. 所有需求与缺陷一律从主干拉分支
+
+- 开始任何需求或缺陷前，先 `git fetch origin`，从**最新 `main`** 拉新分支；**禁止**在 `main` 上开发、提交或推送。
+- **需求分支**：`feat_v0.<X>.0`。`X` 为自增正整数，从 `v0.1.0` 起；取 `origin` 上已有需求分支、已合入 PRD 与版本记录中的最大 `X` 再加 1。
+- **缺陷分支**：`feat_v0.<X>.<Y>`。`X` 为被修复版本所在的需求线（与需求分支同一个 `X`），`Y` 从 1 起自增；取该线已有修复分支与补丁版本的最大 `Y` 再加 1。
+- 示例：需求 `feat_v0.1.0`；该线第 1 个缺陷 `feat_v0.1.1`，第 2 个 `feat_v0.1.2`；下一个需求 `feat_v0.2.0`。
+- 缺陷分支沿用 `feat_` 前缀是**有意约定**，不再使用旧的 `bug_<slug>`；新分支不得使用 `<slug>` 式命名。
+- 分支名中的版本号即本次交付版本号：同一次交付的 PRD、受影响包 `package.json` 必须与之一致（需求 bump minor，缺陷 bump patch）；禁止跳号、回退或一个版本号多处复用。
+- 一个分支只做一件事，需求与缺陷不得混在同一分支。`main` 只接受 PR 合并，禁止直推与强推。
+- 存量分支（`feat_auth-cookie-1d`、`feat_hola-app` 等）不追溯重命名；本次规则自新分支起执行。
+
+### 2. 开发完成后必须本地启动验证
+
+- 在仓库根执行 `pnpm --filter @colax/server db:seed`，再启动 Server 与受影响前端（`pnpm dev`、`pnpm --filter @colax/manager dev`、`pnpm --filter @colax/hola dev`）。
+- 冒烟检查至少包含：`GET /healthz` 正常；前端可登录；本次改动的入口、主路径、异常路径各走一遍。
+- 涉及 UI 的改动在 PR 附截图或录屏；PR 的「回归结果」必须写实际执行的命令与结果，不能只写「已自测」。
+
+### 3. 每个需求/缺陷都必须有自动化测试（测试经理负责）
+
+- 最低覆盖三类，缺一不可：
+  - **单元测试**：纯函数、Token 映射、参数校验、工具函数。
+  - **API 自动化**：鉴权、成功、参数错误、权限不足、边界条件。
+  - **UI 自动化**：登录，以及本次改动的入口、切换、持久化、退出等关键路径。
+- 测试文件放在**被测模块自己的测试目录**：
+  - `apps/server`：按 v0.0.2 §13 与源码同目录 `<name>.test.ts`（规范明确禁止新建 `tests/`）；跨模块 API 用例放模块根 `<module>.test.ts`。
+  - `apps/manager`、`apps/hola`：`test/unit/`、`test/api/`（涉及接口时）、`test/ui/`（Playwright）。
+  - `packages/*`、`apps/hola/harness-plugins/*`：`test/<target>.test.ts`。
+- 测试经理在同一分支提交用例并 Review 断言；开发不得删除、跳过或放宽断言来让流水线变绿。
+- 需求 PR 无新增/更新用例、缺陷 PR 无「修复前失败、修复后通过」的回归用例，一律不予合并。
+
+### 4. 合并主干或推送到远程前必须执行自动化测试
+
+- 在**最新提交**上依次执行，全部通过才允许 push 或合并：
+
+```sh
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm --filter @colax/server db:seed   # 涉及 server 或 DB 时
+pnpm test
+pnpm build
+```
+
+- CI 必须在 PR 最新 commit 上全绿；本地通过不能替代 CI。
+- 失败先修复；禁止 `--no-verify`、跳过用例、放宽断言、关闭 CI 步骤或强推绕过。
+- 该约束同样适用于功能分支的推送：未完成自动化测试的分支不得 push 到远程。
+
 ## 当前实现状态（先读，省掉大量无效探索）
 
 - 已完成：M0 地基、M1 认证/RBAC、M2 Harness spike（客户端插件 + MySQL 会话 + 每用户独立 Host）。
@@ -16,8 +67,9 @@ CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当�
   UI 全部用 antd 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
   （ConfigProvider + Design Token）。Web 目录已按规范 §3.3 落地：`common/`、
   `pages/<Page>/`、`widgets/{apis,components,libs,constants,themes}`，`index.html` 在 `src/`
-  （Vite `root: 'src'`）。侧边栏「主题」可切明亮/暗色/紧凑/暗色紧凑、选主色、调圆角，
-  存 `colax.manager.theme.v1`。
+  （Vite `root: 'src'`）。侧边栏底部为账户入口，点开「设置」可独立调整外观（浅色/深色/跟随系统）、
+  字体大小（小/标准/大）、布局密度（紧凑/标准/宽松）与强调色，并可退出登录；
+  偏好存 `colax.manager.theme.v2`（自动迁移 v1）。
   对应 Server 路由在 `modules/manager/auth/auth.routes.ts`（认证 + `/me`）与
   `modules/manager/admin/admin.routes.ts`（RBAC + 审计）；业务按实体拆在
   `modules/manager/admin/{users,managers,roles,audit}.service.ts`，测试在
@@ -229,8 +281,8 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   （`npx -y @ant-design/cli mcp`），需要组件文档时优先用它。
 - 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch
   （`1.0.1 → 1.0.2`），破坏性变更 bump major；需求必须跑全量回归，缺陷必须先补一条修复前失败的
-  回归用例。每个产品独立递增，`packages/config` 与根版本不参与。分支命名：需求 `feat_<slug>`、
-  缺陷 `bug_<slug>`（提交仍用 `feat`/`fix`）。合并到 `main` 前必须有 CI 自动化测试全绿，
+  回归用例。每个产品独立递增，`packages/config` 与根版本不参与。分支命名：需求 `feat_v0.<X>.0`、
+  缺陷 `feat_v0.<X>.<Y>`，详见本文「开发流程强制要求」。合并到 `main` 前必须有 CI 自动化测试全绿，
   本地通过不能替代。详见 `docs/prd/v0.0.2_标准化规范.md` §16、§17 与
   `.github/pull_request_template.md`。
 - `apps/server` 的 `typecheck` 含测试文件，`build` 用 `tsconfig.build.json` 排除 `*.test.ts`。
@@ -245,6 +297,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - `docs/prd/v0.0.1_项目初始化.md`：产品范围、域名、生产 Node 26。
 - `docs/prd/v0.0.2_标准化规范.md`：目录、文件命名、基础设施（`infra/` 资源、`deploy/` 发布）、数据、测试、脚本、CI 的强制规范；
   新增目录或文件类型前先改这份。
+- `docs/prd/v0.1.0_管理端主题与布局.md`：管理端三维主题（明暗/字号/密度）与 Apple 风格外壳的需求、验收标准与排期。
 - `infra/nginx/README.md`：Hola 生产/测试/本地域名、`/colax-api` 同源代理与证书前置条件。
 - `apps/hola/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
 
