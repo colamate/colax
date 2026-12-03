@@ -4,4 +4,5 @@ build
 lib
 coverage
 pnpm-lock.yaml
+apps/server/drizzle/meta
 apps/hola/src-tauri/target
