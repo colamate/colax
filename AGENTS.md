@@ -74,9 +74,17 @@ pnpm build
   `modules/manager/admin/admin.routes.ts`（RBAC + 审计）；业务按实体拆在
   `modules/manager/admin/{users,managers,roles,audit}.service.ts`，测试在
   `admin/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<Page>/`、`components/`、`lib/`，
-  保持侧边栏 tab 切换、不改变 URL。产品端的 AI 服务商 / Skills / MCP / Agent 设置页仍未做。
-- `ai_providers` / `skills` / `mcp_servers` / `agents` 表已建，但**没有任何 API 或业务代码使用**；
-  `audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
+  保持侧边栏 tab 切换、不改变 URL。
+- OpenBot（Hola 产品端）：`apps/hola/src/App.tsx` 提供「会话 / 资产 / 项目 / 任务 / 资源」五个入口，
+  苹果风外壳；**会话页内置 AI 对话**（不再跳转 Harness Web）：Server 在
+  `modules/chat/*` 为会话按需拉起 `dsh --profile sdk`，经 JSON-RPC 驱动并用 SSE 流式转到 Hola，
+  聊天记录写 `hola_session_events`（`chat/user` / `chat/assistant`）。会话可配置项目、工作目录、
+  Agents 成员与附件（附件只存路径）。Server 侧在
+  `modules/openbot/*`（assets / projects / tasks / resources 四个 slice）与 `modules/session`（扩展配置），
+  `skills` / `mcp_servers` / `agents` 表由 `/openbot/assets/*` 使用；`openbot_projects` /
+  `openbot_tasks` / `openbot_resources` / `hola_session_agents` / `hola_session_attachments` 为本次新增表。
+  产品会话与 Harness 会话的映射仍是 M3 待办，见 `docs/adr/0002-openbot-client-architecture.md`。
+- `audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
 - 产品层 `/sessions` 读写的是 `hola_sessions` / `hola_session_events`；Harness 会话在
   `dsh_sessions` / `dsh_session_events`。两层目前**没有映射关系**（M3 待定），不要以为 `/sessions` 能读到
   Harness 里聊出来的会话。
@@ -298,6 +306,11 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - `docs/prd/v0.0.2_标准化规范.md`：目录、文件命名、基础设施（`infra/` 资源、`deploy/` 发布）、数据、测试、脚本、CI 的强制规范；
   新增目录或文件类型前先改这份。
 - `docs/prd/v0.1.0_管理端主题与布局.md`：管理端三维主题（明暗/字号/密度）与 Apple 风格外壳的需求、验收标准与排期。
+- `docs/prd/v0.2.0_Hola_OpenBot产品需求.md`：**已废止**；仅保留 CRUD 范围与验收口径作为历史参考。
+- `docs/prd/v0.2.0_OpenBot测试计划.md`：OpenBot API/UI 分层用例、风险与执行状态。
+- `docs/prd/v0.3.0_Hola_AI会话二开需求.md`：Hola 自有 AI 会话（SDK 桥接、消息/审批/附件、资产生效）的现行需求与验收标准。
+- `docs/adr/0002-openbot-client-architecture.md`：DSH 扩展面调研、混合架构（官方对话 + 自研资产壳）与端侧策略。
+- `docs/adr/0003-openbot-ux-ia.md`：OpenBot 信息架构、交互与苹果风视觉规范。
 - `infra/nginx/README.md`：Hola 生产/测试/本地域名、`/colax-api` 同源代理与证书前置条件。
 - `apps/hola/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
 
