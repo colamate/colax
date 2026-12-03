@@ -1,8 +1,17 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import type { FastifyInstance } from 'fastify'
 
 import { parseInput } from '../../lib/validation.js'
+import { stopChatSessions } from '../chat/chat.service.js'
 import {
   AppendEventSchema,
+  BatchDeleteSessionsSchema,
   CreateSessionSchema,
   ListSessionsQuerySchema,
   UpdateSessionSchema,
@@ -11,6 +20,7 @@ import {
   appendEvent,
   createSession,
   deleteSession,
+  deleteSessions,
   getSession,
   listEvents,
   listSessions,
@@ -25,7 +35,7 @@ function ownerIdOf(request: { auth?: { sub: string } }): string {
   return ownerId
 }
 
-/** Session routes. Every handler uses the JWT subject as the owner filter. */
+/** 会话路由；所有处理器都以 JWT `sub` 作为 owner 过滤条件。 */
 export async function sessionRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
@@ -50,9 +60,17 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     return { session: await updateSession(ownerIdOf(request), id, input) }
   })
 
+  app.post('/batch-delete', async (request) => {
+    const input = parseInput(BatchDeleteSessionsSchema, request.body)
+    const deleted = await deleteSessions(ownerIdOf(request), input.ids)
+    stopChatSessions(deleted)
+    return { deleted: deleted.length, ids: deleted }
+  })
+
   app.delete('/:id', async (request, reply) => {
     const { id } = request.params as { id: string }
-    await deleteSession(ownerIdOf(request), id)
+    const deleted = await deleteSession(ownerIdOf(request), id)
+    stopChatSessions(deleted)
     return reply.code(204).send()
   })
 

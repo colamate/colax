@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Platform adapter shared by the Web and desktop targets.
  *
  * Page and widget code only imports from `platform/index.ts`; no `isTauri`

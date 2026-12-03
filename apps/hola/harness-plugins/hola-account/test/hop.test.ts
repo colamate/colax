@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { describe, expect, it } from 'vitest'
 
 import { createHop, isBounce, isSameOrigin } from '../src/client/hop.js'

@@ -1,10 +1,16 @@
 /**
- * In-Hola AI chat, backed by the DeepSeek Harness SDK runtime.
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
+ * Hola 内嵌 AI 对话，底层由 DeepSeek Harness SDK 运行时驱动。
  *
- * Hola owns the conversation UI; this service owns one `dsh --profile sdk`
- * child process per product session and bridges its newline-framed JSON-RPC
- * protocol to a small SSE event stream. The product session id doubles as the
- * SDK session id so a restarted runtime can `session/resume` its history.
+ * 对话 UI 归 Hola；本服务为每个产品会话持有一个 `dsh --profile sdk` 子进程，
+ * 把换行分帧的 JSON-RPC 转成 SSE 事件流。产品会话 id 同时作为 SDK 会话 id，
+ * 运行时可据此 `session/resume` 恢复历史。
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -19,6 +25,7 @@ import { db } from '../../db/client.js'
 import { holaSessionEvents } from '../../db/schema.js'
 import { badRequest, conflict } from '../../lib/app-error.js'
 import { prepareHome, repoRoot } from '../host/host.service.js'
+import { resolveChatProvider } from '../openbot/providers/providers.service.js'
 import { appendEvent } from '../session/session.service.js'
 
 /** One persisted chat bubble. */
@@ -111,8 +118,7 @@ class SdkRuntime {
     }
 
     if (frame.id !== undefined && frame.method !== undefined) {
-      // Server-to-client requests: approvals are rejected and questions are
-      // dismissed, so a headless turn can never hang waiting for a UI.
+      // Server-to-client 请求要立即响应：审批拒绝、提问取消，避免无 UI 时整轮挂死。
       const result =
         frame.method === 'approval/request'
           ? { outcome: 'rejected' }
@@ -173,7 +179,7 @@ class SdkRuntime {
     return () => this.exitHandlers.delete(handler)
   }
 
-  async start(cwd: string, hasHistory: boolean): Promise<void> {
+  async start(cwd: string, hasHistory: boolean, route: ChatRoute): Promise<void> {
     if (this.ready) {
       return
     }
@@ -186,15 +192,14 @@ class SdkRuntime {
         'initialize',
         {
           cwd,
-          provider: env.OPENBOT_CHAT_PROVIDER,
-          model: env.OPENBOT_CHAT_MODEL,
+          provider: route.provider,
+          model: route.model,
           approvalRequests: true,
         },
         60_000,
       )
       if (hasHistory) {
-        // A previous runtime may have persisted this conversation; resume is
-        // best-effort, and a missing log simply starts a fresh SDK session.
+        // 上次运行时可能已持久化对话；resume 只是尽力而为，日志缺失时直接开新会话。
         await this.request('session/resume', { sessionId: this.sessionId }).catch(() => undefined)
       }
       this.ready = true
@@ -211,24 +216,85 @@ class SdkRuntime {
   }
 }
 
-async function sdkPatchPath(home: string): Promise<string | undefined> {
-  if (env.OPENBOT_CHAT_PROVIDER === 'deepseek-official') {
-    return undefined
+/**
+ * 单个聊天运行时使用的模型路由。
+ * Hola 设置里的供应商优先；没有配置时回退到部署级 `OPENBOT_CHAT_*`。
+ */
+interface ChatRoute {
+  provider: string
+  model: string
+  baseUrl: string
+  apiKeyEnv: string
+  apiKey: string
+  contextWindow: number
+  maxOutput: number | null
+  reasoning: boolean
+  /** 由 profile 自带路由时为 `undefined`，否则指向临时 patch 文件。 */
+  patch?: string
+}
+
+async function resolveChatRoute(ownerId: string, home: string): Promise<ChatRoute> {
+  const configured = await resolveChatProvider(ownerId).catch(() => undefined)
+  if (configured === undefined) {
+    const fallback: ChatRoute = {
+      provider: env.OPENBOT_CHAT_PROVIDER,
+      model: env.OPENBOT_CHAT_MODEL,
+      baseUrl: env.OPENBOT_CHAT_BASE_URL,
+      apiKeyEnv: env.OPENBOT_CHAT_API_KEY_ENV,
+      apiKey: process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? 'mock-key',
+      contextWindow: 131_072,
+      maxOutput: null,
+      reasoning: false,
+    }
+    if (fallback.provider === 'deepseek-official') {
+      return fallback
+    }
+    fallback.patch = await writeChatPatch(home, fallback)
+    return fallback
   }
+
+  const provider = configured.provider
+  const route: ChatRoute = {
+    provider: 'colax-user',
+    model: provider.model ?? env.OPENBOT_CHAT_MODEL,
+    baseUrl:
+      provider.baseUrl === null || provider.baseUrl === ''
+        ? env.OPENBOT_CHAT_BASE_URL
+        : provider.baseUrl,
+    apiKeyEnv: 'COLAX_PROVIDER_KEY',
+    apiKey: configured.apiKey ?? process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? 'mock-key',
+    contextWindow: provider.contextWindow ?? 131_072,
+    maxOutput: provider.maxOutput,
+    reasoning: provider.reasoning,
+  }
+  route.patch = await writeChatPatch(home, route, provider.label)
+  return route
+}
+
+async function writeChatPatch(
+  home: string,
+  route: ChatRoute,
+  label = 'Hola Chat',
+): Promise<string> {
   const path = join(home, 'sdk-chat.patch.yml')
+  const maxTokens =
+    route.maxOutput === null ? '' : `\n            maxTokens: ${String(route.maxOutput)}`
+  const reasoning = route.reasoning
+    ? '{ off: null, low: "low", medium: "medium", high: "high" }'
+    : 'false'
   const body = `- id: llm-pi-ai
   config:
     providers:
-      ${env.OPENBOT_CHAT_PROVIDER}:
-        displayName: Hola Chat
+      ${route.provider}:
+        displayName: ${JSON.stringify(label)}
         api: openai-completions
-        baseURL: ${JSON.stringify(env.OPENBOT_CHAT_BASE_URL)}
-        apiKeyEnv: ${env.OPENBOT_CHAT_API_KEY_ENV}
+        baseURL: ${JSON.stringify(route.baseUrl)}
+        apiKeyEnv: ${route.apiKeyEnv}
         models:
-          - id: ${env.OPENBOT_CHAT_MODEL}
-            name: ${env.OPENBOT_CHAT_MODEL}
-            contextWindow: 131072
-            reasoningEfforts: false
+          - id: ${JSON.stringify(route.model)}
+            name: ${JSON.stringify(route.model)}
+            contextWindow: ${String(route.contextWindow)}${maxTokens}
+            reasoningEfforts: ${reasoning}
 `
   await writeFile(path, body, 'utf8')
   return path
@@ -278,17 +344,16 @@ async function launchRuntime(
 
   const cwd = await resolveCwd(session)
   const home = await prepareHome(ownerId)
-  const patch = await sdkPatchPath(home)
+  const route = await resolveChatRoute(ownerId, home)
   const bin = join(repoRoot(), 'node_modules', '.bin', 'dsh')
   if (!existsSync(bin)) {
     throw badRequest('未找到 dsh 可执行文件，请先安装依赖', 'CHAT_RUNTIME_MISSING')
   }
 
   const args = ['--profile', 'sdk']
-  if (patch !== undefined) {
-    args.push('--patch', patch)
+  if (route.patch !== undefined) {
+    args.push('--patch', route.patch)
   }
-  const keyEnv = env.OPENBOT_CHAT_API_KEY_ENV
   const child = spawn(bin, args, {
     cwd,
     env: {
@@ -296,7 +361,7 @@ async function launchRuntime(
       DSH_HOME: home,
       COLAX_USER_SCOPE: ownerId,
       DATABASE_URL: env.DATABASE_URL,
-      [keyEnv]: process.env[keyEnv] ?? 'mock-key',
+      [route.apiKeyEnv]: route.apiKey,
     },
     stdio: ['pipe', 'pipe', 'pipe'],
   })
@@ -304,7 +369,7 @@ async function launchRuntime(
   const runtime = new SdkRuntime(session.id, ownerId, child)
   runtimes.set(session.id, runtime)
   try {
-    await runtime.start(cwd, await hasChatHistory(session.id))
+    await runtime.start(cwd, await hasChatHistory(session.id), route)
   } catch (error) {
     runtime.close()
     runtimes.delete(session.id)
@@ -318,13 +383,15 @@ async function ensureRuntime(ownerId: string, session: SessionLike): Promise<Sdk
   if (live !== undefined) {
     const cwd = await resolveCwd(session)
     if (live.cwd !== cwd) {
-      // The configured directory changed; the SDK cwd is fixed at launch.
+      // SDK 的 cwd 在启动时固定；目录变化后只能重启运行时。
       live.close()
       runtimes.delete(session.id)
       return (await launchRuntime(ownerId, session)).runtime
     }
     live.lastUsed = Date.now()
-    await live.start(cwd, await hasChatHistory(session.id))
+    // 运行时已初始化，`start` 在这里是空操作；保留调用以兼容未就绪的竞态。
+    const home = await prepareHome(ownerId)
+    await live.start(cwd, await hasChatHistory(session.id), await resolveChatRoute(ownerId, home))
     return live
   }
   return (await launchRuntime(ownerId, session)).runtime
@@ -373,8 +440,8 @@ function assistantText(event: Record<string, unknown>): string {
 }
 
 /**
- * Send one user turn and stream the runtime's assistant output.
- * Resolves after the harness turn ends; never throws after the stream starts.
+ * 发送一轮用户消息并流式转发模型输出。
+ * Harness 回合结束后 resolve；进入流式阶段后不再抛错，错误通过 `error` 帧传递。
  */
 export async function streamChat(
   ownerId: string,
@@ -497,7 +564,7 @@ export async function streamChat(
   }
 }
 
-/** Kill idle runtimes and every runtime on server shutdown. */
+/** 定期清理空闲运行时；返回的 disposer 在服务关闭时停掉全部运行时。 */
 export function startChatRuntimeSweeper(): () => void {
   const timer = setInterval(() => {
     const now = Date.now()
@@ -517,4 +584,15 @@ export function stopChatRuntimes(): void {
     runtime.close()
   }
   runtimes.clear()
+}
+
+/** 停止刚被删除会话的运行时，避免后台继续占用子进程。 */
+export function stopChatSessions(sessionIds: readonly string[]): void {
+  for (const sessionId of sessionIds) {
+    const runtime = runtimes.get(sessionId)
+    if (runtime !== undefined) {
+      runtime.close()
+      runtimes.delete(sessionId)
+    }
+  }
 }

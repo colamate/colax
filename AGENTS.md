@@ -75,14 +75,20 @@ pnpm build
   `modules/manager/admin/{users,managers,roles,audit}.service.ts`，测试在
   `admin/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<Page>/`、`components/`、`lib/`，
   保持侧边栏 tab 切换、不改变 URL。
-- OpenBot（Hola 产品端）：`apps/hola/src/App.tsx` 提供「会话 / 资产 / 项目 / 任务 / 资源」五个入口，
-  苹果风外壳；**会话页内置 AI 对话**（不再跳转 Harness Web）：Server 在
-  `modules/chat/*` 为会话按需拉起 `dsh --profile sdk`，经 JSON-RPC 驱动并用 SSE 流式转到 Hola，
-  聊天记录写 `hola_session_events`（`chat/user` / `chat/assistant`）。会话可配置项目、工作目录、
-  Agents 成员与附件（附件只存路径）。Server 侧在
-  `modules/openbot/*`（assets / projects / tasks / resources 四个 slice）与 `modules/session`（扩展配置），
-  `skills` / `mcp_servers` / `agents` 表由 `/openbot/assets/*` 使用；`openbot_projects` /
-  `openbot_tasks` / `openbot_resources` / `hola_session_agents` / `hola_session_attachments` 为本次新增表。
+- Hola v0.4.0 首页是三栏工作台（`apps/hola/src/pages/Sessions/*`）：左侧为 Logo / 新对话 / AI 产品
+  / 会话列表（平铺或按项目聚合）/ 用户入口，中间为对话，右侧为会话属性。设置抽屉包含用户中心、
+  主题（明亮/暗黑/跟随系统）、布局密度（紧凑/标准/宽松）、供应商与扩展；扩展打开
+  Agents / Skills / MCPs / Plugin 市场。偏好存 `colax.hola.preferences.v1`，会话展示存
+  `colax.hola.session-view.v1`。
+- **会话页内置 AI 对话**（不跳转 Harness Web）：Server 在 `modules/chat/*` 为会话按需拉起
+  `dsh --profile sdk`，经 JSON-RPC 驱动并用 SSE 流式转到 Hola，聊天记录写 `hola_session_events`
+  （`chat/user` / `chat/assistant`）。用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
+  `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
+- 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
+  `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
+  目录，绝不删除用户自选的项目目录。
+- Server 侧还有 `modules/openbot/*`（assets / projects / providers / tasks / resources）与
+  `modules/session`（扩展配置）；`skills` / `mcp_servers` / `agents` 表由 `/openbot/assets/*` 使用。
   产品会话与 Harness 会话的映射仍是 M3 待办，见 `docs/adr/0002-openbot-client-architecture.md`。
 - `audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
 - 产品层 `/sessions` 读写的是 `hola_sessions` / `hola_session_events`；Harness 会话在
@@ -294,8 +300,49 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   本地通过不能替代。详见 `docs/prd/v0.0.2_标准化规范.md` §16、§17 与
   `.github/pull_request_template.md`。
 - `apps/server` 的 `typecheck` 含测试文件，`build` 用 `tsconfig.build.json` 排除 `*.test.ts`。
-- 注释/标识符用英文，产品文案用中文；文档与 PRD 是中文。
+- 标识符用英文；注释用简体中文（专有名词、API 名称保持英文）；产品文案与文档/PRD 用中文。
 - 生成物（`dist/`、各包 `lib/`、`.dsh/`、`.env`）不要提交。
+
+## 代码注释与文件头规范（MUST）
+
+### 文件头
+
+所有手写源码文件（`.ts`、`.tsx`、`.mjs`、`.css`、`.sql`）必须包含文件头，明确版权与作者；生成物（`dist/`、各包 `lib/`）和第三方代码除外。TypeScript / JavaScript 使用：
+
+```ts
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+```
+
+CSS 使用 `/* ... */`，SQL 使用 `--`，保持同样的四行信息。
+
+### 注释原则
+
+1. **只解释“为什么（Why）”，不翻译“是什么（What）”**
+   - 严禁为自明代码写废话注释（如 `// 循环遍历用户列表`、`i++ // i 加 1`）。
+   - 注释仅用于说明：业务规则背景、设计取舍、非直观的边界条件、第三方接口的 Workaround 或算法意图。
+
+2. **公开接口必须有结构化文档注释**
+   - 所有对外暴露的类、函数、方法、复杂类型，必须使用对应语言的标准文档格式（JSDoc、Docstring、Go Doc、JavaDoc 等）。
+   - 文档注释需简明包含：核心职责、关键参数约束（可为空、单位、范围）、返回值说明、可能抛出的异常或副作用（写库、修改外部状态）。
+
+3. **复杂逻辑与魔数必须行内说明**
+   - 正则表达式、位运算、复杂条件组合、魔法数字或反直觉写法，必须在上方用简短单行注释解释意图。
+
+4. **保持克制与同步**
+   - 优先通过清晰的变量/函数命名让代码自解释，能用命名解决的问题不写注释。
+   - 修改现有代码时，必须同步更新或删除过时注释；严禁保留被注释掉的废弃代码块。
+
+5. **规范使用标准标签**
+   - 未完成逻辑或已知临时方案统一使用大写前缀：`TODO:`（待办）、`FIXME:`（待修复）、`HACK:`（临时兼容处理，需说明原因）。
+
+6. **语言与格式**
+   - 注释语言使用简体中文（专有名词、API 名称保持英文），语句简练、客观，不带口语废话。
+   - 每个新增的公开函数/组件/类型必须有 JSDoc；新增的非直观逻辑必须有 Why 注释。
 
 ## 文档地图（与代码有出入时以代码为准）
 
@@ -308,7 +355,8 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - `docs/prd/v0.1.0_管理端主题与布局.md`：管理端三维主题（明暗/字号/密度）与 Apple 风格外壳的需求、验收标准与排期。
 - `docs/prd/v0.2.0_Hola_OpenBot产品需求.md`：**已废止**；仅保留 CRUD 范围与验收口径作为历史参考。
 - `docs/prd/v0.2.0_OpenBot测试计划.md`：OpenBot API/UI 分层用例、风险与执行状态。
-- `docs/prd/v0.3.0_Hola_AI会话二开需求.md`：Hola 自有 AI 会话（SDK 桥接、消息/审批/附件、资产生效）的现行需求与验收标准。
+- `docs/prd/v0.3.0_Hola_AI会话二开需求.md`：Hola 自有 AI 会话（SDK 桥接、消息/审批/附件、资产生效）的需求与验收标准。
+- `docs/prd/v0.4.0_Hola优化交互体验.md`：三栏首页、会话平铺/项目管理、批量软删除、设置（主题/密度/供应商/扩展）的现行需求。
 - `docs/adr/0002-openbot-client-architecture.md`：DSH 扩展面调研、混合架构（官方对话 + 自研资产壳）与端侧策略。
 - `docs/adr/0003-openbot-ux-ia.md`：OpenBot 信息架构、交互与苹果风视觉规范。
 - `infra/nginx/README.md`：Hola 生产/测试/本地域名、`/colax-api` 同源代理与证书前置条件。

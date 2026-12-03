@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * MySQL-backed durable session persistence for the DeepSeek Harness host.
  *
  * The harness owns the event-sourced session log; this backend stores one

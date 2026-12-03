@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import {
   App as AntdApp,
   Button,
@@ -20,8 +27,43 @@ import { api, type AgentItem, type McpServerItem, type SkillItem } from '../../w
 import { describe } from '../../widgets/libs/describe-error'
 import styles from './Assets.module.css'
 
-type AssetTab = 'skills' | 'mcps' | 'agents'
+type AssetTab = 'agents' | 'skills' | 'mcps' | 'plugins'
 type AssetKind = 'skill' | 'mcp' | 'agent'
+
+interface MarketPlugin {
+  id: string
+  name: string
+  description: string
+  category: string
+}
+
+/** A small curated catalog until a real registry endpoint exists. */
+const PLUGIN_CATALOG: MarketPlugin[] = [
+  {
+    id: 'web-search',
+    name: '网页检索',
+    description: '在回答前检索公开网页，并在回复中保留引用来源。',
+    category: '搜索',
+  },
+  {
+    id: 'document-export',
+    name: '文档导出',
+    description: '把当前会话整理成 Markdown、Word 或 PDF 草稿。',
+    category: '效率',
+  },
+  {
+    id: 'git-review',
+    name: '代码评审',
+    description: '读取工作区 diff，按团队规范生成评审意见。',
+    category: '开发',
+  },
+  {
+    id: 'meeting-notes',
+    name: '会议纪要',
+    description: '从对话或录音转写中提取结论、待办与负责人。',
+    category: '办公',
+  },
+]
 
 interface AssetFormValues {
   name: string
@@ -43,9 +85,10 @@ function parseConfig(text: string | undefined): Record<string, unknown> | undefi
   return parsed as Record<string, unknown>
 }
 
+/** 资产管理页：Agents、Skills、MCPs 与插件市场。 */
 export function Assets(): ReactElement {
   const { message } = AntdApp.useApp()
-  const [tab, setTab] = useState<AssetTab>('skills')
+  const [tab, setTab] = useState<AssetTab>('agents')
   const [skills, setSkills] = useState<SkillItem[]>([])
   const [mcps, setMcps] = useState<McpServerItem[]>([])
   const [agents, setAgents] = useState<AgentItem[]>([])
@@ -183,34 +226,82 @@ export function Assets(): ReactElement {
     }
   }
 
+  const installedPlugins = new Map<string, SkillItem>()
+  for (const skill of skills) {
+    const pluginId = skill.config?.pluginId
+    if (skill.source === 'registry' && typeof pluginId === 'string') {
+      installedPlugins.set(pluginId, skill)
+    }
+  }
+
+  const installPlugin = async (plugin: MarketPlugin): Promise<void> => {
+    try {
+      await api.createSkill({
+        name: `plugin-${plugin.id}`,
+        source: 'registry',
+        config: { pluginId: plugin.id, displayName: plugin.name },
+        enabled: true,
+      })
+      message.success(`已安装 ${plugin.name}`)
+      setTab('plugins')
+      await load()
+    } catch (caught) {
+      message.error(describe(caught))
+    }
+  }
+
+  const uninstallPlugin = async (plugin: MarketPlugin): Promise<void> => {
+    const installed = installedPlugins.get(plugin.id)
+    if (installed === undefined) {
+      return
+    }
+    try {
+      await api.deleteSkill(installed.id)
+      message.success(`已卸载 ${plugin.name}`)
+      await load()
+    } catch (caught) {
+      message.error(describe(caught))
+    }
+  }
+
+  const total =
+    tab === 'skills'
+      ? skills.length
+      : tab === 'mcps'
+        ? mcps.length
+        : tab === 'agents'
+          ? agents.length
+          : PLUGIN_CATALOG.length
+
   return (
     <div>
       <div className="page-toolbar">
-        <span className="page-hint">
-          共 {tab === 'skills' ? skills.length : tab === 'mcps' ? mcps.length : agents.length} 项
-        </span>
+        <span className="page-hint">共 {total} 项</span>
         <Space wrap>
           <Segmented<AssetTab>
             value={tab}
             onChange={setTab}
             options={[
+              { label: 'Agents', value: 'agents' },
               { label: 'Skills', value: 'skills' },
               { label: 'MCPs', value: 'mcps' },
-              { label: 'Agents', value: 'agents' },
+              { label: 'Plugin', value: 'plugins' },
             ]}
           />
           <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
             刷新
           </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() =>
-              openCreate(tab === 'skills' ? 'skill' : tab === 'mcps' ? 'mcp' : 'agent')
-            }
-          >
-            新建
-          </Button>
+          {tab !== 'plugins' && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() =>
+                openCreate(tab === 'skills' ? 'skill' : tab === 'mcps' ? 'mcp' : 'agent')
+              }
+            >
+              新建
+            </Button>
+          )}
         </Space>
       </div>
 
@@ -220,6 +311,41 @@ export function Assets(): ReactElement {
         </div>
       )}
 
+      {tab === 'plugins' && (
+        <div className={styles.grid}>
+          {PLUGIN_CATALOG.map((plugin) => {
+            const installed = installedPlugins.get(plugin.id)
+            return (
+              <article className={styles.card} key={plugin.id}>
+                <header className={styles.cardHead}>
+                  <Typography.Text strong>{plugin.name}</Typography.Text>
+                  <Tag variant="filled">{plugin.category}</Tag>
+                </header>
+                <p className={styles.description}>{plugin.description}</p>
+                <footer className={styles.cardFoot}>
+                  <Tag color={installed === undefined ? undefined : 'success'} variant="filled">
+                    {installed === undefined ? '未安装' : '已安装'}
+                  </Tag>
+                  {installed === undefined ? (
+                    <Button size="small" type="primary" onClick={() => void installPlugin(plugin)}>
+                      安装
+                    </Button>
+                  ) : (
+                    <Popconfirm
+                      title={`卸载 ${plugin.name}？`}
+                      onConfirm={() => void uninstallPlugin(plugin)}
+                    >
+                      <Button size="small" danger>
+                        卸载
+                      </Button>
+                    </Popconfirm>
+                  )}
+                </footer>
+              </article>
+            )
+          })}
+        </div>
+      )}
       {tab === 'skills' && (
         <AssetGrid
           items={skills.map((item) => ({

@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { CheckOutlined, LogoutOutlined, UndoOutlined, UserOutlined } from '@ant-design/icons'
 import { Avatar, Button, Drawer, Segmented, theme } from 'antd'
 import './SettingsPanel.css'

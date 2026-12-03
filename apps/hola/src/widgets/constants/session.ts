@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 /** localStorage key for the product session mirror (the cookie is canonical for nginx routing). */
 export const SESSION_KEY = 'colax.hola.session.v1'
 

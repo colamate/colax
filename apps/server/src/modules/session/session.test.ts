@@ -1,9 +1,19 @@
-import { like } from 'drizzle-orm'
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { existsSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+
+import { eq, like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { db } from '../../db/client.js'
-import { users } from '../../db/schema.js'
+import { holaSessions, users } from '../../db/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '../../test-support/database.js'
 
 const TEST_EMAIL_DOMAIN = '@colax.sessions.test'
@@ -101,5 +111,92 @@ describe('/sessions owner isolation', () => {
   it('rejects unauthenticated access', async () => {
     const response = await app.inject({ method: 'GET', url: '/sessions' })
     expect(response.statusCode).toBe(401)
+  })
+})
+
+describe('/sessions soft delete', () => {
+  it('hides deleted sessions, keeps the row, and removes only managed workspaces', async () => {
+    const token = await register('soft-delete')
+
+    const first = await app.inject({
+      method: 'POST',
+      url: '/sessions',
+      headers: bearer(token),
+      payload: { title: '批次一' },
+    })
+    expect(first.statusCode).toBe(201)
+    const firstSession = first.json().session
+    expect(typeof firstSession.workspaceDir).toBe('string')
+    expect(existsSync(firstSession.workspaceDir as string)).toBe(true)
+
+    const second = await app.inject({
+      method: 'POST',
+      url: '/sessions',
+      headers: bearer(token),
+      payload: { title: '批次二' },
+    })
+    expect(second.statusCode).toBe(201)
+    const secondSession = second.json().session
+    expect(existsSync(secondSession.workspaceDir as string)).toBe(true)
+
+    // An id the caller does not own is ignored rather than reported.
+    const batch = await app.inject({
+      method: 'POST',
+      url: '/sessions/batch-delete',
+      headers: bearer(token),
+      payload: { ids: [firstSession.id, secondSession.id, randomUUID()] },
+    })
+    expect(batch.statusCode).toBe(200)
+    expect(batch.json().deleted).toBe(2)
+
+    const list = await app.inject({
+      method: 'GET',
+      url: '/sessions',
+      headers: bearer(token),
+    })
+    expect(list.json().sessions).toHaveLength(0)
+
+    const detail = await app.inject({
+      method: 'GET',
+      url: `/sessions/${firstSession.id as string}`,
+      headers: bearer(token),
+    })
+    expect(detail.statusCode).toBe(404)
+    expect(existsSync(firstSession.workspaceDir as string)).toBe(false)
+    expect(existsSync(secondSession.workspaceDir as string)).toBe(false)
+
+    const [row] = await db
+      .select({ deletedAt: holaSessions.deletedAt })
+      .from(holaSessions)
+      .where(eq(holaSessions.id, firstSession.id as string))
+      .limit(1)
+    expect(row?.deletedAt).not.toBeNull()
+  })
+
+  it('soft deletes through DELETE without touching a user-provided directory', async () => {
+    const token = await register('soft-delete-single')
+    const created = await app.inject({
+      method: 'POST',
+      url: '/sessions',
+      headers: bearer(token),
+      payload: { title: '项目会话', workspaceDir: '/tmp' },
+    })
+    expect(created.statusCode).toBe(201)
+    const session = created.json().session
+
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: `/sessions/${session.id as string}`,
+      headers: bearer(token),
+    })
+    expect(removed.statusCode).toBe(204)
+    expect(existsSync('/tmp')).toBe(true)
+
+    const [row] = await db
+      .select({ deletedAt: holaSessions.deletedAt })
+      .from(holaSessions)
+      .where(eq(holaSessions.id, session.id as string))
+      .limit(1)
+    expect(row?.deletedAt).not.toBeNull()
   })
 })

@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { platform } from '../../platform'
 import { AUTH_COOKIE_MAX_AGE_SECONDS, SESSION_KEY } from '../constants/session'
 
@@ -81,6 +88,40 @@ export interface ProjectItem {
   readonly status: 'active' | 'archived'
   readonly createdAt: string
   readonly updatedAt: string
+}
+
+/** 模型供应商的安全投影，密钥只以 `hasApiKey` 表示。 */
+export interface ProviderItem {
+  readonly id: string
+  readonly kind: 'openai' | 'anthropic' | 'deepseek' | 'custom'
+  readonly label: string
+  readonly baseUrl: string | null
+  readonly model: string | null
+  readonly contextWindow: number | null
+  readonly maxOutput: number | null
+  readonly reasoning: boolean
+  readonly priority: number
+  readonly isDefault: boolean
+  readonly enabled: boolean
+  /** 接口只告知是否已保存密钥，永远不会返回密钥本身。 */
+  readonly hasApiKey: boolean
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+/** 新建/更新供应商的请求体；`apiKey` 只写，留空表示保持原值。 */
+export interface ProviderDraft {
+  readonly kind: ProviderItem['kind']
+  readonly label: string
+  readonly baseUrl?: string | null
+  readonly apiKey?: string | null
+  readonly model?: string | null
+  readonly contextWindow?: number | null
+  readonly maxOutput?: number | null
+  readonly reasoning?: boolean
+  readonly priority?: number
+  readonly isDefault?: boolean
+  readonly enabled?: boolean
 }
 
 export interface SkillItem {
@@ -185,7 +226,7 @@ function decode(value: string | undefined): AuthState | undefined {
       return parsed as AuthState
     }
   } catch {
-    // A malformed cookie is treated as signed out.
+    // Cookie 内容损坏时按未登录处理。
   }
   return undefined
 }
@@ -199,7 +240,7 @@ function cookieValue(): string | undefined {
   return undefined
 }
 
-/** The cookie is canonical because nginx routes by it; localStorage is a mirror. */
+/** Cookie 是事实源（nginx 依赖它路由），localStorage 只是镜像。 */
 export function readAuth(): AuthState | undefined {
   const fromCookie = decode(cookieValue())
   if (fromCookie !== undefined) return fromCookie
@@ -217,7 +258,7 @@ export function writeAuth(next: AuthState): void {
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(next))
   } catch {
-    // Storage can be unavailable in hardened browsers.
+    // 加固浏览器可能禁用 localStorage。
   }
 }
 
@@ -230,7 +271,7 @@ export function clearAuth(): void {
   try {
     localStorage.removeItem(SESSION_KEY)
   } catch {
-    // Ignore storage errors.
+    // 清除失败不阻断退出流程。
   }
 }
 
@@ -351,7 +392,7 @@ export const api = {
           body: JSON.stringify({ refreshToken: auth.refreshToken }),
         })
       } catch {
-        // Remote revocation failure must not block the local sign-out.
+        // 服务端撤销失败不能阻断本地退出。
       }
     }
     clearAuth()
@@ -391,6 +432,14 @@ export const api = {
 
   deleteSession(id: string): Promise<void> {
     return request<void>(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  /** 批量软删除会话；不属于当前用户的 id 会被服务端静默忽略。 */
+  deleteSessions(ids: readonly string[]): Promise<{ deleted: number; ids: string[] }> {
+    return request<{ deleted: number; ids: string[] }>('/sessions/batch-delete', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    })
   },
 
   listEvents(id: string): Promise<{ events: SessionEvent[] }> {
@@ -468,7 +517,7 @@ export const api = {
           try {
             onFrame(JSON.parse(line.slice(5).trim()) as ChatFrame)
           } catch {
-            // Ignore malformed frames rather than aborting the whole turn.
+            // 单帧解析失败只跳过该帧，避免整轮对话中断。
           }
         }
         boundary = buffer.indexOf('\n\n')
@@ -509,6 +558,29 @@ export const api = {
 
   deleteProject(id: string): Promise<void> {
     return request<void>(`/openbot/projects/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  /** 列出当前用户的供应商，默认项与优先级由服务端排序。 */
+  listProviders(): Promise<{ providers: ProviderItem[] }> {
+    return request<{ providers: ProviderItem[] }>('/openbot/providers', { method: 'GET' })
+  },
+
+  createProvider(draft: ProviderDraft): Promise<{ provider: ProviderItem }> {
+    return request<{ provider: ProviderItem }>('/openbot/providers', {
+      method: 'POST',
+      body: JSON.stringify(draft),
+    })
+  },
+
+  updateProvider(id: string, patch: Partial<ProviderDraft>): Promise<{ provider: ProviderItem }> {
+    return request<{ provider: ProviderItem }>(`/openbot/providers/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteProvider(id: string): Promise<void> {
+    return request<void>(`/openbot/providers/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
   listSkills(): Promise<{ skills: SkillItem[] }> {

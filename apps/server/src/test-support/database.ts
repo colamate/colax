@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { buildApp } from '../app.js'
 import { applyMigrations, closeDatabase, withSchemaLock } from '../db/migrate.js'
 import { seedDatabase } from '../db/seed.js'

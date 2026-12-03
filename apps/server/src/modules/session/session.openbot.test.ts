@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { eq, inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -261,7 +268,7 @@ describe('PATCH /sessions/:id OpenBot fields', () => {
 })
 
 describe('session cleanup', () => {
-  it('removes member and attachment rows together with the session', async () => {
+  it('soft deletes the session and keeps member and attachment rows for audit', async () => {
     const agentId = await createAgent(tokenA, 'cleanup')
     const created = await createSession(tokenA, {
       title: '待删除',
@@ -285,7 +292,21 @@ describe('session cleanup', () => {
       .select({ id: holaSessionAttachments.id })
       .from(holaSessionAttachments)
       .where(eq(holaSessionAttachments.sessionId, sessionId))
-    expect(members).toHaveLength(0)
-    expect(attachments).toHaveLength(0)
+    expect(members).toHaveLength(1)
+    expect(attachments).toHaveLength(1)
+
+    const [row] = await db
+      .select({ deletedAt: holaSessions.deletedAt })
+      .from(holaSessions)
+      .where(eq(holaSessions.id, sessionId))
+      .limit(1)
+    expect(row?.deletedAt).not.toBeNull()
+
+    const hidden = await app.inject({
+      method: 'GET',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(tokenA),
+    })
+    expect(hidden.statusCode).toBe(404)
   })
 })

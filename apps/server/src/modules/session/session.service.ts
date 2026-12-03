@@ -1,6 +1,13 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { randomUUID } from 'node:crypto'
 
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { z } from 'zod'
 
 import { db } from '../../db/client.js'
@@ -18,6 +25,7 @@ import type {
   ListSessionsQuerySchema,
   UpdateSessionSchema,
 } from './session.schemas.js'
+import { ensureSessionWorkspace, removeSessionWorkspace } from './session.workspace.js'
 
 type CreateInput = z.infer<typeof CreateSessionSchema>
 type UpdateInput = z.infer<typeof UpdateSessionSchema>
@@ -26,26 +34,30 @@ type ListInput = z.infer<typeof ListSessionsQuerySchema>
 type AttachmentInput = NonNullable<CreateInput['attachments']>[number]
 
 /**
- * Every query in this service is scoped by `ownerId`. The routes obtain it
- * from the verified JWT (`request.auth.sub`), never from client input, so a
- * user can only ever read or mutate their own sessions.
+ * 本服务的所有查询都必须带 `ownerId`。
+ * 路由从已验证 JWT 的 `sub` 取值，绝不接受客户端传入，确保用户只能读写自己的会话。
  */
 async function ownedSession(ownerId: string, sessionId: string) {
   const [row] = await db
     .select()
     .from(holaSessions)
-    .where(and(eq(holaSessions.id, sessionId), eq(holaSessions.ownerId, ownerId)))
+    .where(
+      and(
+        eq(holaSessions.id, sessionId),
+        eq(holaSessions.ownerId, ownerId),
+        isNull(holaSessions.deletedAt),
+      ),
+    )
     .limit(1)
 
-  // A session belonging to someone else is indistinguishable from a missing
-  // one: never leak existence through a different status code.
+  // 他人的会话必须与不存在完全一致，不能通过状态码泄露资源是否存在。
   if (!row) {
     throw notFound('Session not found', 'SESSION_NOT_FOUND')
   }
   return row
 }
 
-/** Session row plus its member agents and attachment references. */
+/** 会话行，附带成员 Agent 与附件索引。 */
 export async function getSession(ownerId: string, sessionId: string) {
   const session = await ownedSession(ownerId, sessionId)
   const [members, attachments] = await Promise.all([
@@ -57,8 +69,7 @@ export async function getSession(ownerId: string, sessionId: string) {
       .select()
       .from(holaSessionAttachments)
       .where(eq(holaSessionAttachments.sessionId, sessionId))
-      // createdAt is second-precision, so attachments inserted together tie;
-      // order by name as a tiebreak to keep the list stable across reads.
+      // createdAt 只有秒级精度，同批插入会并列；用名称兜底，保证多次读取顺序稳定。
       .orderBy(asc(holaSessionAttachments.createdAt), asc(holaSessionAttachments.name)),
   ])
   return {
@@ -69,7 +80,7 @@ export async function getSession(ownerId: string, sessionId: string) {
 }
 
 export async function listSessions(ownerId: string, query: ListInput = {}) {
-  const conditions = [eq(holaSessions.ownerId, ownerId)]
+  const conditions = [eq(holaSessions.ownerId, ownerId), isNull(holaSessions.deletedAt)]
   if (query.status !== undefined) {
     conditions.push(eq(holaSessions.status, query.status))
   }
@@ -122,6 +133,13 @@ export async function createSession(ownerId: string, input: CreateInput) {
   }
 
   const id = randomUUID()
+  // 未指定目录的会话获得独立托管目录；删除时也只清理这一层，不动用户项目。
+  const workspaceDir =
+    input.workspaceDir ??
+    (await ensureSessionWorkspace(ownerId, id).catch(() => {
+      // 只读部署无法创建托管目录时仍允许建会话，运行时回退到仓库根目录。
+      return null
+    }))
   await db.transaction(async (tx) => {
     await tx.insert(holaSessions).values({
       id,
@@ -130,7 +148,7 @@ export async function createSession(ownerId: string, input: CreateInput) {
       providerKind: input.providerKind,
       model: input.model,
       projectId: input.projectId,
-      workspaceDir: input.workspaceDir,
+      workspaceDir,
     })
     await insertMembers(tx, id, input.agentIds ?? [])
     await insertAttachments(tx, id, input.attachments ?? [])
@@ -146,8 +164,7 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
     await assertAgentRefs(ownerId, input.agentIds)
   }
 
-  // A PATCH that only replaces members or attachments has no scalar column to
-  // write; an empty `.set({})` makes drizzle throw and the request becomes a 500.
+  // 只替换成员/附件的 PATCH 没有标量列可写；空 `.set({})` 会让 drizzle 抛错并变成 500。
   const sessionPatch = {
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.status !== undefined ? { status: input.status } : {}),
@@ -176,11 +193,58 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
   return getSession(ownerId, sessionId)
 }
 
-export async function deleteSession(ownerId: string, sessionId: string): Promise<void> {
-  await ownedSession(ownerId, sessionId)
+/**
+ * 软删除一个或多个会话，并清理对应的托管工作区。
+ * 他人的 id 会被静默忽略，批量删除不能借结果泄露资源是否存在。
+ *
+ * @param sessionIds 待删除会话 ID，可包含重复项
+ * @returns 实际删除的会话 ID，供路由停止对应的聊天运行时
+ */
+
+export async function deleteSessions(
+  ownerId: string,
+  sessionIds: readonly string[],
+): Promise<string[]> {
+  const uniqueIds = [...new Set(sessionIds)]
+  if (uniqueIds.length === 0) {
+    return []
+  }
+
+  const rows = await db
+    .select({ id: holaSessions.id, workspaceDir: holaSessions.workspaceDir })
+    .from(holaSessions)
+    .where(
+      and(
+        eq(holaSessions.ownerId, ownerId),
+        inArray(holaSessions.id, uniqueIds),
+        isNull(holaSessions.deletedAt),
+      ),
+    )
+  if (rows.length === 0) {
+    return []
+  }
+
+  const ids = rows.map((row) => row.id)
   await db
-    .delete(holaSessions)
-    .where(and(eq(holaSessions.id, sessionId), eq(holaSessions.ownerId, ownerId)))
+    .update(holaSessions)
+    .set({ deletedAt: new Date() })
+    .where(
+      and(
+        eq(holaSessions.ownerId, ownerId),
+        inArray(holaSessions.id, ids),
+        isNull(holaSessions.deletedAt),
+      ),
+    )
+
+  await Promise.allSettled(
+    rows.map((row) => removeSessionWorkspace(ownerId, row.id, row.workspaceDir)),
+  )
+  return ids
+}
+
+export async function deleteSession(ownerId: string, sessionId: string): Promise<string[]> {
+  await ownedSession(ownerId, sessionId)
+  return deleteSessions(ownerId, [sessionId])
 }
 
 export async function listEvents(ownerId: string, sessionId: string) {

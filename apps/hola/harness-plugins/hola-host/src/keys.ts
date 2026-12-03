@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Credential sanity rules for the model providers Hola ships with.
  *
  * A key entered under the wrong provider is the single most common "the model

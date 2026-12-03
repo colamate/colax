@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Colax. All rights reserved.
+-- Author: AI
+-- Design By: dbxiao
+-- Write By: AI
+
 CREATE TABLE `agents` (
 	`id` varchar(36) NOT NULL,
 	`owner_id` varchar(36) NOT NULL,

@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 :root {
   --hola-bg: #f5f5f7;
   --hola-surface: #ffffff;
@@ -29,8 +36,26 @@ html[data-hola-theme='dark'] {
 html,
 body,
 #root {
+  height: 100%;
   min-height: 100%;
   margin: 0;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hola-hover-strong) transparent;
+}
+
+html[data-hola-density='compact'] {
+  --hola-density-gap: 6px;
+}
+
+html[data-hola-density='standard'] {
+  --hola-density-gap: 10px;
+}
+
+html[data-hola-density='relaxed'] {
+  --hola-density-gap: 14px;
 }
 
 body {

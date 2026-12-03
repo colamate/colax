@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import type { CSSProperties, ReactElement } from 'react'
 
 export function Brand(props: { className?: string; color?: string }): ReactElement {

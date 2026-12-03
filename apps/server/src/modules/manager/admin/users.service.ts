@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { desc, eq, inArray } from 'drizzle-orm'
 
 import { db } from '../../../db/client.js'
