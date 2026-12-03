@@ -40,7 +40,95 @@ export interface SessionItem {
   readonly status: 'active' | 'archived'
   readonly providerKind: string | null
   readonly model: string | null
+  readonly projectId: string | null
+  readonly workspaceDir: string | null
   readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface SessionAttachment {
+  readonly id: string
+  readonly name: string
+  readonly path: string
+  readonly kind: 'file' | 'image' | 'link'
+  readonly size: number | null
+}
+
+export interface SessionDetail extends SessionItem {
+  readonly agentIds: string[]
+  readonly attachments: SessionAttachment[]
+}
+
+export interface ChatMessage {
+  readonly id: number
+  readonly role: 'user' | 'assistant'
+  readonly text: string
+  readonly createdAt: string
+}
+
+export type ChatFrame =
+  | { type: 'status'; status: 'starting' | 'running' | 'idle' }
+  | { type: 'assistant'; text: string }
+  | { type: 'tool'; name: string }
+  | { type: 'error'; message: string }
+  | { type: 'done' }
+
+export interface ProjectItem {
+  readonly id: string
+  readonly name: string
+  readonly path: string
+  readonly description: string | null
+  readonly status: 'active' | 'archived'
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface SkillItem {
+  readonly id: string
+  readonly name: string
+  readonly source: 'builtin' | 'local' | 'registry'
+  readonly config: Record<string, unknown> | null
+  readonly enabled: boolean
+  readonly updatedAt: string
+}
+
+export interface McpServerItem {
+  readonly id: string
+  readonly name: string
+  readonly transport: 'stdio' | 'http' | 'sse'
+  readonly config: Record<string, unknown> | null
+  readonly enabled: boolean
+  readonly updatedAt: string
+}
+
+export interface AgentItem {
+  readonly id: string
+  readonly name: string
+  readonly description: string | null
+  readonly config: Record<string, unknown> | null
+  readonly enabled: boolean
+  readonly updatedAt: string
+}
+
+export interface TaskItem {
+  readonly id: string
+  readonly title: string
+  readonly description: string | null
+  readonly projectId: string | null
+  readonly assigneeAgentId: string | null
+  readonly status: 'todo' | 'doing' | 'done' | 'blocked'
+  readonly priority: 'low' | 'medium' | 'high'
+  readonly dueAt: string | null
+  readonly updatedAt: string
+}
+
+export interface ResourceItem {
+  readonly id: string
+  readonly name: string
+  readonly kind: 'file' | 'link' | 'note'
+  readonly location: string
+  readonly description: string | null
+  readonly projectId: string | null
   readonly updatedAt: string
 }
 
@@ -57,6 +145,15 @@ export interface SessionDraft {
   readonly title: string
   readonly providerKind?: 'openai' | 'anthropic' | 'deepseek' | 'custom'
   readonly model?: string
+  readonly projectId?: string | null
+  readonly workspaceDir?: string | null
+  readonly agentIds?: string[]
+  readonly attachments?: Array<{
+    readonly name: string
+    readonly path: string
+    readonly kind?: 'file' | 'image' | 'link'
+    readonly size?: number
+  }>
 }
 
 export class ApiError extends Error {
@@ -269,8 +366,14 @@ export const api = {
     return request<{ sessions: SessionItem[] }>(`/sessions${query}`, { method: 'GET' })
   },
 
-  createSession(draft: SessionDraft): Promise<{ session: SessionItem }> {
-    return request<{ session: SessionItem }>('/sessions', {
+  getSession(id: string): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>(`/sessions/${encodeURIComponent(id)}`, {
+      method: 'GET',
+    })
+  },
+
+  createSession(draft: SessionDraft): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>('/sessions', {
       method: 'POST',
       body: JSON.stringify(draft),
     })
@@ -278,9 +381,9 @@ export const api = {
 
   updateSession(
     id: string,
-    patch: { title?: string; status?: 'active' | 'archived' },
-  ): Promise<{ session: SessionItem }> {
-    return request<{ session: SessionItem }>(`/sessions/${encodeURIComponent(id)}`, {
+    patch: Partial<SessionDraft> & { status?: 'active' | 'archived' },
+  ): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>(`/sessions/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
     })
@@ -296,7 +399,320 @@ export const api = {
     })
   },
 
-  ensureHost(): Promise<{ host: { url: string } }> {
-    return request<{ host: { url: string } }>('/hosts/ensure', { method: 'POST' })
+  ensureHost(workspaceDir?: string | null): Promise<{ host: { url: string } }> {
+    return request<{ host: { url: string } }>('/hosts/ensure', {
+      method: 'POST',
+      body: JSON.stringify({ workspaceDir: workspaceDir ?? undefined }),
+    })
+  },
+
+  listChatMessages(id: string): Promise<{ messages: ChatMessage[] }> {
+    return request<{ messages: ChatMessage[] }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
+      { method: 'GET' },
+    )
+  },
+
+  /**
+   * POST the turn and consume the SSE response. EventSource cannot carry the
+   * bearer token, so the stream is read from a regular authenticated fetch.
+   */
+  async streamChatMessage(
+    id: string,
+    text: string,
+    onFrame: (frame: ChatFrame) => void,
+  ): Promise<void> {
+    const auth = readAuth()
+    let response: Response
+    try {
+      response = await fetch(
+        `${platform.apiBase}/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'text/event-stream',
+            ...(auth === undefined ? {} : { authorization: `Bearer ${auth.accessToken}` }),
+          },
+          body: JSON.stringify({ text }),
+        },
+      )
+    } catch {
+      throw new ApiError('NETWORK_ERROR', '无法连接 Server，请确认它已在运行', 0)
+    }
+    if (!response.ok || response.body === null) {
+      throw new ApiError(
+        'CHAT_STREAM_FAILED',
+        `会话请求失败（HTTP ${response.status}）`,
+        response.status,
+      )
+    }
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) {
+        break
+      }
+      buffer += decoder.decode(value, { stream: true })
+      let boundary = buffer.indexOf('\n\n')
+      while (boundary >= 0) {
+        const chunk = buffer.slice(0, boundary)
+        buffer = buffer.slice(boundary + 2)
+        for (const line of chunk.split('\n')) {
+          if (!line.startsWith('data:')) {
+            continue
+          }
+          try {
+            onFrame(JSON.parse(line.slice(5).trim()) as ChatFrame)
+          } catch {
+            // Ignore malformed frames rather than aborting the whole turn.
+          }
+        }
+        boundary = buffer.indexOf('\n\n')
+      }
+    }
+  },
+
+  listProjects(): Promise<{ projects: ProjectItem[] }> {
+    return request<{ projects: ProjectItem[] }>('/openbot/projects', { method: 'GET' })
+  },
+
+  createProject(input: {
+    name: string
+    path: string
+    description?: string
+    status?: 'active' | 'archived'
+  }): Promise<{ project: ProjectItem }> {
+    return request<{ project: ProjectItem }>('/openbot/projects', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateProject(
+    id: string,
+    patch: Partial<{
+      name: string
+      path: string
+      description: string | null
+      status: 'active' | 'archived'
+    }>,
+  ): Promise<{ project: ProjectItem }> {
+    return request<{ project: ProjectItem }>(`/openbot/projects/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteProject(id: string): Promise<void> {
+    return request<void>(`/openbot/projects/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  listSkills(): Promise<{ skills: SkillItem[] }> {
+    return request<{ skills: SkillItem[] }>('/openbot/assets/skills', { method: 'GET' })
+  },
+
+  createSkill(input: {
+    name: string
+    source?: 'builtin' | 'local' | 'registry'
+    config?: Record<string, unknown>
+    enabled?: boolean
+  }): Promise<{ skill: SkillItem }> {
+    return request<{ skill: SkillItem }>('/openbot/assets/skills', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateSkill(
+    id: string,
+    patch: Partial<{
+      name: string
+      source: 'builtin' | 'local' | 'registry'
+      config: Record<string, unknown> | null
+      enabled: boolean
+    }>,
+  ): Promise<{ skill: SkillItem }> {
+    return request<{ skill: SkillItem }>(`/openbot/assets/skills/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteSkill(id: string): Promise<void> {
+    return request<void>(`/openbot/assets/skills/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  listMcpServers(): Promise<{ mcpServers: McpServerItem[] }> {
+    return request<{ mcpServers: McpServerItem[] }>('/openbot/assets/mcp-servers', {
+      method: 'GET',
+    })
+  },
+
+  createMcpServer(input: {
+    name: string
+    transport: 'stdio' | 'http' | 'sse'
+    config?: Record<string, unknown>
+    enabled?: boolean
+  }): Promise<{ mcpServer: McpServerItem }> {
+    return request<{ mcpServer: McpServerItem }>('/openbot/assets/mcp-servers', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateMcpServer(
+    id: string,
+    patch: Partial<{
+      name: string
+      transport: 'stdio' | 'http' | 'sse'
+      config: Record<string, unknown> | null
+      enabled: boolean
+    }>,
+  ): Promise<{ mcpServer: McpServerItem }> {
+    return request<{ mcpServer: McpServerItem }>(
+      `/openbot/assets/mcp-servers/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify(patch) },
+    )
+  },
+
+  deleteMcpServer(id: string): Promise<void> {
+    return request<void>(`/openbot/assets/mcp-servers/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  listAgents(): Promise<{ agents: AgentItem[] }> {
+    return request<{ agents: AgentItem[] }>('/openbot/assets/agents', { method: 'GET' })
+  },
+
+  createAgent(input: {
+    name: string
+    description?: string
+    config?: Record<string, unknown>
+    enabled?: boolean
+  }): Promise<{ agent: AgentItem }> {
+    return request<{ agent: AgentItem }>('/openbot/assets/agents', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateAgent(
+    id: string,
+    patch: Partial<{
+      name: string
+      description: string | null
+      config: Record<string, unknown> | null
+      enabled: boolean
+    }>,
+  ): Promise<{ agent: AgentItem }> {
+    return request<{ agent: AgentItem }>(`/openbot/assets/agents/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteAgent(id: string): Promise<void> {
+    return request<void>(`/openbot/assets/agents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  listTasks(query: { status?: TaskItem['status']; projectId?: string } = {}): Promise<{
+    tasks: TaskItem[]
+  }> {
+    const params = new URLSearchParams()
+    if (query.status !== undefined) params.set('status', query.status)
+    if (query.projectId !== undefined) params.set('projectId', query.projectId)
+    const suffix = params.size === 0 ? '' : `?${params.toString()}`
+    return request<{ tasks: TaskItem[] }>(`/openbot/tasks${suffix}`, { method: 'GET' })
+  },
+
+  createTask(input: {
+    title: string
+    description?: string
+    projectId?: string | null
+    assigneeAgentId?: string | null
+    status?: TaskItem['status']
+    priority?: TaskItem['priority']
+    dueAt?: string | null
+  }): Promise<{ task: TaskItem }> {
+    return request<{ task: TaskItem }>('/openbot/tasks', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateTask(
+    id: string,
+    patch: Partial<{
+      title: string
+      description: string | null
+      projectId: string | null
+      assigneeAgentId: string | null
+      status: TaskItem['status']
+      priority: TaskItem['priority']
+      dueAt: string | null
+    }>,
+  ): Promise<{ task: TaskItem }> {
+    return request<{ task: TaskItem }>(`/openbot/tasks/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteTask(id: string): Promise<void> {
+    return request<void>(`/openbot/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  listResources(query: { kind?: ResourceItem['kind']; projectId?: string } = {}): Promise<{
+    resources: ResourceItem[]
+  }> {
+    const params = new URLSearchParams()
+    if (query.kind !== undefined) params.set('kind', query.kind)
+    if (query.projectId !== undefined) params.set('projectId', query.projectId)
+    const suffix = params.size === 0 ? '' : `?${params.toString()}`
+    return request<{ resources: ResourceItem[] }>(`/openbot/resources${suffix}`, { method: 'GET' })
+  },
+
+  createResource(input: {
+    name: string
+    kind?: ResourceItem['kind']
+    location: string
+    description?: string
+    projectId?: string | null
+  }): Promise<{ resource: ResourceItem }> {
+    return request<{ resource: ResourceItem }>('/openbot/resources', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateResource(
+    id: string,
+    patch: Partial<{
+      name: string
+      kind: ResourceItem['kind']
+      location: string
+      description: string | null
+      projectId: string | null
+    }>,
+  ): Promise<{ resource: ResourceItem }> {
+    return request<{ resource: ResourceItem }>(`/openbot/resources/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteResource(id: string): Promise<void> {
+    return request<void>(`/openbot/resources/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
   },
 }
