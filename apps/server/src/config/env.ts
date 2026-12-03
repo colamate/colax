@@ -75,6 +75,16 @@ const EnvSchema = z.object({
    */
   COLAX_DEFAULT_PROVIDER: z.string().default(''),
   COLAX_DEFAULT_MODEL: z.string().default(''),
+
+  // Hola 内嵌 AI 会话：Server 直接拉起 `dsh --profile sdk`，由 Hola 自己渲染对话。
+  // 默认指向本地 OpenAI 兼容 stub；生产改成 deepseek-official / deepseek-flash，
+  // 并提供 DEEPSEEK_API_KEY。
+  OPENBOT_CHAT_PROVIDER: z.string().min(1).default('colax-mock'),
+  OPENBOT_CHAT_MODEL: z.string().min(1).default('mock-chat'),
+  OPENBOT_CHAT_BASE_URL: z.string().default('http://127.0.0.1:4599/v1'),
+  OPENBOT_CHAT_API_KEY_ENV: z.string().min(1).default('COLAX_MOCK_API_KEY'),
+  /** How long one assistant turn may take before the stream reports a timeout. */
+  OPENBOT_CHAT_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(180),
 })
 
 export type Env = z.infer<typeof EnvSchema>

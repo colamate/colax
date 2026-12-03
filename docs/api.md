@@ -79,27 +79,25 @@ Authorization: Bearer <accessToken>
 **不接受请求体/查询参数传入**；所有查询都带 `owner_id` 条件，其它用户的会话按 404 处理，
 不会泄露会话是否存在。
 
-| 方法   | 路径                   | 说明                                                     |
-| ------ | ---------------------- | -------------------------------------------------------- |
-| GET    | `/sessions`            | 当前用户的会话列表，可按 `?status=active\|archived` 过滤 |
-| POST   | `/sessions`            | 创建会话 `{ title, providerKind?, model? }`              |
-| GET    | `/sessions/:id`        | 会话详情（仅本人）                                       |
-| PATCH  | `/sessions/:id`        | 修改 `{ title?, status? }`（仅本人）                     |
-| DELETE | `/sessions/:id`        | 删除会话及其事件（仅本人，204）                          |
-| GET    | `/sessions/:id/events` | 事件日志（仅本人）                                       |
-| POST   | `/sessions/:id/events` | 追加事件 `{ type, payload }`，seq 自动递增（仅本人）     |
+| 方法   | 路径                   | 说明                                                                                             |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------ |
+| GET    | `/sessions`            | 当前用户的会话列表，可按 `?status=active\|archived` 过滤                                         |
+| POST   | `/sessions`            | 创建会话：`{ title, providerKind?, model?, projectId?, workspaceDir?, agentIds?, attachments? }` |
+| GET    | `/sessions/:id`        | 会话详情（仅本人），含 `agentIds[]` 与 `attachments[]`                                           |
+| PATCH  | `/sessions/:id`        | 修改标题/状态/项目/目录/成员/附件（仅本人，数组为整组替换）                                      |
+| DELETE | `/sessions/:id`        | 删除会话及其事件（仅本人，204）                                                                  |
+| GET    | `/sessions/:id/events` | 事件日志（仅本人）                                                                               |
+| POST   | `/sessions/:id/events` | 追加事件 `{ type, payload }`，seq 自动递增（仅本人）                                             |
 
 ## Harness 用户 Host
 
 Harness 上游是单用户进程，因此每个登录用户由 Server 拉起独立的 `dsh web`（独立 `DSH_HOME` +
 MySQL `user_id` 作用域）。客户端登录成功后调用本接口，拿到属于自己的 Host 地址并跳转。
 
-| 方法 | 路径            | 说明                                                              |
-| ---- | --------------- | ----------------------------------------------------------------- |
-| 方法 | 路径            | 说明                                                              |
-| ---- | --------------- | ----------------------------------------------------------------- |
-| POST | `/hosts/ensure` | 确保当前用户的 Host 正在运行，返回 `{ userId, url, portalUrl }`   |
-| GET  | `/hosts/route`  | 供 nginx `auth_request` 调用：读 Cookie 返回 Host 端口响应头      |
+| 方法 | 路径            | 说明                                                                                                                  |
+| ---- | --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| POST | `/hosts/ensure` | 确保当前用户的 Host 正在运行；可带 `{ workspaceDir }` 让 Host 以该目录为默认工作区；返回 `{ userId, url, portalUrl }` |
+| GET  | `/hosts/route`  | 供 nginx `auth_request` 调用：读 Cookie 返回 Host 端口响应头                                                          |
 
 - `Authorization: Bearer <accessToken>` 必需；用户身份取自 JWT `sub`，不接受请求体传入。
 - 本地开发用进程启动器；`DSH_LAUNCHER=disabled` 时返回 `503 HOST_LAUNCHER_DISABLED`。
@@ -171,6 +169,70 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 
 `action` 取值：`user.status.update`、`user.roles.update`、`role.create`、`role.update`、
 `role.delete`、`manager.create`、`manager.status.update`、`manager.roles.update`。
+
+## OpenBot 资产、项目、任务、资源
+
+全部要求 `Authorization: Bearer <accessToken>`，`owner_id` 取自 JWT `sub`；跨用户访问一律 404。
+
+| 方法   | 路径                              | 说明                                                                                     |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------- |
+| GET    | `/openbot/assets/skills`          | Skill 列表                                                                               |
+| POST   | `/openbot/assets/skills`          | 新建 `{ name, source?, config?, enabled? }`                                              |
+| PATCH  | `/openbot/assets/skills/:id`      | 修改（同名 409 `SKILL_NAME_TAKEN`）                                                      |
+| DELETE | `/openbot/assets/skills/:id`      | 删除（204）                                                                              |
+| GET    | `/openbot/assets/mcp-servers`     | MCP 列表                                                                                 |
+| POST   | `/openbot/assets/mcp-servers`     | 新建 `{ name, transport: stdio\|http\|sse, config?, enabled? }`                          |
+| PATCH  | `/openbot/assets/mcp-servers/:id` | 修改                                                                                     |
+| DELETE | `/openbot/assets/mcp-servers/:id` | 删除                                                                                     |
+| GET    | `/openbot/assets/agents`          | Agents 列表                                                                              |
+| POST   | `/openbot/assets/agents`          | 新建 `{ name, description?, config?, enabled? }`                                         |
+| PATCH  | `/openbot/assets/agents/:id`      | 修改                                                                                     |
+| DELETE | `/openbot/assets/agents/:id`      | 删除                                                                                     |
+| GET    | `/openbot/projects`               | 项目列表（`path` 为绝对路径，owner 内唯一）                                              |
+| POST   | `/openbot/projects`               | 新建 `{ name, path, description?, status? }`                                             |
+| PATCH  | `/openbot/projects/:id`           | 修改（目录重复 409 `PROJECT_PATH_TAKEN`）                                                |
+| DELETE | `/openbot/projects/:id`           | 删除；会话/任务/资源的 `projectId` 置空，不删除数据                                      |
+| GET    | `/openbot/tasks`                  | 任务列表，可带 `?status=&projectId=`                                                     |
+| POST   | `/openbot/tasks`                  | 新建 `{ title, projectId?, assigneeAgentId?, status?, priority?, description?, dueAt? }` |
+| PATCH  | `/openbot/tasks/:id`              | 修改                                                                                     |
+| DELETE | `/openbot/tasks/:id`              | 删除                                                                                     |
+| GET    | `/openbot/resources`              | 资源列表，可带 `?kind=file\|link\|note&projectId=`                                       |
+| POST   | `/openbot/resources`              | 新建 `{ name, kind?, location, projectId?, description? }`                               |
+| PATCH  | `/openbot/resources/:id`          | 修改                                                                                     |
+| DELETE | `/openbot/resources/:id`          | 删除                                                                                     |
+
+- `workspaceDir`、项目 `path` 必须是绝对路径；`/hosts/ensure` 传目录时会校验存在性（400
+  `WORKSPACE_DIR_MISSING` / `INVALID_WORKSPACE_DIR`）。
+- 附件只存路径与元数据（`{ name, path, kind, size? }`），不上传文件字节。
+- 新增错误码：`SKILL_NAME_TAKEN`、`MCP_NAME_TAKEN`、`AGENT_NAME_TAKEN`、
+  `PROJECT_PATH_TAKEN`（409）；`SKILL_NOT_FOUND`、`MCP_NOT_FOUND`、`AGENT_NOT_FOUND`、
+  `PROJECT_NOT_FOUND`、`TASK_NOT_FOUND`、`RESOURCE_NOT_FOUND`（404）。
+
+## Hola 内嵌 AI 对话
+
+会话页直接渲染对话，不跳转 Harness Web。Server 为每个会话按需拉起 `dsh --profile sdk`，
+用换行分帧 JSON-RPC 驱动，并把事件转成 SSE 返回浏览器；聊天记录写入 `hola_session_events`
+（`chat/user` / `chat/assistant`）。
+
+| 方法 | 路径                                  | 说明                                            |
+| ---- | ------------------------------------- | ----------------------------------------------- |
+| GET  | `/openbot/chat/sessions/:id/messages` | 读取会话聊天记录（user/assistant，按 seq 升序） |
+| POST | `/openbot/chat/sessions/:id/messages` | 发送 `{ text }`，返回 `text/event-stream`       |
+
+SSE 每帧为 `data: {"type": ...}`：
+
+| type        | 载荷                                  | 说明                                         |
+| ----------- | ------------------------------------- | -------------------------------------------- |
+| `status`    | `{ status: starting\|running\|idle }` | 运行时状态                                   |
+| `assistant` | `{ text }`                            | 一条助手消息（Harness 的 assistant/message） |
+| `tool`      | `{ name }`                            | 正在调用工具                                 |
+| `error`     | `{ message }`                         | 本轮失败                                     |
+| `done`      | —                                     | 本轮结束                                     |
+
+- 模型路由：`OPENBOT_CHAT_PROVIDER` / `OPENBOT_CHAT_MODEL`（默认 `colax-mock` / `mock-chat`，
+  指向本地 stub）；生产设为 `deepseek-official` / `deepseek-flash` 并提供 `DEEPSEEK_API_KEY`。
+- 会话 `workspaceDir` 是运行时 cwd；修改后下一条消息会重启该会话的运行时。
+- 审批请求默认拒绝、工具提问默认取消，避免无 UI 时挂死；这是当前单轮对话的安全默认值。
 
 ## 健康检查
 

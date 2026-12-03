@@ -1,4 +1,5 @@
 import { AppError, tooManyRequests } from './app-error.js'
+import { env } from '../config/env.js'
 import { getRedis } from './redis.js'
 
 interface MemoryCounter {
@@ -8,6 +9,19 @@ interface MemoryCounter {
 
 const memoryCounters = new Map<string, MemoryCounter>()
 let memorySweepAt = 0
+
+/**
+ * Test runs share one Redis instance, so a fixed key would let parallel workers
+ * and back-to-back runs eat the same window (the manager login test started
+ * returning 429). Namespace the counters per worker process instead; production
+ * keys stay unchanged.
+ */
+const keyPrefix = env.NODE_ENV === 'test' ? `rl-test:${process.pid}:` : ''
+
+function scopedKey(key: string): string {
+  return keyPrefix === '' ? key : `${keyPrefix}${key}`
+}
+
 
 function enforceMemory(key: string, limit: number, windowSeconds: number): void {
   const now = Date.now()
@@ -40,15 +54,16 @@ export async function enforceRateLimit(
   limit: number,
   windowSeconds: number,
 ): Promise<void> {
+  const storageKey = scopedKey(key)
   try {
     const redis = getRedis()
     if (redis.status === 'wait') {
       await redis.connect()
     }
 
-    const count = await redis.incr(key)
+    const count = await redis.incr(storageKey)
     if (count === 1) {
-      await redis.expire(key, windowSeconds)
+      await redis.expire(storageKey, windowSeconds)
     }
 
     if (count > limit) {
@@ -58,6 +73,6 @@ export async function enforceRateLimit(
     if (error instanceof AppError) {
       throw error
     }
-    enforceMemory(key, limit, windowSeconds)
+    enforceMemory(storageKey, limit, windowSeconds)
   }
 }

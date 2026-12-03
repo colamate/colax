@@ -19,7 +19,7 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createWriteStream, existsSync } from 'node:fs'
-import { lstat, mkdir, symlink } from 'node:fs/promises'
+import { lstat, mkdir, realpath, stat, symlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
 import { env } from '../../config/env.js'
@@ -35,7 +35,10 @@ export interface UserHost {
 }
 
 interface HostRecord extends UserHost {
+  /** Cache key: the user id, plus the workspace directory when scoped. */
+  key: string
   home: string
+  workspaceDir?: string
   child: ChildProcess
   log: ReturnType<typeof createWriteStream>
 }
@@ -50,7 +53,7 @@ const children = new Set<ChildProcess>()
 let cachedRepoRoot: string | undefined
 
 /** Walk up from the working directory to the pnpm workspace root. */
-function repoRoot(): string {
+export function repoRoot(): string {
   if (cachedRepoRoot !== undefined) {
     return cachedRepoRoot
   }
@@ -78,7 +81,7 @@ function userHomeRoot(): string {
 }
 
 /** Create `<home>/profiles` as a link to the repository's shared profile tree. */
-async function prepareHome(userId: string): Promise<string> {
+export async function prepareHome(userId: string): Promise<string> {
   const home = join(userHomeRoot(), userId)
   const sharedProfiles = join(repoRoot(), '.dsh', 'profiles')
   if (!existsSync(sharedProfiles)) {
@@ -99,15 +102,42 @@ async function prepareHome(userId: string): Promise<string> {
   return home
 }
 
+const ABSOLUTE_PATH = /^(?:\/|[A-Za-z]:[\\/])/
+
+/** Resolve the directory a session asked to run in, or reject it clearly. */
+async function resolveWorkspace(workspaceDir: string): Promise<string> {
+  if (!ABSOLUTE_PATH.test(workspaceDir)) {
+    throw badRequest('workspaceDir must be an absolute path', 'INVALID_WORKSPACE_DIR')
+  }
+  try {
+    const resolved = await realpath(workspaceDir)
+    const info = await stat(resolved)
+    if (!info.isDirectory()) {
+      throw badRequest('workspaceDir must be a directory', 'INVALID_WORKSPACE_DIR')
+    }
+    return resolved
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error
+    }
+    throw badRequest(`workspaceDir does not exist: ${workspaceDir}`, 'WORKSPACE_DIR_MISSING')
+  }
+}
+
 /** Spawn one `dsh web` process and wait for the browser URL it prints. */
-async function launchHost(userId: string): Promise<HostRecord> {
+async function launchHost(userId: string, workspaceDir?: string): Promise<HostRecord> {
   const home = await prepareHome(userId)
-  const command = process.env.DSH_LAUNCH_COMMAND ?? 'pnpm'
+  const resolvedDir = workspaceDir === undefined ? undefined : await resolveWorkspace(workspaceDir)
+  // `pnpm dsh` only resolves inside the repo; an absolute bin keeps a scoped
+  // Host able to start from the session's own directory.
+  const dshBin = join(repoRoot(), 'node_modules', '.bin', 'dsh')
+  const useBin = process.env.DSH_LAUNCH_COMMAND === undefined && existsSync(dshBin)
+  const command = process.env.DSH_LAUNCH_COMMAND ?? (useBin ? dshBin : 'pnpm')
   const trustedHosts = env.COLAX_DSH_TRUSTED_HOSTS.split(',')
     .map((host) => host.trim())
     .filter((host) => host !== '')
   const args = [
-    'dsh',
+    ...(useBin && process.env.DSH_LAUNCH_COMMAND === undefined ? [] : ['dsh']),
     '--profile',
     env.DSH_PROFILE,
     '--no-open',
@@ -119,7 +149,7 @@ async function launchHost(userId: string): Promise<HostRecord> {
   ]
 
   const child = spawn(command, args, {
-    cwd: repoRoot(),
+    cwd: resolvedDir ?? repoRoot(),
     env: {
       ...process.env,
       DSH_HOME: home,
@@ -195,15 +225,32 @@ async function launchHost(userId: string): Promise<HostRecord> {
     }
   })
 
-  return { userId, url, portalUrl: env.DSH_PORTAL_URL, home, child, log }
+  return {
+    userId,
+    key: hostKey(userId, resolvedDir),
+    home,
+    workspaceDir: resolvedDir,
+    url,
+    portalUrl: env.DSH_PORTAL_URL,
+    child,
+    log,
+  }
+}
+
+function hostKey(userId: string, workspaceDir?: string): string {
+  return workspaceDir === undefined ? userId : `${userId}:${workspaceDir}`
 }
 
 function describe(record: HostRecord): UserHost {
   return { userId: record.userId, url: record.url, portalUrl: record.portalUrl }
 }
 
-/** Ensure the signed-in user's own Host is running, and return its browser URL. */
-export async function ensureUserHost(userId: string): Promise<UserHost> {
+/**
+ * Ensure the signed-in user's own Host is running, and return its browser URL.
+ * A workspace directory selects a Host process rooted at that directory, which
+ * is how DeepSeek Harness decides its default workspace.
+ */
+export async function ensureUserHost(userId: string, workspaceDir?: string): Promise<UserHost> {
   if (!USER_ID_PATTERN.test(userId)) {
     throw badRequest('Invalid user id', 'INVALID_USER_ID')
   }
@@ -215,12 +262,13 @@ export async function ensureUserHost(userId: string): Promise<UserHost> {
     )
   }
 
-  const live = running.get(userId)
+  const key = hostKey(userId, workspaceDir)
+  const live = running.get(key)
   if (live !== undefined) {
     return describe(live)
   }
 
-  const inflight = pending.get(userId)
+  const inflight = pending.get(key)
   if (inflight !== undefined) {
     return describe(await inflight)
   }
@@ -233,12 +281,12 @@ export async function ensureUserHost(userId: string): Promise<UserHost> {
     )
   }
 
-  const promise = launchHost(userId)
+  const promise = launchHost(userId, workspaceDir)
     .then((record) => {
-      running.set(userId, record)
+      running.set(key, record)
       record.child.once('exit', () => {
-        if (running.get(userId) === record) {
-          running.delete(userId)
+        if (running.get(key) === record) {
+          running.delete(key)
         }
         children.delete(record.child)
         record.child.stdout?.destroy()
@@ -251,7 +299,7 @@ export async function ensureUserHost(userId: string): Promise<UserHost> {
       pending.delete(userId)
     })
 
-  pending.set(userId, promise)
+  pending.set(key, promise)
   return describe(await promise)
 }
 

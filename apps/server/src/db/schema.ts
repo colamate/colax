@@ -144,6 +144,28 @@ export const auditLogs = mysqlTable(
   (table) => [index('audit_logs_action_idx').on(table.action, table.createdAt)],
 )
 
+/** OpenBot projects: a named working directory owned by one product user. */
+export const openbotProjects = mysqlTable(
+  'openbot_projects',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    ownerId: varchar('owner_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 128 }).notNull(),
+    // 700 而非 1024：`(owner_id, path)` 唯一索引在 utf8mb4 下是 (36 + 700) * 4 = 2944 字节，
+    // 仍低于 InnoDB 的 3072 上限；1024 会到 4240 字节，建表直接报 ERROR 1071。
+    path: varchar('path', { length: 700 }).notNull(),
+    description: varchar('description', { length: 255 }),
+    status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('openbot_projects_owner_path_uq').on(table.ownerId, table.path),
+    index('openbot_projects_owner_idx').on(table.ownerId, table.updatedAt),
+  ],
+)
+
 /** Hola conversation metadata. Event payloads live in `hola_session_events`. */
 export const holaSessions = mysqlTable(
   'hola_sessions',
@@ -155,10 +177,17 @@ export const holaSessions = mysqlTable(
     title: varchar('title', { length: 255 }).notNull(),
     providerKind: varchar('provider_kind', { length: 32 }),
     model: varchar('model', { length: 128 }),
+    projectId: varchar('project_id', { length: 36 }).references(() => openbotProjects.id, {
+      onDelete: 'set null',
+    }),
+    workspaceDir: varchar('workspace_dir', { length: 1024 }),
     status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
     ...timestamps,
   },
-  (table) => [index('hola_sessions_owner_idx').on(table.ownerId, table.updatedAt)],
+  (table) => [
+    index('hola_sessions_owner_idx').on(table.ownerId, table.updatedAt),
+    index('hola_sessions_project_idx').on(table.projectId),
+  ],
 )
 
 /** Append-only session event log, mirroring the harness `SessionEvent` stream. */
@@ -241,6 +270,88 @@ export const agents = mysqlTable(
     ...timestamps,
   },
   (table) => [uniqueIndex('agents_owner_name_uq').on(table.ownerId, table.name)],
+)
+
+/** OpenBot tasks: lightweight work items scoped to a project and optional agent. */
+export const openbotTasks = mysqlTable(
+  'openbot_tasks',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    ownerId: varchar('owner_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    projectId: varchar('project_id', { length: 36 }).references(() => openbotProjects.id, {
+      onDelete: 'set null',
+    }),
+    assigneeAgentId: varchar('assignee_agent_id', { length: 36 }).references(() => agents.id, {
+      onDelete: 'set null',
+    }),
+    title: varchar('title', { length: 255 }).notNull(),
+    description: text('description'),
+    status: mysqlEnum('status', ['todo', 'doing', 'done', 'blocked']).notNull().default('todo'),
+    priority: mysqlEnum('priority', ['low', 'medium', 'high']).notNull().default('medium'),
+    dueAt: timestamp('due_at'),
+    ...timestamps,
+  },
+  (table) => [
+    index('openbot_tasks_owner_idx').on(table.ownerId, table.status),
+    index('openbot_tasks_project_idx').on(table.projectId),
+  ],
+)
+
+/** OpenBot resources: file paths, links and notes attached to a project. */
+export const openbotResources = mysqlTable(
+  'openbot_resources',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    ownerId: varchar('owner_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    projectId: varchar('project_id', { length: 36 }).references(() => openbotProjects.id, {
+      onDelete: 'set null',
+    }),
+    name: varchar('name', { length: 128 }).notNull(),
+    kind: mysqlEnum('kind', ['file', 'link', 'note']).notNull().default('file'),
+    location: varchar('location', { length: 1024 }).notNull(),
+    description: varchar('description', { length: 255 }),
+    ...timestamps,
+  },
+  (table) => [
+    index('openbot_resources_owner_idx').on(table.ownerId, table.kind),
+    index('openbot_resources_project_idx').on(table.projectId),
+  ],
+)
+
+/** Session members: the agents (agent presets) a product session runs with. */
+export const holaSessionAgents = mysqlTable(
+  'hola_session_agents',
+  {
+    sessionId: varchar('session_id', { length: 36 })
+      .notNull()
+      .references(() => holaSessions.id, { onDelete: 'cascade' }),
+    agentId: varchar('agent_id', { length: 36 })
+      .notNull()
+      .references(() => agents.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.agentId] })],
+)
+
+/** Session attachments: references only; file bytes stay on disk. */
+export const holaSessionAttachments = mysqlTable(
+  'hola_session_attachments',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    sessionId: varchar('session_id', { length: 36 })
+      .notNull()
+      .references(() => holaSessions.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 255 }).notNull(),
+    path: varchar('path', { length: 1024 }).notNull(),
+    kind: mysqlEnum('kind', ['file', 'image', 'link']).notNull().default('file'),
+    size: bigint('size', { mode: 'number', unsigned: true }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('hola_session_attachments_session_idx').on(table.sessionId)],
 )
 
 export const usersRelations = relations(users, ({ many }) => ({

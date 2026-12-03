@@ -1,10 +1,16 @@
 import type { FastifyInstance } from 'fastify'
 
 import { forbidden } from '../../lib/app-error.js'
+import { parseInput } from '../../lib/validation.js'
 import { verifyAccessToken } from '../../lib/jwt.js'
 import { loadSubjectAccess } from '../access/access.service.js'
 import { readAuthCookie } from './host.cookie.js'
 import { ensureUserHost } from './host.service.js'
+import { z } from 'zod'
+
+const EnsureHostSchema = z.object({
+  workspaceDir: z.string().trim().min(1).max(1024).optional(),
+})
 
 /** Header the reverse proxy reads to pick the per-user upstream port. */
 export const HOST_PORT_HEADER = 'x-colax-host-port'
@@ -20,8 +26,9 @@ export async function hostRoutes(app: FastifyInstance): Promise<void> {
     if (userId === undefined) {
       throw new Error('authenticateUser must populate request.auth')
     }
+    const input = parseInput(EnsureHostSchema, request.body ?? {})
 
-    return { host: await ensureUserHost(userId) }
+    return { host: await ensureUserHost(userId, input.workspaceDir) }
   })
 
   /**

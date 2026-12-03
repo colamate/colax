@@ -1,9 +1,11 @@
-import { closeDatabase, runMigrations } from './migrate.js'
+import { applyMigrations, closeDatabase, withSchemaLock } from './migrate.js'
 import { seedDatabase } from './seed.js'
 
 try {
-  await runMigrations()
-  const summary = await seedDatabase()
+  const summary = await withSchemaLock(async () => {
+    await applyMigrations()
+    return seedDatabase()
+  })
   console.log(
     `[db] seeded ${summary.roles} roles, ${summary.permissions} permissions; admin ${summary.managerEmail} (${
       summary.managerCreated ? 'created' : 'existing'
