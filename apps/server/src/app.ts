@@ -14,6 +14,12 @@ import { stopUserHosts } from './modules/host/host.service.js'
 import { adminRoutes } from './modules/manager/admin/admin.routes.js'
 import { managerRoutes } from './modules/manager/auth/auth.routes.js'
 import { registerAuthGuards } from './plugins/auth.js'
+import { chatRoutes } from './modules/chat/chat.routes.js'
+import { startChatRuntimeSweeper, stopChatRuntimes } from './modules/chat/chat.service.js'
+import { assetRoutes } from './modules/openbot/assets/assets.routes.js'
+import { projectRoutes } from './modules/openbot/projects/projects.routes.js'
+import { resourceRoutes } from './modules/openbot/resources/resources.routes.js'
+import { taskRoutes } from './modules/openbot/tasks/tasks.routes.js'
 import { sessionRoutes } from './modules/session/session.routes.js'
 
 /**
@@ -52,7 +58,13 @@ export async function buildApp(): Promise<FastifyInstance> {
   })
 
   await app.register(helmet)
-  await app.register(cors, { origin: allowedOrigins(), credentials: true })
+  await app.register(cors, {
+    origin: allowedOrigins(),
+    credentials: true,
+    // @fastify/cors defaults to GET/HEAD/POST only, which blocks every PATCH
+    // from the manager and Hola origins before the request reaches a route.
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  })
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error instanceof AppError) {
@@ -111,11 +123,20 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(authRoutes, { prefix: '/auth' })
   await app.register(accountRoutes)
   await app.register(sessionRoutes, { prefix: '/sessions' })
+  await app.register(assetRoutes, { prefix: '/openbot/assets' })
+  await app.register(projectRoutes, { prefix: '/openbot/projects' })
+  await app.register(taskRoutes, { prefix: '/openbot/tasks' })
+  await app.register(resourceRoutes, { prefix: '/openbot/resources' })
+  await app.register(chatRoutes, { prefix: '/openbot/chat' })
+
+  const stopChatSweeper = startChatRuntimeSweeper()
   await app.register(hostRoutes, { prefix: '/hosts' })
   await app.register(managerRoutes, { prefix: '/manager' })
   await app.register(adminRoutes, { prefix: '/manager' })
 
   app.addHook('onClose', async () => {
+    stopChatSweeper()
+    stopChatRuntimes()
     await stopUserHosts()
     await closeRedis()
   })
