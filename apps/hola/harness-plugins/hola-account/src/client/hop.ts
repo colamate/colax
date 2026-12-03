@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Loop-breaker for the multi-Host routing in `hola-account`.
  *
  * Every Host validates its own view of the session independently, so two Hosts

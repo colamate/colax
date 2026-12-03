@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { Descriptions, Space, Tag, Typography } from 'antd'
 import './Profile.css'
 

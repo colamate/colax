@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { and, count, eq, inArray, like, or } from 'drizzle-orm'
 
 import { db } from '../../../db/client.js'

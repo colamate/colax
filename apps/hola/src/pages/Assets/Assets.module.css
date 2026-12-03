@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -9,6 +16,7 @@
   flex-direction: column;
   min-height: 140px;
   padding: 16px;
+  border: 1px solid var(--hola-border);
   border-radius: 14px;
   background: var(--hola-surface);
   box-shadow: var(--hola-shadow);

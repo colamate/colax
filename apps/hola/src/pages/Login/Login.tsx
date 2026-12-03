@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { LockOutlined, MailOutlined, UserOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Form, Input, Segmented, Typography, theme } from 'antd'
 import { useState, type ReactElement } from 'react'

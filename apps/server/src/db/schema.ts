@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { relations } from 'drizzle-orm'
 import {
   bigint,
@@ -182,11 +189,16 @@ export const holaSessions = mysqlTable(
     }),
     workspaceDir: varchar('workspace_dir', { length: 1024 }),
     status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
+    /**
+     * 软删除标记：产品会话不物理删除，误删后仍可审计；所有读取都会过滤该字段。
+     */
+    deletedAt: timestamp('deleted_at'),
     ...timestamps,
   },
   (table) => [
     index('hola_sessions_owner_idx').on(table.ownerId, table.updatedAt),
     index('hola_sessions_project_idx').on(table.projectId),
+    index('hola_sessions_owner_deleted_idx').on(table.ownerId, table.deletedAt),
   ],
 )
 
@@ -217,11 +229,25 @@ export const aiProviders = mysqlTable(
     kind: mysqlEnum('kind', ['openai', 'anthropic', 'deepseek', 'custom']).notNull(),
     label: varchar('label', { length: 128 }).notNull(),
     baseUrl: varchar('base_url', { length: 512 }),
+    /**
+     * API 只写字段。写入前用 AES-GCM 加密，任何响应都不会序列化该列。
+     */
     apiKeyCipher: text('api_key_cipher'),
+    model: varchar('model', { length: 128 }),
+    contextWindow: int('context_window', { unsigned: true }),
+    maxOutput: int('max_output', { unsigned: true }),
+    /** 配置的模型是否支持推理档位。 */
+    reasoning: boolean('reasoning').notNull().default(false),
+    /** 多个启用供应商并存时，优先级高者胜出。 */
+    priority: int('priority').notNull().default(0),
+    isDefault: boolean('is_default').notNull().default(false),
     enabled: boolean('enabled').notNull().default(true),
     ...timestamps,
   },
-  (table) => [index('ai_providers_owner_idx').on(table.ownerId, table.kind)],
+  (table) => [
+    index('ai_providers_owner_idx').on(table.ownerId, table.kind),
+    index('ai_providers_owner_default_idx').on(table.ownerId, table.isDefault),
+  ],
 )
 
 export const skills = mysqlTable(

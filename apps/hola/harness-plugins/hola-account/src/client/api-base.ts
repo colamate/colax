@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 /** Product auth cookie lifetime: one day from sign-in. */
 export const AUTH_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60
 

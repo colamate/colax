@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import cors from '@fastify/cors'
 import helmet from '@fastify/helmet'
 import { sql } from 'drizzle-orm'
@@ -18,6 +25,7 @@ import { chatRoutes } from './modules/chat/chat.routes.js'
 import { startChatRuntimeSweeper, stopChatRuntimes } from './modules/chat/chat.service.js'
 import { assetRoutes } from './modules/openbot/assets/assets.routes.js'
 import { projectRoutes } from './modules/openbot/projects/projects.routes.js'
+import { providerRoutes } from './modules/openbot/providers/providers.routes.js'
 import { resourceRoutes } from './modules/openbot/resources/resources.routes.js'
 import { taskRoutes } from './modules/openbot/tasks/tasks.routes.js'
 import { sessionRoutes } from './modules/session/session.routes.js'
@@ -125,6 +133,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(sessionRoutes, { prefix: '/sessions' })
   await app.register(assetRoutes, { prefix: '/openbot/assets' })
   await app.register(projectRoutes, { prefix: '/openbot/projects' })
+  await app.register(providerRoutes, { prefix: '/openbot/providers' })
   await app.register(taskRoutes, { prefix: '/openbot/tasks' })
   await app.register(resourceRoutes, { prefix: '/openbot/resources' })
   await app.register(chatRoutes, { prefix: '/openbot/chat' })

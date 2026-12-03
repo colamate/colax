@@ -53,18 +53,18 @@ Tauri Shell (Rust) ── sidecar: dsh host（sqlite profile）
 
 ## 数据模型（M1 落地）
 
-| 表                                                                            | 用途                                                 |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `users`                                                                       | 注册用户（邮箱、密码哈希、状态）                     |
-| `managers`                                                                    | 管理端账号                                           |
-| `roles` / `permissions` / `role_permissions` / `manager_roles` / `user_roles` | RBAC                                                 |
-| `hola_sessions`                                                               | 会话元数据（owner、标题、模型、状态、时间）          |
-| `hola_session_events`                                                         | 追加式事件日志（seq + type + payload），供回放与统计 |
-| `dsh_sessions` / `dsh_session_events`                                         | Harness 日志层（插件自建：header + 追加式事件）      |
-| `ai_providers`                                                                | 服务商配置（kind、base_url、加密密钥、作用域）       |
-| `skills` / `mcp_servers` / `agents`                                           | 个人扩展配置                                         |
-| `refresh_tokens`                                                              | 刷新令牌（可哈希存储，Redis 做失效缓存）             |
-| `audit_logs`                                                                  | 管理端操作审计                                       |
+| 表                                                                            | 用途                                                                              |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `users`                                                                       | 注册用户（邮箱、密码哈希、状态）                                                  |
+| `managers`                                                                    | 管理端账号                                                                        |
+| `roles` / `permissions` / `role_permissions` / `manager_roles` / `user_roles` | RBAC                                                                              |
+| `hola_sessions`                                                               | 会话元数据（owner、标题、模型、状态、`deleted_at` 软删除、时间）                  |
+| `hola_session_events`                                                         | 追加式事件日志（seq + type + payload），供回放与统计                              |
+| `dsh_sessions` / `dsh_session_events`                                         | Harness 日志层（插件自建：header + 追加式事件）                                   |
+| `ai_providers`                                                                | 服务商配置（kind、base_url、加密密钥、模型、上下文/输出、优先级、默认项、作用域） |
+| `skills` / `mcp_servers` / `agents`                                           | 个人扩展配置                                                                      |
+| `refresh_tokens`                                                              | 刷新令牌（可哈希存储，Redis 做失效缓存）                                          |
+| `audit_logs`                                                                  | 管理端操作审计                                                                    |
 
 ## 多租户与安全边界
 

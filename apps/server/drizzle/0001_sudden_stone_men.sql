@@ -1,3 +1,8 @@
+-- Copyright (c) 2026 Colax. All rights reserved.
+-- Author: AI
+-- Design By: dbxiao
+-- Write By: AI
+
 CREATE TABLE `hola_session_agents` (
 	`session_id` varchar(36) NOT NULL,
 	`agent_id` varchar(36) NOT NULL,

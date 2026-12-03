@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { desktopPlatform } from './desktop'
 import type { PlatformAdapter } from './types'
 import { webPlatform } from './web'

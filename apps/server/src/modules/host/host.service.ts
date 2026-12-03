@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Per-user Harness Host supervision (local development launcher).
  *
  * DeepSeek Harness has no multi-user mode: `SessionPersistence.list()` carries

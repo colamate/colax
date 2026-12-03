@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Hola account gate and menu for the Harness web client.
  *
  * - A full-screen gate blocks product usage until a Hola email session exists.

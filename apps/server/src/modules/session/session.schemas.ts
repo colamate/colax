@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { z } from 'zod'
 
 import { AbsolutePathSchema } from '../openbot/shared.js'
@@ -35,6 +42,10 @@ export const UpdateSessionSchema = z
 export const AppendEventSchema = z.object({
   type: z.string().trim().min(1).max(64),
   payload: z.record(z.string(), z.unknown()),
+})
+
+export const BatchDeleteSessionsSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(100),
 })
 
 export const ListSessionsQuerySchema = z.object({

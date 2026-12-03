@@ -1,9 +1,16 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { resolve } from 'node:path'
 
 import { config } from 'dotenv'
 import { z } from 'zod'
 
-// Load the workspace-level .env first, then a package-local override if present.
+// 先加载仓库根 .env，再加载包内 .env；默认不覆盖已有进程环境。
 config({
   path: [
     resolve(import.meta.dirname, '../../../../.env'),
@@ -39,13 +46,11 @@ const EnvSchema = z.object({
   SEED_MANAGER_EMAIL: z.email().default('admin@colajs.com'),
   SEED_MANAGER_PASSWORD: z.string().min(8).default('colax-admin-dev'),
 
-  // Internal secret shared with the DeepSeek Harness host (wired in M2).
+  // 与 DeepSeek Harness Host 共享的内部密钥（M2 接入）。
   INTERNAL_API_TOKEN: z.string().min(1).default('colax-local-internal-token'),
 
-  // Per-user Harness Hosts. Each signed-in user gets a Host process with its
-  // own DSH_HOME and MySQL user scope, so sessions cannot cross users. This
-  // local process launcher is a development convenience; a deployment replaces
-  // it with an orchestrator that starts one container per user.
+  // 每用户 Harness Host：每个登录用户独立 DSH_HOME 与 MySQL 作用域，会话不会串用户。
+  // 本地进程启动器仅用于开发；生产环境替换为每用户容器的编排器。
   DSH_LAUNCHER: z
     .enum(['process', 'disabled'])
     .default(
@@ -53,25 +58,23 @@ const EnvSchema = z.object({
         ? 'disabled'
         : 'process',
     ),
-  /** Shared Host that serves the sign-in gate. */
+  /** 共享登录门 Host 的地址。 */
   DSH_PORTAL_URL: z.string().min(1).default('http://127.0.0.1:4517'),
-  /** Harness profile launched per user. */
+  /** 每用户启动的 Harness profile。 */
   DSH_PROFILE: z.string().min(1).default('web'),
-  /** Root for per-user DSH_HOME directories; empty means `<repo>/.dsh/users`. */
+  /** 每用户 DSH_HOME 根目录；为空时使用 `<repo>/.dsh/users`。 */
   DSH_HOME_ROOT: z.string().default(''),
   /**
-   * Extra authorities every per-user Host accepts for its `/api` browser-trust
-   * fence (comma separated, e.g. `local.hola.colajs.com`). Needed when a reverse
-   * proxy serves the Hosts from the product domain instead of loopback.
+   * 每用户 Host 的 `/api` 浏览器信任围栏额外允许的 authority（逗号分隔）。
+   * 由反向代理从产品域名转发时必填，否则 `/api` 返回 403。
    */
   COLAX_DSH_TRUSTED_HOSTS: z.string().default(''),
-  /** Maximum concurrently running per-user Hosts. */
+  /** 同时运行的每用户 Host 上限。 */
   DSH_MAX_HOSTS: z.coerce.number().int().positive().default(16),
-  /** How long to wait for a Host to print its browser URL, in seconds. */
+  /** 等待 Host 打印浏览器 URL 的秒数。 */
   DSH_START_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(90),
   /**
-   * Default model route for new sessions inside per-user Hosts. Empty values
-   * leave the Harness profile default in place.
+   * 每用户 Host 中新会话的默认模型路由；留空则沿用 Harness profile 默认值。
    */
   COLAX_DEFAULT_PROVIDER: z.string().default(''),
   COLAX_DEFAULT_MODEL: z.string().default(''),
@@ -83,8 +86,16 @@ const EnvSchema = z.object({
   OPENBOT_CHAT_MODEL: z.string().min(1).default('mock-chat'),
   OPENBOT_CHAT_BASE_URL: z.string().default('http://127.0.0.1:4599/v1'),
   OPENBOT_CHAT_API_KEY_ENV: z.string().min(1).default('COLAX_MOCK_API_KEY'),
-  /** How long one assistant turn may take before the stream reports a timeout. */
+  /** 单轮助手回复的超时秒数，超时后 SSE 返回错误帧。 */
   OPENBOT_CHAT_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(180),
+  /**
+   * 每会话托管工作区的根目录。未显式指定目录的会话使用
+   * `<root>/<ownerId>/<sessionId>`，也是删除时唯一允许清理的目录。
+   * 为空时使用 `<repo>/.dsh/workspaces`。
+   */
+  HOLA_SESSION_WORKSPACE_ROOT: z.string().default(''),
+  /** 供应商 API Key 加密的附加密钥；为空时复用 `JWT_SECRET`。 */
+  PROVIDER_SECRET_KEY: z.string().default(''),
 })
 
 export type Env = z.infer<typeof EnvSchema>

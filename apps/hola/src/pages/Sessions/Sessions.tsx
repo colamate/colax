@@ -1,31 +1,52 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import {
   Alert,
   App as AntdApp,
   Avatar,
   Button,
+  Checkbox,
   Drawer,
   Dropdown,
   Empty,
   Form,
   Input,
   Modal,
+  Popover,
   Segmented,
   Select,
   Space,
   Spin,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd'
 import {
-  ArrowLeftOutlined,
+  ApiOutlined,
+  AppstoreOutlined,
+  CopyOutlined,
   DeleteOutlined,
+  FolderAddOutlined,
+  FolderOutlined,
+  LaptopOutlined,
+  MenuOutlined,
+  MessageOutlined,
   MoreOutlined,
   PlusOutlined,
   ReloadOutlined,
+  RobotOutlined,
   SendOutlined,
   SettingOutlined,
+  UserOutlined,
 } from '@ant-design/icons'
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -35,18 +56,29 @@ import {
   type ReactElement,
 } from 'react'
 
+import { Brand } from '../../widgets/components/Brand/Brand'
 import {
   api,
   type AgentItem,
+  type AuthState,
   type ChatMessage,
+  type MeResponse,
   type ProjectItem,
   type SessionDetail,
   type SessionItem,
 } from '../../widgets/apis/client'
+import {
+  readSessionView,
+  writeSessionView,
+  type Preferences,
+  type SessionView,
+} from '../../widgets/constants/preferences'
 import { describe } from '../../widgets/libs/describe-error'
+import { groupSessions } from '../../widgets/libs/session-groups'
+import { SettingsDrawer, type SettingsTab } from './SettingsDrawer'
 import styles from './Sessions.module.css'
 
-type StatusFilter = 'all' | 'active' | 'archived'
+const Assets = lazy(() => import('../Assets/Assets').then((module) => ({ default: module.Assets })))
 
 interface DraftValues {
   title: string
@@ -61,6 +93,12 @@ interface AttachmentDraft {
   kind: 'file' | 'image' | 'link'
 }
 
+interface ProjectValues {
+  name: string
+  path: string
+  description?: string
+}
+
 const KIND_LABELS: Record<AttachmentDraft['kind'], string> = {
   file: '文件',
   image: '图片',
@@ -69,21 +107,46 @@ const KIND_LABELS: Record<AttachmentDraft['kind'], string> = {
 
 const SUGGESTIONS = ['你好，介绍一下你自己', '帮我梳理这个项目的结构', '给我一个今天的工作计划']
 
+const AI_PRODUCTS = [
+  { name: '桌面 AI 助手', description: '在桌面端随时唤起，读取当前窗口与文件上下文。' },
+  { name: 'AI 网络助手', description: '浏览网页时解释页面、提炼要点并生成操作建议。' },
+  { name: 'AI 搜索', description: '聚合多来源检索并给出带引用的答案。' },
+]
+
 function timeLabel(value: string): string {
-  return new Date(value).toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
+  const date = new Date(value)
+  const today = new Date()
+  const sameDay =
+    date.getFullYear() === today.getFullYear() &&
+    date.getMonth() === today.getMonth() &&
+    date.getDate() === today.getDate()
+  return date.toLocaleString('zh-CN', {
+    ...(sameDay ? {} : { month: '2-digit', day: '2-digit' }),
     hour: '2-digit',
     minute: '2-digit',
   })
 }
 
-export function Sessions(): ReactElement {
+/**
+ * Hola 首页工作台：左侧会话/功能管理，中间对话，右侧属性。
+ * 同时负责会话切换、流式回复、批量删除与设置抽屉的编排。
+ */
+export function Sessions(props: {
+  auth: AuthState
+  account: MeResponse | null
+  booting: boolean
+  busy: boolean
+  error: string | null
+  preferences: Preferences
+  onDismissError(): void
+  onPreferencesChange(next: Preferences): void
+  onSignOut(): void
+}): ReactElement {
   const { message, modal } = AntdApp.useApp()
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [projects, setProjects] = useState<ProjectItem[]>([])
   const [agents, setAgents] = useState<AgentItem[]>([])
-  const [filter, setFilter] = useState<StatusFilter>('all')
+  const [view, setView] = useState<SessionView>(() => readSessionView())
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -95,8 +158,19 @@ export function Sessions(): ReactElement {
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
   const [configOpen, setConfigOpen] = useState(false)
+  const [selectMode, setSelectMode] = useState(false)
+  const [checked, setChecked] = useState<Set<string>>(() => new Set())
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('account')
+  const [assetsOpen, setAssetsOpen] = useState(false)
+  const [projectOpen, setProjectOpen] = useState(false)
+  const [aiProductsOpen, setAiProductsOpen] = useState(false)
+  const [viewMenuOpen, setViewMenuOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [inspectorOpen, setInspectorOpen] = useState(false)
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   const [createForm] = Form.useForm<DraftValues>()
+  const [projectForm] = Form.useForm<ProjectValues>()
   const scrollRef = useRef<HTMLDivElement>(null)
   const selectSeq = useRef(0)
 
@@ -111,7 +185,7 @@ export function Sessions(): ReactElement {
     setLoading(true)
     try {
       const [sessionResult, projectResult, agentResult] = await Promise.all([
-        api.listSessions(filter === 'all' ? undefined : filter),
+        api.listSessions(),
         api.listProjects(),
         api.listAgents(),
       ])
@@ -129,7 +203,7 @@ export function Sessions(): ReactElement {
     } finally {
       setLoading(false)
     }
-  }, [filter])
+  }, [])
 
   useEffect(() => {
     void load()
@@ -171,12 +245,48 @@ export function Sessions(): ReactElement {
     }
   }, [messages, streaming, activity])
 
+  useEffect(() => {
+    setChecked((current) => {
+      const existing = new Set(sessions.map((item) => item.id))
+      const next = new Set([...current].filter((id) => existing.has(id)))
+      return next.size === current.size ? current : next
+    })
+  }, [sessions])
+
+  const groups = useMemo(() => groupSessions(sessions, projects, view), [sessions, projects, view])
+  const selected = sessions.find((item) => item.id === selectedId) ?? null
   const projectName = useMemo(() => {
     const map = new Map(projects.map((project) => [project.id, project.name]))
     return (id: string | null): string => (id === null ? '未归项目' : (map.get(id) ?? '已删除项目'))
   }, [projects])
 
-  const selected = sessions.find((item) => item.id === selectedId) ?? null
+  const changeView = (next: SessionView): void => {
+    setView(next)
+    writeSessionView(next)
+  }
+
+  const openSettings = (tab: SettingsTab): void => {
+    setSettingsTab(tab)
+    setSettingsOpen(true)
+    setSidebarOpen(false)
+  }
+
+  const newChat = async (project?: ProjectItem | null): Promise<void> => {
+    try {
+      const result = await api.createSession({
+        title: '新对话',
+        projectId: project?.id ?? null,
+        workspaceDir: project?.path ?? null,
+      })
+      setCreating(false)
+      createForm.resetFields()
+      await load()
+      setSelectedId(result.session.id)
+      setSidebarOpen(false)
+    } catch (caught) {
+      message.error(describe(caught))
+    }
+  }
 
   const send = async (textOverride?: string): Promise<void> => {
     const text = (textOverride ?? draft).trim()
@@ -241,16 +351,77 @@ export function Sessions(): ReactElement {
     try {
       const result = await api.createSession({
         ...values,
-        workspaceDir: values.workspaceDir === '' ? undefined : values.workspaceDir,
+        workspaceDir:
+          values.workspaceDir === undefined || values.workspaceDir === ''
+            ? null
+            : values.workspaceDir,
       })
       setCreating(false)
       createForm.resetFields()
-      message.success('会话已创建')
       await load()
       setSelectedId(result.session.id)
+      message.success('会话已创建')
     } catch (caught) {
       message.error(describe(caught))
     }
+  }
+
+  const createProject = async (values: ProjectValues): Promise<void> => {
+    try {
+      await api.createProject({
+        name: values.name,
+        path: values.path,
+        description: values.description,
+      })
+      setProjectOpen(false)
+      projectForm.resetFields()
+      changeView('project')
+      await load()
+      message.success('项目已创建')
+    } catch (caught) {
+      message.error(describe(caught))
+    }
+  }
+
+  const toggleCheck = (id: string, on?: boolean): void => {
+    setChecked((current) => {
+      const next = new Set(current)
+      const shouldCheck = on ?? !next.has(id)
+      if (shouldCheck) {
+        next.add(id)
+      } else {
+        next.delete(id)
+      }
+      return next
+    })
+  }
+
+  const confirmDelete = (ids: readonly string[]): void => {
+    if (ids.length === 0) {
+      return
+    }
+    modal.confirm({
+      title: ids.length === 1 ? '删除这个会话？' : `删除选中的 ${ids.length} 个会话？`,
+      content: '会话目录与数据库记录都会被删除；数据库采用软删除，便于后续审计。',
+      okText: '删除',
+      cancelText: '取消',
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          await api.deleteSessions(ids)
+          if (selectedId !== null && ids.includes(selectedId)) {
+            setSelectedId(null)
+          }
+          setChecked(new Set())
+          setSelectMode(false)
+          await load()
+          setDetail(null)
+          message.success('会话已删除')
+        } catch (caught) {
+          message.error(describe(caught))
+        }
+      },
+    })
   }
 
   const toggleArchive = async (): Promise<void> => {
@@ -267,27 +438,16 @@ export function Sessions(): ReactElement {
     }
   }
 
-  const remove = async (): Promise<void> => {
-    if (selectedId === null) {
+  const copyId = async (): Promise<void> => {
+    if (selected === null) {
       return
     }
-    modal.confirm({
-      title: '删除这个会话？',
-      content: '聊天记录与附件索引会被删除，磁盘上的文件不会受影响。',
-      okText: '删除',
-      cancelText: '取消',
-      okButtonProps: { danger: true },
-      onOk: async () => {
-        try {
-          await api.deleteSession(selectedId)
-          setSelectedId(null)
-          await load()
-          message.success('会话已删除')
-        } catch (caught) {
-          message.error(describe(caught))
-        }
-      },
-    })
+    try {
+      await navigator.clipboard.writeText(selected.id)
+      message.success('会话 ID 已复制')
+    } catch {
+      message.error('复制失败，请手动选择文本')
+    }
   }
 
   const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
@@ -297,245 +457,325 @@ export function Sessions(): ReactElement {
     }
   }
 
-  const showList = !mobile || selectedId === null
+  const pickSession = (id: string): void => {
+    if (selectMode) {
+      toggleCheck(id)
+      return
+    }
+    setSelectedId(id)
+    setSidebarOpen(false)
+  }
+
+  const sidebar = (
+    <Sidebar
+      accountName={props.account?.user.displayName ?? 'Hola 用户'}
+      email={props.auth.email}
+      sessions={sessions}
+      groups={groups}
+      view={view}
+      selectedId={selectedId}
+      projectName={projectName}
+      loading={loading}
+      selectMode={selectMode}
+      checked={checked}
+      viewMenuOpen={viewMenuOpen}
+      onViewMenuOpen={setViewMenuOpen}
+      onViewChange={changeView}
+      onNewChat={() => void newChat()}
+      onSelect={pickSession}
+      onCheck={toggleCheck}
+      onToggleSelectMode={() => {
+        setSelectMode((current) => !current)
+        setChecked(new Set())
+        setViewMenuOpen(false)
+      }}
+      onSelectAll={() =>
+        setChecked((current) =>
+          current.size === sessions.length ? new Set() : new Set(sessions.map((item) => item.id)),
+        )
+      }
+      onNewChatInProject={(projectId) => {
+        const project = projects.find((item) => item.id === projectId)
+        if (project !== undefined) {
+          void newChat(project)
+        }
+      }}
+      onDeleteChecked={() => confirmDelete([...checked])}
+      onCreateProject={() => {
+        setViewMenuOpen(false)
+        setProjectOpen(true)
+      }}
+      onOpenAiProducts={() => {
+        setAiProductsOpen(true)
+        setSidebarOpen(false)
+      }}
+      onOpenSettings={() => openSettings('account')}
+      onOpenAccount={() => openSettings('account')}
+      onRefresh={() => void load()}
+    />
+  )
 
   return (
-    <div>
-      <div className="page-toolbar">
-        <span className="page-hint">共 {sessions.length} 个会话</span>
-        <Space wrap>
-          <Segmented<StatusFilter>
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { label: '全部', value: 'all' },
-              { label: '进行中', value: 'active' },
-              { label: '已归档', value: 'archived' },
-            ]}
-          />
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
-            刷新
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
-            新建会话
-          </Button>
-        </Space>
-      </div>
-
-      {error !== null && (
-        <Alert
-          type="error"
-          showIcon
-          message={error}
-          closable
-          onClose={() => setError(null)}
-          style={{ marginBottom: 12 }}
-        />
+    <div className={styles.app}>
+      {mobile ? (
+        <Drawer
+          placement="left"
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          size={Math.min(320, window.innerWidth)}
+          styles={{ body: { padding: 0 } }}
+          closable={false}
+        >
+          {sidebar}
+        </Drawer>
+      ) : (
+        <aside className={styles.sidebarWrap}>{sidebar}</aside>
       )}
 
-      <div className={mobile ? styles.shellMobile : styles.shell}>
-        {showList && (
-          <aside className={styles.list}>
-            <div className={styles.listHead}>
-              <span>会话</span>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {sessions.length}
+      <main className={styles.main}>
+        <header className={styles.mainHeader}>
+          <Space size={8} className={styles.headerLeft}>
+            {mobile && (
+              <Button
+                type="text"
+                icon={<MenuOutlined />}
+                aria-label="打开会话列表"
+                onClick={() => setSidebarOpen(true)}
+              />
+            )}
+            <div className={styles.headerTitleGroup}>
+              <Typography.Text strong className={styles.headerTitle}>
+                {selected?.title ?? 'Hola'}
               </Typography.Text>
+              <span className={styles.headerSessionId}>
+                {selected === null ? '选择或新建一个会话' : selected.id}
+              </span>
             </div>
-            <div className={styles.listBody}>
-              {sessions.length === 0 && (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="还没有会话"
-                  style={{ marginTop: 40 }}
+          </Space>
+          <Space size={4}>
+            <span className={styles.statusDotWrap}>
+              <span
+                className={styles.statusDot}
+                style={{ background: props.booting ? '#ff9f0a' : '#34c759' }}
+              />
+              {props.booting ? '连接中' : '已连接'}
+            </span>
+            {selected !== null && (
+              <Tooltip title="会话配置">
+                <Button
+                  type="text"
+                  icon={<SettingOutlined />}
+                  aria-label="会话配置"
+                  onClick={() => setConfigOpen(true)}
                 />
-              )}
-              {sessions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={
-                    item.id === selectedId
-                      ? `${styles.sessionItem} ${styles.sessionActive}`
-                      : styles.sessionItem
-                  }
-                  onClick={() => setSelectedId(item.id)}
-                >
-                  <div className={styles.sessionTop}>
-                    <span className={styles.sessionTitle}>{item.title}</span>
-                    <span className={styles.sessionTime}>{timeLabel(item.updatedAt)}</span>
-                  </div>
-                  <div className={styles.sessionMeta}>
-                    <Tag
-                      color={item.status === 'active' ? 'success' : 'default'}
-                      variant="filled"
-                      bordered={false}
-                    >
-                      {item.status === 'active' ? '进行中' : '已归档'}
-                    </Tag>
-                    <span className={styles.sessionProject}>{projectName(item.projectId)}</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </aside>
+              </Tooltip>
+            )}
+            <Tooltip title="会话属性">
+              <Button
+                type="text"
+                icon={<AppstoreOutlined />}
+                aria-label="会话属性"
+                className={styles.desktopHidden}
+                onClick={() => setInspectorOpen(true)}
+              />
+            </Tooltip>
+            <Dropdown
+              menu={{
+                items: [
+                  { key: 'settings', label: '设置' },
+                  {
+                    key: 'archive',
+                    label: selected?.status === 'active' ? '归档会话' : '恢复会话',
+                  },
+                  { key: 'copy', label: '复制会话 ID' },
+                  { key: 'delete', label: '删除会话', danger: true },
+                ],
+                onClick: ({ key }) => {
+                  if (key === 'settings') openSettings('account')
+                  else if (key === 'archive') void toggleArchive()
+                  else if (key === 'copy') void copyId()
+                  else if (key === 'delete' && selected !== null) confirmDelete([selected.id])
+                },
+              }}
+            >
+              <Button type="text" icon={<MoreOutlined />} aria-label="更多操作" />
+            </Dropdown>
+          </Space>
+        </header>
+
+        {(error ?? props.error) !== null && (
+          <Alert
+            type="error"
+            showIcon
+            message={error ?? props.error}
+            closable
+            onClose={() => {
+              setError(null)
+              props.onDismissError()
+            }}
+            className={styles.alert}
+          />
         )}
 
-        {(!mobile || selectedId !== null) && (
-          <section className={styles.chat}>
-            {selected === null ? (
-              <div className={styles.chatEmpty}>
-                <Empty description="选择一个会话，或新建一个开始聊天。" />
-                <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
-                  新建会话
-                </Button>
-              </div>
-            ) : (
-              <>
-                <header className={styles.chatHead}>
-                  {mobile && (
-                    <Button
-                      type="text"
-                      icon={<ArrowLeftOutlined />}
-                      aria-label="返回会话列表"
-                      onClick={() => setSelectedId(null)}
-                    />
-                  )}
-                  <div className={styles.chatTitleGroup}>
-                    <Typography.Text strong className={styles.chatTitle}>
-                      {selected.title}
-                    </Typography.Text>
-                    <span className={styles.chatMeta}>
-                      {projectName(selected.projectId)}
-                      {selected.workspaceDir === null ? '' : ` · ${selected.workspaceDir}`}
-                    </span>
-                  </div>
-                  <Space size={2}>
-                    <Button
-                      type="text"
-                      icon={<SettingOutlined />}
-                      aria-label="会话配置"
-                      onClick={() => setConfigOpen(true)}
-                    />
-                    <Dropdown
-                      menu={{
-                        items: [
-                          {
-                            key: 'archive',
-                            label: selected.status === 'active' ? '归档会话' : '恢复会话',
-                          },
-                          { key: 'delete', label: '删除会话', danger: true },
-                        ],
-                        onClick: ({ key }) => {
-                          if (key === 'delete') {
-                            void remove()
-                          } else {
-                            void toggleArchive()
-                          }
-                        },
-                      }}
-                    >
-                      <Button type="text" icon={<MoreOutlined />} aria-label="更多操作" />
-                    </Dropdown>
-                  </Space>
-                </header>
-
-                <div className={styles.messages} ref={scrollRef}>
-                  {historyLoading && messages.length === 0 ? (
-                    <div className={styles.center}>
-                      <Spin />
-                    </div>
-                  ) : messages.length === 0 ? (
-                    <div className={styles.welcome}>
-                      <Avatar size={44} className={styles.aiAvatar}>
-                        AI
-                      </Avatar>
-                      <Typography.Title level={4} style={{ margin: '12px 0 4px' }}>
-                        开始和 {selected.title} 对话
-                      </Typography.Title>
-                      <p className={styles.welcomeText}>
-                        消息由 DeepSeek Harness 运行时生成，目录使用会话配置的工作区。
-                      </p>
-                      <div className={styles.suggestions}>
-                        {SUGGESTIONS.map((item) => (
-                          <button
-                            key={item}
-                            type="button"
-                            className={styles.suggestion}
-                            onClick={() => void send(item)}
-                          >
-                            {item}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    messages.map((item) => (
-                      <div
-                        key={item.id}
-                        className={
-                          item.role === 'user'
-                            ? `${styles.messageRow} ${styles.userRow}`
-                            : styles.messageRow
-                        }
+        {selected === null ? (
+          <div className={styles.welcome}>
+            <div className={styles.welcomeLogo}>
+              <Brand />
+            </div>
+            <Typography.Title level={3} style={{ margin: '12px 0 6px' }}>
+              开始新的对话
+            </Typography.Title>
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 20 }}>
+              选择左侧的历史会话，或创建一个新的会话。
+            </Typography.Paragraph>
+            <Space wrap>
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>
+                新对话
+              </Button>
+              <Button icon={<PlusOutlined />} onClick={() => void newChat()}>
+                使用默认目录
+              </Button>
+            </Space>
+          </div>
+        ) : (
+          <>
+            <div className={styles.messages} ref={scrollRef}>
+              {historyLoading && messages.length === 0 ? (
+                <div className={styles.center}>
+                  <Spin />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className={styles.chatWelcome}>
+                  <Avatar size={44} className={styles.aiAvatar}>
+                    AI
+                  </Avatar>
+                  <Typography.Title level={4} style={{ margin: '12px 0 4px' }}>
+                    开始和 {selected.title} 对话
+                  </Typography.Title>
+                  <p className={styles.welcomeText}>
+                    消息由 DeepSeek Harness 运行时生成，目录使用会话配置的工作区。
+                  </p>
+                  <div className={styles.suggestions}>
+                    {SUGGESTIONS.map((item) => (
+                      <button
+                        key={item}
+                        type="button"
+                        className={styles.suggestion}
+                        onClick={() => void send(item)}
                       >
-                        {item.role === 'assistant' && (
-                          <Avatar size={28} className={styles.aiAvatar}>
-                            AI
-                          </Avatar>
-                        )}
-                        <div
-                          className={
-                            item.role === 'user'
-                              ? `${styles.bubble} ${styles.userBubble}`
-                              : styles.bubble
-                          }
-                        >
-                          {item.text}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                  {streaming && (
-                    <div className={styles.messageRow}>
+                        {item}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                messages.map((item) => (
+                  <div
+                    key={item.id}
+                    className={
+                      item.role === 'user'
+                        ? `${styles.messageRow} ${styles.messageUserRow}`
+                        : styles.messageRow
+                    }
+                  >
+                    {item.role === 'assistant' && (
                       <Avatar size={28} className={styles.aiAvatar}>
                         AI
                       </Avatar>
-                      <div className={styles.thinking}>
-                        <span className={styles.dot} />
-                        <span className={styles.dot} />
-                        <span className={styles.dot} />
-                        <span>{activity ?? '正在回复…'}</span>
-                      </div>
+                    )}
+                    <div
+                      className={
+                        item.role === 'user'
+                          ? `${styles.bubble} ${styles.userBubble}`
+                          : styles.bubble
+                      }
+                    >
+                      {item.text}
                     </div>
-                  )}
+                  </div>
+                ))
+              )}
+              {streaming && (
+                <div className={styles.messageRow}>
+                  <Avatar size={28} className={styles.aiAvatar}>
+                    AI
+                  </Avatar>
+                  <div className={styles.thinking}>
+                    <span className={styles.dot} />
+                    <span className={styles.dot} />
+                    <span className={styles.dot} />
+                    <span>{activity ?? '正在回复…'}</span>
+                  </div>
                 </div>
+              )}
+            </div>
 
-                <footer className={styles.composer}>
-                  <Input.TextArea
-                    value={draft}
-                    onChange={(event) => setDraft(event.target.value)}
-                    onKeyDown={onComposerKey}
-                    placeholder="输入消息，Enter 发送，Shift+Enter 换行"
-                    autoSize={{ minRows: 1, maxRows: 5 }}
-                    disabled={streaming}
-                    aria-label="消息输入框"
-                  />
-                  <Button
-                    type="primary"
-                    shape="circle"
-                    icon={<SendOutlined />}
-                    aria-label="发送"
-                    disabled={draft.trim() === '' || streaming}
-                    loading={streaming}
-                    onClick={() => void send()}
-                  />
-                </footer>
-              </>
-            )}
-          </section>
+            <footer className={styles.composer}>
+              <Input.TextArea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={onComposerKey}
+                placeholder="输入消息，Enter 发送，Shift+Enter 换行"
+                autoSize={{ minRows: 1, maxRows: 6 }}
+                disabled={streaming}
+                aria-label="消息输入框"
+              />
+              <Button
+                type="primary"
+                shape="circle"
+                icon={<SendOutlined />}
+                aria-label="发送"
+                disabled={draft.trim() === '' || streaming}
+                loading={streaming}
+                onClick={() => void send()}
+              />
+            </footer>
+          </>
         )}
-      </div>
+      </main>
+
+      {!mobile && (
+        <aside className={styles.inspectorWrap}>
+          <Inspector
+            session={selected}
+            detail={detail}
+            projects={projects}
+            agents={agents}
+            onConfig={() => setConfigOpen(true)}
+            onArchive={() => void toggleArchive()}
+            onDelete={() => selected !== null && confirmDelete([selected.id])}
+            onCopy={() => void copyId()}
+            onNewChat={() => void newChat()}
+          />
+        </aside>
+      )}
+
+      <Drawer
+        title="会话属性"
+        placement="right"
+        open={inspectorOpen}
+        size={Math.min(340, window.innerWidth)}
+        onClose={() => setInspectorOpen(false)}
+        styles={{ body: { padding: 0 } }}
+      >
+        <Inspector
+          session={selected}
+          detail={detail}
+          projects={projects}
+          agents={agents}
+          onConfig={() => {
+            setInspectorOpen(false)
+            setConfigOpen(true)
+          }}
+          onArchive={() => void toggleArchive()}
+          onDelete={() => selected !== null && confirmDelete([selected.id])}
+          onCopy={() => void copyId()}
+          onNewChat={() => {
+            setInspectorOpen(false)
+            void newChat()
+          }}
+        />
+      </Drawer>
 
       <Modal
         title="新建会话"
@@ -571,7 +811,7 @@ export function Sessions(): ReactElement {
               }))}
             />
           </Form.Item>
-          <Form.Item label="工作目录" name="workspaceDir">
+          <Form.Item label="工作目录" name="workspaceDir" extra="留空时使用会话专属目录。">
             <Input placeholder="绝对路径，例如 /Users/you/project" maxLength={1024} />
           </Form.Item>
           <Form.Item label="Agents（成员）" name="agentIds">
@@ -584,6 +824,96 @@ export function Sessions(): ReactElement {
           </Form.Item>
         </Form>
       </Modal>
+
+      <Modal
+        title="新建项目"
+        open={projectOpen}
+        okText="创建"
+        cancelText="取消"
+        width={520}
+        onCancel={() => setProjectOpen(false)}
+        onOk={() => projectForm.submit()}
+        destroyOnHidden
+      >
+        <Form<ProjectValues>
+          form={projectForm}
+          layout="vertical"
+          onFinish={(values) => void createProject(values)}
+        >
+          <Form.Item
+            label="项目名称"
+            name="name"
+            rules={[{ required: true, message: '请输入名称' }]}
+          >
+            <Input maxLength={128} placeholder="例如：Colax" />
+          </Form.Item>
+          <Form.Item
+            label="文件目录"
+            name="path"
+            rules={[{ required: true, message: '请输入绝对路径' }]}
+          >
+            <Input placeholder="/Users/you/project" maxLength={700} />
+          </Form.Item>
+          <Form.Item label="说明" name="description">
+            <Input maxLength={255} placeholder="可选" />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="AI 产品"
+        open={aiProductsOpen}
+        footer={null}
+        onCancel={() => setAiProductsOpen(false)}
+        width={560}
+      >
+        <Typography.Paragraph type="secondary">
+          这些产品入口正在规划中，当前版本先专注对话体验。
+        </Typography.Paragraph>
+        <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+          {AI_PRODUCTS.map((item) => (
+            <div key={item.name} className={styles.productRow}>
+              <Avatar shape="square" icon={<RobotOutlined />} />
+              <div className={styles.productText}>
+                <Typography.Text strong>{item.name}</Typography.Text>
+                <Typography.Text type="secondary">{item.description}</Typography.Text>
+              </div>
+              <Tag variant="filled">敬请期待</Tag>
+            </div>
+          ))}
+        </Space>
+      </Modal>
+
+      <SettingsDrawer
+        open={settingsOpen}
+        tab={settingsTab}
+        account={props.account?.user ?? null}
+        email={props.auth.email}
+        preferences={props.preferences}
+        onTabChange={setSettingsTab}
+        onClose={() => setSettingsOpen(false)}
+        onPreferencesChange={props.onPreferencesChange}
+        onOpenAssets={() => {
+          setSettingsOpen(false)
+          setAssetsOpen(true)
+        }}
+        onSignOut={() => {
+          setSettingsOpen(false)
+          props.onSignOut()
+        }}
+      />
+
+      <Drawer
+        title="扩展管理"
+        open={assetsOpen}
+        size={Math.min(1100, window.innerWidth)}
+        onClose={() => setAssetsOpen(false)}
+        styles={{ body: { padding: 20 } }}
+      >
+        <Suspense fallback={<Spin style={{ display: 'block', margin: '80px auto' }} />}>
+          {assetsOpen && <Assets />}
+        </Suspense>
+      </Drawer>
 
       <SessionConfigDrawer
         open={configOpen}
@@ -600,13 +930,377 @@ export function Sessions(): ReactElement {
   )
 }
 
+function Sidebar(props: {
+  accountName: string
+  email: string
+  sessions: SessionItem[]
+  groups: ReturnType<typeof groupSessions>
+  view: SessionView
+  selectedId: string | null
+  projectName: (id: string | null) => string
+  loading: boolean
+  selectMode: boolean
+  checked: Set<string>
+  viewMenuOpen: boolean
+  onViewMenuOpen(open: boolean): void
+  onViewChange(view: SessionView): void
+  onNewChat(): void
+  onSelect(id: string): void
+  onCheck(id: string, on?: boolean): void
+  onToggleSelectMode(): void
+  onSelectAll(): void
+  onNewChatInProject(projectId: string): void
+  onDeleteChecked(): void
+  onCreateProject(): void
+  onOpenAiProducts(): void
+  onOpenSettings(): void
+  onOpenAccount(): void
+  onRefresh(): void
+}): ReactElement {
+  const menu = (
+    <div className={styles.viewMenu}>
+      <div className={styles.viewMenuLabel}>会话展示</div>
+      <Segmented<SessionView>
+        block
+        value={props.view}
+        onChange={props.onViewChange}
+        options={[
+          { label: '会话平铺', value: 'flat' },
+          { label: '项目管理', value: 'project' },
+        ]}
+      />
+      <Button block icon={<FolderAddOutlined />} onClick={props.onCreateProject}>
+        新建项目
+      </Button>
+      <Button
+        block
+        danger
+        icon={<DeleteOutlined />}
+        onClick={props.onToggleSelectMode}
+        disabled={props.sessions.length === 0}
+      >
+        {props.selectMode ? '退出批量管理' : '批量删除会话'}
+      </Button>
+    </div>
+  )
+
+  return (
+    <div className={styles.sidebar}>
+      <div className={styles.brandRow}>
+        <span className={styles.logoMark}>H</span>
+        <Brand />
+        <Tag className={styles.betaTag} variant="filled">
+          Beta
+        </Tag>
+      </div>
+
+      <Button
+        type="primary"
+        block
+        icon={<PlusOutlined />}
+        className={styles.newChat}
+        onClick={props.onNewChat}
+      >
+        新对话
+      </Button>
+
+      <button type="button" className={styles.railItem} onClick={props.onOpenAiProducts}>
+        <RobotOutlined />
+        <span>AI 产品</span>
+        <Tag variant="filled" className={styles.comingTag}>
+          敬请期待
+        </Tag>
+      </button>
+
+      <div className={styles.sectionHead}>
+        <span>
+          对话
+          <span className={styles.count}>{props.sessions.length}</span>
+        </span>
+        <Space size={0}>
+          <Tooltip title="刷新">
+            <Button
+              type="text"
+              size="small"
+              icon={<ReloadOutlined />}
+              loading={props.loading}
+              onClick={props.onRefresh}
+              aria-label="刷新会话"
+            />
+          </Tooltip>
+          <Popover
+            content={menu}
+            trigger="click"
+            open={props.viewMenuOpen}
+            onOpenChange={props.onViewMenuOpen}
+            placement="bottomRight"
+          >
+            <Button type="text" size="small" icon={<SettingOutlined />} aria-label="会话设置" />
+          </Popover>
+        </Space>
+      </div>
+
+      <div className={styles.sessionScroll}>
+        {props.sessions.length === 0 ? (
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description="还没有会话"
+            style={{ marginTop: 32 }}
+          />
+        ) : (
+          props.groups.map((group) => (
+            <div key={group.key} className={styles.group}>
+              {props.view === 'project' && (
+                <div className={styles.groupHead}>
+                  <Tooltip title={group.path ?? undefined}>
+                    <span className={styles.groupLabel}>
+                      <FolderOutlined />
+                      <span>{group.label}</span>
+                    </span>
+                  </Tooltip>
+                  <span className={styles.groupCount}>{group.sessions.length}</span>
+                  {group.projectId !== null && (
+                    <Tooltip title="在该项目中新建对话">
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<PlusOutlined />}
+                        aria-label={`在 ${group.label} 中新建对话`}
+                        onClick={() => props.onNewChatInProject(group.projectId as string)}
+                      />
+                    </Tooltip>
+                  )}
+                </div>
+              )}
+              {group.sessions.map((item) => (
+                <div
+                  key={item.id}
+                  className={
+                    item.id === props.selectedId
+                      ? `${styles.sessionRow} ${styles.sessionRowActive}`
+                      : styles.sessionRow
+                  }
+                >
+                  {props.selectMode && (
+                    <Checkbox
+                      checked={props.checked.has(item.id)}
+                      onChange={(event) => props.onCheck(item.id, event.target.checked)}
+                      aria-label={`选择 ${item.title}`}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className={styles.sessionButton}
+                    onClick={() => props.onSelect(item.id)}
+                    title={item.title}
+                  >
+                    <span className={styles.sessionTitle}>{item.title}</span>
+                    <span className={styles.sessionTime}>{timeLabel(item.updatedAt)}</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          ))
+        )}
+      </div>
+
+      {props.selectMode && (
+        <div className={styles.batchBar}>
+          <div className={styles.batchInfo}>
+            已选 {props.checked.size} 项
+            <Button type="link" size="small" onClick={props.onSelectAll}>
+              {props.checked.size === props.sessions.length ? '取消全选' : '全选'}
+            </Button>
+          </div>
+          <Space size={4}>
+            <Button size="small" onClick={props.onToggleSelectMode}>
+              完成
+            </Button>
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined />}
+              disabled={props.checked.size === 0}
+              onClick={props.onDeleteChecked}
+            >
+              删除
+            </Button>
+          </Space>
+        </div>
+      )}
+
+      <div className={styles.sidebarFoot}>
+        <button type="button" className={styles.userRow} onClick={props.onOpenAccount}>
+          <Avatar size={30} icon={<UserOutlined />} />
+          <span className={styles.userText}>
+            <span className={styles.userName}>{props.accountName}</span>
+            <span className={styles.userEmail}>{props.email}</span>
+          </span>
+        </button>
+        <Tooltip title="设置">
+          <Button
+            type="text"
+            icon={<SettingOutlined />}
+            aria-label="设置"
+            onClick={props.onOpenSettings}
+          />
+        </Tooltip>
+      </div>
+    </div>
+  )
+}
+
+function Inspector(props: {
+  session: SessionItem | null
+  detail: SessionDetail | null
+  projects: ProjectItem[]
+  agents: AgentItem[]
+  onConfig(): void
+  onArchive(): void
+  onDelete(): void
+  onCopy(): void
+  onNewChat(): void
+}): ReactElement {
+  if (props.session === null) {
+    return (
+      <div className={styles.inspector}>
+        <div className={styles.inspectorHead}>会话属性</div>
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description="选择一个会话查看属性"
+          style={{ marginTop: 48 }}
+        />
+        <Button block icon={<PlusOutlined />} onClick={props.onNewChat}>
+          新对话
+        </Button>
+      </div>
+    )
+  }
+
+  const session = props.session
+  const project = props.projects.find((item) => item.id === session.projectId)
+  const members = (props.detail?.agentIds ?? [])
+    .map((id) => props.agents.find((agent) => agent.id === id))
+    .filter((agent): agent is AgentItem => agent !== undefined)
+
+  return (
+    <div className={styles.inspector}>
+      <div className={styles.inspectorHead}>
+        <span>会话属性</span>
+        <Tag color={session.status === 'active' ? 'success' : undefined} variant="filled">
+          {session.status === 'active' ? '进行中' : '已归档'}
+        </Tag>
+      </div>
+
+      <section className={styles.inspectorSection}>
+        <div className={styles.inspectorTitle}>{session.title}</div>
+        <button type="button" className={styles.idRow} onClick={props.onCopy}>
+          <Typography.Text code ellipsis>
+            {session.id}
+          </Typography.Text>
+          <CopyOutlined />
+        </button>
+      </section>
+
+      <InspectorSection title="项目与目录" icon={<FolderOutlined />}>
+        <InfoRow label="项目" value={project?.name ?? '未归项目'} />
+        <InfoRow label="项目目录" value={project?.path ?? '—'} code />
+        <InfoRow label="工作目录" value={session.workspaceDir ?? '跟随默认目录'} code />
+      </InspectorSection>
+
+      <InspectorSection title="模型" icon={<ApiOutlined />}>
+        <InfoRow label="供应商" value={session.providerKind ?? '跟随默认'} />
+        <InfoRow label="模型" value={session.model ?? '跟随默认'} code />
+      </InspectorSection>
+
+      <InspectorSection title="成员" icon={<UserOutlined />}>
+        {members.length === 0 ? (
+          <Typography.Text type="secondary">未指定成员</Typography.Text>
+        ) : (
+          <Space wrap size={[6, 6]}>
+            {members.map((agent) => (
+              <Tag key={agent.id} variant="filled">
+                {agent.name}
+              </Tag>
+            ))}
+          </Space>
+        )}
+      </InspectorSection>
+
+      <InspectorSection title="附件" icon={<MessageOutlined />}>
+        {props.detail === null || props.detail.attachments.length === 0 ? (
+          <Typography.Text type="secondary">暂无附件</Typography.Text>
+        ) : (
+          <ul className={styles.attachmentList}>
+            {props.detail.attachments.map((item) => (
+              <li key={item.id}>
+                <span>{item.name}</span>
+                <span className={styles.attachmentKind}>{KIND_LABELS[item.kind]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </InspectorSection>
+
+      <section className={styles.inspectorActions}>
+        <Button block icon={<SettingOutlined />} onClick={props.onConfig}>
+          会话配置
+        </Button>
+        <Button block icon={<LaptopOutlined />} onClick={props.onArchive}>
+          {session.status === 'active' ? '归档会话' : '恢复会话'}
+        </Button>
+        <Button block danger icon={<DeleteOutlined />} onClick={props.onDelete}>
+          删除会话
+        </Button>
+      </section>
+
+      <div className={styles.inspectorFoot}>
+        创建于 {new Date(session.createdAt).toLocaleString('zh-CN')}
+        <br />
+        更新于 {new Date(session.updatedAt).toLocaleString('zh-CN')}
+      </div>
+    </div>
+  )
+}
+
+function InspectorSection(props: {
+  title: string
+  icon: ReactElement
+  children: ReactElement | ReactElement[]
+}): ReactElement {
+  return (
+    <section className={styles.inspectorSection}>
+      <div className={styles.inspectorSectionTitle}>
+        {props.icon}
+        {props.title}
+      </div>
+      {props.children}
+    </section>
+  )
+}
+
+function InfoRow(props: { label: string; value: string; code?: boolean }): ReactElement {
+  return (
+    <div className={styles.infoRow}>
+      <span className={styles.infoLabel}>{props.label}</span>
+      {props.code === true ? (
+        <Typography.Text code className={styles.infoValue} ellipsis={{ tooltip: props.value }}>
+          {props.value}
+        </Typography.Text>
+      ) : (
+        <span className={styles.infoValue}>{props.value}</span>
+      )}
+    </div>
+  )
+}
+
 function SessionConfigDrawer(props: {
   open: boolean
   detail: SessionDetail | null
   projects: ProjectItem[]
   agents: AgentItem[]
-  onClose: () => void
-  onSaved: (session: SessionDetail) => void
+  onClose(): void
+  onSaved(session: SessionDetail): void
 }): ReactElement {
   const { message } = AntdApp.useApp()
   const [form] = Form.useForm<DraftValues>()

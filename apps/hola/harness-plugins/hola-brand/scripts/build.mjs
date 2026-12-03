@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Build the two halves of a client-capable DSH plugin package.
  *
  * The node half is ordinary ESM. The browser half must travel as a script that

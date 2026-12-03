@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Hola brand occupant for the web client: the sidebar wordmark.
  *
  * The official brand package only claims these slots when the client is built

@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
 import { z } from 'zod'
 
 export const TaskStatusSchema = z.enum(['todo', 'doing', 'done', 'blocked'])

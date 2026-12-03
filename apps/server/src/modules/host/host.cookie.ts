@@ -1,4 +1,11 @@
 /**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
  * Reads the product auth cookie written by the Hola client plugin.
  *
  * The cookie is the only session store shared by the sign-in gate and every
