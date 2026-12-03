@@ -308,7 +308,7 @@ flowchart LR
 | 资产中心       | `AssetTabs`、`AssetCard`、`AssetEditorDrawer`     | `pages/Assets/`                       |
 | 项目/任务/资源 | 各自页面 + 共用 `PageCard`/`Toolbar`              | `pages/*`、`widgets/components/`      |
 
-约束：样式用 `*.module.css`；数据只经 `widgets/apis/client.ts`；平台差异只进 `src/platform/`；antd v6 用 `Space orientation`、`Tag variant="filled"`、`Modal destroyOnHidden`；行高传倍数。
+约束：样式用 Tailwind 工具类 + shadcn 组件；数据只经 `widgets/apis/client.ts`；平台差异只进 `src/platform/`。前端自 v0.5.0 起不再使用 antd，见 ADR-0004。
 
 ## 12. 风险与未决
 

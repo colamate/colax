@@ -5,27 +5,15 @@
  * Write By: AI
  */
 
-import { useEffect, useLayoutEffect, useState } from 'react'
-import {
-  Alert,
-  App as AntdApp,
-  Avatar,
-  ConfigProvider,
-  Layout,
-  Menu,
-  Typography,
-  theme,
-} from 'antd'
-import zhCN from 'antd/locale/zh_CN'
-import {
-  AuditOutlined,
-  IdcardOutlined,
-  SafetyCertificateOutlined,
-  SettingOutlined,
-  TeamOutlined,
-  UserOutlined,
-} from '@ant-design/icons'
+import { ClipboardList, IdCard, Settings, ShieldCheck, UserRound, Users } from 'lucide-react'
+import { useEffect, useLayoutEffect, useState, type ReactElement } from 'react'
+import { Toaster, toast } from 'sonner'
 
+import { Alert } from '@/components/ui/alert'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
 import { api, apiBase, type AuthTokens, type MeResponse } from './widgets/apis/client'
 import { Brand } from './widgets/components/Brand/Brand'
 import { SettingsPanel } from './widgets/components/SettingsPanel/SettingsPanel'
@@ -35,18 +23,16 @@ import { Audit } from './pages/Audit/Audit'
 import { Login } from './pages/Login/Login'
 import { Permissions } from './pages/Permissions/Permissions'
 import { Profile } from './pages/Profile/Profile'
-import { Users } from './pages/Users/Users'
+import { Users as UsersPage } from './pages/Users/Users'
 import {
   applyDocumentTheme,
   DEFAULT_THEME,
+  isDark,
   loadTheme,
   saveTheme,
-  themeConfigOf,
   watchSystemTheme,
   type ThemeSettings,
 } from './widgets/themes/config'
-
-const { Header, Content, Sider } = Layout
 
 interface StoredSession {
   tokens: AuthTokens
@@ -54,11 +40,11 @@ interface StoredSession {
 
 type Tab = 'profile' | 'users' | 'permissions' | 'audit'
 
-const MENU_ITEMS = [
-  { key: 'profile', icon: <IdcardOutlined />, label: '个人中心' },
-  { key: 'users', icon: <TeamOutlined />, label: '用户管理' },
-  { key: 'permissions', icon: <SafetyCertificateOutlined />, label: '权限管理' },
-  { key: 'audit', icon: <AuditOutlined />, label: '审计日志' },
+const MENU_ITEMS: Array<{ key: Tab; icon: ReactElement; label: string }> = [
+  { key: 'profile', icon: <IdCard />, label: '个人中心' },
+  { key: 'users', icon: <Users />, label: '用户管理' },
+  { key: 'permissions', icon: <ShieldCheck />, label: '权限管理' },
+  { key: 'audit', icon: <ClipboardList />, label: '审计日志' },
 ]
 
 const PAGE_SUBTITLE: Record<Tab, string> = {
@@ -92,10 +78,11 @@ function useIsMobile(): boolean {
   return mobile
 }
 
-/** Theme provider lives above the app so the whole UI (including login) follows it. */
-export function App() {
+/** 管理端入口：主题、登录态与四个业务模块的骨架。 */
+export function App(): ReactElement {
   const [settings, setSettings] = useState<ThemeSettings>(() => loadTheme())
   const [systemTick, setSystemTick] = useState(0)
+  const dark = isDark(settings.mode)
 
   useLayoutEffect(() => {
     saveTheme(settings)
@@ -110,26 +97,18 @@ export function App() {
   }, [settings.mode])
 
   return (
-    <ConfigProvider
-      locale={zhCN}
-      theme={themeConfigOf(settings)}
-      button={{ autoInsertSpace: false }}
-    >
-      <AntdApp>
-        <ManagerApp settings={settings} onThemeChange={setSettings} />
-      </AntdApp>
-    </ConfigProvider>
+    <TooltipProvider delayDuration={180}>
+      <ManagerApp settings={settings} onThemeChange={setSettings} />
+      <Toaster theme={dark ? 'dark' : 'light'} position="top-center" richColors />
+    </TooltipProvider>
   )
 }
 
 function ManagerApp(props: {
   settings: ThemeSettings
   onThemeChange: (settings: ThemeSettings) => void
-}) {
-  const { token } = theme.useToken()
-  const { message, modal } = AntdApp.useApp()
+}): ReactElement {
   const isMobile = useIsMobile()
-
   const [tab, setTab] = useState<Tab>('profile')
   const [session, setSession] = useState<StoredSession | null>(() => readSession())
   const [me, setMe] = useState<MeResponse | null>(null)
@@ -137,15 +116,16 @@ function ManagerApp(props: {
   const [booting, setBooting] = useState(() => session !== null)
   const [error, setError] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
 
-  const clearSession = () => {
+  const clearSession = (): void => {
     localStorage.removeItem(SESSION_KEY)
     setSession(null)
     setMe(null)
     setBooting(false)
   }
 
-  const loadMe = async (tokens: AuthTokens) => {
+  const loadMe = async (tokens: AuthTokens): Promise<void> => {
     setLoading(true)
     setError(null)
     try {
@@ -159,7 +139,7 @@ function ManagerApp(props: {
         ((caught as { status?: number }).status === 401 ||
           (caught as { code?: string }).code === 'ACCOUNT_MISSING')
       if (unauthorized) {
-        message.warning({ content: '登录状态已失效，请重新登录', key: 'auth-expired' })
+        toast.warning('登录状态已失效，请重新登录')
       } else {
         setError(describe(caught))
       }
@@ -176,7 +156,7 @@ function ManagerApp(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
-  const handleLogin = async (email: string, password: string) => {
+  const handleLogin = async (email: string, password: string): Promise<void> => {
     setLoading(true)
     setError(null)
     try {
@@ -186,7 +166,7 @@ function ManagerApp(props: {
       setSession(next)
       setMe({ manager: result.manager, roles: [], permissions: [] })
       setTab('profile')
-      message.success(`欢迎回来，${result.manager.displayName}`)
+      toast.success(`欢迎回来，${result.manager.displayName}`)
       void loadMe(result.tokens)
     } catch (caught) {
       setError(describe(caught))
@@ -194,7 +174,7 @@ function ManagerApp(props: {
     }
   }
 
-  const handleLogout = async () => {
+  const handleLogout = async (): Promise<void> => {
     const refreshToken = session?.tokens.refreshToken
     setSettingsOpen(false)
     clearSession()
@@ -208,56 +188,40 @@ function ManagerApp(props: {
     }
   }
 
-  const confirmLogout = () => {
-    modal.confirm({
-      title: '退出当前账号？',
-      content: '退出后需要重新登录才能继续使用管理端。',
-      okText: '退出登录',
-      cancelText: '取消',
-      okButtonProps: { danger: true },
-      centered: true,
-      onOk: handleLogout,
-    })
-  }
-
   if (session === null) {
     return <Login busy={loading} error={error} onSubmit={handleLogin} />
   }
 
   const currentTitle = MENU_ITEMS.find((item) => item.key === tab)?.label ?? ''
-  // 侧栏/菜单明暗以实际解析结果为准，system 由 antd algorithm 决定。
-  const effectiveDark = document.documentElement.dataset.managerTheme === 'dark'
   const accountName = me?.manager.displayName ?? '—'
   const accountEmail = me?.manager.email ?? ''
 
-  const selectTab = (key: string) => {
-    setTab(key as Tab)
-    setSettingsOpen(false)
-  }
-
-  const accountButton = (compact: boolean) => (
+  const accountButton = (compact: boolean): ReactElement => (
     <button
       type="button"
-      className={compact ? 'sider-user is-compact' : 'sider-user'}
+      className={cn(
+        'flex w-full items-center gap-2 rounded-lg p-1.5 text-left transition-colors hover:bg-accent',
+        compact && 'w-auto',
+      )}
       aria-label="账户与设置"
       aria-expanded={settingsOpen}
-      title="设置"
       onClick={() => setSettingsOpen(true)}
     >
-      <Avatar
-        size={compact ? 28 : 30}
-        icon={<UserOutlined />}
-        src={me?.manager.avatarUrl ?? undefined}
-      />
+      <Avatar className="size-8">
+        {me?.manager.avatarUrl !== null && me?.manager.avatarUrl !== undefined ? (
+          <AvatarImage src={me.manager.avatarUrl} alt="" />
+        ) : null}
+        <AvatarFallback>
+          <UserRound className="size-4" />
+        </AvatarFallback>
+      </Avatar>
       {!compact && (
-        <span className="sider-user-text">
-          <span className="sider-user-name">{accountName}</span>
-          <span className="sider-user-email">{accountEmail}</span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate text-sm font-semibold">{accountName}</span>
+          <span className="truncate text-[11px] text-muted-foreground">{accountEmail}</span>
         </span>
       )}
-      <span className="sider-user-gear" aria-hidden="true">
-        <SettingOutlined />
-      </span>
+      <Settings className="size-4 shrink-0 text-muted-foreground" />
     </button>
   )
 
@@ -273,99 +237,114 @@ function ManagerApp(props: {
       onChange={props.onThemeChange}
       onReset={() => {
         props.onThemeChange(DEFAULT_THEME)
-        message.success('已恢复默认外观')
+        toast.success('已恢复默认外观')
       }}
       onSignOut={() => {
         setSettingsOpen(false)
-        confirmLogout()
+        setConfirmLogout(true)
       }}
     />
   )
 
+  const nav = (mobile: boolean): ReactElement => (
+    <nav className={cn('flex gap-1', mobile ? 'overflow-x-auto px-2 py-1' : 'flex-col px-2')}>
+      {MENU_ITEMS.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          className={cn(
+            'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors [&_svg]:size-4',
+            tab === item.key
+              ? 'bg-accent font-medium text-foreground'
+              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+          )}
+          onClick={() => {
+            setTab(item.key)
+            setSettingsOpen(false)
+          }}
+        >
+          {item.icon}
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  )
+
+  const content = (
+    <>
+      {error !== null && (
+        <Alert variant="destructive" onClose={() => setError(null)} className="mb-4">
+          {error}
+        </Alert>
+      )}
+      {tab === 'profile' && <Profile me={me} loading={loading} />}
+      {tab === 'users' && <UsersPage token={session.tokens.accessToken} />}
+      {tab === 'permissions' && <Permissions token={session.tokens.accessToken} />}
+      {tab === 'audit' && <Audit token={session.tokens.accessToken} />}
+    </>
+  )
+
   if (isMobile) {
     return (
-      <div className="manager-mobile">
-        <div className="mobile-bar">
-          <Brand color={props.settings.primaryColor} />
+      <div className="min-h-dvh bg-background text-foreground">
+        <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card/70 px-4 backdrop-blur-xl">
+          <Brand />
           {accountButton(true)}
         </div>
-        <Menu
-          mode="horizontal"
-          className="mobile-menu"
-          selectedKeys={[tab]}
-          items={MENU_ITEMS}
-          onClick={({ key }) => selectTab(key)}
-          disabledOverflow
-        />
-        <div className="mobile-content">
-          <h1 className="mobile-page-title">{currentTitle}</h1>
-          {error !== null && (
-            <Alert
-              type="error"
-              showIcon
-              message={error}
-              closable
-              onClose={() => setError(null)}
-              style={{ marginBottom: 12 }}
-            />
-          )}
-          {tab === 'profile' && <Profile me={me} loading={loading} />}
-          {tab === 'users' && <Users token={session.tokens.accessToken} />}
-          {tab === 'permissions' && <Permissions token={session.tokens.accessToken} />}
-          {tab === 'audit' && <Audit token={session.tokens.accessToken} />}
+        <div className="border-b border-border">{nav(true)}</div>
+        <div className="mx-auto max-w-[1440px] p-4">
+          <h1 className="mb-3 text-2xl font-bold tracking-tight">{currentTitle}</h1>
+          {content}
         </div>
         {settingsPanel}
+        <ConfirmDialog
+          open={confirmLogout}
+          title="退出当前账号？"
+          description="退出后需要重新登录才能继续使用管理端。"
+          confirmText="退出登录"
+          onOpenChange={setConfirmLogout}
+          onConfirm={() => void handleLogout()}
+        />
       </div>
     )
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: token.colorBgLayout }}>
-      <Sider width={240} theme={effectiveDark ? 'dark' : 'light'} className="manager-sider">
-        <Brand color={props.settings.primaryColor} />
+    <div className="flex min-h-dvh bg-background text-foreground">
+      <aside className="sticky top-0 flex h-dvh w-60 shrink-0 flex-col overflow-hidden border-r border-border bg-card/70 backdrop-blur-xl">
+        <div className="px-4 pb-2 pt-4">
+          <Brand />
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{nav(false)}</div>
+        <div className="border-t border-border p-3">{accountButton(false)}</div>
+      </aside>
 
-        <Menu
-          mode="inline"
-          theme={effectiveDark ? 'dark' : 'light'}
-          selectedKeys={[tab]}
-          items={MENU_ITEMS}
-          onClick={({ key }) => selectTab(key)}
-        />
-
-        <div className="sider-footer">{accountButton(false)}</div>
-      </Sider>
-
-      <Layout style={{ background: 'transparent' }}>
-        <Header className="manager-header">
-          <div className="header-titles">
-            <Typography.Title level={4}>{currentTitle}</Typography.Title>
-            <span className="header-subtitle">{PAGE_SUBTITLE[tab]}</span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/70 px-6 backdrop-blur-xl">
+          <div className="min-w-0">
+            <div className="text-[17px] font-semibold tracking-tight">{currentTitle}</div>
+            <div className="truncate text-xs text-muted-foreground">{PAGE_SUBTITLE[tab]}</div>
           </div>
-          <span className={booting ? 'header-status is-loading' : 'header-status'}>
-            <span className="header-status-dot" />
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+            <span
+              className={cn('size-1.5 rounded-full', booting ? 'bg-amber-500' : 'bg-emerald-500')}
+            />
             {booting ? '加载中' : '已连接'}
           </span>
-        </Header>
+        </header>
 
-        <Content className="manager-content">
-          {error !== null && (
-            <Alert
-              type="error"
-              showIcon
-              message={error}
-              closable
-              onClose={() => setError(null)}
-              style={{ marginBottom: 16 }}
-            />
-          )}
-          {tab === 'profile' && <Profile me={me} loading={loading} />}
-          {tab === 'users' && <Users token={session.tokens.accessToken} />}
-          {tab === 'permissions' && <Permissions token={session.tokens.accessToken} />}
-          {tab === 'audit' && <Audit token={session.tokens.accessToken} />}
-        </Content>
-      </Layout>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-6">{content}</main>
+      </div>
 
       {settingsPanel}
-    </Layout>
+      <ConfirmDialog
+        open={confirmLogout}
+        title="退出当前账号？"
+        description="退出后需要重新登录才能继续使用管理端。"
+        confirmText="退出登录"
+        onOpenChange={setConfirmLogout}
+        onConfirm={() => void handleLogout()}
+      />
+    </div>
   )
 }

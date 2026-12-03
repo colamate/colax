@@ -5,18 +5,31 @@
  * Write By: AI
  */
 
-import { useEffect, useState } from 'react'
-import { Alert, Button, Input, Space, Table, Tag, Typography } from 'antd'
-import { ReloadOutlined } from '@ant-design/icons'
-import type { TableColumnsType } from 'antd'
-import './Audit.css'
+import { RefreshCw, Search } from 'lucide-react'
+import { useEffect, useState, type ReactElement } from 'react'
 
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Pagination } from '@/components/ui/pagination'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 import { api, type AuditItem } from '../../widgets/apis/client'
 import { formatDate } from '../../widgets/libs/format-date'
 
 const PAGE_SIZE = 20
 
-export function Audit(props: { token: string }) {
+/** 审计日志：按操作前缀筛选管理端写操作记录。 */
+export function Audit(props: { token: string }): ReactElement {
   const [logs, setLogs] = useState<AuditItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -63,129 +76,95 @@ export function Audit(props: { token: string }) {
     }
   }, [props.token, action, page, reloadKey])
 
-  const columns: TableColumnsType<AuditItem> = [
-    {
-      title: '时间',
-      dataIndex: 'createdAt',
-      width: 160,
-      render: (value: string) => (
-        <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
-          {formatDate(value)}
-        </Typography.Text>
-      ),
-    },
-    {
-      title: '操作者',
-      dataIndex: 'actorKind',
-      width: 200,
-      render: (value: string, record) => (
-        <div>
-          <Tag variant="filled">{value}</Tag>
-          <div>
-            <Typography.Text type="secondary" style={{ fontSize: 12, wordBreak: 'break-all' }}>
-              {record.actorId ?? '—'}
-            </Typography.Text>
-          </div>
-        </div>
-      ),
-    },
-    {
-      title: '操作',
-      dataIndex: 'action',
-      width: 150,
-      render: (value: string) => (
-        <Typography.Text code style={{ whiteSpace: 'nowrap' }}>
-          {value}
-        </Typography.Text>
-      ),
-    },
-    {
-      title: '对象',
-      key: 'target',
-      width: 190,
-      render: (_, record) => (
-        <div>
-          <div>{record.targetKind ?? '—'}</div>
-          <Typography.Text type="secondary" style={{ fontSize: 12, wordBreak: 'break-all' }}>
-            {record.targetId ?? '—'}
-          </Typography.Text>
-        </div>
-      ),
-    },
-    {
-      title: '详情',
-      dataIndex: 'metadata',
-      render: (value: Record<string, unknown> | null) => (
-        <Typography.Text
-          code
-          style={{
-            display: 'block',
-            maxWidth: 320,
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-all',
-          }}
-        >
-          {value === null ? '—' : JSON.stringify(value)}
-        </Typography.Text>
-      ),
-    },
-    {
-      title: 'IP',
-      dataIndex: 'ip',
-      width: 120,
-      render: (value: string | null) => (
-        <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
-          {value ?? '—'}
-        </Typography.Text>
-      ),
-    },
-  ]
-
   return (
-    <div className="panel-card">
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          id="audit-action"
-          name="audit-action"
-          allowClear
-          placeholder="按操作筛选，例如 user.status.update"
-          value={input}
-          onChange={(event) => {
-            setInput(event.target.value)
-            setPage(1)
-          }}
-          style={{ width: 320 }}
-        />
-        <Button icon={<ReloadOutlined />} loading={busy} onClick={() => setReloadKey((v) => v + 1)}>
-          刷新
-        </Button>
-      </Space>
+    <Card>
+      <CardContent className="space-y-4 p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="audit-action"
+              name="audit-action"
+              className="pl-8"
+              placeholder="按操作筛选，例如 user.status.update"
+              value={input}
+              onChange={(event) => {
+                setInput(event.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => setReloadKey((value) => value + 1)}
+            disabled={busy}
+          >
+            <RefreshCw className={cn(busy && 'animate-spin')} />
+            刷新
+          </Button>
+        </div>
 
-      {error !== null && (
-        <Alert
-          type="error"
-          showIcon
-          message={error}
-          closable
-          onClose={() => setError(null)}
-          style={{ marginBottom: 16 }}
-        />
-      )}
+        {error !== null && (
+          <Alert variant="destructive" onClose={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
 
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={logs}
-        loading={busy}
-        scroll={{ x: 1000 }}
-        pagination={{
-          current: page,
-          pageSize: PAGE_SIZE,
-          total,
-          showSizeChanger: false,
-          onChange: setPage,
-        }}
-      />
-    </div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>时间</TableHead>
+              <TableHead>操作者</TableHead>
+              <TableHead>操作</TableHead>
+              <TableHead>对象</TableHead>
+              <TableHead>详情</TableHead>
+              <TableHead>IP</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {logs.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                  {busy ? '加载中…' : '没有匹配的审计日志'}
+                </TableCell>
+              </TableRow>
+            ) : (
+              logs.map((log) => (
+                <TableRow key={log.id}>
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                    {formatDate(log.createdAt)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{log.actorKind}</Badge>
+                    <div className="mt-1 break-all text-xs text-muted-foreground">
+                      {log.actorId ?? '—'}
+                    </div>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap font-mono text-xs">
+                    {log.action}
+                  </TableCell>
+                  <TableCell>
+                    <div className="text-sm">{log.targetKind ?? '—'}</div>
+                    <div className="break-all text-xs text-muted-foreground">
+                      {log.targetId ?? '—'}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <code className="block max-w-72 whitespace-pre-wrap break-all rounded bg-muted px-2 py-1 text-[11px]">
+                      {log.metadata === null ? '—' : JSON.stringify(log.metadata)}
+                    </code>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                    {log.ip ?? '—'}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+      </CardContent>
+    </Card>
   )
 }

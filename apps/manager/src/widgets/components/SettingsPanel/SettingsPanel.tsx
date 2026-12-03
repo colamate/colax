@@ -5,10 +5,14 @@
  * Write By: AI
  */
 
-import { CheckOutlined, LogoutOutlined, UndoOutlined, UserOutlined } from '@ant-design/icons'
-import { Avatar, Button, Drawer, Segmented, theme } from 'antd'
-import './SettingsPanel.css'
+import { Check, LogOut, RotateCcw, UserRound } from 'lucide-react'
+import type { ReactElement } from 'react'
 
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { cn } from '@/lib/utils'
 import {
   DENSITY_LABELS,
   FONT_SIZE_LABELS,
@@ -42,131 +46,160 @@ export function SettingsPanel(props: {
   onChange: (settings: ThemeSettings) => void
   onReset: () => void
   onSignOut: () => void
-}) {
-  const { token } = theme.useToken()
-
+}): ReactElement {
   const update = (patch: Partial<ThemeSettings>): void => {
     props.onChange({ ...props.settings, ...patch })
   }
 
   return (
-    <Drawer
-      className="settings-drawer"
-      title="设置"
-      open={props.open}
-      onClose={props.onClose}
-      placement={props.mobile === true ? 'bottom' : 'right'}
-      size={props.mobile === true ? '82%' : 380}
-      styles={{
-        body: props.mobile === true ? { padding: '8px 16px 24px' } : { padding: '8px 20px 24px' },
-        section: props.mobile === true ? { borderRadius: '20px 20px 0 0' } : undefined,
-      }}
-    >
-      <section className="settings-group">
-        <h3 className="settings-group-title">主题</h3>
-
-        <div className="settings-field">
-          <span className="settings-label">外观</span>
-          <Segmented<ThemeMode>
-            block
-            value={props.settings.mode}
-            onChange={(mode) => update({ mode })}
-            options={[
-              { label: MODE_LABELS.light, value: 'light' },
-              { label: MODE_LABELS.dark, value: 'dark' },
-              { label: MODE_LABELS.system, value: 'system' },
-            ]}
-          />
-        </div>
-
-        <div className="settings-field">
-          <span className="settings-label">字体大小</span>
-          <Segmented<FontScale>
-            block
-            value={props.settings.fontScale}
-            onChange={(fontScale) => update({ fontScale })}
-            options={(['small', 'standard', 'large'] as const).map((value) => ({
-              label: FONT_SIZE_LABELS[value],
-              value,
-            }))}
-          />
-          <p
-            className="settings-preview"
-            style={{ fontSize: FONT_PREVIEW_PX[props.settings.fontScale] }}
-          >
-            Aa 正文预览
-          </p>
-        </div>
-
-        <div className="settings-field">
-          <span className="settings-label">布局</span>
-          <Segmented<Density>
-            block
-            value={props.settings.density}
-            onChange={(density) => update({ density })}
-            options={(['compact', 'standard', 'relaxed'] as const).map((value) => ({
-              label: DENSITY_LABELS[value],
-              value,
-            }))}
-          />
-          <p className="settings-hint">紧凑适合数据密集，宽松适合演示与大屏。</p>
-        </div>
-
-        <div className="settings-field">
-          <span className="settings-label">强调色</span>
-          <div className="settings-swatches">
-            {PRESET_COLORS.map((color) => {
-              const selected = props.settings.primaryColor.toLowerCase() === color.toLowerCase()
-              return (
-                <button
-                  key={color}
-                  type="button"
-                  className={selected ? 'settings-swatch is-selected' : 'settings-swatch'}
-                  style={{
-                    background: color,
-                    // 用 token 生成选中环，避免写死深浅两套颜色。
-                    boxShadow: selected
-                      ? `0 0 0 2px ${token.colorBgElevated}, 0 0 0 4px ${color}`
-                      : undefined,
-                  }}
-                  aria-label={`强调色 ${color}`}
-                  aria-pressed={selected}
-                  onClick={() => update({ primaryColor: color })}
-                >
-                  {selected && <CheckOutlined />}
-                </button>
-              )
-            })}
+    <Sheet open={props.open} onOpenChange={(open) => !open && props.onClose()}>
+      <SheetContent
+        side={props.mobile === true ? 'bottom' : 'right'}
+        title="设置"
+        className={cn(props.mobile === true ? 'max-h-[82vh]' : 'w-[380px] sm:max-w-[380px]')}
+        footer={
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate font-mono text-[10px] text-muted-foreground">
+              API {props.apiBase}
+            </span>
+            <Button variant="ghost" size="sm" onClick={props.onReset}>
+              <RotateCcw />
+              恢复默认
+            </Button>
           </div>
-        </div>
-      </section>
+        }
+      >
+        <div className="space-y-5">
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold">主题</h3>
 
-      <section className="settings-group">
-        <h3 className="settings-group-title">账户</h3>
-        <div className="settings-account">
-          <Avatar size={40} icon={<UserOutlined />} />
-          <div className="settings-account-text">
-            <span className="settings-account-name">{props.accountName}</span>
-            <span className="settings-account-email">{props.accountEmail}</span>
-          </div>
+            <div className="space-y-1.5">
+              <span className="text-xs text-muted-foreground">外观</span>
+              <OptionGroup<ThemeMode>
+                value={props.settings.mode}
+                onChange={(mode) => update({ mode })}
+                options={(['light', 'dark', 'system'] as const).map((value) => ({
+                  value,
+                  label: MODE_LABELS[value],
+                }))}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-xs text-muted-foreground">字体大小</span>
+              <OptionGroup<FontScale>
+                value={props.settings.fontScale}
+                onChange={(fontScale) => update({ fontScale })}
+                options={(['small', 'standard', 'large'] as const).map((value) => ({
+                  value,
+                  label: FONT_SIZE_LABELS[value],
+                }))}
+              />
+              <p
+                className="text-muted-foreground"
+                style={{ fontSize: FONT_PREVIEW_PX[props.settings.fontScale] }}
+              >
+                Aa 正文预览
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-xs text-muted-foreground">布局</span>
+              <OptionGroup<Density>
+                value={props.settings.density}
+                onChange={(density) => update({ density })}
+                options={(['compact', 'standard', 'relaxed'] as const).map((value) => ({
+                  value,
+                  label: DENSITY_LABELS[value],
+                }))}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                紧凑适合数据密集，宽松适合演示与大屏。
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-xs text-muted-foreground">强调色</span>
+              <div className="flex flex-wrap gap-2">
+                {PRESET_COLORS.map((color) => {
+                  const selected = props.settings.primaryColor.toLowerCase() === color.toLowerCase()
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      className="grid size-7 place-items-center rounded-full text-white transition-transform hover:scale-105"
+                      style={{
+                        background: color,
+                        boxShadow: selected
+                          ? `0 0 0 2px var(--surface), 0 0 0 4px ${color}`
+                          : undefined,
+                      }}
+                      aria-label={`强调色 ${color}`}
+                      aria-pressed={selected}
+                      onClick={() => update({ primaryColor: color })}
+                    >
+                      {selected && <Check className="size-3.5" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
+
+          <Separator />
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold">账户</h3>
+            <div className="flex items-center gap-3">
+              <Avatar className="size-10">
+                <AvatarFallback>
+                  <UserRound className="size-4" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium">{props.accountName}</div>
+                <div className="truncate text-xs text-muted-foreground">{props.accountEmail}</div>
+              </div>
+            </div>
+            <Button
+              variant="destructive"
+              className="w-full"
+              disabled={props.busy}
+              onClick={props.onSignOut}
+            >
+              <LogOut />
+              退出登录
+            </Button>
+          </section>
         </div>
-        <Button
-          block
-          danger
-          icon={<LogoutOutlined />}
-          loading={props.busy}
-          onClick={props.onSignOut}
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function OptionGroup<T extends string>(props: {
+  value: T
+  options: Array<{ value: T; label: string }>
+  onChange: (value: T) => void
+}): ReactElement {
+  return (
+    <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+      {props.options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={cn(
+            'rounded-md px-2 py-1.5 text-xs transition-colors',
+            props.value === option.value
+              ? 'bg-background font-medium shadow-sm'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+          aria-pressed={props.value === option.value}
+          onClick={() => props.onChange(option.value)}
         >
-          退出登录
-        </Button>
-      </section>
-
-      <div className="settings-foot">
-        <span className="settings-endpoint">API {props.apiBase}</span>
-        <Button type="link" size="small" icon={<UndoOutlined />} onClick={props.onReset}>
-          恢复默认
-        </Button>
-      </div>
-    </Drawer>
+          {option.label}
+        </button>
+      ))}
+    </div>
   )
 }

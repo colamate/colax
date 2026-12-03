@@ -5,38 +5,55 @@
  * Write By: AI
  */
 
-import { useEffect, useState } from 'react'
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Input,
-  Modal,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-  App as AntdApp,
-} from 'antd'
-import { ReloadOutlined } from '@ant-design/icons'
-import type { TableColumnsType } from 'antd'
-import './Users.css'
+import { RefreshCw, Search } from 'lucide-react'
+import { useEffect, useState, type ReactElement } from 'react'
+import { toast } from 'sonner'
 
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Pagination } from '@/components/ui/pagination'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 import { api, type RoleItem, type UserItem } from '../../widgets/apis/client'
 import { describe } from '../../widgets/libs/describe-error'
 import { formatDate } from '../../widgets/libs/format-date'
 
 const PAGE_SIZE = 20
 
-export function Users(props: { token: string }) {
-  const { message } = AntdApp.useApp()
+/** 注册用户管理：检索、启停与角色分配。 */
+export function Users(props: { token: string }): ReactElement {
   const [users, setUsers] = useState<UserItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<'active' | 'disabled' | undefined>(undefined)
+  const [status, setStatus] = useState<'active' | 'disabled' | 'all'>('all')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -55,7 +72,7 @@ export function Users(props: { token: string }) {
     api
       .listUsers(props.token, {
         query: search === '' ? undefined : search,
-        status,
+        status: status === 'all' ? undefined : status,
         page,
         pageSize: PAGE_SIZE,
       })
@@ -89,27 +106,27 @@ export function Users(props: { token: string }) {
       .catch((caught: unknown) => setError(describe(caught)))
   }, [props.token])
 
-  const refresh = () => setReloadKey((value) => value + 1)
+  const refresh = (): void => setReloadKey((value) => value + 1)
 
-  const toggleStatus = async (user: UserItem) => {
+  const toggleStatus = async (user: UserItem): Promise<void> => {
     setError(null)
     try {
       const next = user.status === 'active' ? 'disabled' : 'active'
       await api.updateUserStatus(props.token, user.id, next)
-      message.success(`已${next === 'active' ? '启用' : '禁用'} ${user.displayName}`)
+      toast.success(`已${next === 'active' ? '启用' : '禁用'} ${user.displayName}`)
       refresh()
     } catch (caught) {
       setError(describe(caught))
     }
   }
 
-  const openRoles = (user: UserItem) => {
+  const openRoles = (user: UserItem): void => {
     setEditing(user)
     setSelectedRoles(user.roles)
     setError(null)
   }
 
-  const saveRoles = async () => {
+  const saveRoles = async (): Promise<void> => {
     if (editing === null) {
       return
     }
@@ -117,7 +134,7 @@ export function Users(props: { token: string }) {
     setError(null)
     try {
       await api.setUserRoles(props.token, editing.id, selectedRoles)
-      message.success('角色已更新')
+      toast.success('角色已更新')
       setEditing(null)
       refresh()
     } catch (caught) {
@@ -127,151 +144,169 @@ export function Users(props: { token: string }) {
     }
   }
 
-  const columns: TableColumnsType<UserItem> = [
-    {
-      title: '邮箱',
-      dataIndex: 'email',
-      render: (value: string) => (
-        <Typography.Text code copyable>
-          {value}
-        </Typography.Text>
-      ),
-    },
-    { title: '名称', dataIndex: 'displayName' },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      render: (value: UserItem['status']) => (
-        <Tag color={value === 'active' ? 'success' : 'error'}>
-          {value === 'active' ? '启用' : '禁用'}
-        </Tag>
-      ),
-    },
-    {
-      title: '角色',
-      dataIndex: 'roles',
-      render: (value: string[]) =>
-        value.length === 0 ? (
-          <Typography.Text type="secondary">无</Typography.Text>
-        ) : (
-          <Space size={4} wrap>
-            {value.map((role) => (
-              <Tag key={role} variant="filled">
-                {role}
-              </Tag>
-            ))}
-          </Space>
-        ),
-    },
-    {
-      title: '注册时间',
-      dataIndex: 'createdAt',
-      render: (value: string) => (
-        <Typography.Text type="secondary">{formatDate(value)}</Typography.Text>
-      ),
-    },
-    {
-      title: '操作',
-      key: 'actions',
-      render: (_, record) => (
-        <Space size={0}>
-          <Button type="link" size="small" onClick={() => openRoles(record)}>
-            角色
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            danger={record.status === 'active'}
-            onClick={() => void toggleStatus(record)}
-          >
-            {record.status === 'active' ? '禁用' : '启用'}
-          </Button>
-        </Space>
-      ),
-    },
-  ]
-
   return (
-    <div className="panel-card">
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          id="users-search"
-          name="users-search"
-          allowClear
-          placeholder="搜索邮箱或名称"
-          value={input}
-          onChange={(event) => {
-            setInput(event.target.value)
-            setPage(1)
-          }}
-          style={{ width: 260 }}
-        />
-        <Select<'active' | 'disabled' | undefined>
-          id="users-status"
-          value={status}
-          placeholder="全部状态"
-          allowClear
-          style={{ width: 140 }}
-          onChange={(value) => {
-            setStatus(value)
-            setPage(1)
-          }}
-          options={[
-            { value: 'active', label: '启用' },
-            { value: 'disabled', label: '禁用' },
-          ]}
-        />
-        <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
-          刷新
-        </Button>
-      </Space>
+    <Card>
+      <CardContent className="space-y-4 p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="users-search"
+              name="users-search"
+              className="pl-8"
+              placeholder="搜索邮箱或名称"
+              value={input}
+              onChange={(event) => {
+                setInput(event.target.value)
+                setPage(1)
+              }}
+            />
+          </div>
+          <Select
+            value={status}
+            onValueChange={(value: 'active' | 'disabled' | 'all') => {
+              setStatus(value)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="w-36">
+              <SelectValue placeholder="全部状态" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">全部状态</SelectItem>
+              <SelectItem value="active">启用</SelectItem>
+              <SelectItem value="disabled">禁用</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" onClick={refresh} disabled={busy}>
+            <RefreshCw className={cn(busy && 'animate-spin')} />
+            刷新
+          </Button>
+        </div>
 
-      {error !== null && (
-        <Alert
-          type="error"
-          showIcon
-          message={error}
-          closable
-          onClose={() => setError(null)}
-          style={{ marginBottom: 16 }}
-        />
-      )}
+        {error !== null && (
+          <Alert variant="destructive" onClose={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
 
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={users}
-        loading={busy}
-        scroll={{ x: 800 }}
-        pagination={{
-          current: page,
-          pageSize: PAGE_SIZE,
-          total,
-          showSizeChanger: false,
-          onChange: setPage,
-        }}
-      />
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>邮箱</TableHead>
+              <TableHead>名称</TableHead>
+              <TableHead>状态</TableHead>
+              <TableHead>角色</TableHead>
+              <TableHead>注册时间</TableHead>
+              <TableHead className="text-right">操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {users.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                  {busy ? '加载中…' : '没有匹配的用户'}
+                </TableCell>
+              </TableRow>
+            ) : (
+              users.map((user) => (
+                <TableRow key={user.id}>
+                  <TableCell className="font-mono text-xs">{user.email}</TableCell>
+                  <TableCell>{user.displayName}</TableCell>
+                  <TableCell>
+                    <Badge variant={user.status === 'active' ? 'success' : 'destructive'}>
+                      {user.status === 'active' ? '启用' : '禁用'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {user.roles.length === 0 ? (
+                      <span className="text-xs text-muted-foreground">无</span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {user.roles.map((role) => (
+                          <Badge key={role} variant="secondary">
+                            {role}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                    {formatDate(user.createdAt)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => openRoles(user)}>
+                        角色
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={cn(
+                          user.status === 'active' && 'text-destructive hover:text-destructive',
+                        )}
+                        onClick={() => void toggleStatus(user)}
+                      >
+                        {user.status === 'active' ? '禁用' : '启用'}
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
 
-      <Modal
-        title={editing === null ? '设置角色' : `设置角色 · ${editing.displayName}`}
+        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+      </CardContent>
+
+      <Dialog
         open={editing !== null}
-        onCancel={() => setEditing(null)}
-        onOk={() => void saveRoles()}
-        okButtonProps={{ loading: busy }}
-        destroyOnHidden
+        onOpenChange={(open) => {
+          if (!open) setEditing(null)
+        }}
       >
-        <Typography.Paragraph type="secondary">
-          角色权限由「权限管理 → 角色与权限」定义。
-        </Typography.Paragraph>
-        <Checkbox.Group
-          value={selectedRoles}
-          onChange={(values) => setSelectedRoles(values.map(String))}
-          options={roles.map((role) => ({
-            value: role.code,
-            label: `${role.name}（${role.code} · ${role.permissions.length} 项权限）`,
-          }))}
-        />
-      </Modal>
-    </div>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editing === null ? '设置角色' : `设置角色 · ${editing.displayName}`}
+            </DialogTitle>
+            <DialogDescription>角色权限由「权限管理 → 角色与权限」定义。</DialogDescription>
+          </DialogHeader>
+          <div className="grid max-h-72 gap-2 overflow-y-auto rounded-lg border border-border p-3">
+            {roles.length === 0 ? (
+              <span className="text-sm text-muted-foreground">暂无可分配角色</span>
+            ) : (
+              roles.map((role) => (
+                <label key={role.code} className="flex items-start gap-2 text-sm">
+                  <Checkbox
+                    className="mt-0.5"
+                    checked={selectedRoles.includes(role.code)}
+                    onCheckedChange={(value) =>
+                      setSelectedRoles((current) =>
+                        value === true
+                          ? [...current, role.code]
+                          : current.filter((code) => code !== role.code),
+                      )
+                    }
+                  />
+                  <span>
+                    {role.name}（{role.code} · {role.permissions.length} 项权限）
+                  </span>
+                </label>
+              ))
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>
+              取消
+            </Button>
+            <Button onClick={() => void saveRoles()} disabled={busy}>
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
   )
 }

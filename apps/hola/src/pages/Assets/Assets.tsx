@@ -5,27 +5,39 @@
  * Write By: AI
  */
 
-import {
-  App as AntdApp,
-  Button,
-  Empty,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Segmented,
-  Select,
-  Space,
-  Switch,
-  Tag,
-  Typography,
-} from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react'
+import { toast } from 'sonner'
 
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
 import { api, type AgentItem, type McpServerItem, type SkillItem } from '../../widgets/apis/client'
 import { describe } from '../../widgets/libs/describe-error'
-import styles from './Assets.module.css'
 
 type AssetTab = 'agents' | 'skills' | 'mcps' | 'plugins'
 type AssetKind = 'skill' | 'mcp' | 'agent'
@@ -37,7 +49,7 @@ interface MarketPlugin {
   category: string
 }
 
-/** A small curated catalog until a real registry endpoint exists. */
+/** 内置插件目录；真实 registry 接口就绪前先用静态列表。 */
 const PLUGIN_CATALOG: MarketPlugin[] = [
   {
     id: 'web-search',
@@ -67,27 +79,24 @@ const PLUGIN_CATALOG: MarketPlugin[] = [
 
 interface AssetFormValues {
   name: string
-  source?: SkillItem['source']
-  transport?: McpServerItem['transport']
-  description?: string
-  configText?: string
+  source: SkillItem['source']
+  transport: McpServerItem['transport']
+  description: string
+  configText: string
   enabled: boolean
 }
 
-function parseConfig(text: string | undefined): Record<string, unknown> | undefined {
-  if (text === undefined || text.trim() === '') {
-    return undefined
-  }
-  const parsed: unknown = JSON.parse(text)
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('配置必须是 JSON 对象')
-  }
-  return parsed as Record<string, unknown>
+const DEFAULT_FORM: AssetFormValues = {
+  name: '',
+  source: 'local',
+  transport: 'stdio',
+  description: '',
+  configText: '',
+  enabled: true,
 }
 
 /** 资产管理页：Agents、Skills、MCPs 与插件市场。 */
 export function Assets(): ReactElement {
-  const { message } = AntdApp.useApp()
   const [tab, setTab] = useState<AssetTab>('agents')
   const [skills, setSkills] = useState<SkillItem[]>([])
   const [mcps, setMcps] = useState<McpServerItem[]>([])
@@ -97,9 +106,15 @@ export function Assets(): ReactElement {
   const [editing, setEditing] = useState<{
     kind: AssetKind
     id?: string
-    values: Partial<AssetFormValues>
+    values: AssetFormValues
   } | null>(null)
-  const [form] = Form.useForm<AssetFormValues>()
+  const [form, setForm] = useState<AssetFormValues>(DEFAULT_FORM)
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: AssetKind
+    id: string
+    name: string
+  } | null>(null)
+  const [pendingPlugin, setPendingPlugin] = useState<MarketPlugin | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -125,93 +140,94 @@ export function Assets(): ReactElement {
   }, [load])
 
   const openCreate = (kind: AssetKind): void => {
-    const values: Partial<AssetFormValues> =
-      kind === 'skill'
-        ? { source: 'local', enabled: true }
-        : kind === 'mcp'
-          ? { transport: 'stdio', enabled: true }
-          : { enabled: true }
-    setEditing({ kind, values })
-    form.setFieldsValue({ name: '', configText: '', enabled: true, ...values })
+    setEditing({ kind, values: { ...DEFAULT_FORM } })
+    setForm({ ...DEFAULT_FORM })
   }
 
   const openEdit = (kind: AssetKind, item: SkillItem | McpServerItem | AgentItem): void => {
-    const config =
-      'config' in item && item.config !== null && item.config !== undefined
-        ? JSON.stringify(item.config, null, 2)
-        : ''
     const values: AssetFormValues = {
       name: item.name,
       enabled: item.enabled,
-      configText: config,
-      ...(kind === 'skill'
-        ? { source: (item as SkillItem).source }
-        : kind === 'mcp'
-          ? { transport: (item as McpServerItem).transport }
-          : { description: (item as AgentItem).description ?? undefined }),
+      configText:
+        'config' in item && item.config !== null && item.config !== undefined
+          ? JSON.stringify(item.config, null, 2)
+          : '',
+      source: kind === 'skill' ? (item as SkillItem).source : 'local',
+      transport: kind === 'mcp' ? (item as McpServerItem).transport : 'stdio',
+      description: kind === 'agent' ? ((item as AgentItem).description ?? '') : '',
     }
     setEditing({ kind, id: item.id, values })
-    form.setFieldsValue(values)
+    setForm(values)
   }
 
-  const submit = async (values: AssetFormValues): Promise<void> => {
+  const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
     if (editing === null) {
+      return
+    }
+    if (form.name.trim() === '') {
+      setError('请输入名称')
       return
     }
     let config: Record<string, unknown> | undefined
     try {
-      config = parseConfig(values.configText)
+      config = parseConfig(form.configText)
     } catch {
-      message.error('配置 JSON 格式不正确')
+      setError('配置 JSON 格式不正确')
       return
     }
     try {
       if (editing.kind === 'skill') {
         const payload = {
-          name: values.name,
-          source: values.source ?? 'local',
+          name: form.name.trim(),
+          source: form.source,
           config,
-          enabled: values.enabled,
+          enabled: form.enabled,
         }
         if (editing.id === undefined) await api.createSkill(payload)
         else await api.updateSkill(editing.id, payload)
       } else if (editing.kind === 'mcp') {
         const payload = {
-          name: values.name,
-          transport: values.transport ?? 'stdio',
+          name: form.name.trim(),
+          transport: form.transport,
           config,
-          enabled: values.enabled,
+          enabled: form.enabled,
         }
         if (editing.id === undefined) await api.createMcpServer(payload)
         else await api.updateMcpServer(editing.id, payload)
       } else {
         const payload = {
-          name: values.name,
-          description: values.description,
+          name: form.name.trim(),
+          description: form.description.trim() === '' ? undefined : form.description.trim(),
           config,
-          enabled: values.enabled,
+          enabled: form.enabled,
         }
         if (editing.id === undefined) await api.createAgent(payload)
         else await api.updateAgent(editing.id, payload)
       }
-      message.success('已保存')
+      toast.success('已保存')
       setEditing(null)
-      form.resetFields()
+      setError(null)
       await load()
     } catch (caught) {
-      message.error(describe(caught))
+      setError(describe(caught))
     }
   }
 
-  const remove = async (kind: AssetKind, id: string): Promise<void> => {
+  const remove = async (): Promise<void> => {
+    if (pendingDelete === null) {
+      return
+    }
     try {
-      if (kind === 'skill') await api.deleteSkill(id)
-      else if (kind === 'mcp') await api.deleteMcpServer(id)
-      else await api.deleteAgent(id)
-      message.success('已删除')
+      if (pendingDelete.kind === 'skill') await api.deleteSkill(pendingDelete.id)
+      else if (pendingDelete.kind === 'mcp') await api.deleteMcpServer(pendingDelete.id)
+      else await api.deleteAgent(pendingDelete.id)
+      toast.success('已删除')
       await load()
     } catch (caught) {
-      message.error(describe(caught))
+      toast.error(describe(caught))
+    } finally {
+      setPendingDelete(null)
     }
   }
 
@@ -222,7 +238,7 @@ export function Assets(): ReactElement {
       else await api.updateAgent(id, { enabled })
       await load()
     } catch (caught) {
-      message.error(describe(caught))
+      toast.error(describe(caught))
     }
   }
 
@@ -242,25 +258,30 @@ export function Assets(): ReactElement {
         config: { pluginId: plugin.id, displayName: plugin.name },
         enabled: true,
       })
-      message.success(`已安装 ${plugin.name}`)
-      setTab('plugins')
+      toast.success(`已安装 ${plugin.name}`)
       await load()
     } catch (caught) {
-      message.error(describe(caught))
+      toast.error(describe(caught))
     }
   }
 
-  const uninstallPlugin = async (plugin: MarketPlugin): Promise<void> => {
-    const installed = installedPlugins.get(plugin.id)
+  const uninstallPlugin = async (): Promise<void> => {
+    if (pendingPlugin === null) {
+      return
+    }
+    const installed = installedPlugins.get(pendingPlugin.id)
     if (installed === undefined) {
+      setPendingPlugin(null)
       return
     }
     try {
       await api.deleteSkill(installed.id)
-      message.success(`已卸载 ${plugin.name}`)
+      toast.success(`已卸载 ${pendingPlugin.name}`)
       await load()
     } catch (caught) {
-      message.error(describe(caught))
+      toast.error(describe(caught))
+    } finally {
+      setPendingPlugin(null)
     }
   }
 
@@ -274,190 +295,273 @@ export function Assets(): ReactElement {
           : PLUGIN_CATALOG.length
 
   return (
-    <div>
-      <div className="page-toolbar">
-        <span className="page-hint">共 {total} 项</span>
-        <Space wrap>
-          <Segmented<AssetTab>
-            value={tab}
-            onChange={setTab}
-            options={[
-              { label: 'Agents', value: 'agents' },
-              { label: 'Skills', value: 'skills' },
-              { label: 'MCPs', value: 'mcps' },
-              { label: 'Plugin', value: 'plugins' },
-            ]}
-          />
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load()}>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-muted-foreground">共 {total} 项</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Tabs value={tab} onValueChange={(value) => setTab(value as AssetTab)}>
+            <TabsList>
+              <TabsTrigger value="agents">Agents</TabsTrigger>
+              <TabsTrigger value="skills">Skills</TabsTrigger>
+              <TabsTrigger value="mcps">MCPs</TabsTrigger>
+              <TabsTrigger value="plugins">Plugin</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+            <RefreshCw className={cn(loading && 'animate-spin')} />
             刷新
           </Button>
           {tab !== 'plugins' && (
             <Button
-              type="primary"
-              icon={<PlusOutlined />}
+              size="sm"
               onClick={() =>
                 openCreate(tab === 'skills' ? 'skill' : tab === 'mcps' ? 'mcp' : 'agent')
               }
             >
+              <Plus />
               新建
             </Button>
           )}
-        </Space>
+        </div>
       </div>
 
       {error !== null && (
-        <div className="page-card" style={{ marginBottom: 16, color: 'var(--hola-text-2)' }}>
+        <Alert variant="destructive" onClose={() => setError(null)}>
           {error}
-        </div>
+        </Alert>
       )}
 
-      {tab === 'plugins' && (
-        <div className={styles.grid}>
-          {PLUGIN_CATALOG.map((plugin) => {
-            const installed = installedPlugins.get(plugin.id)
-            return (
-              <article className={styles.card} key={plugin.id}>
-                <header className={styles.cardHead}>
-                  <Typography.Text strong>{plugin.name}</Typography.Text>
-                  <Tag variant="filled">{plugin.category}</Tag>
-                </header>
-                <p className={styles.description}>{plugin.description}</p>
-                <footer className={styles.cardFoot}>
-                  <Tag color={installed === undefined ? undefined : 'success'} variant="filled">
-                    {installed === undefined ? '未安装' : '已安装'}
-                  </Tag>
-                  {installed === undefined ? (
-                    <Button size="small" type="primary" onClick={() => void installPlugin(plugin)}>
-                      安装
-                    </Button>
-                  ) : (
-                    <Popconfirm
-                      title={`卸载 ${plugin.name}？`}
-                      onConfirm={() => void uninstallPlugin(plugin)}
-                    >
-                      <Button size="small" danger>
-                        卸载
-                      </Button>
-                    </Popconfirm>
-                  )}
-                </footer>
-              </article>
-            )
-          })}
-        </div>
-      )}
-      {tab === 'skills' && (
-        <AssetGrid
-          items={skills.map((item) => ({
-            id: item.id,
-            name: item.name,
-            meta: item.source,
-            description: item.config === null ? '' : JSON.stringify(item.config),
-            enabled: item.enabled,
-            kind: 'skill',
-          }))}
-          onEdit={(id) => {
-            const item = skills.find((row) => row.id === id)
-            if (item !== undefined) openEdit('skill', item)
-          }}
-          onDelete={(id) => void remove('skill', id)}
-          onToggle={(id, enabled) => void toggle('skill', id, enabled)}
-        />
-      )}
-      {tab === 'mcps' && (
-        <AssetGrid
-          items={mcps.map((item) => ({
-            id: item.id,
-            name: item.name,
-            meta: item.transport,
-            description: item.config === null ? '' : JSON.stringify(item.config),
-            enabled: item.enabled,
-            kind: 'mcp',
-          }))}
-          onEdit={(id) => {
-            const item = mcps.find((row) => row.id === id)
-            if (item !== undefined) openEdit('mcp', item)
-          }}
-          onDelete={(id) => void remove('mcp', id)}
-          onToggle={(id, enabled) => void toggle('mcp', id, enabled)}
-        />
-      )}
-      {tab === 'agents' && (
-        <AssetGrid
-          items={agents.map((item) => ({
-            id: item.id,
-            name: item.name,
-            meta: 'preset',
-            description:
-              item.description ?? (item.config === null ? '' : JSON.stringify(item.config)),
-            enabled: item.enabled,
-            kind: 'agent',
-          }))}
-          onEdit={(id) => {
-            const item = agents.find((row) => row.id === id)
-            if (item !== undefined) openEdit('agent', item)
-          }}
-          onDelete={(id) => void remove('agent', id)}
-          onToggle={(id, enabled) => void toggle('agent', id, enabled)}
-        />
-      )}
+      <Tabs value={tab} onValueChange={(value) => setTab(value as AssetTab)}>
+        <TabsContent value="agents" className="mt-0">
+          <AssetGrid
+            items={agents.map((item) => ({
+              id: item.id,
+              name: item.name,
+              meta: 'preset',
+              description:
+                item.description ?? (item.config === null ? '' : JSON.stringify(item.config)),
+              enabled: item.enabled,
+            }))}
+            emptyText="还没有 Agents，点击右上角“新建”。"
+            onEdit={(id) => {
+              const item = agents.find((row) => row.id === id)
+              if (item !== undefined) openEdit('agent', item)
+            }}
+            onToggle={(id, enabled) => void toggle('agent', id, enabled)}
+            onDelete={(id) => {
+              const item = agents.find((row) => row.id === id)
+              if (item !== undefined) setPendingDelete({ kind: 'agent', id, name: item.name })
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="skills" className="mt-0">
+          <AssetGrid
+            items={skills.map((item) => ({
+              id: item.id,
+              name: item.name,
+              meta: item.source,
+              description: item.config === null ? '' : JSON.stringify(item.config),
+              enabled: item.enabled,
+            }))}
+            emptyText="还没有 Skills，点击右上角“新建”。"
+            onEdit={(id) => {
+              const item = skills.find((row) => row.id === id)
+              if (item !== undefined) openEdit('skill', item)
+            }}
+            onToggle={(id, enabled) => void toggle('skill', id, enabled)}
+            onDelete={(id) => {
+              const item = skills.find((row) => row.id === id)
+              if (item !== undefined) setPendingDelete({ kind: 'skill', id, name: item.name })
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="mcps" className="mt-0">
+          <AssetGrid
+            items={mcps.map((item) => ({
+              id: item.id,
+              name: item.name,
+              meta: item.transport,
+              description: item.config === null ? '' : JSON.stringify(item.config),
+              enabled: item.enabled,
+            }))}
+            emptyText="还没有 MCP 服务，点击右上角“新建”。"
+            onEdit={(id) => {
+              const item = mcps.find((row) => row.id === id)
+              if (item !== undefined) openEdit('mcp', item)
+            }}
+            onToggle={(id, enabled) => void toggle('mcp', id, enabled)}
+            onDelete={(id) => {
+              const item = mcps.find((row) => row.id === id)
+              if (item !== undefined) setPendingDelete({ kind: 'mcp', id, name: item.name })
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="plugins" className="mt-0">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {PLUGIN_CATALOG.map((plugin) => {
+              const installed = installedPlugins.get(plugin.id)
+              return (
+                <Card key={plugin.id}>
+                  <CardContent className="flex h-full flex-col gap-3 p-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold">{plugin.name}</span>
+                      <Badge variant="secondary" className="ml-auto">
+                        {plugin.category}
+                      </Badge>
+                    </div>
+                    <p className="flex-1 text-xs leading-5 text-muted-foreground">
+                      {plugin.description}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <Badge variant={installed === undefined ? 'outline' : 'success'}>
+                        {installed === undefined ? '未安装' : '已安装'}
+                      </Badge>
+                      {installed === undefined ? (
+                        <Button size="sm" onClick={() => void installPlugin(plugin)}>
+                          安装
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setPendingPlugin(plugin)}
+                        >
+                          卸载
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        </TabsContent>
+      </Tabs>
 
-      <Modal
-        title={editing?.id === undefined ? '新建资产' : '编辑资产'}
+      <Dialog
         open={editing !== null}
-        okText="保存"
-        cancelText="取消"
-        onCancel={() => setEditing(null)}
-        onOk={() => form.submit()}
-        destroyOnHidden
+        onOpenChange={(open) => {
+          if (!open) setEditing(null)
+        }}
       >
-        <Form<AssetFormValues>
-          form={form}
-          layout="vertical"
-          onFinish={(values) => void submit(values)}
-        >
-          <Form.Item label="名称" name="name" rules={[{ required: true, message: '请输入名称' }]}>
-            <Input maxLength={128} />
-          </Form.Item>
-          {editing?.kind === 'skill' && (
-            <Form.Item label="来源" name="source">
-              <Select
-                options={[
-                  { value: 'local', label: '本地' },
-                  { value: 'builtin', label: '内置' },
-                  { value: 'registry', label: '仓库' },
-                ]}
+        <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing?.id === undefined ? '新建资产' : '编辑资产'}</DialogTitle>
+            <DialogDescription>
+              Agents 是角色，Skills 是技能，MCP 是外部工具服务。
+            </DialogDescription>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+            <div className="space-y-1.5">
+              <Label htmlFor="asset-name">名称</Label>
+              <Input
+                id="asset-name"
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                maxLength={128}
               />
-            </Form.Item>
-          )}
-          {editing?.kind === 'mcp' && (
-            <Form.Item label="传输方式" name="transport">
-              <Select
-                options={[
-                  { value: 'stdio', label: 'stdio' },
-                  { value: 'http', label: 'HTTP' },
-                  { value: 'sse', label: 'SSE' },
-                ]}
+            </div>
+            {editing?.kind === 'skill' && (
+              <div className="space-y-1.5">
+                <Label>来源</Label>
+                <Select
+                  value={form.source}
+                  onValueChange={(source: SkillItem['source']) => setForm({ ...form, source })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="local">本地</SelectItem>
+                    <SelectItem value="builtin">内置</SelectItem>
+                    <SelectItem value="registry">仓库</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {editing?.kind === 'mcp' && (
+              <div className="space-y-1.5">
+                <Label>传输方式</Label>
+                <Select
+                  value={form.transport}
+                  onValueChange={(transport: McpServerItem['transport']) =>
+                    setForm({ ...form, transport })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="stdio">stdio</SelectItem>
+                    <SelectItem value="http">HTTP</SelectItem>
+                    <SelectItem value="sse">SSE</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {editing?.kind === 'agent' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="asset-description">说明</Label>
+                <Input
+                  id="asset-description"
+                  value={form.description}
+                  onChange={(event) => setForm({ ...form, description: event.target.value })}
+                  placeholder="一句话描述这个成员"
+                  maxLength={255}
+                />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="asset-config">配置（JSON）</Label>
+              <Textarea
+                id="asset-config"
+                rows={5}
+                value={form.configText}
+                onChange={(event) => setForm({ ...form, configText: event.target.value })}
+                placeholder={'{\n  "command": "npx",\n  "args": ["-y", "server"]\n}'}
+                className="font-mono text-xs"
               />
-            </Form.Item>
-          )}
-          {editing?.kind === 'agent' && (
-            <Form.Item label="说明" name="description">
-              <Input maxLength={255} placeholder="一句话描述这个成员" />
-            </Form.Item>
-          )}
-          <Form.Item label="配置（JSON）" name="configText">
-            <Input.TextArea
-              rows={5}
-              placeholder={'{\n  "command": "npx",\n  "args": ["-y", "server"]\n}'}
-              className={styles.code}
-            />
-          </Form.Item>
-          <Form.Item label="启用" name="enabled" valuePropName="checked">
-            <Switch />
-          </Form.Item>
-        </Form>
-      </Modal>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={form.enabled}
+                onCheckedChange={(checked) => setForm({ ...form, enabled: checked === true })}
+              />
+              启用
+            </label>
+            {error !== null && <div className="text-sm text-destructive">{error}</div>}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
+                取消
+              </Button>
+              <Button type="submit">保存</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`删除 ${pendingDelete?.name ?? '资产'}？`}
+        description="删除后无法恢复。"
+        confirmText="删除"
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+        onConfirm={() => void remove()}
+      />
+
+      <ConfirmDialog
+        open={pendingPlugin !== null}
+        title={`卸载 ${pendingPlugin?.name ?? '插件'}？`}
+        description="卸载后可以随时从市场重新安装。"
+        confirmText="卸载"
+        onOpenChange={(open) => {
+          if (!open) setPendingPlugin(null)
+        }}
+        onConfirm={() => void uninstallPlugin()}
+      />
     </div>
   )
 }
@@ -469,59 +573,75 @@ function AssetGrid(props: {
     meta: string
     description: string
     enabled: boolean
-    kind: AssetKind
   }>
+  emptyText: string
   onEdit: (id: string) => void
   onDelete: (id: string) => void
   onToggle: (id: string, enabled: boolean) => void
 }): ReactElement {
   if (props.items.length === 0) {
     return (
-      <div className="page-card">
-        <Empty description="还没有资产，点击右上角“新建”。" />
+      <div className="rounded-xl border border-dashed border-border py-16 text-center text-sm text-muted-foreground">
+        {props.emptyText}
       </div>
     )
   }
 
   return (
-    <div className={styles.grid}>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {props.items.map((item) => (
-        <article className={styles.card} key={item.id}>
-          <header className={styles.cardHead}>
-            <Typography.Text strong>{item.name}</Typography.Text>
-            <Tag variant="filled">{item.meta}</Tag>
-          </header>
-          <p className={styles.description}>
-            {item.description === '' ? '无配置' : item.description}
-          </p>
-          <footer className={styles.cardFoot}>
-            <Switch
-              size="small"
-              checked={item.enabled}
-              onChange={(checked) => props.onToggle(item.id, checked)}
-              aria-label="启用"
-            />
-            <Space size={2}>
-              <Button
-                type="text"
-                size="small"
-                icon={<EditOutlined />}
-                aria-label="编辑"
-                onClick={() => props.onEdit(item.id)}
+        <Card key={item.id}>
+          <CardContent className="flex h-full flex-col gap-3 p-4">
+            <div className="flex items-center gap-2">
+              <span className="truncate text-sm font-semibold">{item.name}</span>
+              <Badge variant="secondary" className="ml-auto">
+                {item.meta}
+              </Badge>
+            </div>
+            <p className="line-clamp-3 flex-1 break-all text-xs leading-5 text-muted-foreground">
+              {item.description === '' ? '无配置' : item.description}
+            </p>
+            <div className="flex items-center justify-between">
+              <Switch
+                checked={item.enabled}
+                onCheckedChange={(checked) => props.onToggle(item.id, checked)}
+                aria-label="启用"
               />
-              <Popconfirm title="删除该资产？" onConfirm={() => props.onDelete(item.id)}>
+              <div className="flex items-center gap-1">
                 <Button
-                  type="text"
-                  size="small"
-                  danger
-                  icon={<DeleteOutlined />}
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  aria-label="编辑"
+                  onClick={() => props.onEdit(item.id)}
+                >
+                  <Pencil />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-destructive hover:text-destructive"
                   aria-label="删除"
-                />
-              </Popconfirm>
-            </Space>
-          </footer>
-        </article>
+                  onClick={() => props.onDelete(item.id)}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       ))}
     </div>
   )
+}
+
+function parseConfig(text: string): Record<string, unknown> | undefined {
+  if (text.trim() === '') {
+    return undefined
+  }
+  const parsed: unknown = JSON.parse(text)
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('配置必须是 JSON 对象')
+  }
+  return parsed as Record<string, unknown>
 }

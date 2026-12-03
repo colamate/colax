@@ -15,7 +15,7 @@
 
 现状（截至本 ADR）：
 
-- Hola 产品端只有 Web（`apps/hola/src`，Vite + React + antd）与 Tauri 桌面骨架；桌面未打包。
+- Hola 产品端只有 Web（`apps/hola/src`，Vite + React + shadcn/ui + Tailwind CSS）与 Tauri 桌面骨架；桌面未打包。
 - 已有四个自研插件：`hola-brand`、`hola-account`、`hola-host`、`session-persistence-mysql`。
 - 产品层 `/sessions` 读写 `hola_sessions`；Harness 会话在 `dsh_sessions`；**两层没有映射**（`AGENTS.md` 标为 M3 待定）。
 - 产品端的 AI 服务商 / Skills / MCP / Agent 设置页**仍未做**；`ai_providers`、`skills`、`mcp_servers`、`agents` 表已建但无 API 使用。
@@ -155,12 +155,12 @@ apps/hola/
 | 分割线   | `1px`，`rgba(0,0,0,.06)`                                          | 不用重边框                                |
 | 字体     | `-apple-system, "SF Pro Text", "PingFang SC", ...`                | 数字用 `fontVariantNumeric: tabular-nums` |
 | 字号     | 22 / 17 / 15 / 13 / 11                                            | 标题/正文/次要/辅助/角标，共五级          |
-| 圆角     | 容器 12、控件 8、胶囊 999                                         | 与 antd `borderRadius` 对齐               |
+| 圆角     | 容器 12、控件 8、胶囊 999                                         | 与 shadcn `--radius` 对齐                 |
 | 主色     | 保留 `#1677ff`                                                    | 不顺手换品牌色，只收敛使用面积            |
 | 动效     | `160ms ease-out`；只动透明度与位移                                | 尊重 `prefers-reduced-motion`             |
 | 选中态   | 中性填充 `rgba(0,0,0,.05)` + 主色图标                             | 不用整行主色块                            |
 
-antd v6 注意：`Space orientation`（不是 `direction`）、`Tag variant="filled"`、`Modal destroyOnHidden`、行高传倍数（manager 曾因传 `22` 出过整页留白事故）。
+前端自 v0.5.0 起使用 shadcn/ui + Tailwind CSS；旧的 antd Token 说明仅作历史记录，见 ADR-0004。
 
 ## 页面与交互（线框）
 

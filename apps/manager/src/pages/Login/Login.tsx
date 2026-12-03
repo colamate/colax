@@ -5,70 +5,87 @@
  * Write By: AI
  */
 
-import { Alert, Button, Form, Input, Typography, theme } from 'antd'
-import { LockOutlined, UserOutlined } from '@ant-design/icons'
-import './Login.css'
+import { useState, type FormEvent } from 'react'
 
+import { Alert } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { PasswordInput } from '@/components/ui/password-input'
 import { apiBase } from '../../widgets/apis/client'
 import { Brand } from '../../widgets/components/Brand/Brand'
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** 管理端登录页；管理端账号与 Hola 产品账号不互通。 */
 export function Login(props: {
   busy: boolean
   error: string | null
   onSubmit: (email: string, password: string) => Promise<void>
 }) {
-  const { token } = theme.useToken()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [localError, setLocalError] = useState<string | null>(null)
+
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    if (!EMAIL_PATTERN.test(email.trim())) {
+      setLocalError('请输入有效邮箱')
+      return
+    }
+    if (password.length < 8) {
+      setLocalError('密码至少 8 位')
+      return
+    }
+    setLocalError(null)
+    void props.onSubmit(email.trim(), password)
+  }
+
+  const message = localError ?? props.error
 
   return (
-    <div className="login-wrap">
-      <div className="login-card">
-        <Brand className="login-brand" color={token.colorPrimary} />
-        <Typography.Title level={3}>管理员登录</Typography.Title>
-        <Typography.Paragraph type="secondary">
-          使用管理端账号登录（与 Hola 产品账号不互通）。
-        </Typography.Paragraph>
+    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
+      <Card className="w-full max-w-[420px] shadow-lg">
+        <CardContent className="space-y-5 p-8">
+          <Brand />
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight">管理员登录</h1>
+            <p className="text-sm text-muted-foreground">
+              使用管理端账号登录（与 Hola 产品账号不互通）。
+            </p>
+          </div>
 
-        <Form<{ email: string; password: string }>
-          layout="vertical"
-          requiredMark={false}
-          onFinish={(values) => void props.onSubmit(values.email, values.password)}
-        >
-          <Form.Item
-            label="邮箱"
-            name="email"
-            rules={[{ required: true, type: 'email', message: '请输入有效邮箱' }]}
-          >
-            <Input
-              autoComplete="username"
-              prefix={<UserOutlined />}
-              placeholder="admin@example.com"
-            />
-          </Form.Item>
-          <Form.Item
-            label="密码"
-            name="password"
-            rules={[{ required: true, min: 8, message: '密码至少 8 位' }]}
-          >
-            <Input.Password
-              autoComplete="current-password"
-              prefix={<LockOutlined />}
-              placeholder="至少 8 位"
-            />
-          </Form.Item>
-          <Form.Item>
-            <Button type="primary" htmlType="submit" block loading={props.busy}>
-              登录
+          <form className="space-y-4" onSubmit={submit} noValidate>
+            <div className="space-y-1.5">
+              <Label htmlFor="manager-email">邮箱</Label>
+              <Input
+                id="manager-email"
+                autoComplete="username"
+                placeholder="admin@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="manager-password">密码</Label>
+              <PasswordInput
+                id="manager-password"
+                autoComplete="current-password"
+                placeholder="至少 8 位"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </div>
+            {message !== null && <Alert variant="destructive">{message}</Alert>}
+            <Button type="submit" className="w-full" disabled={props.busy}>
+              {props.busy ? '请稍候…' : '登录'}
             </Button>
-          </Form.Item>
-        </Form>
+          </form>
 
-        {props.error !== null && (
-          <Alert type="error" showIcon message={props.error} style={{ marginTop: 16 }} />
-        )}
-        <Typography.Paragraph type="secondary" className="login-api">
-          API：{apiBase}
-        </Typography.Paragraph>
-      </div>
+          <p className="text-[11px] text-muted-foreground">API：{apiBase}</p>
+        </CardContent>
+      </Card>
     </div>
   )
 }
