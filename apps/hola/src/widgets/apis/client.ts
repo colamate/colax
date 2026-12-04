@@ -9,6 +9,8 @@ import { platform } from '../../platform'
 import { AUTH_COOKIE_MAX_AGE_SECONDS, SESSION_KEY } from '../constants/session'
 
 const COOKIE_NAME = 'colax.auth.v1'
+/** 外壳监听该事件，把界面切回登录页并保留返回目标。 */
+export const AUTH_EXPIRED_EVENT = 'colax:auth-expired'
 
 export interface AuthState {
   readonly email: string
@@ -68,7 +70,7 @@ export interface SessionDetail extends SessionItem {
 
 export interface ChatMessage {
   readonly id: number
-  readonly role: 'user' | 'assistant'
+  readonly role: 'user' | 'assistant' | 'stopped'
   readonly text: string
   readonly createdAt: string
 }
@@ -78,6 +80,7 @@ export type ChatFrame =
   | { type: 'assistant'; text: string }
   | { type: 'tool'; name: string }
   | { type: 'error'; message: string }
+  | { type: 'stopped' }
   | { type: 'done' }
 
 export interface ProjectItem {
@@ -262,6 +265,12 @@ export function writeAuth(next: AuthState): void {
   }
 }
 
+function notifyAuthExpired(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+  }
+}
+
 export function clearAuth(): void {
   document.cookie = `${COOKIE_NAME}=; Path=/; SameSite=Lax; Max-Age=0`
   const domain = platform.authCookieDomain()
@@ -340,11 +349,75 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
   try {
     return await raw<T>(path, init, auth?.accessToken)
   } catch (error) {
-    if (!retried && error instanceof ApiError && error.status === 401 && auth !== undefined) {
-      const next = await refresh(auth)
-      if (next !== undefined) return request<T>(path, init, true)
+    if (!retried && error instanceof ApiError && error.status === 401) {
+      if (auth !== undefined) {
+        const next = await refresh(auth)
+        if (next !== undefined) return request<T>(path, init, true)
+      }
+      // Both tokens are dead (or there was no session): clear local state so the
+      // shell can return to the login page instead of staying in a broken shell.
+      clearAuth()
+      notifyAuthExpired()
+      throw new ApiError('AUTH_EXPIRED', '登录已过期，请重新登录', 401)
     }
     throw error
+  }
+}
+
+async function postChatStream(
+  path: string,
+  body: string | undefined,
+  onFrame: (frame: ChatFrame) => void,
+): Promise<void> {
+  const auth = readAuth()
+  let response: Response
+  try {
+    response = await fetch(`${platform.apiBase}${path}`, {
+      method: 'POST',
+      headers: {
+        accept: 'text/event-stream',
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+        ...(auth === undefined ? {} : { authorization: `Bearer ${auth.accessToken}` }),
+      },
+      ...(body === undefined ? {} : { body }),
+    })
+  } catch {
+    throw new ApiError('NETWORK_ERROR', '无法连接 Server，请确认它已在运行', 0)
+  }
+  if (response.status === 401) {
+    clearAuth()
+    notifyAuthExpired()
+    throw new ApiError('AUTH_EXPIRED', '登录已过期，请重新登录', 401)
+  }
+  if (!response.ok || response.body === null) {
+    throw new ApiError(
+      'CHAT_STREAM_FAILED',
+      `会话请求失败（HTTP ${response.status}）`,
+      response.status,
+    )
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary >= 0) {
+      const chunk = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+      for (const line of chunk.split('\n')) {
+        if (!line.startsWith('data:')) continue
+        try {
+          onFrame(JSON.parse(line.slice(5).trim()) as ChatFrame)
+        } catch {
+          // 单帧解析失败只跳过该帧，避免整轮对话中断。
+        }
+      }
+      boundary = buffer.indexOf('\n\n')
+    }
   }
 }
 
@@ -471,58 +544,25 @@ export const api = {
     text: string,
     onFrame: (frame: ChatFrame) => void,
   ): Promise<void> {
-    const auth = readAuth()
-    let response: Response
-    try {
-      response = await fetch(
-        `${platform.apiBase}/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            accept: 'text/event-stream',
-            ...(auth === undefined ? {} : { authorization: `Bearer ${auth.accessToken}` }),
-          },
-          body: JSON.stringify({ text }),
-        },
-      )
-    } catch {
-      throw new ApiError('NETWORK_ERROR', '无法连接 Server，请确认它已在运行', 0)
-    }
-    if (!response.ok || response.body === null) {
-      throw new ApiError(
-        'CHAT_STREAM_FAILED',
-        `会话请求失败（HTTP ${response.status}）`,
-        response.status,
-      )
-    }
+    return postChatStream(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
+      JSON.stringify({ text }),
+      onFrame,
+    )
+  },
 
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) {
-        break
-      }
-      buffer += decoder.decode(value, { stream: true })
-      let boundary = buffer.indexOf('\n\n')
-      while (boundary >= 0) {
-        const chunk = buffer.slice(0, boundary)
-        buffer = buffer.slice(boundary + 2)
-        for (const line of chunk.split('\n')) {
-          if (!line.startsWith('data:')) {
-            continue
-          }
-          try {
-            onFrame(JSON.parse(line.slice(5).trim()) as ChatFrame)
-          } catch {
-            // 单帧解析失败只跳过该帧，避免整轮对话中断。
-          }
-        }
-        boundary = buffer.indexOf('\n\n')
-      }
-    }
+  async regenerateChatMessage(id: string, onFrame: (frame: ChatFrame) => void): Promise<void> {
+    return postChatStream(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/regenerate`,
+      undefined,
+      onFrame,
+    )
+  },
+
+  stopChat(id: string): Promise<{ stopped: boolean }> {
+    return request<{ stopped: boolean }>(`/openbot/chat/sessions/${encodeURIComponent(id)}/stop`, {
+      method: 'POST',
+    })
   },
 
   listProjects(): Promise<{ projects: ProjectItem[] }> {

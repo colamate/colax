@@ -18,7 +18,7 @@ import { stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import readline, { type Interface } from 'node:readline'
 
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 
 import { env } from '../../config/env.js'
 import { db } from '../../db/client.js'
@@ -31,7 +31,7 @@ import { appendEvent } from '../session/session.service.js'
 /** One persisted chat bubble. */
 export interface ChatMessage {
   id: number
-  role: 'user' | 'assistant'
+  role: 'user' | 'assistant' | 'stopped'
   text: string
   createdAt: string
 }
@@ -42,6 +42,7 @@ export type ChatFrame =
   | { type: 'assistant'; text: string }
   | { type: 'tool'; name: string }
   | { type: 'error'; message: string }
+  | { type: 'stopped' }
   | { type: 'done' }
 
 interface SessionLike {
@@ -81,6 +82,7 @@ class SdkRuntime {
   private readonly handlers = new Set<NotificationHandler>()
   private readonly exitHandlers = new Set<(message: string) => void>()
   private ready = false
+  stopped = false
   cwd = ''
   /** 当前运行时绑定的模型路由；变化时必须重启，cwd 与模型都在启动时固定。 */
   routeKey = ''
@@ -219,6 +221,12 @@ class SdkRuntime {
   close(): void {
     this.child.kill('SIGTERM')
   }
+
+  /** Abort the current turn; the exit handler turns this into a normal stop. */
+  stop(): void {
+    this.stopped = true
+    this.child.kill('SIGTERM')
+  }
 }
 
 /**
@@ -325,7 +333,7 @@ async function hasChatHistory(sessionId: string): Promise<boolean> {
     .where(
       and(
         eq(holaSessionEvents.sessionId, sessionId),
-        inArray(holaSessionEvents.type, ['chat/user', 'chat/assistant']),
+        inArray(holaSessionEvents.type, ['chat/user', 'chat/assistant', 'chat/stop']),
       ),
     )
     .limit(1)
@@ -432,15 +440,20 @@ export async function listChatMessages(
     .where(
       and(
         eq(holaSessionEvents.sessionId, session.id),
-        inArray(holaSessionEvents.type, ['chat/user', 'chat/assistant']),
+        inArray(holaSessionEvents.type, ['chat/user', 'chat/assistant', 'chat/stop']),
       ),
     )
     .orderBy(asc(holaSessionEvents.seq))
 
   return rows.map((row) => ({
     id: row.id,
-    role: row.type === 'chat/user' ? 'user' : 'assistant',
-    text: typeof row.payload.text === 'string' ? row.payload.text : '',
+    role: row.type === 'chat/user' ? 'user' : row.type === 'chat/stop' ? 'stopped' : 'assistant',
+    text:
+      row.type === 'chat/stop'
+        ? '已停止生成'
+        : typeof row.payload.text === 'string'
+          ? row.payload.text
+          : '',
     createdAt: row.createdAt.toISOString(),
   }))
 }
@@ -472,6 +485,7 @@ export async function streamChat(
   session: SessionLike,
   text: string,
   emit: (frame: ChatFrame) => void,
+  options: { appendUser?: boolean } = {},
 ): Promise<void> {
   const trimmed = text.trim()
   if (trimmed === '') {
@@ -484,7 +498,9 @@ export async function streamChat(
   }
   runtime.busy = true
   runtime.lastUsed = Date.now()
-  await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
+  if (options.appendUser !== false) {
+    await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
+  }
 
   let settled = false
   let resolveTurn: (() => void) | undefined
@@ -507,6 +523,20 @@ export async function streamChat(
       emit({ type: 'error', message })
       rejectTurn?.(new Error(message))
     }
+  }
+  let wasStopped = false
+  const markStopped = (): void => {
+    if (settled) {
+      return
+    }
+    settled = true
+    wasStopped = true
+    void appendEvent(ownerId, session.id, {
+      type: 'chat/stop',
+      payload: { reason: 'user' },
+    }).catch(() => undefined)
+    emit({ type: 'stopped' })
+    resolveTurn?.()
   }
 
   const offNotification = runtime.onNotification((frame) => {
@@ -555,7 +585,13 @@ export async function streamChat(
       }
     }
   })
-  const offExit = runtime.onExit((message) => fail(message))
+  const offExit = runtime.onExit((message) => {
+    if (runtime.stopped) {
+      markStopped()
+    } else {
+      fail(message)
+    }
+  })
 
   let timer: NodeJS.Timeout | undefined
   try {
@@ -571,7 +607,9 @@ export async function streamChat(
       timer.unref()
     })
     await Promise.race([turn, timeout])
-    emit({ type: 'done' })
+    if (!wasStopped) {
+      emit({ type: 'done' })
+    }
   } catch (caught) {
     emit({
       type: 'error',
@@ -601,6 +639,27 @@ export function startChatRuntimeSweeper(): () => void {
   }, 60_000)
   timer.unref()
   return () => clearInterval(timer)
+}
+
+/** Stop the turn a session is currently running; idle sessions are a no-op. */
+/** Last user prompt in a session, used by regenerate. */
+export async function lastUserText(sessionId: string): Promise<string | null> {
+  const [row] = await db
+    .select()
+    .from(holaSessionEvents)
+    .where(and(eq(holaSessionEvents.sessionId, sessionId), eq(holaSessionEvents.type, 'chat/user')))
+    .orderBy(desc(holaSessionEvents.seq))
+    .limit(1)
+  return typeof row?.payload.text === 'string' ? row.payload.text : null
+}
+
+export function stopChatRuntime(sessionId: string): boolean {
+  const runtime = runtimes.get(sessionId)
+  if (runtime === undefined || !runtime.busy) {
+    return false
+  }
+  runtime.stop()
+  return true
 }
 
 export function stopChatRuntimes(): void {

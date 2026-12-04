@@ -17,6 +17,10 @@ import {
   Menu,
   MessageSquare,
   MoreHorizontal,
+  Paperclip,
+  Pencil,
+  Square,
+  X,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRight,
@@ -86,6 +90,7 @@ import {
   api,
   type AgentItem,
   type AuthState,
+  type ChatFrame,
   type ChatMessage,
   type MeResponse,
   type ProjectItem,
@@ -106,13 +111,6 @@ import { groupSessions } from '../../widgets/libs/session-groups'
 import { SettingsDrawer, type SettingsTab } from './SettingsDrawer'
 
 const Assets = lazy(() => import('../Assets/Assets').then((module) => ({ default: module.Assets })))
-
-interface DraftValues {
-  title: string
-  projectId?: string
-  workspaceDir?: string
-  agentIds?: string[]
-}
 
 interface AttachmentDraft {
   name: string
@@ -154,11 +152,43 @@ function modelLabel(kind: string | null, model: string | null): string {
   return model === null ? provider : `${provider} · ${model}`
 }
 
+const LAST_SESSION_KEY = 'colax.hola.active-session.v1'
+
+function readLastSessionId(): string | null {
+  try {
+    return localStorage.getItem(LAST_SESSION_KEY)
+  } catch {
+    return null
+  }
+}
+
+function rememberSessionId(id: string | null): void {
+  try {
+    if (id === null) localStorage.removeItem(LAST_SESSION_KEY)
+    else localStorage.setItem(LAST_SESSION_KEY, id)
+  } catch {
+    // 存储不可用时不阻断会话切换。
+  }
+}
+
 const AI_PRODUCTS = [
   { name: '桌面 AI 助手', description: '在桌面端随时唤起，读取当前窗口与文件上下文。' },
   { name: 'AI 网络助手', description: '浏览网页时解释页面、提炼要点并生成操作建议。' },
   { name: 'AI 搜索', description: '聚合多来源检索并给出带引用的答案。' },
 ]
+
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success('已复制')
+  } catch {
+    toast.error('复制失败，请手动选择文本')
+  }
+}
+
+function isManagedWorkspace(path: string | null): boolean {
+  return path !== null && path.includes('/.dsh/workspaces/')
+}
 
 function timeLabel(value: string): string {
   const date = new Date(value)
@@ -199,12 +229,20 @@ export function Sessions(props: {
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
+  const [pendingChat, setPendingChat] = useState<{
+    projectId: string | null
+    workspaceDir: string | null
+  } | null>(null)
+  const [pendingAttachments, setPendingAttachments] = useState<AttachmentDraft[]>([])
+  const [stopped, setStopped] = useState(false)
+  const [renameOpen, setRenameOpen] = useState(false)
+  const [renameValue, setRenameValue] = useState('')
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
   const [streaming, setStreaming] = useState(false)
   const [activity, setActivity] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
   const [configOpen, setConfigOpen] = useState(false)
   const [selectMode, setSelectMode] = useState(false)
   const [checked, setChecked] = useState<Set<string>>(() => new Set())
@@ -220,6 +258,7 @@ export function Sessions(props: {
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   const scrollRef = useRef<HTMLDivElement>(null)
   const selectSeq = useRef(0)
+  const skipHistoryFor = useRef<string | null>(null)
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 767px)')
@@ -245,6 +284,11 @@ export function Sessions(props: {
         if (current !== null && sessionResult.sessions.some((item) => item.id === current)) {
           return current
         }
+        // 登录过期后回到原会话：上次选中的 id 仍存在时优先恢复。
+        const remembered = readLastSessionId()
+        if (remembered !== null && sessionResult.sessions.some((item) => item.id === remembered)) {
+          return remembered
+        }
         return sessionResult.sessions[0]?.id ?? null
       })
     } catch (caught) {
@@ -259,9 +303,18 @@ export function Sessions(props: {
   }, [load])
 
   useEffect(() => {
+    rememberSessionId(selectedId)
+  }, [selectedId])
+
+  useEffect(() => {
     if (selectedId === null) {
       setDetail(null)
       setMessages([])
+      return
+    }
+    if (skipHistoryFor.current === selectedId) {
+      skipHistoryFor.current = null
+      setHistoryLoading(false)
       return
     }
     const token = ++selectSeq.current
@@ -304,6 +357,11 @@ export function Sessions(props: {
 
   const groups = useMemo(() => groupSessions(sessions, projects, view), [sessions, projects, view])
   const selected = sessions.find((item) => item.id === selectedId) ?? null
+  const selectedProject = projects.find((item) => item.id === selected?.projectId) ?? null
+  let lastAssistantId: number | null = null
+  for (const item of messages) {
+    if (item.role === 'assistant') lastAssistantId = item.id
+  }
   const modelChoices = useMemo(
     () =>
       providers
@@ -355,97 +413,211 @@ export function Sessions(props: {
     setSidebarOpen(false)
   }
 
-  const newChat = async (project?: ProjectItem | null): Promise<void> => {
-    try {
-      const result = await api.createSession({
-        title: '新对话',
-        projectId: project?.id ?? null,
-        workspaceDir: project?.path ?? null,
-      })
-      await load()
-      setSelectedId(result.session.id)
-      setSidebarOpen(false)
-      toast.success('会话已创建')
-    } catch (caught) {
-      toast.error(describe(caught))
+  const newChat = (project?: ProjectItem | null): void => {
+    // 草稿不落库：首次发送时才创建会话，避免误点产生空记录。
+    setPendingChat({
+      projectId: project?.id ?? null,
+      workspaceDir: project?.path ?? null,
+    })
+    setPendingAttachments([])
+    setSelectedId(null)
+    setDetail(null)
+    setMessages([])
+    setDraft('')
+    setStopped(false)
+    setError(null)
+    setSidebarOpen(false)
+    setConfigOpen(false)
+  }
+
+  const applyFrame = (frame: ChatFrame): void => {
+    if (frame.type === 'status') {
+      setActivity(
+        frame.status === 'starting'
+          ? '正在启动模型…'
+          : frame.status === 'running'
+            ? '模型正在回复…'
+            : null,
+      )
+    } else if (frame.type === 'assistant') {
+      setMessages((current) => [
+        ...current,
+        {
+          id: -Date.now() - Math.random(),
+          role: 'assistant',
+          text: frame.text,
+          createdAt: new Date().toISOString(),
+        },
+      ])
+    } else if (frame.type === 'tool') {
+      setActivity(`正在调用工具 ${frame.name}…`)
+    } else if (frame.type === 'stopped') {
+      setStopped(true)
+      setStreaming(false)
+      setActivity(null)
+      setMessages((current) => [
+        ...current,
+        {
+          id: -Date.now() - Math.random(),
+          role: 'stopped',
+          text: '已停止生成',
+          createdAt: new Date().toISOString(),
+        },
+      ])
+    } else if (frame.type === 'error') {
+      setError(frame.message)
+      setStreaming(false)
+      setActivity(null)
+    } else if (frame.type === 'done') {
+      setStreaming(false)
+      setActivity(null)
     }
   }
 
   const send = async (textOverride?: string): Promise<void> => {
     const text = (textOverride ?? draft).trim()
-    if (text === '' || streaming || selectedId === null) {
+    if (text === '' || streaming) {
       return
     }
+    const draftTarget = pendingChat ?? { projectId: null, workspaceDir: null }
     setDraft('')
     setError(null)
+    setStopped(false)
     setStreaming(true)
     setActivity('正在启动模型…')
     setMessages((current) => [
       ...current,
       { id: -Date.now(), role: 'user', text, createdAt: new Date().toISOString() },
     ])
+
+    let sessionId = selectedId
     try {
-      await api.streamChatMessage(selectedId, text, (frame) => {
-        if (frame.type === 'status') {
-          setActivity(
-            frame.status === 'starting'
-              ? '正在启动模型…'
-              : frame.status === 'running'
-                ? '模型正在回复…'
-                : null,
-          )
-        } else if (frame.type === 'assistant') {
-          setMessages((current) => [
-            ...current,
-            {
-              id: -Date.now() - Math.random(),
-              role: 'assistant',
-              text: frame.text,
-              createdAt: new Date().toISOString(),
-            },
-          ])
-        } else if (frame.type === 'tool') {
-          setActivity(`正在调用工具 ${frame.name}…`)
-        } else if (frame.type === 'error') {
-          setError(frame.message)
-          setStreaming(false)
-          setActivity(null)
-        } else if (frame.type === 'done') {
-          setStreaming(false)
-          setActivity(null)
-        }
-      })
+      if (sessionId === null) {
+        const result = await api.createSession({
+          title: '新对话',
+          projectId: draftTarget.projectId,
+          workspaceDir: draftTarget.workspaceDir,
+          attachments: pendingAttachments.map((item) => ({
+            name: item.name,
+            path: item.path,
+            kind: item.kind,
+          })),
+        })
+        sessionId = result.session.id
+        skipHistoryFor.current = sessionId
+        setPendingChat(null)
+        setPendingAttachments([])
+        setSelectedId(sessionId)
+        setDetail(result.session)
+        setActivity('正在启动模型…')
+      } else if (sessionId !== null && pendingAttachments.length > 0) {
+        const existing = (detail?.attachments ?? []).map((item) => ({
+          name: item.name,
+          path: item.path,
+          kind: item.kind,
+        }))
+        await api.updateSession(sessionId, {
+          attachments: [...existing, ...pendingAttachments],
+        })
+        setPendingAttachments([])
+      }
+
+      if (sessionId === null) {
+        throw new Error('会话尚未创建')
+      }
+      await api.streamChatMessage(sessionId, text, applyFrame)
     } catch (caught) {
       setError(describe(caught))
     } finally {
       setStreaming(false)
       setActivity(null)
       void load()
-      if (selectedId !== null) {
+      if (sessionId !== null) {
         void api
-          .getSession(selectedId)
+          .getSession(sessionId)
           .then((result) => setDetail(result.session))
           .catch(() => undefined)
       }
     }
   }
 
-  const createSession = async (values: DraftValues): Promise<void> => {
+  const stopGeneration = async (): Promise<void> => {
+    if (!streaming || selectedId === null) {
+      return
+    }
+    setActivity('正在停止…')
     try {
-      const result = await api.createSession({
-        ...values,
-        workspaceDir:
-          values.workspaceDir === undefined || values.workspaceDir === ''
-            ? null
-            : values.workspaceDir,
-      })
-      setCreating(false)
-      await load()
-      setSelectedId(result.session.id)
-      toast.success('会话已创建')
+      await api.stopChat(selectedId)
     } catch (caught) {
       toast.error(describe(caught))
     }
+  }
+
+  const regenerate = async (): Promise<void> => {
+    if (selectedId === null || streaming) {
+      return
+    }
+    setMessages((current) => {
+      const next = [...current]
+      // 去掉最后一条用户消息之后的 AI 回复与停止标记，再重新生成。
+      while (next.length > 0 && next[next.length - 1]?.role !== 'user') {
+        next.pop()
+      }
+      return next
+    })
+    setStopped(false)
+    setError(null)
+    setStreaming(true)
+    setActivity('正在重新生成…')
+    try {
+      await api.regenerateChatMessage(selectedId, applyFrame)
+    } catch (caught) {
+      setError(describe(caught))
+    } finally {
+      setStreaming(false)
+      setActivity(null)
+      void load()
+    }
+  }
+
+  const openRename = (): void => {
+    if (selected === null) {
+      return
+    }
+    setRenameValue(selected.title)
+    setRenameOpen(true)
+  }
+
+  const saveRename = async (): Promise<void> => {
+    if (selected === null) {
+      return
+    }
+    const title = renameValue.trim()
+    if (title === '') {
+      toast.error('标题不能为空')
+      return
+    }
+    try {
+      await api.updateSession(selected.id, { title })
+      setRenameOpen(false)
+      await load()
+      toast.success('标题已更新')
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
+  const addFiles = (files: FileList | null): void => {
+    if (files === null || files.length === 0) {
+      return
+    }
+    const next = Array.from(files).map((file) => ({
+      name: file.name,
+      // 浏览器不暴露本地绝对路径；这里只登记文件名，明确是索引而非上传。
+      path: file.name,
+      kind: (file.type.startsWith('image/') ? 'image' : 'file') as AttachmentDraft['kind'],
+    }))
+    setPendingAttachments((current) => [...current, ...next])
   }
 
   const createProject = async (values: ProjectValues): Promise<void> => {
@@ -532,6 +704,11 @@ export function Sessions(props: {
   }
 
   const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (event.key === 'Escape' && streaming) {
+      event.preventDefault()
+      void stopGeneration()
+      return
+    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
       void send()
@@ -544,6 +721,10 @@ export function Sessions(props: {
       return
     }
     setSelectedId(id)
+    setPendingChat(null)
+    setPendingAttachments([])
+    setDraft('')
+    setStopped(false)
     setSidebarOpen(false)
   }
 
@@ -613,6 +794,102 @@ export function Sessions(props: {
     />
   )
 
+  const composer = (
+    <div
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        event.preventDefault()
+        addFiles(event.dataTransfer.files)
+      }}
+    >
+      {pendingAttachments.length > 0 && (
+        <div className="mb-2">
+          <div className="flex flex-wrap gap-1.5">
+            {pendingAttachments.map((item, index) => (
+              <span
+                key={`${item.name}-${index}`}
+                className="flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-[11px]"
+              >
+                <Paperclip className="size-3" />
+                <span className="max-w-40 truncate">{item.name}</span>
+                <button
+                  type="button"
+                  aria-label={`移除附件 ${item.name}`}
+                  className="rounded-full p-0.5 hover:bg-accent"
+                  onClick={() =>
+                    setPendingAttachments((current) => current.filter((_, i) => i !== index))
+                  }
+                >
+                  <X className="size-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            仅索引，尚未进入上下文；发送后可在会话配置中查看。
+          </p>
+        </div>
+      )}
+      <div className="flex items-end gap-2">
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={(event) => {
+            addFiles(event.target.files)
+            event.target.value = ''
+          }}
+        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 rounded-full"
+              aria-label="添加附件"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Paperclip />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>添加附件（仅索引，不上传）</TooltipContent>
+        </Tooltip>
+        <Textarea
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={onComposerKey}
+          placeholder="输入消息，Enter 发送，Shift+Enter 换行"
+          rows={3}
+          disabled={streaming}
+          aria-label="消息输入框"
+          className="max-h-48 min-h-[84px] resize-none"
+        />
+        {streaming ? (
+          <Button
+            size="icon"
+            variant="destructive"
+            className="shrink-0 rounded-full"
+            aria-label="停止生成"
+            onClick={() => void stopGeneration()}
+          >
+            <Square />
+          </Button>
+        ) : (
+          <Button
+            size="icon"
+            className="shrink-0 rounded-full"
+            aria-label="发送"
+            disabled={draft.trim() === ''}
+            onClick={() => void send()}
+          >
+            <Send />
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
       {mobile ? (
@@ -651,11 +928,29 @@ export function Sessions(props: {
               </Button>
             )}
             <div className="min-w-0">
-              <div className="truncate text-[15px] font-semibold leading-5">
-                {selected?.title ?? 'Hola'}
-              </div>
-              <div className="truncate font-mono text-[10px] text-muted-foreground">
-                {selected === null ? '选择或新建一个会话' : selected.id}
+              <button
+                type="button"
+                className="group flex max-w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onDoubleClick={openRename}
+                onClick={() => {
+                  if (selected === null) return
+                  openRename()
+                }}
+                title={selected === null ? undefined : '双击重命名'}
+              >
+                <span className="truncate text-[15px] font-semibold leading-5">
+                  {selected?.title ?? '新对话'}
+                </span>
+                {selected !== null && (
+                  <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                )}
+              </button>
+              <div className="truncate text-[10px] text-muted-foreground">
+                {selected === null
+                  ? pendingChat === null
+                    ? '选择左侧历史，或直接输入开始新对话'
+                    : '发送第一条消息后创建会话'
+                  : `${selectedProject?.name ?? '默认目录'} · ${modelLabel(selected.providerKind, selected.model)}`}
               </div>
             </div>
           </div>
@@ -705,26 +1000,36 @@ export function Sessions(props: {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {selected !== null && (
+                  <DropdownMenuItem onSelect={openRename}>
+                    <Pencil />
+                    重命名
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => openSettings('account')}>
                   <Settings />
                   设置
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void toggleArchive()}>
-                  {selected?.status === 'active' ? <Archive /> : <RotateCcw />}
-                  {selected?.status === 'active' ? '归档会话' : '恢复会话'}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => void copyId()}>
-                  <Copy />
-                  复制会话 ID
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={() => selected !== null && confirmDelete([selected.id])}
-                >
-                  <Trash2 />
-                  删除会话
-                </DropdownMenuItem>
+                {selected !== null && (
+                  <>
+                    <DropdownMenuItem onSelect={() => void toggleArchive()}>
+                      {selected.status === 'active' ? <Archive /> : <RotateCcw />}
+                      {selected.status === 'active' ? '归档会话' : '恢复会话'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void copyId()}>
+                      <Copy />
+                      复制会话 ID
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onSelect={() => confirmDelete([selected.id])}
+                    >
+                      <Trash2 />
+                      删除会话
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -744,21 +1049,33 @@ export function Sessions(props: {
           </div>
         )}
 
-        {selected === null ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-            <Brand />
-            <h1 className="text-xl font-semibold">开始新的对话</h1>
-            <p className="text-sm text-muted-foreground">
-              选择左侧的历史会话，或创建一个新的会话。
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setCreating(true)}>
-                <Plus />
-                新对话
-              </Button>
-              <Button variant="outline" onClick={() => void newChat()}>
-                使用默认目录
-              </Button>
+        {selected === null && pendingChat === null ? (
+          <div className="flex flex-1 flex-col items-center justify-center p-6">
+            <div className="w-full max-w-2xl text-center">
+              <Avatar className="mx-auto size-11 bg-gradient-to-br from-blue-500 to-indigo-500">
+                <AvatarFallback className="bg-transparent text-xs font-bold text-white">
+                  AI
+                </AvatarFallback>
+              </Avatar>
+              <h1 className="mt-3 text-xl font-semibold">开始新的对话</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                直接输入问题开始；第一条消息发送后才会创建会话。
+              </p>
+              <div className="mt-5 text-left">{composer}</div>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {SUGGESTIONS.map((item) => (
+                  <Button
+                    key={item}
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => setDraft(item)}
+                  >
+                    {item}
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-3 text-[11px] text-muted-foreground">也可以从左侧选择历史会话。</p>
             </div>
           </div>
         ) : (
@@ -775,7 +1092,9 @@ export function Sessions(props: {
                       AI
                     </AvatarFallback>
                   </Avatar>
-                  <h2 className="mt-3 text-lg font-semibold">开始和 {selected.title} 对话</h2>
+                  <h2 className="mt-3 text-lg font-semibold">
+                    开始和 {selected?.title ?? '新对话'} 对话
+                  </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     消息由 DeepSeek Harness 运行时生成，目录使用会话配置的工作区。
                   </p>
@@ -786,7 +1105,7 @@ export function Sessions(props: {
                         variant="outline"
                         size="sm"
                         className="rounded-full"
-                        onClick={() => void send(item)}
+                        onClick={() => setDraft(item)}
                       >
                         {item}
                       </Button>
@@ -795,33 +1114,88 @@ export function Sessions(props: {
                 </div>
               ) : (
                 <div className="mx-auto flex max-w-3xl flex-col gap-3">
-                  {messages.map((item) => (
-                    <div
-                      key={item.id}
-                      className={cn(
-                        'flex items-start gap-2',
-                        item.role === 'user' && 'justify-end',
-                      )}
-                    >
-                      {item.role === 'assistant' && (
-                        <Avatar className="size-7 bg-gradient-to-br from-blue-500 to-indigo-500">
-                          <AvatarFallback className="bg-transparent text-[10px] font-bold text-white">
-                            AI
-                          </AvatarFallback>
-                        </Avatar>
-                      )}
+                  {messages.map((item) => {
+                    if (item.role === 'stopped') {
+                      return (
+                        <div
+                          key={item.id}
+                          className="flex items-center justify-center gap-1.5 py-1 text-[11px] text-muted-foreground"
+                        >
+                          <Square className="size-3" />
+                          {item.text || '已停止生成'}
+                        </div>
+                      )
+                    }
+                    const assistant = item.role === 'assistant'
+                    return (
                       <div
+                        key={item.id}
                         className={cn(
-                          'max-w-[min(72%,680px)] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-6',
-                          item.role === 'user'
-                            ? 'rounded-br-md bg-primary text-primary-foreground'
-                            : 'rounded-bl-md bg-muted',
+                          'flex flex-col gap-1',
+                          assistant ? 'items-start' : 'items-end',
                         )}
                       >
-                        {item.text}
+                        <div
+                          className={cn(
+                            'flex max-w-[min(72%,680px)] items-start gap-2',
+                            !assistant && 'justify-end',
+                          )}
+                        >
+                          {assistant && (
+                            <Avatar className="size-7 bg-gradient-to-br from-blue-500 to-indigo-500">
+                              <AvatarFallback className="bg-transparent text-[10px] font-bold text-white">
+                                AI
+                              </AvatarFallback>
+                            </Avatar>
+                          )}
+                          <div
+                            className={cn(
+                              'whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-6',
+                              assistant
+                                ? 'rounded-bl-md bg-muted'
+                                : 'rounded-br-md bg-primary text-primary-foreground',
+                            )}
+                          >
+                            {item.text}
+                          </div>
+                        </div>
+                        <div
+                          className={cn(
+                            'flex items-center gap-1 text-[10px] text-muted-foreground',
+                            assistant ? 'pl-9' : 'pr-1',
+                          )}
+                        >
+                          <span>{timeLabel(item.createdAt)}</span>
+                          {assistant && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-5 gap-1 px-1 text-[10px]"
+                                aria-label="复制 AI 消息"
+                                onClick={() => void copyText(item.text)}
+                              >
+                                <Copy className="size-3" />
+                                复制
+                              </Button>
+                              {item.id === lastAssistantId && !streaming && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-5 gap-1 px-1 text-[10px]"
+                                  aria-label="重新生成"
+                                  onClick={() => void regenerate()}
+                                >
+                                  <RefreshCw className="size-3" />
+                                  重新生成
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                   {streaming && (
                     <div className="flex items-start gap-2">
                       <Avatar className="size-7 bg-gradient-to-br from-blue-500 to-indigo-500">
@@ -841,76 +1215,67 @@ export function Sessions(props: {
 
             <footer className="border-t border-border px-4 py-3">
               <div className="mb-2 flex items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
-                    >
-                      <Cpu className="size-3.5" />
-                      {modelLabel(selected.providerKind, selected.model)}
-                      <ChevronDown className="size-3" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-                    <DropdownMenuItem onSelect={() => void chooseModel(null, null)}>
-                      <Check
-                        className={cn(
-                          'size-3.5',
-                          selected.providerKind === null && selected.model === null
-                            ? 'opacity-100'
-                            : 'opacity-0',
-                        )}
-                      />
-                      默认模型
-                    </DropdownMenuItem>
-                    {modelChoices.map((choice) => (
-                      <DropdownMenuItem
-                        key={choice.id}
-                        onSelect={() => void chooseModel(choice.kind, choice.model)}
+                {selected === null ? (
+                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Cpu className="size-3.5" />
+                    默认模型
+                  </span>
+                ) : (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
                       >
+                        <Cpu className="size-3.5" />
+                        {modelLabel(selected.providerKind, selected.model)}
+                        <ChevronDown className="size-3" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+                      <DropdownMenuItem onSelect={() => void chooseModel(null, null)}>
                         <Check
                           className={cn(
                             'size-3.5',
-                            selected.providerKind === choice.kind && selected.model === choice.model
+                            selected.providerKind === null && selected.model === null
                               ? 'opacity-100'
                               : 'opacity-0',
                           )}
                         />
-                        {choice.label}
+                        默认模型
                       </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      {modelChoices.map((choice) => (
+                        <DropdownMenuItem
+                          key={choice.id}
+                          onSelect={() => void chooseModel(choice.kind, choice.model)}
+                        >
+                          <Check
+                            className={cn(
+                              'size-3.5',
+                              selected.providerKind === choice.kind &&
+                                selected.model === choice.model
+                                ? 'opacity-100'
+                                : 'opacity-0',
+                            )}
+                          />
+                          {choice.label}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
                 {streaming && (
                   <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <Spinner className="size-3" />
                     {activity ?? '正在回复…'}
                   </span>
                 )}
+                {stopped && !streaming && (
+                  <span className="text-[11px] text-muted-foreground">已停止</span>
+                )}
               </div>
-              <div className="flex items-end gap-2">
-                <Textarea
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  onKeyDown={onComposerKey}
-                  placeholder="输入消息，Enter 发送，Shift+Enter 换行"
-                  rows={3}
-                  disabled={streaming}
-                  aria-label="消息输入框"
-                  className="max-h-48 min-h-[84px] resize-none"
-                />
-                <Button
-                  size="icon"
-                  className="rounded-full"
-                  aria-label="发送"
-                  disabled={draft.trim() === '' || streaming}
-                  onClick={() => void send()}
-                >
-                  {streaming ? <Spinner className="text-primary-foreground" /> : <Send />}
-                </Button>
-              </div>
+              {composer}
             </footer>
           </>
         )}
@@ -933,13 +1298,32 @@ export function Sessions(props: {
         </SheetContent>
       </Sheet>
 
-      <NewSessionDialog
-        open={creating}
-        projects={projects}
-        agents={agents}
-        onOpenChange={setCreating}
-        onSubmit={(values) => void createSession(values)}
-      />
+      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>重命名会话</DialogTitle>
+            <DialogDescription>标题会显示在历史列表和会话顶部。</DialogDescription>
+          </DialogHeader>
+          <Input
+            value={renameValue}
+            onChange={(event) => setRenameValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void saveRename()
+              }
+            }}
+            maxLength={255}
+            aria-label="会话标题"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRenameOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={() => void saveRename()}>保存</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <ProjectDialog
         open={projectOpen}
@@ -1428,8 +1812,8 @@ function Inspector(props: {
           className="mt-1 flex w-full items-center gap-1.5 text-left text-[11px] text-muted-foreground hover:text-foreground"
           onClick={props.onCopy}
         >
-          <span className="truncate font-mono">{session.id}</span>
           <Copy className="size-3 shrink-0" />
+          <span className="truncate">复制会话 ID</span>
         </button>
       </div>
 
@@ -1437,7 +1821,15 @@ function Inspector(props: {
       <InspectorSection title="项目与目录" icon={<Folder />}>
         <InfoRow label="项目" value={project?.name ?? '未归项目'} />
         <InfoRow label="项目目录" value={project?.path ?? '—'} mono />
-        <InfoRow label="工作目录" value={session.workspaceDir ?? '跟随默认目录'} mono />
+        <InfoRow
+          label="工作目录"
+          value={
+            isManagedWorkspace(session.workspaceDir)
+              ? '服务端托管目录'
+              : (session.workspaceDir ?? '跟随默认目录')
+          }
+          mono
+        />
       </InspectorSection>
 
       <InspectorSection title="模型" icon={<SlidersHorizontal />}>
@@ -1531,130 +1923,6 @@ function InfoRow(props: { label: string; value: string; mono?: boolean }): React
         {props.value}
       </span>
     </div>
-  )
-}
-
-function NewSessionDialog(props: {
-  open: boolean
-  projects: ProjectItem[]
-  agents: AgentItem[]
-  onOpenChange: (open: boolean) => void
-  onSubmit: (values: DraftValues) => void
-}): ReactElement {
-  const [title, setTitle] = useState('')
-  const [projectId, setProjectId] = useState('__none')
-  const [workspaceDir, setWorkspaceDir] = useState('')
-  const [agentIds, setAgentIds] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (props.open) {
-      setTitle('')
-      setProjectId('__none')
-      setWorkspaceDir('')
-      setAgentIds([])
-      setError(null)
-    }
-  }, [props.open])
-
-  const submit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
-    if (title.trim() === '') {
-      setError('请输入标题')
-      return
-    }
-    setError(null)
-    props.onSubmit({
-      title: title.trim(),
-      projectId: projectId === '__none' ? undefined : projectId,
-      workspaceDir: workspaceDir.trim() === '' ? undefined : workspaceDir.trim(),
-      agentIds,
-    })
-  }
-
-  return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-w-xl">
-        <DialogHeader>
-          <DialogTitle>新建会话</DialogTitle>
-          <DialogDescription>会话目录留空时，服务端会分配独立托管目录。</DialogDescription>
-        </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <div className="space-y-1.5">
-            <Label htmlFor="new-session-title">标题</Label>
-            <Input
-              id="new-session-title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="例如：产品需求整理"
-              maxLength={255}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>项目</Label>
-            <Select
-              value={projectId}
-              onValueChange={(value) => {
-                setProjectId(value)
-                const project = props.projects.find((item) => item.id === value)
-                setWorkspaceDir(project?.path ?? '')
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="选择项目" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none">不归项目</SelectItem>
-                {props.projects.map((project) => (
-                  <SelectItem key={project.id} value={project.id}>
-                    {project.name} · {project.path}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="new-session-workspace">工作目录</Label>
-            <Input
-              id="new-session-workspace"
-              value={workspaceDir}
-              onChange={(event) => setWorkspaceDir(event.target.value)}
-              placeholder="绝对路径，例如 /Users/you/project"
-              maxLength={1024}
-            />
-          </div>
-          {props.agents.length > 0 && (
-            <div className="space-y-2">
-              <Label>Agents（成员）</Label>
-              <div className="grid max-h-36 gap-1 overflow-y-auto rounded-lg border border-border p-2">
-                {props.agents.map((agent) => (
-                  <label key={agent.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={agentIds.includes(agent.id)}
-                      onCheckedChange={(value) =>
-                        setAgentIds((current) =>
-                          value === true
-                            ? [...current, agent.id]
-                            : current.filter((id) => id !== agent.id),
-                        )
-                      }
-                    />
-                    {agent.name}
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-          {error !== null && <Alert variant="destructive">{error}</Alert>}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => props.onOpenChange(false)}>
-              取消
-            </Button>
-            <Button type="submit">创建</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   )
 }
 
@@ -1828,7 +2096,12 @@ function SessionConfigDialog(props: {
       const result = await api.updateSession(props.detail.id, {
         title: title.trim(),
         projectId: projectId === '__none' ? null : projectId,
-        workspaceDir: workspaceDir.trim() === '' ? null : workspaceDir.trim(),
+        workspaceDir:
+          workspaceDir.trim() === ''
+            ? isManagedWorkspace(props.detail.workspaceDir)
+              ? props.detail.workspaceDir
+              : null
+            : workspaceDir.trim(),
         agentIds,
         attachments: attachments.filter((item) => item.name !== '' && item.path !== ''),
       })

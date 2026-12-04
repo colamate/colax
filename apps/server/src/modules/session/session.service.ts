@@ -7,7 +7,7 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 
 import { db } from '../../db/client.js'
@@ -31,6 +31,20 @@ type CreateInput = z.infer<typeof CreateSessionSchema>
 type UpdateInput = z.infer<typeof UpdateSessionSchema>
 type AppendInput = z.infer<typeof AppendEventSchema>
 type ListInput = z.infer<typeof ListSessionsQuerySchema>
+
+/** 草稿会话的默认标题；只有它会在首条用户消息后被自动标题覆盖。 */
+export const DEFAULT_SESSION_TITLE = '新对话'
+const TITLE_MAX_LENGTH = 20
+
+/** 取首条消息生成 ≤20 字标题，折叠换行与连续空白。 */
+export function deriveSessionTitle(text: string): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  const characters = Array.from(clean)
+  if (characters.length <= TITLE_MAX_LENGTH) {
+    return clean
+  }
+  return `${characters.slice(0, TITLE_MAX_LENGTH - 1).join('')}…`
+}
 type AttachmentInput = NonNullable<CreateInput['attachments']>[number]
 
 /**
@@ -88,11 +102,42 @@ export async function listSessions(ownerId: string, query: ListInput = {}) {
     conditions.push(eq(holaSessions.projectId, query.projectId))
   }
 
-  return db
+  // U-01：界面上「新对话」草稿在首次发送前不应出现在历史列表。
+  // 只隐藏默认标题且没有任何 chat/user 事件的记录；显式命名的会话保持可见。
+  conditions.push(
+    sql`not (${holaSessions.title} = ${DEFAULT_SESSION_TITLE} and not exists (
+      select 1 from ${holaSessionEvents}
+      where ${holaSessionEvents.sessionId} = ${holaSessions.id}
+        and ${holaSessionEvents.type} = 'chat/user'
+    ))`,
+  )
+
+  const rows = await db
     .select()
     .from(holaSessions)
     .where(and(...conditions))
     .orderBy(desc(holaSessions.updatedAt))
+
+  // 旧数据（修复前创建）仍停在默认标题；用首条用户消息补齐，避免历史里一直显示「新对话」。
+  for (const row of rows) {
+    if (row.title !== DEFAULT_SESSION_TITLE) continue
+    const [first] = await db
+      .select({ payload: holaSessionEvents.payload })
+      .from(holaSessionEvents)
+      .where(and(eq(holaSessionEvents.sessionId, row.id), eq(holaSessionEvents.type, 'chat/user')))
+      .orderBy(asc(holaSessionEvents.seq))
+      .limit(1)
+    const text = first?.payload.text
+    if (typeof text === 'string' && text.trim() !== '') {
+      row.title = deriveSessionTitle(text)
+      await db
+        .update(holaSessions)
+        .set({ title: row.title })
+        .where(and(eq(holaSessions.id, row.id), eq(holaSessions.ownerId, ownerId)))
+    }
+  }
+
+  return rows
 }
 
 async function insertMembers(
@@ -144,7 +189,7 @@ export async function createSession(ownerId: string, input: CreateInput) {
     await tx.insert(holaSessions).values({
       id,
       ownerId,
-      title: input.title,
+      title: input.title ?? DEFAULT_SESSION_TITLE,
       providerKind: input.providerKind,
       model: input.model,
       projectId: input.projectId,
@@ -277,6 +322,21 @@ export async function appendEvent(ownerId: string, sessionId: string, input: App
       type: input.type,
       payload: input.payload,
     })
+
+    const text = input.payload.text
+    if (input.type === 'chat/user' && typeof text === 'string' && text.trim() !== '') {
+      // 仅覆盖默认标题，用户手动改过的名字不受首条消息影响。
+      await tx
+        .update(holaSessions)
+        .set({ title: deriveSessionTitle(text) })
+        .where(
+          and(
+            eq(holaSessions.id, sessionId),
+            eq(holaSessions.ownerId, ownerId),
+            eq(holaSessions.title, DEFAULT_SESSION_TITLE),
+          ),
+        )
+    }
 
     const [row] = await tx
       .select()
