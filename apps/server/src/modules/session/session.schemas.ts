@@ -19,7 +19,7 @@ export const SessionAttachmentSchema = z.object({
 })
 
 export const CreateSessionSchema = z.object({
-  title: z.string().trim().min(1).max(255),
+  title: z.string().trim().min(1).max(255).optional(),
   providerKind: z.enum(['openai', 'anthropic', 'deepseek', 'custom']).optional(),
   model: z.string().trim().max(128).optional(),
   projectId: z.string().uuid().nullable().optional(),

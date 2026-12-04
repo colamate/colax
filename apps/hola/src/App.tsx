@@ -12,7 +12,13 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 
 import { Login, type AuthMode, type LoginValues } from './pages/Login/Login'
 import { Sessions } from './pages/Sessions/Sessions'
-import { api, readAuth, type AuthState, type MeResponse } from './widgets/apis/client'
+import {
+  api,
+  AUTH_EXPIRED_EVENT,
+  readAuth,
+  type AuthState,
+  type MeResponse,
+} from './widgets/apis/client'
 import {
   readPreferences,
   resolveDark,
@@ -51,6 +57,17 @@ export function App(): ReactElement {
     // shadcn 的 primary token 直接读取该变量，避免与 Tailwind 主题脱节。
     document.documentElement.style.setProperty('--primary', preferences.primaryColor)
   }, [dark, preferences.density])
+
+  useEffect(() => {
+    const expired = (): void => {
+      // 客户端已清 Cookie/localStorage；外壳只需回到登录页并保留返回目标。
+      setAuth(undefined)
+      setAccount(null)
+      setError('登录已过期，请重新登录')
+    }
+    window.addEventListener(AUTH_EXPIRED_EVENT, expired)
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, expired)
+  }, [])
 
   useEffect(() => {
     if (auth === undefined) {

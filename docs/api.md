@@ -79,16 +79,16 @@ Authorization: Bearer <accessToken>
 **不接受请求体/查询参数传入**；所有查询都带 `owner_id` 条件，其它用户的会话按 404 处理，
 不会泄露会话是否存在。
 
-| 方法   | 路径                     | 说明                                                                                             |
-| ------ | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| GET    | `/sessions`              | 当前用户的会话列表，可按 `?status=active\|archived` 过滤；软删除的会话不返回                     |
-| POST   | `/sessions`              | 创建会话：`{ title, providerKind?, model?, projectId?, workspaceDir?, agentIds?, attachments? }` |
-| GET    | `/sessions/:id`          | 会话详情（仅本人），含 `agentIds[]` 与 `attachments[]`                                           |
-| PATCH  | `/sessions/:id`          | 修改标题/状态/项目/目录/成员/附件（仅本人，数组为整组替换）                                      |
-| DELETE | `/sessions/:id`          | 软删除会话（仅本人，204）：写 `deleted_at`，删除会话专属目录，事件与附件保留审计                 |
-| POST   | `/sessions/batch-delete` | 批量软删除 `{ ids: string[] }` → `{ deleted, ids }`；不属于本人的 id 静默忽略                    |
-| GET    | `/sessions/:id/events`   | 事件日志（仅本人）                                                                               |
-| POST   | `/sessions/:id/events`   | 追加事件 `{ type, payload }`，seq 自动递增（仅本人）                                             |
+| 方法   | 路径                     | 说明                                                                                                                                                                 |
+| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/sessions`              | 当前用户的会话列表，可按 `?status=active\|archived` 过滤；软删除的会话不返回                                                                                         |
+| POST   | `/sessions`              | 创建会话：`{ title?, providerKind?, model?, projectId?, workspaceDir?, agentIds?, attachments? }`；`title` 省略时用「新对话」，首条 `chat/user` 写入后自动取前 20 字 |
+| GET    | `/sessions/:id`          | 会话详情（仅本人），含 `agentIds[]` 与 `attachments[]`                                                                                                               |
+| PATCH  | `/sessions/:id`          | 修改标题/状态/项目/目录/成员/附件（仅本人，数组为整组替换）                                                                                                          |
+| DELETE | `/sessions/:id`          | 软删除会话（仅本人，204）：写 `deleted_at`，删除会话专属目录，事件与附件保留审计                                                                                     |
+| POST   | `/sessions/batch-delete` | 批量软删除 `{ ids: string[] }` → `{ deleted, ids }`；不属于本人的 id 静默忽略                                                                                        |
+| GET    | `/sessions/:id/events`   | 事件日志（仅本人）                                                                                                                                                   |
+| POST   | `/sessions/:id/events`   | 追加事件 `{ type, payload }`，seq 自动递增（仅本人）                                                                                                                 |
 
 - 未传 `workspaceDir` 的会话会在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）
   下获得一个专属目录；删除时只清理这个托管目录，用户自选的项目目录不会被删除。
@@ -222,10 +222,12 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 用换行分帧 JSON-RPC 驱动，并把事件转成 SSE 返回浏览器；聊天记录写入 `hola_session_events`
 （`chat/user` / `chat/assistant`）。
 
-| 方法 | 路径                                  | 说明                                            |
-| ---- | ------------------------------------- | ----------------------------------------------- |
-| GET  | `/openbot/chat/sessions/:id/messages` | 读取会话聊天记录（user/assistant，按 seq 升序） |
-| POST | `/openbot/chat/sessions/:id/messages` | 发送 `{ text }`，返回 `text/event-stream`       |
+| 方法 | 路径                                    | 说明                                                                 |
+| ---- | --------------------------------------- | -------------------------------------------------------------------- |
+| GET  | `/openbot/chat/sessions/:id/messages`   | 读取会话聊天记录（user/assistant/stopped，按 seq 升序；含 ISO 时间） |
+| POST | `/openbot/chat/sessions/:id/messages`   | 发送 `{ text }`，返回 `text/event-stream`                            |
+| POST | `/openbot/chat/sessions/:id/stop`       | 停止当前 turn（仅本人，空闲幂等 2xx）                                |
+| POST | `/openbot/chat/sessions/:id/regenerate` | 用最后一条用户消息重新生成，不重复插入用户消息                       |
 
 SSE 每帧为 `data: {"type": ...}`：
 
@@ -235,6 +237,7 @@ SSE 每帧为 `data: {"type": ...}`：
 | `assistant` | `{ text }`                            | 一条助手消息（Harness 的 assistant/message） |
 | `tool`      | `{ name }`                            | 正在调用工具                                 |
 | `error`     | `{ message }`                         | 本轮失败                                     |
+| `stopped`   | —                                     | 用户停止；已落库内容保留                     |
 | `done`      | —                                     | 本轮结束                                     |
 
 - 模型路由：用户配置了默认/最高优先级供应商时优先使用 `/openbot/providers` 中的
