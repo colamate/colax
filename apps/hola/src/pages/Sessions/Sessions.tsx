@@ -7,6 +7,8 @@
 
 import {
   Archive,
+  ArrowUp,
+  ArrowUpRight,
   Bot,
   Check,
   ChevronDown,
@@ -27,9 +29,10 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
-  Send,
+  Search,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
   User,
 } from 'lucide-react'
@@ -107,6 +110,7 @@ import {
   type SessionView,
 } from '../../widgets/constants/preferences'
 import { describe } from '../../widgets/libs/describe-error'
+import styles from './Sessions.module.css'
 import { groupSessions } from '../../widgets/libs/session-groups'
 import { SettingsDrawer, type SettingsTab } from './SettingsDrawer'
 
@@ -137,7 +141,12 @@ const KIND_LABELS: Record<AttachmentDraft['kind'], string> = {
   link: '链接',
 }
 
-const SUGGESTIONS = ['你好，介绍一下你自己', '帮我梳理这个项目的结构', '给我一个今天的工作计划']
+const SUGGESTIONS = [
+  '你好，介绍一下你自己',
+  '帮我梳理这个项目的结构',
+  '给我一个今天的工作计划',
+  '解释一下这段报错',
+]
 
 const PROVIDER_KIND_LABELS: Record<string, string> = {
   openai: 'OpenAI',
@@ -225,6 +234,7 @@ export function Sessions(props: {
   const [providers, setProviders] = useState<ProviderItem[]>([])
   const [view, setView] = useState<SessionView>(() => readSessionView())
   const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed())
+  const [searchQuery, setSearchQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -355,7 +365,20 @@ export function Sessions(props: {
     })
   }, [sessions])
 
-  const groups = useMemo(() => groupSessions(sessions, projects, view), [sessions, projects, view])
+  const groups = useMemo(() => {
+    const term = searchQuery.trim().toLowerCase()
+    const filtered =
+      term === ''
+        ? sessions
+        : sessions.filter((item) => {
+            const project = projects.find((candidate) => candidate.id === item.projectId)
+            return (
+              item.title.toLowerCase().includes(term) ||
+              (project?.name ?? '').toLowerCase().includes(term)
+            )
+          })
+    return groupSessions(filtered, projects, view)
+  }, [sessions, projects, view, searchQuery])
   const selected = sessions.find((item) => item.id === selectedId) ?? null
   const selectedProject = projects.find((item) => item.id === selected?.projectId) ?? null
   let lastAssistantId: number | null = null
@@ -734,6 +757,8 @@ export function Sessions(props: {
       email={props.auth.email}
       sessions={sessions}
       groups={groups}
+      query={searchQuery}
+      onQueryChange={setSearchQuery}
       collapsed={!mobile && collapsed}
       showCollapse={!mobile}
       view={view}
@@ -796,41 +821,43 @@ export function Sessions(props: {
 
   const composer = (
     <div
+      className="w-full"
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault()
         addFiles(event.dataTransfer.files)
       }}
     >
-      {pendingAttachments.length > 0 && (
-        <div className="mb-2">
-          <div className="flex flex-wrap gap-1.5">
-            {pendingAttachments.map((item, index) => (
-              <span
-                key={`${item.name}-${index}`}
-                className="flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-[11px]"
-              >
-                <Paperclip className="size-3" />
-                <span className="max-w-40 truncate">{item.name}</span>
-                <button
-                  type="button"
-                  aria-label={`移除附件 ${item.name}`}
-                  className="rounded-full p-0.5 hover:bg-accent"
-                  onClick={() =>
-                    setPendingAttachments((current) => current.filter((_, i) => i !== index))
-                  }
+      <div className={cn(styles.composer, 'px-3 pb-2 pt-2.5')}>
+        {pendingAttachments.length > 0 && (
+          <div className="mb-2 px-1">
+            <div className="flex flex-wrap gap-1.5">
+              {pendingAttachments.map((item, index) => (
+                <span
+                  key={`${item.name}-${index}`}
+                  className="flex items-center gap-1.5 rounded-lg border border-border/70 bg-background px-2 py-1 text-[11px]"
                 >
-                  <X className="size-3" />
-                </button>
-              </span>
-            ))}
+                  <Paperclip className="size-3 text-muted-foreground" />
+                  <span className="max-w-40 truncate">{item.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`移除附件 ${item.name}`}
+                    className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    onClick={() =>
+                      setPendingAttachments((current) => current.filter((_, i) => i !== index))
+                    }
+                  >
+                    <X className="size-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <p className="mt-1 text-[10px] text-muted-foreground">
+              仅索引，尚未进入上下文；发送后可在会话配置中查看。
+            </p>
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            仅索引，尚未进入上下文；发送后可在会话配置中查看。
-          </p>
-        </div>
-      )}
-      <div className="flex items-end gap-2">
+        )}
+
         <input
           ref={fileInputRef}
           type="file"
@@ -841,52 +868,130 @@ export function Sessions(props: {
             event.target.value = ''
           }}
         />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="shrink-0 rounded-full"
-              aria-label="添加附件"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <Paperclip />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>添加附件（仅索引，不上传）</TooltipContent>
-        </Tooltip>
+
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onComposerKey}
-          placeholder="输入消息，Enter 发送，Shift+Enter 换行"
-          rows={3}
+          placeholder="给 Hola 发消息…"
+          rows={1}
           disabled={streaming}
           aria-label="消息输入框"
-          className="max-h-48 min-h-[84px] resize-none"
+          className="min-h-[52px] max-h-52 resize-none border-0 bg-transparent px-1 py-2 text-[15px] leading-6 shadow-none placeholder:text-muted-foreground/80 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:cursor-not-allowed"
         />
-        {streaming ? (
-          <Button
-            size="icon"
-            variant="destructive"
-            className="shrink-0 rounded-full"
-            aria-label="停止生成"
-            onClick={() => void stopGeneration()}
-          >
-            <Square />
-          </Button>
-        ) : (
-          <Button
-            size="icon"
-            className="shrink-0 rounded-full"
-            aria-label="发送"
-            disabled={draft.trim() === ''}
-            onClick={() => void send()}
-          >
-            <Send />
-          </Button>
-        )}
+
+        <div className="flex items-center gap-1 px-0.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 shrink-0 rounded-full text-muted-foreground"
+                aria-label="添加附件"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Paperclip className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>添加附件（仅索引，不上传）</TooltipContent>
+          </Tooltip>
+
+          {selected === null ? (
+            <span className="flex h-8 items-center gap-1.5 rounded-full px-2 text-[12px] text-muted-foreground">
+              <Cpu className="size-3.5" />
+              默认模型
+            </span>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1.5 rounded-full px-2.5 text-[12px] font-normal text-muted-foreground hover:text-foreground"
+                >
+                  <Cpu className="size-3.5" />
+                  {modelLabel(selected.providerKind, selected.model)}
+                  <ChevronDown className="size-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+                <DropdownMenuItem onSelect={() => void chooseModel(null, null)}>
+                  <Check
+                    className={cn(
+                      'size-3.5',
+                      selected.providerKind === null && selected.model === null
+                        ? 'opacity-100'
+                        : 'opacity-0',
+                    )}
+                  />
+                  默认模型
+                </DropdownMenuItem>
+                {modelChoices.map((choice) => (
+                  <DropdownMenuItem
+                    key={choice.id}
+                    onSelect={() => void chooseModel(choice.kind, choice.model)}
+                  >
+                    <Check
+                      className={cn(
+                        'size-3.5',
+                        selected.providerKind === choice.kind && selected.model === choice.model
+                          ? 'opacity-100'
+                          : 'opacity-0',
+                      )}
+                    />
+                    {choice.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            <span className="hidden text-[10px] text-muted-foreground sm:inline">
+              Enter 发送 · Shift+Enter 换行
+            </span>
+            {streaming ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="secondary"
+                    className="size-8 shrink-0 rounded-full"
+                    aria-label="停止生成"
+                    onClick={() => void stopGeneration()}
+                  >
+                    <Square className="size-3.5 fill-current" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>停止生成（Esc）</TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button
+                size="icon"
+                className="size-8 shrink-0 rounded-full shadow-none disabled:bg-secondary disabled:text-muted-foreground"
+                aria-label="发送"
+                disabled={draft.trim() === ''}
+                onClick={() => void send()}
+              >
+                <ArrowUp className="size-4" />
+              </Button>
+            )}
+          </div>
+        </div>
       </div>
+
+      {(streaming || stopped) && (
+        <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+          {streaming ? (
+            <>
+              <Spinner className="size-3" />
+              {activity ?? '正在回复…'}
+            </>
+          ) : (
+            <>已停止生成</>
+          )}
+        </div>
+      )}
     </div>
   )
 
@@ -906,16 +1011,16 @@ export function Sessions(props: {
       ) : (
         <aside
           className={cn(
-            'flex shrink-0 border-r border-border bg-card/70 backdrop-blur-xl transition-[width] duration-200',
-            collapsed ? 'w-16' : 'w-[276px]',
+            'flex shrink-0 border-r border-border/70 bg-[var(--hola-sider)] transition-[width] duration-200',
+            collapsed ? 'w-16' : 'w-[272px]',
           )}
         >
           {sidebar}
         </aside>
       )}
 
-      <main className="flex min-w-0 flex-1 flex-col bg-card">
-        <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+      <main className="flex min-w-0 flex-1 flex-col bg-background">
+        <header className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             {mobile && (
               <Button
@@ -938,14 +1043,14 @@ export function Sessions(props: {
                 }}
                 title={selected === null ? undefined : '双击重命名'}
               >
-                <span className="truncate text-[15px] font-semibold leading-5">
+                <span className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em]">
                   {selected?.title ?? '新对话'}
                 </span>
                 {selected !== null && (
                   <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                 )}
               </button>
-              <div className="truncate text-[10px] text-muted-foreground">
+              <div className="truncate text-[11px] text-muted-foreground">
                 {selected === null
                   ? pendingChat === null
                     ? '选择左侧历史，或直接输入开始新对话'
@@ -955,14 +1060,16 @@ export function Sessions(props: {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
+            <span
+              className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex"
+              title={props.booting ? '正在连接服务' : '已连接到服务'}
+            >
               <span
                 className={cn(
                   'size-1.5 rounded-full',
                   props.booting ? 'bg-amber-500' : 'bg-emerald-500',
                 )}
               />
-              {props.booting ? '连接中' : '已连接'}
             </span>
             {selected !== null && (
               <Tooltip>
@@ -979,20 +1086,22 @@ export function Sessions(props: {
                 <TooltipContent>会话配置</TooltipContent>
               </Tooltip>
             )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="会话属性"
-                  className="xl:hidden"
-                  onClick={() => setInspectorOpen(true)}
-                >
-                  <PanelRight />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>会话属性</TooltipContent>
-            </Tooltip>
+            {selected !== null && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-muted-foreground"
+                    aria-label="会话属性"
+                    onClick={() => setInspectorOpen(true)}
+                  >
+                    <PanelRight />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>会话属性</TooltipContent>
+              </Tooltip>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label="更多操作">
@@ -1049,71 +1158,76 @@ export function Sessions(props: {
           </div>
         )}
 
-        {selected === null && pendingChat === null ? (
-          <div className="flex flex-1 flex-col items-center justify-center p-6">
-            <div className="w-full max-w-2xl text-center">
-              <Avatar className="mx-auto size-11 bg-gradient-to-br from-blue-500 to-indigo-500">
-                <AvatarFallback className="bg-transparent text-xs font-bold text-white">
-                  AI
-                </AvatarFallback>
-              </Avatar>
-              <h1 className="mt-3 text-xl font-semibold">开始新的对话</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                直接输入问题开始；第一条消息发送后才会创建会话。
-              </p>
-              <div className="mt-5 text-left">{composer}</div>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {selected === null ? (
+          <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-10">
+            <div className={cn(styles.fadeIn, 'w-full max-w-[720px]')}>
+              <div className="mb-10 text-center">
+                <span className="mx-auto mb-5 grid size-11 place-items-center rounded-2xl bg-foreground text-[15px] font-semibold text-background shadow-sm">
+                  H
+                </span>
+                <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.04em] sm:text-[32px]">
+                  今天想推进什么？
+                </h1>
+                <p className="mx-auto mt-2.5 max-w-[520px] text-balance text-[14px] leading-6 text-muted-foreground">
+                  描述任务、贴一段代码，或从左侧项目继续。第一条消息发送后才会创建会话。
+                </p>
+              </div>
+              {composer}
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
                 {SUGGESTIONS.map((item) => (
-                  <Button
+                  <button
                     key={item}
-                    variant="outline"
-                    size="sm"
-                    className="rounded-full"
+                    type="button"
+                    className={cn(
+                      styles.suggestion,
+                      'group flex items-center justify-between gap-3 px-4 py-3 text-left text-[13px] text-foreground',
+                    )}
                     onClick={() => setDraft(item)}
                   >
-                    {item}
-                  </Button>
+                    <span className="truncate">{item}</span>
+                    <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  </button>
                 ))}
               </div>
-              <p className="mt-3 text-[11px] text-muted-foreground">也可以从左侧选择历史会话。</p>
             </div>
           </div>
         ) : (
           <>
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
               {historyLoading && messages.length === 0 ? (
-                <div className="flex justify-center py-12">
-                  <Spinner className="size-6" />
+                <div className="flex justify-center py-16">
+                  <Spinner className="size-5 text-muted-foreground" />
                 </div>
               ) : messages.length === 0 ? (
-                <div className="mx-auto mt-[8vh] max-w-lg text-center">
-                  <Avatar className="mx-auto size-11 bg-gradient-to-br from-blue-500 to-indigo-500">
-                    <AvatarFallback className="bg-transparent text-xs font-bold text-white">
-                      AI
-                    </AvatarFallback>
-                  </Avatar>
-                  <h2 className="mt-3 text-lg font-semibold">
+                <div className={cn(styles.fadeIn, 'mx-auto mt-[10vh] max-w-lg text-center')}>
+                  <span className="mx-auto grid size-10 place-items-center rounded-2xl bg-foreground text-[13px] font-semibold text-background">
+                    H
+                  </span>
+                  <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">
                     开始和 {selected?.title ?? '新对话'} 对话
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
                     消息由 DeepSeek Harness 运行时生成，目录使用会话配置的工作区。
                   </p>
-                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  <div className="mt-5 grid gap-2 text-left sm:grid-cols-2">
                     {SUGGESTIONS.map((item) => (
-                      <Button
+                      <button
                         key={item}
-                        variant="outline"
-                        size="sm"
-                        className="rounded-full"
+                        type="button"
+                        className={cn(
+                          styles.suggestion,
+                          'group flex items-center justify-between gap-3 px-4 py-3 text-[13px]',
+                        )}
                         onClick={() => setDraft(item)}
                       >
-                        {item}
-                      </Button>
+                        <span className="truncate">{item}</span>
+                        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                      </button>
                     ))}
                   </div>
                 </div>
               ) : (
-                <div className="mx-auto flex max-w-3xl flex-col gap-3">
+                <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 py-4">
                   {messages.map((item) => {
                     if (item.role === 'stopped') {
                       return (
@@ -1131,29 +1245,29 @@ export function Sessions(props: {
                       <div
                         key={item.id}
                         className={cn(
-                          'flex flex-col gap-1',
+                          styles.fadeIn,
+                          'group flex flex-col',
                           assistant ? 'items-start' : 'items-end',
                         )}
                       >
                         <div
                           className={cn(
-                            'flex max-w-[min(72%,680px)] items-start gap-2',
-                            !assistant && 'justify-end',
+                            'flex w-full gap-3',
+                            assistant ? 'justify-start' : 'justify-end',
                           )}
                         >
                           {assistant && (
-                            <Avatar className="size-7 bg-gradient-to-br from-blue-500 to-indigo-500">
-                              <AvatarFallback className="bg-transparent text-[10px] font-bold text-white">
-                                AI
-                              </AvatarFallback>
-                            </Avatar>
+                            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
+                              H
+                            </span>
                           )}
                           <div
                             className={cn(
-                              'whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 text-sm leading-6',
+                              styles.message,
+                              'max-w-[min(100%,680px)] whitespace-pre-wrap break-words',
                               assistant
-                                ? 'rounded-bl-md bg-muted'
-                                : 'rounded-br-md bg-primary text-primary-foreground',
+                                ? 'text-foreground'
+                                : 'rounded-[20px] rounded-br-md bg-secondary px-4 py-2.5 text-foreground',
                             )}
                           >
                             {item.text}
@@ -1161,7 +1275,7 @@ export function Sessions(props: {
                         </div>
                         <div
                           className={cn(
-                            'flex items-center gap-1 text-[10px] text-muted-foreground',
+                            'mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100',
                             assistant ? 'pl-9' : 'pr-1',
                           )}
                         >
@@ -1171,7 +1285,7 @@ export function Sessions(props: {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-5 gap-1 px-1 text-[10px]"
+                                className="h-5 gap-1 px-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
                                 aria-label="复制 AI 消息"
                                 onClick={() => void copyText(item.text)}
                               >
@@ -1182,7 +1296,7 @@ export function Sessions(props: {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-5 gap-1 px-1 text-[10px]"
+                                  className="h-5 gap-1 px-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
                                   aria-label="重新生成"
                                   onClick={() => void regenerate()}
                                 >
@@ -1197,15 +1311,13 @@ export function Sessions(props: {
                     )
                   })}
                   {streaming && (
-                    <div className="flex items-start gap-2">
-                      <Avatar className="size-7 bg-gradient-to-br from-blue-500 to-indigo-500">
-                        <AvatarFallback className="bg-transparent text-[10px] font-bold text-white">
-                          AI
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md bg-muted px-3.5 py-2.5 text-xs text-muted-foreground">
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
+                        H
+                      </span>
+                      <div className="flex items-center gap-2 pt-0.5 text-[12px] text-muted-foreground">
                         <Spinner className="size-3.5" />
-                        {activity ?? '正在回复…'}
+                        {activity ?? '正在思考…'}
                       </div>
                     </div>
                   )}
@@ -1213,79 +1325,12 @@ export function Sessions(props: {
               )}
             </div>
 
-            <footer className="border-t border-border px-4 py-3">
-              <div className="mb-2 flex items-center gap-2">
-                {selected === null ? (
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Cpu className="size-3.5" />
-                    默认模型
-                  </span>
-                ) : (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
-                      >
-                        <Cpu className="size-3.5" />
-                        {modelLabel(selected.providerKind, selected.model)}
-                        <ChevronDown className="size-3" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-                      <DropdownMenuItem onSelect={() => void chooseModel(null, null)}>
-                        <Check
-                          className={cn(
-                            'size-3.5',
-                            selected.providerKind === null && selected.model === null
-                              ? 'opacity-100'
-                              : 'opacity-0',
-                          )}
-                        />
-                        默认模型
-                      </DropdownMenuItem>
-                      {modelChoices.map((choice) => (
-                        <DropdownMenuItem
-                          key={choice.id}
-                          onSelect={() => void chooseModel(choice.kind, choice.model)}
-                        >
-                          <Check
-                            className={cn(
-                              'size-3.5',
-                              selected.providerKind === choice.kind &&
-                                selected.model === choice.model
-                                ? 'opacity-100'
-                                : 'opacity-0',
-                            )}
-                          />
-                          {choice.label}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-                {streaming && (
-                  <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <Spinner className="size-3" />
-                    {activity ?? '正在回复…'}
-                  </span>
-                )}
-                {stopped && !streaming && (
-                  <span className="text-[11px] text-muted-foreground">已停止</span>
-                )}
-              </div>
-              {composer}
+            <footer className="px-3 pb-3 pt-1 sm:px-6 sm:pb-4">
+              <div className="mx-auto w-full max-w-[760px]">{composer}</div>
             </footer>
           </>
         )}
       </main>
-
-      {!mobile && (
-        <aside className="hidden w-[304px] shrink-0 border-l border-border bg-card/70 xl:block">
-          {inspector}
-        </aside>
-      )}
 
       <Sheet open={inspectorOpen} onOpenChange={setInspectorOpen}>
         <SheetContent
@@ -1391,6 +1436,8 @@ function Sidebar(props: {
   email: string
   sessions: SessionItem[]
   groups: ReturnType<typeof groupSessions>
+  query: string
+  onQueryChange(value: string): void
   collapsed: boolean
   showCollapse: boolean
   view: SessionView
@@ -1517,23 +1564,25 @@ function Sidebar(props: {
     )
   }
 
+  const hasVisibleSessions = props.groups.some((group) => group.sessions.length > 0)
+
   return (
     <div className="flex h-full w-full flex-col p-3">
-      <div className="flex items-center gap-2 px-2 pb-3 pt-1">
-        <span className="grid size-7 place-items-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-500 text-sm font-bold text-white">
+      <div className="flex items-center gap-2 px-2 pb-4 pt-1">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-foreground text-[15px] font-semibold tracking-[-0.02em] text-background">
           H
         </span>
-        <Brand />
-        <Badge variant="secondary" className="ml-auto">
+        <Brand className="text-[17px] font-semibold tracking-[-0.03em]" />
+        <span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           Beta
-        </Badge>
+        </span>
         {props.showCollapse && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-7"
+                className="ml-auto size-7 text-muted-foreground"
                 aria-label="收起侧边栏"
                 onClick={props.onToggleCollapse}
               >
@@ -1545,27 +1594,42 @@ function Sidebar(props: {
         )}
       </div>
 
-      <Button className="mb-2 w-full" onClick={props.onNewChat}>
-        <Plus />
+      <Button
+        variant="ghost"
+        className="mb-2 h-10 w-full justify-start gap-2 rounded-xl border border-border bg-card px-3 text-[13px] font-medium shadow-none hover:bg-accent"
+        onClick={props.onNewChat}
+      >
+        <Plus className="size-4" />
         新对话
       </Button>
 
+      <div className="relative mb-1">
+        <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <input
+          value={props.query}
+          onChange={(event) => props.onQueryChange(event.target.value)}
+          placeholder="搜索会话"
+          aria-label="搜索会话"
+          className="h-9 w-full rounded-xl border border-transparent bg-secondary/60 pl-9 pr-3 text-[12px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-border focus:bg-card"
+        />
+      </div>
+
       <button
         type="button"
-        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-accent"
+        className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         onClick={props.onOpenAiProducts}
       >
-        <Bot className="size-4" />
-        AI 产品
-        <Badge variant="outline" className="ml-auto">
-          敬请期待
-        </Badge>
+        <Sparkles className="size-3.5" />
+        探索 AI 产品
+        <span className="ml-auto text-[10px]">即将上线</span>
       </button>
 
       <div className="flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-muted-foreground">
-        <span>
-          对话
-          <span className="ml-1.5 font-medium">{props.sessions.length}</span>
+        <span className="text-[11px] uppercase tracking-[0.08em]">
+          会话
+          <span className="ml-1.5 font-medium normal-case tracking-normal">
+            {props.sessions.length}
+          </span>
         </span>
         <div className="flex items-center">
           <Tooltip>
@@ -1631,8 +1695,10 @@ function Sidebar(props: {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
-        {props.sessions.length === 0 ? (
-          <div className="mt-8 text-center text-sm text-muted-foreground">还没有会话</div>
+        {!hasVisibleSessions ? (
+          <div className="mt-8 px-4 text-center text-sm text-muted-foreground">
+            {props.query.trim() === '' ? '还没有会话' : '没有匹配的会话'}
+          </div>
         ) : (
           props.groups.map((group) => (
             <div key={group.key} className="mb-1.5">

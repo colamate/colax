@@ -97,11 +97,11 @@ export function SettingsDrawer(props: {
       <SheetContent
         side="right"
         title="设置"
-        className="w-[min(760px,100vw)] sm:max-w-none"
+        className="w-[min(560px,100vw)] sm:max-w-none"
         bodyClassName="p-0"
       >
         <div className="flex h-full min-h-0">
-          <nav className="flex w-40 shrink-0 flex-col gap-1 border-r border-border p-3">
+          <nav className="flex w-36 shrink-0 flex-col gap-1 border-r border-border p-3">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
@@ -180,7 +180,11 @@ function AccountPanel(props: {
         </CardContent>
       </Card>
 
-      <Button variant="destructive" className="w-full" onClick={props.onSignOut}>
+      <Button
+        variant="outline"
+        className="w-full border-border text-destructive hover:bg-destructive/10 hover:text-destructive"
+        onClick={props.onSignOut}
+      >
         <LogOut />
         退出登录
       </Button>
@@ -229,12 +233,24 @@ function AppearancePanel(props: {
 
       <section className="space-y-2">
         <div className="text-sm font-semibold">预览</div>
-        <div className="flex h-36 overflow-hidden rounded-xl border border-border bg-background">
-          <div className="w-1/3 border-r border-border bg-muted/60" />
-          <div className="flex flex-1 flex-col gap-2.5 p-4">
-            <div className="h-2 w-full rounded-full bg-muted" />
-            <div className="h-2 w-3/5 rounded-full bg-muted" />
-            <div className="mt-auto h-9 w-2/3 rounded-xl bg-muted" />
+        <div className="rounded-2xl border border-border bg-background p-3">
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <span className="grid size-5 place-items-center rounded-md bg-foreground text-[9px] font-semibold text-background">
+              H
+            </span>
+            Hola
+          </div>
+          <div className="mt-2 rounded-xl bg-muted px-3 py-2 text-[11px] leading-5">
+            这是 AI 回复的排版预览，正文使用系统字体与舒适行高。
+          </div>
+          <div className="ml-auto mt-2 w-fit max-w-[85%] rounded-xl rounded-br-md bg-secondary px-3 py-2 text-[11px] leading-5">
+            这是一条用户消息。
+          </div>
+          <div className="mt-3 flex items-center justify-between rounded-2xl border border-border bg-card px-3 py-2 text-[10px] text-muted-foreground">
+            给 Hola 发消息…
+            <span className="grid size-5 place-items-center rounded-full bg-foreground text-background">
+              ↑
+            </span>
           </div>
         </div>
       </section>
