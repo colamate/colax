@@ -16,6 +16,7 @@ import {
   Cpu,
   Folder,
   FolderPlus,
+  Link2,
   Menu,
   MessageSquare,
   MoreHorizontal,
@@ -110,6 +111,7 @@ import {
   type SessionView,
 } from '../../widgets/constants/preferences'
 import { describe } from '../../widgets/libs/describe-error'
+import { readSessionIdFromSearch, sessionUrl } from '../../widgets/libs/session-link'
 import styles from './Sessions.module.css'
 import { groupSessions } from '../../widgets/libs/session-groups'
 import { SettingsDrawer, type SettingsTab } from './SettingsDrawer'
@@ -235,7 +237,9 @@ export function Sessions(props: {
   const [view, setView] = useState<SessionView>(() => readSessionView())
   const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed())
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    readSessionIdFromSearch(window.location.search),
+  )
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -314,7 +318,25 @@ export function Sessions(props: {
 
   useEffect(() => {
     rememberSessionId(selectedId)
+    // 会话选择同步到地址栏，分享链接可以直接打开同一会话。
+    try {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        sessionUrl(window.location.href, selectedId),
+      )
+    } catch {
+      // 地址栏不可写时不影响会话本身。
+    }
   }, [selectedId])
+
+  useEffect(() => {
+    const onPopState = (): void => {
+      setSelectedId(readSessionIdFromSearch(window.location.search))
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   useEffect(() => {
     if (selectedId === null) {
@@ -726,6 +748,18 @@ export function Sessions(props: {
     }
   }
 
+  const copyLink = async (): Promise<void> => {
+    if (selected === null) {
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(sessionUrl(window.location.href, selected.id))
+      toast.success('会话链接已复制')
+    } catch {
+      toast.error('复制失败，请手动选择文本')
+    }
+  }
+
   const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if (event.key === 'Escape' && streaming) {
       event.preventDefault()
@@ -1128,6 +1162,10 @@ export function Sessions(props: {
                     <DropdownMenuItem onSelect={() => void copyId()}>
                       <Copy />
                       复制会话 ID
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void copyLink()}>
+                      <Link2 />
+                      复制会话链接
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
