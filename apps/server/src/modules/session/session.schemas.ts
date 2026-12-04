@@ -32,6 +32,8 @@ export const UpdateSessionSchema = z
   .object({
     title: z.string().trim().min(1).max(255).optional(),
     status: SessionStatusSchema.optional(),
+    providerKind: z.enum(['openai', 'anthropic', 'deepseek', 'custom']).nullable().optional(),
+    model: z.string().trim().max(128).nullable().optional(),
     projectId: z.string().uuid().nullable().optional(),
     workspaceDir: AbsolutePathSchema.nullable().optional(),
     agentIds: z.array(z.string().uuid()).max(20).optional(),

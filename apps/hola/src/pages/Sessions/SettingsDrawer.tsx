@@ -94,7 +94,12 @@ export function SettingsDrawer(props: {
 }): ReactElement {
   return (
     <Sheet open={props.open} onOpenChange={(open) => !open && props.onClose()}>
-      <SheetContent side="right" title="设置" className="w-[min(760px,100vw)] p-0 sm:max-w-none">
+      <SheetContent
+        side="right"
+        title="设置"
+        className="w-[min(760px,100vw)] sm:max-w-none"
+        bodyClassName="p-0"
+      >
         <div className="flex h-full min-h-0">
           <nav className="flex w-40 shrink-0 flex-col gap-1 border-r border-border p-3">
             {TABS.map((tab) => (

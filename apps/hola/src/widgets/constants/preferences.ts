@@ -145,3 +145,29 @@ function safeStorage(): Storage | undefined {
     return undefined
   }
 }
+
+/** 左侧栏收起状态的存储键。 */
+export const SIDEBAR_COLLAPSED_KEY = 'colax.hola.sidebar-collapsed.v1'
+
+/** 读取左侧栏是否收起；存储不可用时默认展开。 */
+export function readSidebarCollapsed(
+  storage: Pick<Storage, 'getItem'> | undefined = safeStorage(),
+): boolean {
+  try {
+    return storage?.getItem(SIDEBAR_COLLAPSED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** 保存左侧栏收起状态。 */
+export function writeSidebarCollapsed(
+  collapsed: boolean,
+  storage: Pick<Storage, 'setItem'> | undefined = safeStorage(),
+): void {
+  try {
+    storage?.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0')
+  } catch {
+    // 存储失败只影响下次打开。
+  }
+}

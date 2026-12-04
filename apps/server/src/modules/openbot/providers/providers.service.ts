@@ -44,14 +44,37 @@ export interface ResolvedProvider {
   apiKey: string | undefined
 }
 
-/** API 返回前剥离密文，只暴露 `hasApiKey` 供前端判断。 */
+/** 供应商类型对应的 OpenAI 兼容默认端点与模型；`custom` 留给用户自行填写。 */
+const PROVIDER_DEFAULTS: Record<
+  ProviderRow['kind'],
+  { baseUrl: string | null; model: string | null }
+> = {
+  openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  anthropic: { baseUrl: 'https://api.anthropic.com/v1', model: 'claude-3-5-sonnet-20241022' },
+  deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
+  custom: { baseUrl: null, model: null },
+}
+
+/**
+ * 返回供应商类型的默认路由。
+ * 用户只填了名称/密钥时，按类型补齐端点与模型，避免把 DeepSeek 密钥发到本地 mock 端点。
+ */
+export function providerDefaults(kind: ProviderRow['kind']): {
+  baseUrl: string | null
+  model: string | null
+} {
+  return PROVIDER_DEFAULTS[kind]
+}
+
+/** API 返回前剥离密文，只暴露 `hasApiKey`；空字段按类型补默认值。 */
 function toPublic(row: ProviderRow): PublicProvider {
+  const defaults = providerDefaults(row.kind)
   return {
     id: row.id,
     kind: row.kind,
     label: row.label,
-    baseUrl: row.baseUrl,
-    model: row.model,
+    baseUrl: row.baseUrl ?? defaults.baseUrl,
+    model: row.model ?? defaults.model,
     contextWindow: row.contextWindow,
     maxOutput: row.maxOutput,
     reasoning: row.reasoning,
@@ -115,14 +138,15 @@ export async function createProvider(ownerId: string, input: CreateInput): Promi
         .set({ isDefault: false })
         .where(and(eq(aiProviders.ownerId, ownerId), eq(aiProviders.isDefault, true)))
     }
+    const defaults = providerDefaults(input.kind)
     await tx.insert(aiProviders).values({
       id,
       ownerId,
       kind: input.kind,
       label: input.label,
-      baseUrl: input.baseUrl ?? null,
+      baseUrl: input.baseUrl ?? defaults.baseUrl,
       apiKeyCipher: cipherInput(input.apiKey) ?? null,
-      model: input.model ?? null,
+      model: input.model ?? defaults.model,
       contextWindow: input.contextWindow ?? null,
       maxOutput: input.maxOutput ?? null,
       reasoning: input.reasoning ?? false,
@@ -145,6 +169,19 @@ export async function updateProvider(
   input: UpdateInput,
 ): Promise<PublicProvider> {
   await ownedProvider(ownerId, id)
+  const defaults = providerDefaults(input.kind ?? 'custom')
+  const baseUrl =
+    input.baseUrl === undefined
+      ? undefined
+      : input.baseUrl === null || input.baseUrl === ''
+        ? defaults.baseUrl
+        : input.baseUrl
+  const model =
+    input.model === undefined
+      ? undefined
+      : input.model === null || input.model === ''
+        ? defaults.model
+        : input.model
   const apiKeyCipher = cipherInput(input.apiKey)
   await db.transaction(async (tx) => {
     if (input.isDefault === true) {
@@ -158,11 +195,9 @@ export async function updateProvider(
       .set({
         ...(input.kind !== undefined ? { kind: input.kind } : {}),
         ...(input.label !== undefined ? { label: input.label } : {}),
-        ...(input.baseUrl !== undefined
-          ? { baseUrl: input.baseUrl === '' ? null : input.baseUrl }
-          : {}),
+        ...(baseUrl !== undefined ? { baseUrl } : {}),
         ...(apiKeyCipher !== undefined ? { apiKeyCipher } : {}),
-        ...(input.model !== undefined ? { model: input.model === '' ? null : input.model } : {}),
+        ...(model !== undefined ? { model } : {}),
         ...(input.contextWindow !== undefined ? { contextWindow: input.contextWindow } : {}),
         ...(input.maxOutput !== undefined ? { maxOutput: input.maxOutput } : {}),
         ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
@@ -194,14 +229,26 @@ export async function deleteProvider(ownerId: string, id: string): Promise<void>
  * @param ownerId 当前用户 ID，来自 JWT `sub`
  * @returns 供应商公开信息与已解密密钥；未配置时为 `undefined`
  */
-export async function resolveChatProvider(ownerId: string): Promise<ResolvedProvider | undefined> {
-  const rows = await db
-    .select()
-    .from(aiProviders)
-    .where(and(eq(aiProviders.ownerId, ownerId), eq(aiProviders.enabled, true)))
-    .orderBy(desc(aiProviders.isDefault), desc(aiProviders.priority), desc(aiProviders.updatedAt))
-    .limit(1)
-  const row = rows[0]
+export async function resolveChatProvider(
+  ownerId: string,
+  kind?: ProviderRow['kind'],
+): Promise<ResolvedProvider | undefined> {
+  const load = async (filterKind?: ProviderRow['kind']): Promise<ProviderRow | undefined> => {
+    const rows = await db
+      .select()
+      .from(aiProviders)
+      .where(
+        and(
+          eq(aiProviders.ownerId, ownerId),
+          eq(aiProviders.enabled, true),
+          ...(filterKind === undefined ? [] : [eq(aiProviders.kind, filterKind)]),
+        ),
+      )
+      .orderBy(desc(aiProviders.isDefault), desc(aiProviders.priority), desc(aiProviders.updatedAt))
+      .limit(1)
+    return rows[0]
+  }
+  const row = (await load(kind)) ?? (kind === undefined ? undefined : await load())
   if (row === undefined) {
     return undefined
   }

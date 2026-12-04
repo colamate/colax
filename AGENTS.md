@@ -77,7 +77,8 @@ pnpm build
   保持侧边栏 tab 切换、不改变 URL。
 - Hola 前端自 v0.5.0 起统一为 **shadcn/ui + Tailwind CSS v4**（`apps/hola/src/components/ui`），不再使用 antd。
 - Hola v0.4.0 首页是三栏工作台（`apps/hola/src/pages/Sessions/*`）：左侧为 Logo / 新对话 / AI 产品
-  / 会话列表（平铺或按项目聚合）/ 用户入口，中间为对话，右侧为会话属性。设置抽屉包含用户中心、
+  / 会话列表（平铺或按项目聚合）/ 用户入口，支持收起为图标栏；会话行悬停可直接删除。中间为三行输入框
+  与模型选择器，右侧为会话属性。设置抽屉包含用户中心、
   主题（明亮/暗黑/跟随系统）、布局密度（紧凑/标准/宽松）、供应商与扩展；扩展打开
   Agents / Skills / MCPs / Plugin 市场。偏好存 `colax.hola.preferences.v1`，会话展示存
   `colax.hola.session-view.v1`。

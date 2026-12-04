@@ -8,11 +8,17 @@
 import {
   Archive,
   Bot,
+  Check,
+  ChevronDown,
   Copy,
+  Cpu,
   Folder,
   FolderPlus,
   Menu,
+  MessageSquare,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRight,
   Plus,
   RefreshCw,
@@ -83,12 +89,15 @@ import {
   type ChatMessage,
   type MeResponse,
   type ProjectItem,
+  type ProviderItem,
   type SessionDetail,
   type SessionItem,
 } from '../../widgets/apis/client'
 import {
   readSessionView,
+  readSidebarCollapsed,
   writeSessionView,
+  writeSidebarCollapsed,
   type Preferences,
   type SessionView,
 } from '../../widgets/constants/preferences'
@@ -132,6 +141,19 @@ const KIND_LABELS: Record<AttachmentDraft['kind'], string> = {
 
 const SUGGESTIONS = ['你好，介绍一下你自己', '帮我梳理这个项目的结构', '给我一个今天的工作计划']
 
+const PROVIDER_KIND_LABELS: Record<string, string> = {
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  deepseek: 'DeepSeek',
+  custom: 'OpenAI 兼容',
+}
+
+function modelLabel(kind: string | null, model: string | null): string {
+  if (kind === null && model === null) return '默认模型'
+  const provider = kind === null ? '默认供应商' : (PROVIDER_KIND_LABELS[kind] ?? kind)
+  return model === null ? provider : `${provider} · ${model}`
+}
+
 const AI_PRODUCTS = [
   { name: '桌面 AI 助手', description: '在桌面端随时唤起，读取当前窗口与文件上下文。' },
   { name: 'AI 网络助手', description: '浏览网页时解释页面、提炼要点并生成操作建议。' },
@@ -170,7 +192,9 @@ export function Sessions(props: {
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [projects, setProjects] = useState<ProjectItem[]>([])
   const [agents, setAgents] = useState<AgentItem[]>([])
+  const [providers, setProviders] = useState<ProviderItem[]>([])
   const [view, setView] = useState<SessionView>(() => readSessionView())
+  const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed())
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -207,14 +231,16 @@ export function Sessions(props: {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [sessionResult, projectResult, agentResult] = await Promise.all([
+      const [sessionResult, projectResult, agentResult, providerResult] = await Promise.all([
         api.listSessions(),
         api.listProjects(),
         api.listAgents(),
+        api.listProviders(),
       ])
       setSessions(sessionResult.sessions)
       setProjects(projectResult.projects)
       setAgents(agentResult.agents)
+      setProviders(providerResult.providers)
       setSelectedId((current) => {
         if (current !== null && sessionResult.sessions.some((item) => item.id === current)) {
           return current
@@ -278,6 +304,45 @@ export function Sessions(props: {
 
   const groups = useMemo(() => groupSessions(sessions, projects, view), [sessions, projects, view])
   const selected = sessions.find((item) => item.id === selectedId) ?? null
+  const modelChoices = useMemo(
+    () =>
+      providers
+        .filter((provider) => provider.enabled && provider.model !== null)
+        .map((provider) => ({
+          id: provider.id,
+          label: `${provider.label} · ${provider.model ?? ''}`,
+          kind: provider.kind as 'openai' | 'anthropic' | 'deepseek' | 'custom',
+          model: provider.model ?? '',
+        })),
+    [providers],
+  )
+
+  const toggleCollapsed = (): void => {
+    setCollapsed((current) => {
+      const next = !current
+      writeSidebarCollapsed(next)
+      return next
+    })
+  }
+
+  const chooseModel = async (kind: string | null, model: string | null): Promise<void> => {
+    if (selectedId === null) {
+      return
+    }
+    try {
+      await api.updateSession(selectedId, {
+        providerKind:
+          kind === null ? null : (kind as 'openai' | 'anthropic' | 'deepseek' | 'custom'),
+        model,
+      })
+      await load()
+      const result = await api.getSession(selectedId)
+      setDetail(result.session)
+      toast.success(`已切换为 ${modelLabel(kind, model)}`)
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
 
   const changeView = (next: SessionView): void => {
     setView(next)
@@ -488,6 +553,8 @@ export function Sessions(props: {
       email={props.auth.email}
       sessions={sessions}
       groups={groups}
+      collapsed={!mobile && collapsed}
+      showCollapse={!mobile}
       view={view}
       selectedId={selectedId}
       loading={loading}
@@ -497,6 +564,7 @@ export function Sessions(props: {
       onViewMenuOpen={setViewMenuOpen}
       onViewChange={changeView}
       onNewChat={() => void newChat()}
+      onToggleCollapse={toggleCollapsed}
       onSelect={pickSession}
       onCheck={toggleCheck}
       onToggleSelectMode={() => {
@@ -516,6 +584,7 @@ export function Sessions(props: {
         }
       }}
       onDeleteChecked={() => confirmDelete([...checked])}
+      onDeleteSession={(id) => confirmDelete([id])}
       onCreateProject={() => {
         setViewMenuOpen(false)
         setProjectOpen(true)
@@ -548,12 +617,22 @@ export function Sessions(props: {
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
       {mobile ? (
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-          <SheetContent side="left" title="会话" className="w-[280px] p-3 sm:max-w-[280px]">
+          <SheetContent
+            side="left"
+            title="会话"
+            className="w-[280px] sm:max-w-[280px]"
+            bodyClassName="p-0"
+          >
             {sidebar}
           </SheetContent>
         </Sheet>
       ) : (
-        <aside className="flex w-[276px] shrink-0 border-r border-border bg-card/70 backdrop-blur-xl">
+        <aside
+          className={cn(
+            'flex shrink-0 border-r border-border bg-card/70 backdrop-blur-xl transition-[width] duration-200',
+            collapsed ? 'w-16' : 'w-[276px]',
+          )}
+        >
           {sidebar}
         </aside>
       )}
@@ -760,26 +839,78 @@ export function Sessions(props: {
               )}
             </div>
 
-            <footer className="flex items-end gap-2 border-t border-border px-4 py-3">
-              <Textarea
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={onComposerKey}
-                placeholder="输入消息，Enter 发送，Shift+Enter 换行"
-                rows={1}
-                disabled={streaming}
-                aria-label="消息输入框"
-                className="max-h-36 min-h-9 resize-none"
-              />
-              <Button
-                size="icon"
-                className="rounded-full"
-                aria-label="发送"
-                disabled={draft.trim() === '' || streaming}
-                onClick={() => void send()}
-              >
-                {streaming ? <Spinner className="text-primary-foreground" /> : <Send />}
-              </Button>
+            <footer className="border-t border-border px-4 py-3">
+              <div className="mb-2 flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 px-2 text-xs text-muted-foreground"
+                    >
+                      <Cpu className="size-3.5" />
+                      {modelLabel(selected.providerKind, selected.model)}
+                      <ChevronDown className="size-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+                    <DropdownMenuItem onSelect={() => void chooseModel(null, null)}>
+                      <Check
+                        className={cn(
+                          'size-3.5',
+                          selected.providerKind === null && selected.model === null
+                            ? 'opacity-100'
+                            : 'opacity-0',
+                        )}
+                      />
+                      默认模型
+                    </DropdownMenuItem>
+                    {modelChoices.map((choice) => (
+                      <DropdownMenuItem
+                        key={choice.id}
+                        onSelect={() => void chooseModel(choice.kind, choice.model)}
+                      >
+                        <Check
+                          className={cn(
+                            'size-3.5',
+                            selected.providerKind === choice.kind && selected.model === choice.model
+                              ? 'opacity-100'
+                              : 'opacity-0',
+                          )}
+                        />
+                        {choice.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {streaming && (
+                  <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <Spinner className="size-3" />
+                    {activity ?? '正在回复…'}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-end gap-2">
+                <Textarea
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={onComposerKey}
+                  placeholder="输入消息，Enter 发送，Shift+Enter 换行"
+                  rows={3}
+                  disabled={streaming}
+                  aria-label="消息输入框"
+                  className="max-h-48 min-h-[84px] resize-none"
+                />
+                <Button
+                  size="icon"
+                  className="rounded-full"
+                  aria-label="发送"
+                  disabled={draft.trim() === '' || streaming}
+                  onClick={() => void send()}
+                >
+                  {streaming ? <Spinner className="text-primary-foreground" /> : <Send />}
+                </Button>
+              </div>
             </footer>
           </>
         )}
@@ -792,7 +923,12 @@ export function Sessions(props: {
       )}
 
       <Sheet open={inspectorOpen} onOpenChange={setInspectorOpen}>
-        <SheetContent side="right" title="会话属性" className="w-[340px] p-0 sm:max-w-[340px]">
+        <SheetContent
+          side="right"
+          title="会话属性"
+          className="w-[340px] sm:max-w-[340px]"
+          bodyClassName="p-0"
+        >
           {inspector}
         </SheetContent>
       </Sheet>
@@ -833,11 +969,7 @@ export function Sessions(props: {
       />
 
       <Sheet open={assetsOpen} onOpenChange={setAssetsOpen}>
-        <SheetContent
-          side="right"
-          title="扩展管理"
-          className="w-[min(1100px,100vw)] p-5 sm:max-w-none"
-        >
+        <SheetContent side="right" title="扩展管理" className="w-[min(1100px,100vw)] sm:max-w-none">
           <Suspense fallback={<Spinner className="mx-auto mt-20 size-6" />}>
             {assetsOpen && <Assets />}
           </Suspense>
@@ -875,6 +1007,8 @@ function Sidebar(props: {
   email: string
   sessions: SessionItem[]
   groups: ReturnType<typeof groupSessions>
+  collapsed: boolean
+  showCollapse: boolean
   view: SessionView
   selectedId: string | null
   loading: boolean
@@ -884,18 +1018,121 @@ function Sidebar(props: {
   onViewMenuOpen(open: boolean): void
   onViewChange(view: SessionView): void
   onNewChat(): void
+  onToggleCollapse(): void
   onSelect(id: string): void
   onCheck(id: string, on?: boolean): void
   onToggleSelectMode(): void
   onSelectAll(): void
   onNewChatInProject(projectId: string): void
   onDeleteChecked(): void
+  onDeleteSession(id: string): void
   onCreateProject(): void
   onOpenAiProducts(): void
   onOpenSettings(): void
   onOpenAccount(): void
   onRefresh(): void
 }): ReactElement {
+  if (props.collapsed) {
+    return (
+      <div className="flex h-full w-full flex-col items-center gap-1 p-2">
+        <span className="mb-1 grid size-8 place-items-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-500 text-sm font-bold text-white">
+          H
+        </span>
+        {props.showCollapse && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label="展开侧边栏"
+                onClick={props.onToggleCollapse}
+              >
+                <PanelLeftOpen />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">展开侧边栏</TooltipContent>
+          </Tooltip>
+        )}
+        <Separator className="my-1" />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button size="icon" className="size-9" aria-label="新对话" onClick={props.onNewChat}>
+              <Plus />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">新对话</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-9"
+              aria-label="AI 产品"
+              onClick={props.onOpenAiProducts}
+            >
+              <Bot />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">AI 产品（敬请期待）</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative size-9"
+              aria-label="展开会话列表"
+              onClick={props.onToggleCollapse}
+            >
+              <MessageSquare />
+              {props.sessions.length > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[9px] font-semibold text-primary-foreground">
+                  {props.sessions.length}
+                </span>
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">会话</TooltipContent>
+        </Tooltip>
+        <div className="mt-auto flex flex-col items-center gap-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                className="rounded-full transition-opacity hover:opacity-80"
+                aria-label="账户与设置"
+                onClick={props.onOpenAccount}
+              >
+                <Avatar className="size-8">
+                  <AvatarFallback>
+                    <User className="size-4" />
+                  </AvatarFallback>
+                </Avatar>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">{props.accountName}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                aria-label="设置"
+                onClick={props.onOpenSettings}
+              >
+                <Settings />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">设置</TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full w-full flex-col p-3">
       <div className="flex items-center gap-2 px-2 pb-3 pt-1">
@@ -906,6 +1143,22 @@ function Sidebar(props: {
         <Badge variant="secondary" className="ml-auto">
           Beta
         </Badge>
+        {props.showCollapse && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7"
+                aria-label="收起侧边栏"
+                onClick={props.onToggleCollapse}
+              >
+                <PanelLeftClose />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>收起侧边栏</TooltipContent>
+          </Tooltip>
+        )}
       </div>
 
       <Button className="mb-2 w-full" onClick={props.onNewChat}>
@@ -1026,7 +1279,7 @@ function Sidebar(props: {
                 <div
                   key={item.id}
                   className={cn(
-                    'flex items-center gap-1 rounded-lg transition-colors hover:bg-accent',
+                    'group flex items-center gap-1 rounded-lg transition-colors hover:bg-accent',
                     item.id === props.selectedId && 'bg-accent',
                   )}
                 >
@@ -1049,6 +1302,25 @@ function Sidebar(props: {
                       {timeLabel(item.updatedAt)}
                     </span>
                   </button>
+                  {!props.selectMode && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="mr-1 size-7 shrink-0 text-muted-foreground opacity-100 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100"
+                          aria-label={`删除 ${item.title}`}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            props.onDeleteSession(item.id)
+                          }}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>删除会话</TooltipContent>
+                    </Tooltip>
+                  )}
                 </div>
               ))}
             </div>

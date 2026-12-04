@@ -41,36 +41,38 @@ export function SheetContent({
   title,
   description,
   footer,
+  bodyClassName,
   ...props
 }: ComponentProps<typeof SheetPrimitive.Content> &
   VariantProps<typeof sheetVariants> & {
     title?: string
     description?: string
     footer?: ReactNode
+    bodyClassName?: string
   }) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-      <SheetPrimitive.Content className={cn(sheetVariants({ side }), 'p-5', className)} {...props}>
-        <div className="flex items-start justify-between gap-4">
+      <SheetPrimitive.Content className={cn(sheetVariants({ side }), 'p-0', className)} {...props}>
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-5 py-4">
           <div className="min-w-0">
-            <SheetPrimitive.Title className="text-base font-semibold">
+            <SheetPrimitive.Title className="truncate text-base font-semibold tracking-tight">
               {title ?? '面板'}
             </SheetPrimitive.Title>
             {description !== undefined && (
-              <SheetPrimitive.Description className="mt-1 text-sm text-muted-foreground">
+              <SheetPrimitive.Description className="mt-0.5 truncate text-xs text-muted-foreground">
                 {description}
               </SheetPrimitive.Description>
             )}
           </div>
-          <SheetPrimitive.Close className="rounded-sm opacity-60 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring">
+          <SheetPrimitive.Close className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <X className="size-4" />
             <span className="sr-only">关闭</span>
           </SheetPrimitive.Close>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto p-5', bodyClassName)}>{children}</div>
         {footer !== undefined && (
-          <div className="shrink-0 border-t border-border pt-4">{footer}</div>
+          <div className="shrink-0 border-t border-border px-5 py-4">{footer}</div>
         )}
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>

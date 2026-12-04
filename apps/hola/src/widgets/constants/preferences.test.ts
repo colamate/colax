@@ -7,7 +7,14 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_PREFERENCES, parsePreferences, parseSessionView, resolveDark } from './preferences'
+import {
+  DEFAULT_PREFERENCES,
+  parsePreferences,
+  parseSessionView,
+  readSidebarCollapsed,
+  resolveDark,
+  writeSidebarCollapsed,
+} from './preferences'
 
 describe('parsePreferences', () => {
   it('falls back to defaults for missing or malformed values', () => {
@@ -40,5 +47,22 @@ describe('parseSessionView', () => {
     expect(parseSessionView(null)).toBe('project')
     expect(parseSessionView('unknown')).toBe('project')
     expect(parseSessionView('flat')).toBe('flat')
+  })
+})
+
+describe('sidebar collapsed preference', () => {
+  it('defaults to expanded and round-trips through storage', () => {
+    const store = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+    }
+    expect(readSidebarCollapsed(storage)).toBe(false)
+    writeSidebarCollapsed(true, storage)
+    expect(readSidebarCollapsed(storage)).toBe(true)
+    writeSidebarCollapsed(false, storage)
+    expect(readSidebarCollapsed(storage)).toBe(false)
   })
 })

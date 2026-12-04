@@ -47,6 +47,8 @@ export type ChatFrame =
 interface SessionLike {
   id: string
   workspaceDir: string | null
+  providerKind: string | null
+  model: string | null
 }
 
 interface RpcFrame {
@@ -80,6 +82,8 @@ class SdkRuntime {
   private readonly exitHandlers = new Set<(message: string) => void>()
   private ready = false
   cwd = ''
+  /** 当前运行时绑定的模型路由；变化时必须重启，cwd 与模型都在启动时固定。 */
+  routeKey = ''
   private starting: Promise<void> | undefined
   busy = false
   lastUsed = Date.now()
@@ -202,6 +206,7 @@ class SdkRuntime {
         // 上次运行时可能已持久化对话；resume 只是尽力而为，日志缺失时直接开新会话。
         await this.request('session/resume', { sessionId: this.sessionId }).catch(() => undefined)
       }
+      this.routeKey = chatRouteKey(route)
       this.ready = true
     })()
     try {
@@ -233,8 +238,17 @@ interface ChatRoute {
   patch?: string
 }
 
-async function resolveChatRoute(ownerId: string, home: string): Promise<ChatRoute> {
-  const configured = await resolveChatProvider(ownerId).catch(() => undefined)
+async function resolveChatRoute(
+  ownerId: string,
+  home: string,
+  session: SessionLike,
+): Promise<ChatRoute> {
+  const configured = await resolveChatProvider(
+    ownerId,
+    session.providerKind === null
+      ? undefined
+      : (session.providerKind as 'openai' | 'anthropic' | 'deepseek' | 'custom'),
+  ).catch(() => undefined)
   if (configured === undefined) {
     const fallback: ChatRoute = {
       provider: env.OPENBOT_CHAT_PROVIDER,
@@ -256,7 +270,7 @@ async function resolveChatRoute(ownerId: string, home: string): Promise<ChatRout
   const provider = configured.provider
   const route: ChatRoute = {
     provider: 'colax-user',
-    model: provider.model ?? env.OPENBOT_CHAT_MODEL,
+    model: session.model ?? provider.model ?? env.OPENBOT_CHAT_MODEL,
     baseUrl:
       provider.baseUrl === null || provider.baseUrl === ''
         ? env.OPENBOT_CHAT_BASE_URL
@@ -269,6 +283,10 @@ async function resolveChatRoute(ownerId: string, home: string): Promise<ChatRout
   }
   route.patch = await writeChatPatch(home, route, provider.label)
   return route
+}
+
+function chatRouteKey(route: ChatRoute): string {
+  return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}`
 }
 
 async function writeChatPatch(
@@ -344,7 +362,7 @@ async function launchRuntime(
 
   const cwd = await resolveCwd(session)
   const home = await prepareHome(ownerId)
-  const route = await resolveChatRoute(ownerId, home)
+  const route = await resolveChatRoute(ownerId, home, session)
   const bin = join(repoRoot(), 'node_modules', '.bin', 'dsh')
   if (!existsSync(bin)) {
     throw badRequest('未找到 dsh 可执行文件，请先安装依赖', 'CHAT_RUNTIME_MISSING')
@@ -388,10 +406,16 @@ async function ensureRuntime(ownerId: string, session: SessionLike): Promise<Sdk
       runtimes.delete(session.id)
       return (await launchRuntime(ownerId, session)).runtime
     }
-    live.lastUsed = Date.now()
-    // 运行时已初始化，`start` 在这里是空操作；保留调用以兼容未就绪的竞态。
     const home = await prepareHome(ownerId)
-    await live.start(cwd, await hasChatHistory(session.id), await resolveChatRoute(ownerId, home))
+    const route = await resolveChatRoute(ownerId, home, session)
+    if (live.routeKey !== chatRouteKey(route)) {
+      // 模型/供应商变化必须重启，否则继续使用旧路由。
+      live.close()
+      runtimes.delete(session.id)
+      return (await launchRuntime(ownerId, session)).runtime
+    }
+    live.lastUsed = Date.now()
+    await live.start(cwd, await hasChatHistory(session.id), route)
     return live
   }
   return (await launchRuntime(ownerId, session)).runtime
