@@ -36,6 +36,7 @@ import {
   Sparkles,
   Trash2,
   User,
+  Wrench,
 } from 'lucide-react'
 import {
   Suspense,
@@ -74,6 +75,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
+import { Markdown } from '@/components/ui/markdown'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
@@ -199,6 +201,14 @@ async function copyText(text: string): Promise<void> {
 
 function isManagedWorkspace(path: string | null): boolean {
   return path !== null && path.includes('/.dsh/workspaces/')
+}
+
+function prettyJson(value: string): string {
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2)
+  } catch {
+    return value
+  }
 }
 
 function timeLabel(value: string): string {
@@ -401,7 +411,9 @@ export function Sessions(props: {
           })
     return groupSessions(filtered, projects, view)
   }, [sessions, projects, view, searchQuery])
-  const selected = sessions.find((item) => item.id === selectedId) ?? null
+  const selected =
+    sessions.find((item) => item.id === selectedId) ??
+    (detail !== null && detail.id === selectedId ? detail : null)
   const selectedProject = projects.find((item) => item.id === selected?.projectId) ?? null
   let lastAssistantId: number | null = null
   for (const item of messages) {
@@ -494,8 +506,49 @@ export function Sessions(props: {
           createdAt: new Date().toISOString(),
         },
       ])
-    } else if (frame.type === 'tool') {
+    } else if (frame.type === 'reasoning') {
+      setMessages((current) => [
+        ...current,
+        {
+          id: -Date.now() - Math.random(),
+          role: 'reasoning',
+          text: frame.text,
+          createdAt: new Date().toISOString(),
+        },
+      ])
+    } else if (frame.type === 'tool-call') {
+      setMessages((current) => [
+        ...current,
+        {
+          id: -Date.now() - Math.random(),
+          role: 'tool',
+          text: frame.name,
+          createdAt: new Date().toISOString(),
+          tool: {
+            callId: frame.callId,
+            name: frame.name,
+            arguments: frame.arguments,
+            status: 'running',
+          },
+        },
+      ])
       setActivity(`正在调用工具 ${frame.name}…`)
+    } else if (frame.type === 'tool-result') {
+      setMessages((current) =>
+        current.map((item) =>
+          item.role === 'tool' && item.tool?.callId === frame.callId
+            ? {
+                ...item,
+                tool: {
+                  ...item.tool,
+                  output: frame.output,
+                  isError: frame.isError,
+                  status: frame.isError ? 'error' : 'done',
+                },
+              }
+            : item,
+        ),
+      )
     } else if (frame.type === 'stopped') {
       setStopped(true)
       setStreaming(false)
@@ -550,6 +603,11 @@ export function Sessions(props: {
         })
         sessionId = result.session.id
         skipHistoryFor.current = sessionId
+        // 先插入本地会话，避免等待 load 才从欢迎页切换到对话。
+        setSessions((current) => [
+          result.session,
+          ...current.filter((item) => item.id !== result.session.id),
+        ])
         setPendingChat(null)
         setPendingAttachments([])
         setSelectedId(sessionId)
@@ -1278,6 +1336,78 @@ export function Sessions(props: {
                         </div>
                       )
                     }
+                    if (item.role === 'reasoning') {
+                      return (
+                        <div key={item.id} className={cn(styles.fadeIn, 'flex gap-3')}>
+                          <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+                            <Sparkles className="size-3" />
+                          </span>
+                          <details className="min-w-0 flex-1">
+                            <summary className="cursor-pointer select-none text-[12px] text-muted-foreground hover:text-foreground">
+                              思考过程
+                            </summary>
+                            <Markdown className="mt-2 border-l border-border pl-3 text-[13px] text-muted-foreground">
+                              {item.text}
+                            </Markdown>
+                          </details>
+                        </div>
+                      )
+                    }
+                    if (item.role === 'tool') {
+                      const tool = item.tool
+                      const status = tool?.status ?? 'running'
+                      return (
+                        <div key={item.id} className={cn(styles.fadeIn, 'flex gap-3')}>
+                          <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+                            <Wrench className="size-3" />
+                          </span>
+                          <div className="min-w-0 flex-1 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5">
+                            <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                              <span className="font-medium">{tool?.name ?? item.text}</span>
+                              <Badge
+                                variant={
+                                  status === 'running'
+                                    ? 'outline'
+                                    : status === 'done'
+                                      ? 'success'
+                                      : 'destructive'
+                                }
+                              >
+                                {status === 'running'
+                                  ? '运行中'
+                                  : status === 'done'
+                                    ? '已完成'
+                                    : '失败'}
+                              </Badge>
+                            </div>
+                            {(tool?.arguments !== undefined || tool?.output !== undefined) && (
+                              <details className="mt-1.5">
+                                <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground">
+                                  参数与结果
+                                </summary>
+                                {tool?.arguments !== undefined && tool.arguments !== '' && (
+                                  <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-background/70 p-2.5 font-mono text-[11px] leading-5">
+                                    {prettyJson(tool.arguments)}
+                                  </pre>
+                                )}
+                                {tool?.output !== undefined && tool.output !== '' && (
+                                  <pre
+                                    className={cn(
+                                      'mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg p-2.5 font-mono text-[11px] leading-5',
+                                      tool.isError
+                                        ? 'bg-destructive/10 text-destructive'
+                                        : 'bg-background/70',
+                                    )}
+                                  >
+                                    {tool.output}
+                                  </pre>
+                                )}
+                              </details>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    }
                     const assistant = item.role === 'assistant'
                     return (
                       <div
@@ -1302,13 +1432,13 @@ export function Sessions(props: {
                           <div
                             className={cn(
                               styles.message,
-                              'max-w-[min(100%,680px)] whitespace-pre-wrap break-words',
+                              'max-w-[min(100%,680px)] break-words',
                               assistant
                                 ? 'text-foreground'
-                                : 'rounded-[20px] rounded-br-md bg-secondary px-4 py-2.5 text-foreground',
+                                : 'whitespace-pre-wrap rounded-[20px] rounded-br-md bg-secondary px-4 py-2.5 text-foreground',
                             )}
                           >
-                            {item.text}
+                            {assistant ? <Markdown>{item.text}</Markdown> : item.text}
                           </div>
                         </div>
                         <div

@@ -68,17 +68,29 @@ export interface SessionDetail extends SessionItem {
   readonly attachments: SessionAttachment[]
 }
 
+export interface ChatTool {
+  readonly callId: string
+  readonly name: string
+  readonly arguments: string
+  readonly output?: string
+  readonly isError?: boolean
+  readonly status: 'running' | 'done' | 'error'
+}
+
 export interface ChatMessage {
   readonly id: number
-  readonly role: 'user' | 'assistant' | 'stopped'
+  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped'
   readonly text: string
   readonly createdAt: string
+  readonly tool?: ChatTool
 }
 
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string }
-  | { type: 'tool'; name: string }
+  | { type: 'reasoning'; text: string }
+  | { type: 'tool-call'; callId: string; name: string; arguments: string }
+  | { type: 'tool-result'; callId: string; output: string; isError: boolean }
   | { type: 'error'; message: string }
   | { type: 'stopped' }
   | { type: 'done' }

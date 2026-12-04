@@ -28,19 +28,32 @@ import { prepareHome, repoRoot } from '../host/host.service.js'
 import { resolveChatProvider } from '../openbot/providers/providers.service.js'
 import { appendEvent } from '../session/session.service.js'
 
-/** One persisted chat bubble. */
+/** Tool invocation attached to a persisted chat entry. */
+export interface ChatTool {
+  callId: string
+  name: string
+  arguments: string
+  output?: string
+  isError?: boolean
+  status: 'running' | 'done' | 'error'
+}
+
+/** One persisted chat bubble / reasoning block / tool card. */
 export interface ChatMessage {
   id: number
-  role: 'user' | 'assistant' | 'stopped'
+  role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped'
   text: string
   createdAt: string
+  tool?: ChatTool
 }
 
 /** Frames the SSE route forwards to the browser. */
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string }
-  | { type: 'tool'; name: string }
+  | { type: 'reasoning'; text: string }
+  | { type: 'tool-call'; callId: string; name: string; arguments: string }
+  | { type: 'tool-result'; callId: string; output: string; isError: boolean }
   | { type: 'error'; message: string }
   | { type: 'stopped' }
   | { type: 'done' }
@@ -440,39 +453,101 @@ export async function listChatMessages(
     .where(
       and(
         eq(holaSessionEvents.sessionId, session.id),
-        inArray(holaSessionEvents.type, ['chat/user', 'chat/assistant', 'chat/stop']),
+        inArray(holaSessionEvents.type, [
+          'chat/user',
+          'chat/assistant',
+          'chat/reasoning',
+          'chat/tool-call',
+          'chat/tool-result',
+          'chat/stop',
+        ]),
       ),
     )
     .orderBy(asc(holaSessionEvents.seq))
 
-  return rows.map((row) => ({
-    id: row.id,
-    role: row.type === 'chat/user' ? 'user' : row.type === 'chat/stop' ? 'stopped' : 'assistant',
-    text:
-      row.type === 'chat/stop'
-        ? '已停止生成'
-        : typeof row.payload.text === 'string'
-          ? row.payload.text
-          : '',
-    createdAt: row.createdAt.toISOString(),
-  }))
+  const messages: ChatMessage[] = []
+  for (const row of rows) {
+    if (row.type === 'chat/tool-result') {
+      const callId = typeof row.payload.callId === 'string' ? row.payload.callId : ''
+      let target: ChatMessage | undefined
+      for (let index = messages.length - 1; index >= 0; index -= 1) {
+        const item = messages[index]
+        if (item?.role === 'tool' && item.tool?.callId === callId) {
+          target = item
+          break
+        }
+      }
+      if (target !== undefined && target.tool !== undefined) {
+        target.tool = {
+          ...target.tool,
+          output: typeof row.payload.output === 'string' ? row.payload.output : '',
+          isError: row.payload.isError === true,
+          status: row.payload.isError === true ? 'error' : 'done',
+        }
+      }
+      continue
+    }
+    if (row.type === 'chat/tool-call') {
+      const callId = typeof row.payload.callId === 'string' ? row.payload.callId : ''
+      const name = typeof row.payload.name === 'string' ? row.payload.name : '工具'
+      messages.push({
+        id: row.id,
+        role: 'tool',
+        text: name,
+        createdAt: row.createdAt.toISOString(),
+        tool: {
+          callId,
+          name,
+          arguments: typeof row.payload.arguments === 'string' ? row.payload.arguments : '',
+          status: 'running',
+        },
+      })
+      continue
+    }
+    if (row.type === 'chat/stop') {
+      messages.push({
+        id: row.id,
+        role: 'stopped',
+        text: '已停止生成',
+        createdAt: row.createdAt.toISOString(),
+      })
+      continue
+    }
+    messages.push({
+      id: row.id,
+      role:
+        row.type === 'chat/user'
+          ? 'user'
+          : row.type === 'chat/reasoning'
+            ? 'reasoning'
+            : 'assistant',
+      text: typeof row.payload.text === 'string' ? row.payload.text : '',
+      createdAt: row.createdAt.toISOString(),
+    })
+  }
+  return messages
 }
 
-function assistantText(event: Record<string, unknown>): string {
+interface ContentBlock {
+  type?: string
+  text?: string
+  id?: string
+  name?: string
+  arguments?: string
+}
+
+function eventBlocks(event: Record<string, unknown>): ContentBlock[] {
   const data = event.data as { message?: { content?: unknown[] } } | undefined
   const blocks = data?.message?.content
-  if (!Array.isArray(blocks)) {
-    return ''
-  }
+  return Array.isArray(blocks)
+    ? blocks.filter((block): block is ContentBlock => typeof block === 'object' && block !== null)
+    : []
+}
+
+function textOfBlocks(blocks: readonly ContentBlock[]): string {
   return blocks
-    .filter(
-      (block): block is { type: string; text: string } =>
-        typeof block === 'object' &&
-        block !== null &&
-        (block as { type?: string }).type === 'text' &&
-        typeof (block as { text?: string }).text === 'string',
-    )
-    .map((block) => block.text)
+    .filter((block) => block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text ?? '')
     .join('')
 }
 
@@ -524,6 +599,13 @@ export async function streamChat(
       rejectTurn?.(new Error(message))
     }
   }
+  let persistQueue: Promise<unknown> = Promise.resolve()
+  const persist = (type: string, payload: Record<string, unknown>): void => {
+    persistQueue = persistQueue
+      .then(() => appendEvent(ownerId, session.id, { type, payload }))
+      .catch(() => undefined)
+  }
+
   let wasStopped = false
   const markStopped = (): void => {
     if (settled) {
@@ -558,20 +640,46 @@ export async function streamChat(
     const event = params.event
     const type = event.type
     if (type === 'assistant/message') {
-      const content = assistantText(event)
+      const blocks = eventBlocks(event)
+      const reasoning = blocks
+        .filter((block) => block.type === 'reasoning' && typeof block.text === 'string')
+        .map((block) => block.text ?? '')
+        .join('')
+      if (reasoning !== '') {
+        persist('chat/reasoning', { text: reasoning })
+        emit({ type: 'reasoning', text: reasoning })
+      }
+      const content = textOfBlocks(blocks)
       if (content !== '') {
-        void appendEvent(ownerId, session.id, {
-          type: 'chat/assistant',
-          payload: { text: content },
-        })
+        persist('chat/assistant', { text: content })
         emit({ type: 'assistant', text: content })
+      }
+      for (const block of blocks) {
+        if (
+          block.type === 'tool-call' &&
+          typeof block.id === 'string' &&
+          typeof block.name === 'string'
+        ) {
+          const call = { callId: block.id, name: block.name, arguments: block.arguments ?? '' }
+          persist('chat/tool-call', call)
+          emit({ type: 'tool-call', ...call })
+        }
       }
       return
     }
-    if (type === 'tool/call') {
-      const data = event.data as { name?: string } | undefined
-      if (typeof data?.name === 'string') {
-        emit({ type: 'tool', name: data.name })
+    if (type === 'tool/result') {
+      const data = event.data as
+        | {
+            message?: { content?: unknown[]; toolCallId?: string; isError?: boolean }
+            error?: { reason?: string }
+          }
+        | undefined
+      const callId = data?.message?.toolCallId
+      if (typeof callId === 'string') {
+        const output = textOfBlocks(eventBlocks(event))
+        const isError = data?.message?.isError === true || data?.error !== undefined
+        persist('chat/tool-result', { callId, output, isError })
+        emit({ type: 'tool-result', callId, output, isError })
       }
       return
     }
@@ -607,6 +715,7 @@ export async function streamChat(
       timer.unref()
     })
     await Promise.race([turn, timeout])
+    await persistQueue
     if (!wasStopped) {
       emit({ type: 'done' })
     }
