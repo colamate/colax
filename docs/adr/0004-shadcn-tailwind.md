@@ -18,8 +18,8 @@ v0.5.0 的需求是前端框架全部改为 **shadcn/ui + Tailwind CSS**，废�
    `global.css` 使用 `@import 'tailwindcss'` 与 `@theme inline`。
 2. **shadcn/ui 组件按应用复制**：`apps/hola/src/components/ui`、`apps/manager/src/components/ui`。
    不建共享 UI 包，避免跨应用 Tailwind 扫描与版本耦合；组件源码可独立演进。
-3. **Radix + lucide**：交互原语使用 Radix UI，图标统一 `lucide-react`；禁止再引入
-   `antd` / `@ant-design/icons`。
+3. **Base UI + lucide**：交互原语使用 `@base-ui/react`，图标统一 `lucide-react`；禁止再引入
+   `antd` / `@ant-design/icons` / `radix-ui`。
 4. **语义色映射 CSS 变量**：`--background`、`--foreground`、`--primary`、`--muted`、`--border` 等
    由应用现有主题变量派生；暗色由 `data-hola-theme` / `data-manager-theme` 驱动。
 5. **三维主题保留**：
@@ -27,6 +27,8 @@ v0.5.0 的需求是前端框架全部改为 **shadcn/ui + Tailwind CSS**，废�
    - 字号：覆盖 Tailwind `--text-*` token（管理端）；
    - 密度：覆盖 Tailwind v4 的 `--spacing`，统一缩放间距与控件高度。
 6. **表单与反馈**：受控组件 + 本地校验；提示用 `sonner`；危险操作统一 `ConfirmDialog`。
+7. **组合方式**：Base UI 使用 `render` 属性代替 Radix 的 `asChild`；本项目在触发器封装层保留
+   `asChild` 写法并内部转成 `render`，业务代码不需要感知底层原语。
 
 ## 影响
 

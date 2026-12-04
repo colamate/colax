@@ -5,30 +5,58 @@
  * Write By: AI
  */
 
-import * as TooltipPrimitive from '@radix-ui/react-tooltip'
-import type { ComponentProps } from 'react'
+import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
+import type { ComponentProps, ReactElement } from 'react'
 
 import { cn } from '@/lib/utils'
 
-export const TooltipProvider = TooltipPrimitive.Provider
-export const Tooltip = TooltipPrimitive.Root
-export const TooltipTrigger = TooltipPrimitive.Trigger
+/** Tooltip Provider；`delayDuration` 映射到 Base UI 的 `delay`。 */
+export function TooltipProvider({
+  delayDuration,
+  ...props
+}: ComponentProps<typeof BaseTooltip.Provider> & { delayDuration?: number }) {
+  return <BaseTooltip.Provider delay={delayDuration} {...props} />
+}
+
+export const Tooltip = BaseTooltip.Root
+
+/** 触发器；保留 `asChild`，内部转成 Base UI 的 `render`。 */
+export function TooltipTrigger({
+  asChild = false,
+  children,
+  ...props
+}: ComponentProps<typeof BaseTooltip.Trigger> & { asChild?: boolean }) {
+  if (asChild) {
+    return <BaseTooltip.Trigger render={children as ReactElement} {...props} />
+  }
+  return <BaseTooltip.Trigger {...props}>{children}</BaseTooltip.Trigger>
+}
 
 export function TooltipContent({
   className,
+  side,
+  align,
   sideOffset = 6,
+  children,
   ...props
-}: ComponentProps<typeof TooltipPrimitive.Content>) {
+}: ComponentProps<typeof BaseTooltip.Popup> & {
+  side?: 'top' | 'right' | 'bottom' | 'left'
+  align?: 'start' | 'center' | 'end'
+  sideOffset?: number
+}) {
   return (
-    <TooltipPrimitive.Portal>
-      <TooltipPrimitive.Content
-        sideOffset={sideOffset}
-        className={cn(
-          'z-50 overflow-hidden rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md data-[state=delayed-open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=delayed-open]:fade-in-0',
-          className,
-        )}
-        {...props}
-      />
-    </TooltipPrimitive.Portal>
+    <BaseTooltip.Portal>
+      <BaseTooltip.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
+        <BaseTooltip.Popup
+          className={cn(
+            'overflow-hidden rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md transition-[scale,opacity] duration-100 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0',
+            className,
+          )}
+          {...props}
+        >
+          {children}
+        </BaseTooltip.Popup>
+      </BaseTooltip.Positioner>
+    </BaseTooltip.Portal>
   )
 }

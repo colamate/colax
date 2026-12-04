@@ -5,7 +5,6 @@
  * Write By: AI
  */
 
-import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { forwardRef, type ComponentProps } from 'react'
 
@@ -34,18 +33,19 @@ const buttonVariants = cva(
   },
 )
 
-export interface ButtonProps extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {
-  asChild?: boolean
-}
+export interface ButtonProps
+  extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {}
 
-/** shadcn/ui 按钮；`asChild` 用于把样式与 ref 透传给子元素。 */
+/** 项目按钮；Base UI 触发器通过 `render={<Button />}` 复用它。 */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : 'button'
-    return (
-      <Comp ref={ref} className={cn(buttonVariants({ variant, size, className }))} {...props} />
-    )
-  },
+  ({ className, variant, size, type = 'button', ...props }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      className={cn(buttonVariants({ variant, size, className }))}
+      {...props}
+    />
+  ),
 )
 Button.displayName = 'Button'
 

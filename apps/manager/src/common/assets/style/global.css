@@ -161,7 +161,12 @@
     min-height: 100%;
   }
 
+  #root {
+    isolation: isolate;
+  }
+
   body {
+    position: relative;
     @apply bg-background text-foreground antialiased;
     margin: 0;
     font-family: var(--font-sans);

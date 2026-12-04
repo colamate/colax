@@ -5,22 +5,22 @@
  * Write By: AI
  */
 
-import * as SwitchPrimitive from '@radix-ui/react-switch'
+import { Switch as BaseSwitch } from '@base-ui/react/switch'
 import type { ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
 
-/** 开关。 */
-export function Switch({ className, ...props }: ComponentProps<typeof SwitchPrimitive.Root>) {
+/** 开关；亮色开启态 + 高对比关闭态。 */
+export function Switch({ className, ...props }: ComponentProps<typeof BaseSwitch.Root>) {
   return (
-    <SwitchPrimitive.Root
+    <BaseSwitch.Root
       className={cn(
-        'peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:ring-2 data-[state=checked]:ring-primary/25 data-[state=unchecked]:bg-zinc-300 dark:data-[state=unchecked]:bg-zinc-500',
+        'peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 data-[checked]:bg-primary data-[checked]:ring-2 data-[checked]:ring-primary/25 data-[unchecked]:bg-zinc-300 dark:data-[unchecked]:bg-zinc-500',
         className,
       )}
       {...props}
     >
-      <SwitchPrimitive.Thumb className="pointer-events-none block size-4 rounded-full bg-white shadow-md ring-1 ring-black/5 transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0 dark:ring-white/10" />
-    </SwitchPrimitive.Root>
+      <BaseSwitch.Thumb className="pointer-events-none block size-4 rounded-full bg-white shadow-md ring-1 ring-black/5 transition-transform data-[checked]:translate-x-4 data-[unchecked]:translate-x-0 dark:ring-white/10" />
+    </BaseSwitch.Root>
   )
 }

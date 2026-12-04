@@ -113,7 +113,12 @@ html[data-hola-density='relaxed'] {
     margin: 0;
   }
 
+  #root {
+    isolation: isolate;
+  }
+
   body {
+    position: relative;
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
   }

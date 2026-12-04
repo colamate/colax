@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import * as SeparatorPrimitive from '@radix-ui/react-separator'
+import { Separator as BaseSeparator } from '@base-ui/react/separator'
 import type { ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
@@ -14,12 +14,10 @@ import { cn } from '@/lib/utils'
 export function Separator({
   className,
   orientation = 'horizontal',
-  decorative = true,
   ...props
-}: ComponentProps<typeof SeparatorPrimitive.Root>) {
+}: ComponentProps<typeof BaseSeparator>) {
   return (
-    <SeparatorPrimitive.Root
-      decorative={decorative}
+    <BaseSeparator
       orientation={orientation}
       className={cn(
         'shrink-0 bg-border',

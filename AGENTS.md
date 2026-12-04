@@ -292,7 +292,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - TypeScript 5.9.3：`apps/server` 与 Harness 插件用 `moduleResolution: NodeNext`，相对导入要写 `.js`
   后缀（如 `from './keys.js'`），即使源文件是 `.ts`；`apps/manager` 用 `Bundler`，**不要**加后缀。
 - 前端 UI 统一 **shadcn/ui + Tailwind CSS v4**，禁止再引入 `antd` / `@ant-design/icons`。组件源码放在
-  各应用的 `src/components/ui`，用 `cn()` 合并类名；图标统一用 `lucide-react`。语义色映射到
+  各应用的 `src/components/ui`，用 `cn()` 合并类名；交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。语义色映射到
   `--background` / `--foreground` / `--primary` 等 CSS 变量，暗色由 `data-hola-theme` 或
   `data-manager-theme` 驱动；主题、字号、密度仍由 `<html>` 的 `data-*` 属性控制。
 - 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch
