@@ -184,8 +184,8 @@ export interface SessionEvent {
 
 export interface SessionDraft {
   readonly title: string
-  readonly providerKind?: 'openai' | 'anthropic' | 'deepseek' | 'custom'
-  readonly model?: string
+  readonly providerKind?: 'openai' | 'anthropic' | 'deepseek' | 'custom' | null
+  readonly model?: string | null
   readonly projectId?: string | null
   readonly workspaceDir?: string | null
   readonly agentIds?: string[]

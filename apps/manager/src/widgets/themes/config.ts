@@ -5,8 +5,6 @@
  * Write By: AI
  */
 
-import { theme, type ThemeConfig } from 'antd'
-
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type FontScale = 'small' | 'standard' | 'large'
 export type Density = 'compact' | 'standard' | 'relaxed'
@@ -59,78 +57,6 @@ export const MODE_LABELS: Record<ThemeMode, string> = {
   dark: '深色',
   system: '跟随系统',
 }
-
-/** 字号只影响文字与行高，不改变内边距和控件高度（与布局密度正交）。 */
-interface TypeScale {
-  base: number
-  sm: number
-  lg: number
-  heading5: number
-  heading4: number
-  lineHeight: number
-}
-
-const TYPE_SCALE: Record<FontScale, TypeScale> = {
-  small: { base: 13, sm: 12, lg: 15, heading5: 14, heading4: 16, lineHeight: 20 },
-  standard: { base: 14, sm: 12, lg: 15, heading5: 15, heading4: 17, lineHeight: 22 },
-  large: { base: 16, sm: 13, lg: 19, heading5: 17, heading4: 19, lineHeight: 24 },
-}
-
-/** 布局密度只影响纵向节奏与留白，不改变字号。 */
-interface DensityTokens {
-  controlHeight: number
-  menuItemHeight: number
-  menuItemMargin: number
-  headerHeight: number
-  pagePadding: number
-  cardPadding: number
-  tableCellBlock: number
-  tableCellInline: number
-}
-
-export const DENSITY_TOKENS: Record<Density, DensityTokens> = {
-  compact: {
-    controlHeight: 28,
-    menuItemHeight: 36,
-    menuItemMargin: 2,
-    headerHeight: 52,
-    pagePadding: 16,
-    cardPadding: 14,
-    tableCellBlock: 8,
-    tableCellInline: 12,
-  },
-  standard: {
-    controlHeight: 32,
-    menuItemHeight: 40,
-    menuItemMargin: 3,
-    headerHeight: 56,
-    pagePadding: 24,
-    cardPadding: 20,
-    tableCellBlock: 12,
-    tableCellInline: 16,
-  },
-  relaxed: {
-    controlHeight: 40,
-    menuItemHeight: 46,
-    menuItemMargin: 4,
-    headerHeight: 64,
-    pagePadding: 32,
-    cardPadding: 28,
-    tableCellBlock: 16,
-    tableCellInline: 20,
-  },
-}
-
-export const FONT_FAMILY = [
-  '-apple-system',
-  'BlinkMacSystemFont',
-  '"SF Pro Text"',
-  '"SF Pro Display"',
-  '"PingFang SC"',
-  '"Helvetica Neue"',
-  '"Microsoft YaHei"',
-  'sans-serif',
-].join(', ')
 
 function prefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -210,6 +136,8 @@ export function applyDocumentTheme(settings: ThemeSettings): void {
   root.dataset.managerFont = settings.fontScale
   root.dataset.managerDensity = settings.density
   root.style.colorScheme = isDark(settings.mode) ? 'dark' : 'light'
+  // Tailwind / shadcn 的 primary token 跟随用户的强调色。
+  root.style.setProperty('--primary', settings.primaryColor)
 }
 
 /** 跟随系统时监听系统明暗变化，实时同步，无需刷新。 */
@@ -222,83 +150,4 @@ export function watchSystemTheme(onChange: () => void): () => void {
 
 function validColor(value: unknown): value is string {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value)
-}
-
-export function themeConfigOf(settings: ThemeSettings): ThemeConfig {
-  const dark = isDark(settings.mode)
-  const density = DENSITY_TOKENS[settings.density]
-  const type = TYPE_SCALE[settings.fontScale]
-
-  return {
-    algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-    token: {
-      colorPrimary: settings.primaryColor,
-      colorInfo: settings.primaryColor,
-      fontFamily: FONT_FAMILY,
-      fontSize: type.base,
-      fontSizeSM: type.sm,
-      fontSizeLG: type.lg,
-      fontSizeHeading4: type.heading4,
-      fontSizeHeading5: type.heading5,
-      // antd 的 lineHeight 是 CSS 无单位行高，必须传倍数；传 22 会被当成 22 倍字号。
-      lineHeight: type.lineHeight / type.base,
-      controlHeight: density.controlHeight,
-      borderRadius: 10,
-      borderRadiusLG: 14,
-      wireframe: false,
-      colorBgLayout: dark ? '#000000' : '#f5f5f7',
-      colorBgContainer: dark ? '#1c1c1e' : '#ffffff',
-      colorBgElevated: dark ? '#2c2c2e' : '#ffffff',
-      colorText: dark ? '#f5f5f7' : '#1d1d1f',
-      colorTextSecondary: dark ? '#a1a1a6' : '#6e6e73',
-      colorBorderSecondary: dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
-    },
-    components: {
-      Layout: {
-        headerBg: 'transparent',
-        bodyBg: 'transparent',
-        siderBg: 'transparent',
-        headerHeight: density.headerHeight,
-        headerPadding: `0 ${density.pagePadding}px`,
-      },
-      Menu: {
-        itemHeight: density.menuItemHeight,
-        itemBorderRadius: 8,
-        itemMarginInline: 8,
-        itemMarginBlock: density.menuItemMargin,
-        itemSelectedBg: dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.06)',
-        itemSelectedColor: dark ? '#f5f5f7' : '#1d1d1f',
-        itemColor: dark ? 'rgba(235, 235, 245, 0.72)' : 'rgba(29, 29, 31, 0.72)',
-        itemHoverBg: dark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-        // theme="dark" 的 Menu 走的是 darkItem* 这一组 token，不设会退回 antd 默认的亮蓝。
-        darkItemBg: 'transparent',
-        darkItemColor: 'rgba(235, 235, 245, 0.72)',
-        darkItemHoverBg: 'rgba(255, 255, 255, 0.06)',
-        darkItemSelectedBg: 'rgba(255, 255, 255, 0.1)',
-        darkItemSelectedColor: '#f5f5f7',
-      },
-      Table: {
-        headerBg: 'transparent',
-        headerSplitColor: 'transparent',
-        cellPaddingBlock: density.tableCellBlock,
-        cellPaddingInline: density.tableCellInline,
-        borderColor: dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)',
-      },
-      Button: {
-        primaryShadow: 'none',
-        defaultShadow: 'none',
-        fontWeight: 500,
-      },
-      Segmented: {
-        trackBg: dark ? 'rgba(120, 120, 128, 0.24)' : 'rgba(120, 120, 128, 0.12)',
-        itemSelectedBg: dark ? '#48484a' : '#ffffff',
-      },
-      Card: {
-        paddingLG: density.cardPadding,
-      },
-      Drawer: {
-        colorBgElevated: dark ? '#1c1c1e' : '#f5f5f7',
-      },
-    },
-  }
 }

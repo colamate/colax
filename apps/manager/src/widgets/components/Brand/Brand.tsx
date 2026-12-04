@@ -5,18 +5,21 @@
  * Write By: AI
  */
 
-import './Brand.css'
+import { cn } from '@/lib/utils'
 
-/** Shared brand block used in both the sider and the login card. */
-export function Brand(props: { color: string; className?: string }) {
+/** 侧栏与登录页共用的品牌块。 */
+export function Brand(props: { color?: string; className?: string }) {
   return (
-    <div className={props.className === undefined ? 'brand' : `brand ${props.className}`}>
-      <span className="brand-mark" style={{ background: props.color, color: '#fff' }}>
+    <div className={cn('flex items-center gap-2', props.className)}>
+      <span
+        className="grid size-8 place-items-center rounded-lg text-sm font-bold text-white"
+        style={{ background: props.color ?? 'var(--primary)' }}
+      >
         C
       </span>
-      <span>
-        <strong>Colax</strong>
-        <small>管理端 · Manager</small>
+      <span className="flex flex-col leading-tight">
+        <strong className="text-sm font-semibold">Colax</strong>
+        <small className="text-[11px] text-muted-foreground">管理端 · Manager</small>
       </span>
     </div>
   )

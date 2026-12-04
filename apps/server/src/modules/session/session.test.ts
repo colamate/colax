@@ -173,6 +173,38 @@ describe('/sessions soft delete', () => {
     expect(row?.deletedAt).not.toBeNull()
   })
 
+  it('persists a per-session provider and model override', async () => {
+    const token = await register('session-model')
+    const created = await app.inject({
+      method: 'POST',
+      url: '/sessions',
+      headers: bearer(token),
+      payload: { title: '模型会话' },
+    })
+    expect(created.statusCode).toBe(201)
+    const sessionId = created.json().session.id as string
+
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(token),
+      payload: { providerKind: 'deepseek', model: 'deepseek-chat' },
+    })
+    expect(patched.statusCode).toBe(200)
+    expect(patched.json().session.providerKind).toBe('deepseek')
+    expect(patched.json().session.model).toBe('deepseek-chat')
+
+    const cleared = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(token),
+      payload: { providerKind: null, model: null },
+    })
+    expect(cleared.statusCode).toBe(200)
+    expect(cleared.json().session.providerKind).toBeNull()
+    expect(cleared.json().session.model).toBeNull()
+  })
+
   it('soft deletes through DELETE without touching a user-provided directory', async () => {
     const token = await register('soft-delete-single')
     const created = await app.inject({

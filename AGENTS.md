@@ -62,10 +62,10 @@ pnpm build
 - Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）与
   `apps/hola/src`（Web/桌面共享 React 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
   `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。
-- Manager：`apps/manager`（React 18 + Vite 8 + **Ant Design 6.7.2**）已实现四个模块：个人中心、
+- Manager：`apps/manager`（React 18 + Vite 8 + **shadcn/ui + Tailwind CSS v4**）已实现四个模块：个人中心、
   用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
-  UI 全部用 antd 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
-  （ConfigProvider + Design Token）。Web 目录已按规范 §3.3 落地：`common/`、
+  UI 全部用 `src/components/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
+  （CSS 变量 + `data-manager-*` 属性）。Web 目录已按规范 §3.3 落地：`common/`、
   `pages/<Page>/`、`widgets/{apis,components,libs,constants,themes}`，`index.html` 在 `src/`
   （Vite `root: 'src'`）。侧边栏底部为账户入口，点开「设置」可独立调整外观（浅色/深色/跟随系统）、
   字体大小（小/标准/大）、布局密度（紧凑/标准/宽松）与强调色，并可退出登录；
@@ -75,8 +75,10 @@ pnpm build
   `modules/manager/admin/{users,managers,roles,audit}.service.ts`，测试在
   `admin/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<Page>/`、`components/`、`lib/`，
   保持侧边栏 tab 切换、不改变 URL。
+- Hola 前端自 v0.5.0 起统一为 **shadcn/ui + Tailwind CSS v4**（`apps/hola/src/components/ui`），不再使用 antd。
 - Hola v0.4.0 首页是三栏工作台（`apps/hola/src/pages/Sessions/*`）：左侧为 Logo / 新对话 / AI 产品
-  / 会话列表（平铺或按项目聚合）/ 用户入口，中间为对话，右侧为会话属性。设置抽屉包含用户中心、
+  / 会话列表（平铺或按项目聚合）/ 用户入口，支持收起为图标栏；会话行悬停可直接删除。中间为三行输入框
+  与模型选择器，右侧为会话属性。设置抽屉包含用户中心、
   主题（明亮/暗黑/跟随系统）、布局密度（紧凑/标准/宽松）、供应商与扩展；扩展打开
   Agents / Skills / MCPs / Plugin 市场。偏好存 `colax.hola.preferences.v1`，会话展示存
   `colax.hola.session-view.v1`。
@@ -289,10 +291,10 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   不要“顺手修复”这两项。
 - TypeScript 5.9.3：`apps/server` 与 Harness 插件用 `moduleResolution: NodeNext`，相对导入要写 `.js`
   后缀（如 `from './keys.js'`），即使源文件是 `.ts`；`apps/manager` 用 `Bundler`，**不要**加后缀。
-- Ant Design 6.x：用 `ConfigProvider theme`（见 `src/widgets/themes/config.ts`）；v6 弃用了 `Space direction`、
-  `Tag bordered`、`Modal destroyOnClose`，分别改用 `orientation`、`variant="filled"`、
-  `destroyOnHidden`。全局 `~/.config/opencode/opencode.json` 已配 `antd` MCP
-  （`npx -y @ant-design/cli mcp`），需要组件文档时优先用它。
+- 前端 UI 统一 **shadcn/ui + Tailwind CSS v4**，禁止再引入 `antd` / `@ant-design/icons`。组件源码放在
+  各应用的 `src/components/ui`，用 `cn()` 合并类名；交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。语义色映射到
+  `--background` / `--foreground` / `--primary` 等 CSS 变量，暗色由 `data-hola-theme` 或
+  `data-manager-theme` 驱动；主题、字号、密度仍由 `<html>` 的 `data-*` 属性控制。
 - 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch
   （`1.0.1 → 1.0.2`），破坏性变更 bump major；需求必须跑全量回归，缺陷必须先补一条修复前失败的
   回归用例。每个产品独立递增，`packages/config` 与根版本不参与。分支命名：需求 `feat_v0.<X>.0`、
@@ -359,6 +361,7 @@ CSS 使用 `/* ... */`，SQL 使用 `--`，保持同样的四行信息。
 - `docs/prd/v0.4.0_Hola优化交互体验.md`：三栏首页、会话平铺/项目管理、批量软删除、设置（主题/密度/供应商/扩展）的现行需求。
 - `docs/adr/0002-openbot-client-architecture.md`：DSH 扩展面调研、混合架构（官方对话 + 自研资产壳）与端侧策略。
 - `docs/adr/0003-openbot-ux-ia.md`：OpenBot 信息架构、交互与苹果风视觉规范。
+- `docs/adr/0004-shadcn-tailwind.md`：v0.5.0 前端框架迁移（shadcn/ui + Tailwind CSS，废弃 antd）的决策与主题映射。
 - `infra/nginx/README.md`：Hola 生产/测试/本地域名、`/colax-api` 同源代理与证书前置条件。
 - `apps/hola/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
 

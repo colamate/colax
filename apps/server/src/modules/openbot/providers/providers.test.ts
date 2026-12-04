@@ -193,6 +193,21 @@ describe('/openbot/providers', () => {
     expect(resolved?.provider.isDefault).toBe(true)
   })
 
+  it('fills DeepSeek defaults so a provider without model/baseUrl still works', async () => {
+    const token = await register('provider-defaults')
+    const me = await app.inject({ method: 'GET', url: '/me', headers: bearer(token) })
+    const userId = me.json().user.id as string
+
+    const created = await createProvider(token, { kind: 'deepseek', label: 'DeepSeek 默认' })
+    expect(created.statusCode).toBe(201)
+    expect(created.json().provider.model).toBe('deepseek-chat')
+    expect(created.json().provider.baseUrl).toBe('https://api.deepseek.com/v1')
+
+    const resolved = await resolveChatProvider(userId, 'deepseek')
+    expect(resolved?.provider.kind).toBe('deepseek')
+    expect(resolved?.provider.model).toBe('deepseek-chat')
+  })
+
   it('validates the base URL and rejects unauthenticated access', async () => {
     const token = await register('provider-validation')
     const invalid = await createProvider(token, {

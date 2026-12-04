@@ -178,36 +178,36 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 
 全部要求 `Authorization: Bearer <accessToken>`，`owner_id` 取自 JWT `sub`；跨用户访问一律 404。
 
-| 方法   | 路径                              | 说明                                                                                                                       |
-| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/openbot/assets/skills`          | Skill 列表                                                                                                                 |
-| POST   | `/openbot/assets/skills`          | 新建 `{ name, source?, config?, enabled? }`                                                                                |
-| PATCH  | `/openbot/assets/skills/:id`      | 修改（同名 409 `SKILL_NAME_TAKEN`）                                                                                        |
-| DELETE | `/openbot/assets/skills/:id`      | 删除（204）                                                                                                                |
-| GET    | `/openbot/assets/mcp-servers`     | MCP 列表                                                                                                                   |
-| POST   | `/openbot/assets/mcp-servers`     | 新建 `{ name, transport: stdio\|http\|sse, config?, enabled? }`                                                            |
-| PATCH  | `/openbot/assets/mcp-servers/:id` | 修改                                                                                                                       |
-| DELETE | `/openbot/assets/mcp-servers/:id` | 删除                                                                                                                       |
-| GET    | `/openbot/assets/agents`          | Agents 列表                                                                                                                |
-| POST   | `/openbot/assets/agents`          | 新建 `{ name, description?, config?, enabled? }`                                                                           |
-| PATCH  | `/openbot/assets/agents/:id`      | 修改                                                                                                                       |
-| DELETE | `/openbot/assets/agents/:id`      | 删除                                                                                                                       |
-| GET    | `/openbot/providers`              | 模型供应商列表（不返回密钥，只返回 `hasApiKey`）                                                                           |
-| POST   | `/openbot/providers`              | 新建 `{ kind, label, baseUrl?, apiKey?, model?, contextWindow?, maxOutput?, reasoning?, priority?, isDefault?, enabled? }` |
-| PATCH  | `/openbot/providers/:id`          | 修改；`isDefault=true` 会清除其他默认项                                                                                    |
-| DELETE | `/openbot/providers/:id`          | 删除（204）                                                                                                                |
-| GET    | `/openbot/projects`               | 项目列表（`path` 为绝对路径，owner 内唯一）                                                                                |
-| POST   | `/openbot/projects`               | 新建 `{ name, path, description?, status? }`                                                                               |
-| PATCH  | `/openbot/projects/:id`           | 修改（目录重复 409 `PROJECT_PATH_TAKEN`）                                                                                  |
-| DELETE | `/openbot/projects/:id`           | 删除；会话/任务/资源的 `projectId` 置空，不删除数据                                                                        |
-| GET    | `/openbot/tasks`                  | 任务列表，可带 `?status=&projectId=`                                                                                       |
-| POST   | `/openbot/tasks`                  | 新建 `{ title, projectId?, assigneeAgentId?, status?, priority?, description?, dueAt? }`                                   |
-| PATCH  | `/openbot/tasks/:id`              | 修改                                                                                                                       |
-| DELETE | `/openbot/tasks/:id`              | 删除                                                                                                                       |
-| GET    | `/openbot/resources`              | 资源列表，可带 `?kind=file\|link\|note&projectId=`                                                                         |
-| POST   | `/openbot/resources`              | 新建 `{ name, kind?, location, projectId?, description? }`                                                                 |
-| PATCH  | `/openbot/resources/:id`          | 修改                                                                                                                       |
-| DELETE | `/openbot/resources/:id`          | 删除                                                                                                                       |
+| 方法   | 路径                              | 说明                                                                                                                                                                  |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/openbot/assets/skills`          | Skill 列表                                                                                                                                                            |
+| POST   | `/openbot/assets/skills`          | 新建 `{ name, source?, config?, enabled? }`                                                                                                                           |
+| PATCH  | `/openbot/assets/skills/:id`      | 修改（同名 409 `SKILL_NAME_TAKEN`）                                                                                                                                   |
+| DELETE | `/openbot/assets/skills/:id`      | 删除（204）                                                                                                                                                           |
+| GET    | `/openbot/assets/mcp-servers`     | MCP 列表                                                                                                                                                              |
+| POST   | `/openbot/assets/mcp-servers`     | 新建 `{ name, transport: stdio\|http\|sse, config?, enabled? }`                                                                                                       |
+| PATCH  | `/openbot/assets/mcp-servers/:id` | 修改                                                                                                                                                                  |
+| DELETE | `/openbot/assets/mcp-servers/:id` | 删除                                                                                                                                                                  |
+| GET    | `/openbot/assets/agents`          | Agents 列表                                                                                                                                                           |
+| POST   | `/openbot/assets/agents`          | 新建 `{ name, description?, config?, enabled? }`                                                                                                                      |
+| PATCH  | `/openbot/assets/agents/:id`      | 修改                                                                                                                                                                  |
+| DELETE | `/openbot/assets/agents/:id`      | 删除                                                                                                                                                                  |
+| GET    | `/openbot/providers`              | 模型供应商列表（不返回密钥，只返回 `hasApiKey`）                                                                                                                      |
+| POST   | `/openbot/providers`              | 新建 `{ kind, label, baseUrl?, apiKey?, model?, contextWindow?, maxOutput?, reasoning?, priority?, isDefault?, enabled? }`；未填 `baseUrl` / `model` 时按类型补默认值 |
+| PATCH  | `/openbot/providers/:id`          | 修改；`isDefault=true` 会清除其他默认项                                                                                                                               |
+| DELETE | `/openbot/providers/:id`          | 删除（204）                                                                                                                                                           |
+| GET    | `/openbot/projects`               | 项目列表（`path` 为绝对路径，owner 内唯一）                                                                                                                           |
+| POST   | `/openbot/projects`               | 新建 `{ name, path, description?, status? }`                                                                                                                          |
+| PATCH  | `/openbot/projects/:id`           | 修改（目录重复 409 `PROJECT_PATH_TAKEN`）                                                                                                                             |
+| DELETE | `/openbot/projects/:id`           | 删除；会话/任务/资源的 `projectId` 置空，不删除数据                                                                                                                   |
+| GET    | `/openbot/tasks`                  | 任务列表，可带 `?status=&projectId=`                                                                                                                                  |
+| POST   | `/openbot/tasks`                  | 新建 `{ title, projectId?, assigneeAgentId?, status?, priority?, description?, dueAt? }`                                                                              |
+| PATCH  | `/openbot/tasks/:id`              | 修改                                                                                                                                                                  |
+| DELETE | `/openbot/tasks/:id`              | 删除                                                                                                                                                                  |
+| GET    | `/openbot/resources`              | 资源列表，可带 `?kind=file\|link\|note&projectId=`                                                                                                                    |
+| POST   | `/openbot/resources`              | 新建 `{ name, kind?, location, projectId?, description? }`                                                                                                            |
+| PATCH  | `/openbot/resources/:id`          | 修改                                                                                                                                                                  |
+| DELETE | `/openbot/resources/:id`          | 删除                                                                                                                                                                  |
 
 - `workspaceDir`、项目 `path` 必须是绝对路径；`/hosts/ensure` 传目录时会校验存在性（400
   `WORKSPACE_DIR_MISSING` / `INVALID_WORKSPACE_DIR`）。
@@ -243,6 +243,9 @@ SSE 每帧为 `data: {"type": ...}`：
   stub）；生产可设为 `deepseek-official` / `deepseek-flash` 并提供 `DEEPSEEK_API_KEY`。
 - 供应商 API Key 以 AES-256-GCM 加密后存入 `ai_providers.api_key_cipher`（密钥来自
   `PROVIDER_SECRET_KEY`，未配置时复用 `JWT_SECRET`），接口只写不读。
+- 未填写端点/模型时，服务端按类型补齐：`deepseek` → `https://api.deepseek.com/v1` +
+  `deepseek-chat`，`openai` → `https://api.openai.com/v1` + `gpt-4o-mini`；`custom` 不补。
+- 会话可通过 `providerKind` + `model` 覆盖供应商/模型；切换后下一条消息会重启运行时。
 - 会话 `workspaceDir` 是运行时 cwd；修改后下一条消息会重启该会话的运行时。
 - 审批请求默认拒绝、工具提问默认取消，避免无 UI 时挂死；这是当前单轮对话的安全默认值。
 

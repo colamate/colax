@@ -168,6 +168,8 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
   const sessionPatch = {
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.status !== undefined ? { status: input.status } : {}),
+    ...(input.providerKind !== undefined ? { providerKind: input.providerKind } : {}),
+    ...(input.model !== undefined ? { model: input.model } : {}),
     ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
     ...(input.workspaceDir !== undefined ? { workspaceDir: input.workspaceDir } : {}),
   }

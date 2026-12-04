@@ -5,6 +5,12 @@
  * Write By: AI
  */
 
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Hola 的明暗由 <html data-hola-theme> 控制，Tailwind 的 dark: 变体跟随该属性。 */
+@custom-variant dark (&:where([data-hola-theme='dark'], [data-hola-theme='dark'] *));
+
 :root {
   --hola-bg: #f5f5f7;
   --hola-surface: #ffffff;
@@ -15,6 +21,28 @@
   --hola-hover-strong: rgba(0, 0, 0, 0.06);
   --hola-sider: rgba(255, 255, 255, 0.72);
   --hola-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  /* shadcn/ui 语义色统一映射到 Hola 现有主题变量，避免两套主题系统漂移。 */
+  --background: var(--hola-bg);
+  --foreground: var(--hola-text);
+  --card: var(--hola-surface);
+  --card-foreground: var(--hola-text);
+  --popover: var(--hola-surface);
+  --popover-foreground: var(--hola-text);
+  --primary: #1677ff;
+  --primary-foreground: #ffffff;
+  --secondary: #ececf0;
+  --secondary-foreground: var(--hola-text);
+  --muted: #eef0f3;
+  --muted-foreground: var(--hola-text-2);
+  --accent: var(--hola-hover-strong);
+  --accent-foreground: var(--hola-text);
+  --destructive: #ff3b30;
+  --destructive-foreground: #ffffff;
+  --border: var(--hola-border);
+  --input: var(--hola-border);
+  --ring: var(--primary);
+  --radius: 10px;
 }
 
 html[data-hola-theme='dark'] {
@@ -27,272 +55,90 @@ html[data-hola-theme='dark'] {
   --hola-hover-strong: rgba(255, 255, 255, 0.1);
   --hola-sider: rgba(28, 28, 30, 0.72);
   --hola-shadow: none;
+  --secondary: #2c2c2e;
+  --muted: #2c2c2e;
+  --destructive: #ff453a;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  height: 100%;
-  min-height: 100%;
-  margin: 0;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--hola-hover-strong) transparent;
-}
-
+/* 密度维度：Tailwind v4 的所有间距/尺寸都基于 --spacing。 */
 html[data-hola-density='compact'] {
-  --hola-density-gap: 6px;
+  --spacing: 0.22rem;
 }
 
 html[data-hola-density='standard'] {
-  --hola-density-gap: 10px;
+  --spacing: 0.25rem;
 }
 
 html[data-hola-density='relaxed'] {
-  --hola-density-gap: 14px;
+  --spacing: 0.29rem;
 }
 
-body {
-  background: var(--hola-bg);
-  color: var(--hola-text);
-  font-family:
+@theme inline {
+  --font-sans:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
-  -webkit-font-smoothing: antialiased;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-.hola-sider.ant-layout-sider {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  background: var(--hola-sider);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-inline-end: 1px solid var(--hola-border);
-}
-
-.hola-sider .ant-layout-sider-children {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.hola-brand {
-  padding: 20px 16px 12px;
-}
-
-.hola-sider .ant-menu {
-  flex: 1;
-  background: transparent !important;
-  border-inline-end: none !important;
-}
-
-.hola-footer {
-  margin-top: auto;
-  padding: 10px 12px 14px;
-  border-top: 1px solid var(--hola-border);
-}
-
-.hola-user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 8px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-
-.hola-user:hover {
-  background: var(--hola-hover);
-}
-
-.hola-user-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  line-height: 1.35;
-}
-
-.hola-user-name {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hola-user-email {
-  font-size: 11px;
-  color: var(--hola-text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.hola-footer-actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.hola-header.ant-layout-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  height: 60px;
-  line-height: normal;
-  background: color-mix(in srgb, var(--hola-bg) 72%, transparent) !important;
-  backdrop-filter: blur(20px) saturate(180%);
-  border-bottom: 1px solid var(--hola-border);
-}
-
-.hola-header-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.hola-header-subtitle {
-  font-size: 12px;
-  color: var(--hola-text-2);
-}
-
-.hola-header-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--hola-text-2);
-}
-
-.hola-content.ant-layout-content {
-  width: 100%;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 24px;
-}
-
-.page-card {
-  padding: 20px;
-  border-radius: 14px;
-  background: var(--hola-surface);
-  box-shadow: var(--hola-shadow);
-}
-
-.page-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.page-hint {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--hola-text-2);
-}
-
-.page-card .ant-table-wrapper .ant-table {
-  background: transparent;
-}
-
-.page-card .ant-table-wrapper .ant-table-thead > tr > th {
-  background: transparent;
-  border-bottom: 1px solid var(--hola-border);
-  color: var(--hola-text-2);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.page-card .ant-table-wrapper .ant-table-thead > tr > th::before {
-  display: none !important;
-}
-
-.page-card .ant-table-wrapper .ant-table-tbody > tr > td {
-  border-bottom: 1px solid var(--hola-border);
-}
-
-.page-card .ant-table-wrapper .ant-table-tbody > tr:last-child > td {
-  border-bottom: none;
-}
-
-.mobile-shell {
-  min-height: 100vh;
-  background: var(--hola-bg);
-}
-
-.mobile-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 56px;
-  padding: 0 16px;
-  background: var(--hola-sider);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--hola-border);
-  position: sticky;
-  top: 0;
-  z-index: 20;
-}
-
-.mobile-menu.ant-menu {
-  background: transparent;
-  border-bottom: 1px solid var(--hola-border);
-  overflow-x: auto;
-  flex-wrap: nowrap;
-}
-
-.mobile-menu.ant-menu .ant-menu-item {
-  padding-inline: 12px !important;
-  font-size: 13px;
-}
-
-.mobile-menu.ant-menu .ant-menu-item-icon {
-  display: none;
-}
-
-.mobile-content {
-  padding: 16px;
-}
-
-@media (max-width: 767px) {
-  .hola-content {
-    padding: 14px;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
 
-  .page-card {
-    padding: 14px;
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  #root {
+    isolation: isolate;
+  }
+
+  body {
+    position: relative;
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--hola-hover-strong);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 }

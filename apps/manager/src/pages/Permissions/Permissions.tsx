@@ -5,27 +5,45 @@
  * Write By: AI
  */
 
-import { useEffect, useState } from 'react'
-import {
-  Alert,
-  App as AntdApp,
-  Button,
-  Checkbox,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Table,
-  Tabs,
-  Tag,
-  Typography,
-} from 'antd'
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import type { TableColumnsType } from 'antd'
-import './Permissions.css'
+import { Plus, RefreshCw, Search } from 'lucide-react'
+import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
+import { toast } from 'sonner'
 
+import { Alert } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Pagination } from '@/components/ui/pagination'
+import { PasswordInput } from '@/components/ui/password-input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 import {
   api,
   type ManagerItem,
@@ -42,46 +60,65 @@ function scopeLabel(scope: RoleItem['scope']): string {
   return scope === 'user' ? '注册用户' : scope === 'manager' ? '管理端' : '通用'
 }
 
-export function Permissions(props: { token: string }) {
+/** 权限管理：角色与管理员账号。 */
+export function Permissions(props: { token: string }): ReactElement {
   return (
-    <div className="panel-card">
-      <Tabs
-        defaultActiveKey="roles"
-        items={[
-          {
-            key: 'roles',
-            label: '角色与权限',
-            children: <RolesPanel token={props.token} />,
-          },
-          {
-            key: 'managers',
-            label: '管理员账号',
-            children: <ManagersPanel token={props.token} />,
-          },
-        ]}
-      />
-    </div>
+    <Card>
+      <CardContent className="p-5">
+        <Tabs defaultValue="roles">
+          <TabsList>
+            <TabsTrigger value="roles">角色与权限</TabsTrigger>
+            <TabsTrigger value="managers">管理员账号</TabsTrigger>
+          </TabsList>
+          <TabsContent value="roles">
+            <RolesPanel token={props.token} />
+          </TabsContent>
+          <TabsContent value="managers">
+            <ManagersPanel token={props.token} />
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
   )
 }
 
-function RolesPanel(props: { token: string }) {
-  const { message } = AntdApp.useApp()
-  const [form] = Form.useForm<RoleDraft>()
+interface RoleFormValues {
+  code: string
+  name: string
+  description: string
+  scope: RoleItem['scope']
+  permissionCodes: string[]
+}
+
+const EMPTY_ROLE: RoleFormValues = {
+  code: '',
+  name: '',
+  description: '',
+  scope: 'both',
+  permissionCodes: [],
+}
+
+function RolesPanel(props: { token: string }): ReactElement {
   const [roles, setRoles] = useState<RoleItem[]>([])
   const [permissions, setPermissions] = useState<PermissionItem[]>([])
-  const [scope, setScope] = useState<RoleItem['scope'] | undefined>(undefined)
+  const [scope, setScope] = useState<RoleItem['scope'] | 'all'>('all')
   const [busy, setBusy] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [editing, setEditing] = useState<RoleItem | null>(null)
   const [creating, setCreating] = useState(false)
+  const [form, setForm] = useState<RoleFormValues>(EMPTY_ROLE)
   const [error, setError] = useState<string | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<RoleItem | null>(null)
 
-  const refresh = () => setReloadKey((value) => value + 1)
+  const refresh = (): void => setReloadKey((value) => value + 1)
 
   useEffect(() => {
     let cancelled = false
     setBusy(true)
-    Promise.all([api.listRoles(props.token, scope), api.listPermissions(props.token)])
+    Promise.all([
+      api.listRoles(props.token, scope === 'all' ? undefined : scope),
+      api.listPermissions(props.token),
+    ])
       .then(([roleList, permissionList]) => {
         if (cancelled) {
           return
@@ -105,44 +142,62 @@ function RolesPanel(props: { token: string }) {
     }
   }, [props.token, scope, reloadKey])
 
-  const openCreate = () => {
+  const openCreate = (): void => {
     setCreating(true)
     setEditing(null)
-    form.resetFields()
-    form.setFieldsValue({ scope: 'both', permissionCodes: [], code: '', name: '', description: '' })
+    setForm(EMPTY_ROLE)
+    setError(null)
   }
 
-  const openEdit = (role: RoleItem) => {
+  const openEdit = (role: RoleItem): void => {
     setCreating(false)
     setEditing(role)
-    form.setFieldsValue({
+    setForm({
       code: role.code,
       name: role.name,
       description: role.description ?? '',
       scope: role.scope,
       permissionCodes: role.permissions,
     })
+    setError(null)
   }
 
-  const close = () => {
+  const close = (): void => {
     setCreating(false)
     setEditing(null)
+    setForm(EMPTY_ROLE)
   }
 
-  const save = async (draft: RoleDraft) => {
+  const save = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    if (!/^[a-z][a-z0-9_]*$/.test(form.code)) {
+      setError('标识必须以小写字母开头，只包含小写字母、数字和下划线')
+      return
+    }
+    if (form.name.trim() === '') {
+      setError('请输入名称')
+      return
+    }
+    const draft: RoleDraft = {
+      code: form.code,
+      name: form.name.trim(),
+      description: form.description.trim(),
+      scope: form.scope,
+      permissionCodes: form.permissionCodes,
+    }
     setBusy(true)
     setError(null)
     try {
       if (creating) {
         await api.createRole(props.token, draft)
-        message.success(`角色 ${draft.code} 已创建`)
+        toast.success(`角色 ${draft.code} 已创建`)
       } else if (editing !== null) {
         await api.updateRole(props.token, editing.code, {
           name: draft.name,
           description: draft.description,
           permissionCodes: draft.permissionCodes,
         })
-        message.success('角色已更新')
+        toast.success('角色已更新')
       }
       close()
       refresh()
@@ -153,214 +208,259 @@ function RolesPanel(props: { token: string }) {
     }
   }
 
-  const remove = async (role: RoleItem) => {
+  const remove = async (role: RoleItem): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
       await api.deleteRole(props.token, role.code)
-      message.success(`角色 ${role.code} 已删除`)
+      toast.success(`角色 ${role.code} 已删除`)
       refresh()
     } catch (caught) {
       setError(describe(caught))
     } finally {
       setBusy(false)
+      setPendingDelete(null)
     }
   }
 
-  const columns: TableColumnsType<RoleItem> = [
-    {
-      title: '标识',
-      dataIndex: 'code',
-      render: (value: string, record) => (
-        <Space size={4}>
-          <Typography.Text code>{value}</Typography.Text>
-          {record.builtIn && <Tag variant="filled">内置</Tag>}
-        </Space>
-      ),
-    },
-    {
-      title: '名称',
-      dataIndex: 'name',
-      render: (value: string, record) => (
-        <div>
-          <div>{value}</div>
-          {record.description !== null && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {record.description}
-            </Typography.Text>
-          )}
-        </div>
-      ),
-    },
-    {
-      title: '范围',
-      dataIndex: 'scope',
-      render: (value: RoleItem['scope']) => <Tag color="blue">{scopeLabel(value)}</Tag>,
-    },
-    {
-      title: '权限',
-      dataIndex: 'permissions',
-      render: (value: string[]) => `${value.length} 项`,
-    },
-    {
-      title: '使用量',
-      key: 'usage',
-      render: (_, record) => (
-        <Typography.Text type="secondary">
-          用户 {record.userCount} · 管理员 {record.managerCount}
-        </Typography.Text>
-      ),
-    },
-    {
-      title: '操作',
-      key: 'actions',
-      render: (_, record) => (
-        <Space size={0}>
-          <Button type="link" size="small" onClick={() => openEdit(record)}>
-            {record.builtIn ? '查看' : '编辑'}
-          </Button>
-          {!record.builtIn && (
-            <Popconfirm
-              title="删除角色"
-              description={`确认删除「${record.name}」？此操作不可撤销。`}
-              okText="删除"
-              cancelText="取消"
-              okButtonProps={{ danger: true }}
-              onConfirm={() => void remove(record)}
-            >
-              <Button type="link" size="small" danger>
-                删除
-              </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
-    },
-  ]
-
   return (
-    <div>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Select<RoleItem['scope'] | undefined>
-          id="role-scope"
-          value={scope}
-          allowClear
-          placeholder="全部范围"
-          style={{ width: 160 }}
-          onChange={(value) => setScope(value)}
-          options={[
-            { value: 'user', label: '注册用户' },
-            { value: 'manager', label: '管理端' },
-            { value: 'both', label: '通用' },
-          ]}
-        />
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={scope} onValueChange={(value: RoleItem['scope'] | 'all') => setScope(value)}>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="全部范围" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">全部范围</SelectItem>
+            <SelectItem value="user">注册用户</SelectItem>
+            <SelectItem value="manager">管理端</SelectItem>
+            <SelectItem value="both">通用</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button onClick={openCreate}>
+          <Plus />
           新建角色
         </Button>
-        <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
+        <Button variant="outline" onClick={refresh} disabled={busy}>
+          <RefreshCw className={cn(busy && 'animate-spin')} />
           刷新
         </Button>
-      </Space>
+      </div>
 
       {error !== null && (
-        <Alert
-          type="error"
-          showIcon
-          message={error}
-          closable
-          onClose={() => setError(null)}
-          style={{ marginBottom: 16 }}
-        />
+        <Alert variant="destructive" onClose={() => setError(null)}>
+          {error}
+        </Alert>
       )}
 
-      <Table
-        rowKey="code"
-        columns={columns}
-        dataSource={roles}
-        loading={busy}
-        scroll={{ x: 860 }}
-        pagination={false}
-      />
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>标识</TableHead>
+            <TableHead>名称</TableHead>
+            <TableHead>范围</TableHead>
+            <TableHead>权限</TableHead>
+            <TableHead>使用量</TableHead>
+            <TableHead className="text-right">操作</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {roles.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                {busy ? '加载中…' : '还没有角色'}
+              </TableCell>
+            </TableRow>
+          ) : (
+            roles.map((role) => (
+              <TableRow key={role.code}>
+                <TableCell>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs">{role.code}</span>
+                    {role.builtIn && <Badge variant="outline">内置</Badge>}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-sm">{role.name}</div>
+                  {role.description !== null && (
+                    <div className="text-xs text-muted-foreground">{role.description}</div>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="default">{scopeLabel(role.scope)}</Badge>
+                </TableCell>
+                <TableCell className="text-sm">{role.permissions.length} 项</TableCell>
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  用户 {role.userCount} · 管理员 {role.managerCount}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => openEdit(role)}>
+                      {role.builtIn ? '查看' : '编辑'}
+                    </Button>
+                    {!role.builtIn && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => setPendingDelete(role)}
+                      >
+                        删除
+                      </Button>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
-      <Modal
-        title={creating ? '新建角色' : `编辑角色 · ${editing?.code ?? ''}`}
+      <Dialog
         open={creating || editing !== null}
-        onCancel={close}
-        onOk={() => form.submit()}
-        okText="保存"
-        okButtonProps={{ loading: busy }}
-        width={640}
-        forceRender
+        onOpenChange={(open) => {
+          if (!open) close()
+        }}
       >
-        <Form<RoleDraft>
-          form={form}
-          layout="vertical"
-          onFinish={(draft) => void save(draft)}
-          initialValues={{ scope: 'both', permissionCodes: [] }}
-        >
-          <Form.Item
-            label="标识"
-            name="code"
-            rules={[{ required: true, pattern: /^[a-z][a-z0-9_]*$/ }]}
-          >
-            <Input autoComplete="off" disabled={!creating} placeholder="例如 content_editor" />
-          </Form.Item>
-          <Form.Item label="名称" name="name" rules={[{ required: true }]}>
-            <Input autoComplete="off" />
-          </Form.Item>
-          <Form.Item label="说明" name="description">
-            <Input autoComplete="off" />
-          </Form.Item>
-          <Form.Item label="范围" name="scope" rules={[{ required: true }]}>
-            <Select
-              options={[
-                { value: 'user', label: '注册用户' },
-                { value: 'manager', label: '管理端' },
-                { value: 'both', label: '通用' },
-              ]}
-            />
-          </Form.Item>
-          <div className="form-label">权限</div>
-          <Form.Item name="permissionCodes">
-            <Checkbox.Group
-              disabled={editing?.builtIn === true}
-              options={permissions.map((permission) => ({
-                value: permission.code,
-                label: `${permission.name}（${permission.code}）`,
-              }))}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{creating ? '新建角色' : `编辑角色 · ${editing?.code ?? ''}`}</DialogTitle>
+            <DialogDescription>内置角色只读；自定义角色可修改名称与权限。</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={(event) => void save(event)}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="role-code">标识</Label>
+                <Input
+                  id="role-code"
+                  value={form.code}
+                  disabled={!creating}
+                  onChange={(event) => setForm({ ...form, code: event.target.value })}
+                  placeholder="例如 content_editor"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="role-name">名称</Label>
+                <Input
+                  id="role-name"
+                  value={form.name}
+                  onChange={(event) => setForm({ ...form, name: event.target.value })}
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="role-description">说明</Label>
+              <Input
+                id="role-description"
+                value={form.description}
+                onChange={(event) => setForm({ ...form, description: event.target.value })}
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>范围</Label>
+              <Select
+                value={form.scope}
+                onValueChange={(value: RoleItem['scope']) => setForm({ ...form, scope: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="user">注册用户</SelectItem>
+                  <SelectItem value="manager">管理端</SelectItem>
+                  <SelectItem value="both">通用</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>权限</Label>
+              <div className="grid max-h-60 gap-1.5 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2">
+                {permissions.map((permission) => (
+                  <label key={permission.code} className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={form.permissionCodes.includes(permission.code)}
+                      disabled={editing?.builtIn === true}
+                      onCheckedChange={(value) =>
+                        setForm((current) => ({
+                          ...current,
+                          permissionCodes:
+                            value === true
+                              ? [...current.permissionCodes, permission.code]
+                              : current.permissionCodes.filter((code) => code !== permission.code),
+                        }))
+                      }
+                    />
+                    <span>
+                      {permission.name}（{permission.code}）
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            {error !== null && <Alert variant="destructive">{error}</Alert>}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={close}>
+                取消
+              </Button>
+              <Button type="submit" disabled={busy}>
+                保存
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`删除角色「${pendingDelete?.name ?? ''}」？`}
+        description="此操作不可撤销。"
+        confirmText="删除"
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null)
+        }}
+        onConfirm={() => {
+          if (pendingDelete !== null) void remove(pendingDelete)
+        }}
+      />
     </div>
   )
 }
 
-interface ManagerDraft {
+interface ManagerFormValues {
   email: string
-  password: string
   displayName: string
+  password: string
   roleCodes: string[]
 }
 
-function ManagersPanel(props: { token: string }) {
-  const { message } = AntdApp.useApp()
-  const [form] = Form.useForm<ManagerDraft>()
+const EMPTY_MANAGER: ManagerFormValues = {
+  email: '',
+  displayName: '',
+  password: '',
+  roleCodes: [],
+}
+
+function ManagersPanel(props: { token: string }): ReactElement {
   const [managers, setManagers] = useState<ManagerItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<'active' | 'disabled' | undefined>(undefined)
+  const [status, setStatus] = useState<'active' | 'disabled' | 'all'>('all')
   const [busy, setBusy] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [roles, setRoles] = useState<RoleItem[]>([])
   const [creating, setCreating] = useState(false)
+  const [form, setForm] = useState<ManagerFormValues>(EMPTY_MANAGER)
   const [editing, setEditing] = useState<ManagerItem | null>(null)
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
 
-  const refresh = () => setReloadKey((value) => value + 1)
+  const refresh = (): void => setReloadKey((value) => value + 1)
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(input.trim()), 300)
@@ -373,7 +473,7 @@ function ManagersPanel(props: { token: string }) {
     Promise.all([
       api.listManagers(props.token, {
         query: search === '' ? undefined : search,
-        status,
+        status: status === 'all' ? undefined : status,
         page,
         pageSize: PAGE_SIZE,
       }),
@@ -403,23 +503,36 @@ function ManagersPanel(props: { token: string }) {
     }
   }, [props.token, search, status, page, reloadKey])
 
-  const roleOptions = roles.map((role) => ({
-    value: role.code,
-    label: `${role.name}（${role.code} · ${role.permissions.length} 项权限）`,
-  }))
-
-  const openCreate = () => {
+  const openCreate = (): void => {
     setCreating(true)
-    form.resetFields()
-    form.setFieldsValue({ roleCodes: [] })
+    setForm(EMPTY_MANAGER)
+    setError(null)
   }
 
-  const create = async (draft: ManagerDraft) => {
+  const create = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError('请输入有效邮箱')
+      return
+    }
+    if (form.displayName.trim() === '') {
+      setError('请输入名称')
+      return
+    }
+    if (form.password.length < 8) {
+      setError('初始密码至少 8 位')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
-      await api.createManager(props.token, draft)
-      message.success(`管理员 ${draft.email} 已创建`)
+      await api.createManager(props.token, {
+        email: form.email.trim(),
+        displayName: form.displayName.trim(),
+        password: form.password,
+        roleCodes: form.roleCodes,
+      })
+      toast.success(`管理员 ${form.email.trim()} 已创建`)
       setCreating(false)
       refresh()
     } catch (caught) {
@@ -429,24 +542,24 @@ function ManagersPanel(props: { token: string }) {
     }
   }
 
-  const toggleStatus = async (manager: ManagerItem) => {
+  const toggleStatus = async (manager: ManagerItem): Promise<void> => {
     setError(null)
     try {
       const next = manager.status === 'active' ? 'disabled' : 'active'
       await api.updateManagerStatus(props.token, manager.id, next)
-      message.success(`已${next === 'active' ? '启用' : '禁用'} ${manager.displayName}`)
+      toast.success(`已${next === 'active' ? '启用' : '禁用'} ${manager.displayName}`)
       refresh()
     } catch (caught) {
       setError(describe(caught))
     }
   }
 
-  const openRoles = (manager: ManagerItem) => {
+  const openRoles = (manager: ManagerItem): void => {
     setEditing(manager)
     setSelectedRoles(manager.roles)
   }
 
-  const saveRoles = async () => {
+  const saveRoles = async (): Promise<void> => {
     if (editing === null) {
       return
     }
@@ -454,7 +567,7 @@ function ManagersPanel(props: { token: string }) {
     setError(null)
     try {
       await api.setManagerRoles(props.token, editing.id, selectedRoles)
-      message.success('角色已更新')
+      toast.success('角色已更新')
       setEditing(null)
       refresh()
     } catch (caught) {
@@ -464,180 +577,234 @@ function ManagersPanel(props: { token: string }) {
     }
   }
 
-  const columns: TableColumnsType<ManagerItem> = [
-    {
-      title: '邮箱',
-      dataIndex: 'email',
-      render: (value: string) => (
-        <Typography.Text code copyable>
-          {value}
-        </Typography.Text>
-      ),
-    },
-    { title: '名称', dataIndex: 'displayName' },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      render: (value: ManagerItem['status']) => (
-        <Tag color={value === 'active' ? 'success' : 'error'}>
-          {value === 'active' ? '启用' : '禁用'}
-        </Tag>
-      ),
-    },
-    {
-      title: '角色',
-      dataIndex: 'roles',
-      render: (value: string[]) => (
-        <Space size={4} wrap>
-          {value.map((role) => (
-            <Tag key={role} variant="filled">
-              {role}
-            </Tag>
-          ))}
-        </Space>
-      ),
-    },
-    {
-      title: '创建时间',
-      dataIndex: 'createdAt',
-      render: (value: string) => (
-        <Typography.Text type="secondary">{formatDate(value)}</Typography.Text>
-      ),
-    },
-    {
-      title: '操作',
-      key: 'actions',
-      render: (_, record) => (
-        <Space size={0}>
-          <Button type="link" size="small" onClick={() => openRoles(record)}>
-            角色
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            danger={record.status === 'active'}
-            onClick={() => void toggleStatus(record)}
-          >
-            {record.status === 'active' ? '禁用' : '启用'}
-          </Button>
-        </Space>
-      ),
-    },
-  ]
-
   return (
-    <div>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Input.Search
-          id="managers-search"
-          name="managers-search"
-          allowClear
-          placeholder="搜索邮箱或名称"
-          value={input}
-          onChange={(event) => {
-            setInput(event.target.value)
-            setPage(1)
-          }}
-          style={{ width: 260 }}
-        />
-        <Select<'active' | 'disabled' | undefined>
-          id="managers-status"
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="managers-search"
+            name="managers-search"
+            className="pl-8"
+            placeholder="搜索邮箱或名称"
+            value={input}
+            onChange={(event) => {
+              setInput(event.target.value)
+              setPage(1)
+            }}
+          />
+        </div>
+        <Select
           value={status}
-          allowClear
-          placeholder="全部状态"
-          style={{ width: 140 }}
-          onChange={(value) => {
+          onValueChange={(value: 'active' | 'disabled' | 'all') => {
             setStatus(value)
             setPage(1)
           }}
-          options={[
-            { value: 'active', label: '启用' },
-            { value: 'disabled', label: '禁用' },
-          ]}
-        />
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+        >
+          <SelectTrigger className="w-36">
+            <SelectValue placeholder="全部状态" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">全部状态</SelectItem>
+            <SelectItem value="active">启用</SelectItem>
+            <SelectItem value="disabled">禁用</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button onClick={openCreate}>
+          <Plus />
           新建管理员
         </Button>
-        <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
+        <Button variant="outline" onClick={refresh} disabled={busy}>
+          <RefreshCw className={cn(busy && 'animate-spin')} />
           刷新
         </Button>
-      </Space>
+      </div>
 
       {error !== null && (
-        <Alert
-          type="error"
-          showIcon
-          message={error}
-          closable
-          onClose={() => setError(null)}
-          style={{ marginBottom: 16 }}
-        />
+        <Alert variant="destructive" onClose={() => setError(null)}>
+          {error}
+        </Alert>
       )}
 
-      <Table
-        rowKey="id"
-        columns={columns}
-        dataSource={managers}
-        loading={busy}
-        scroll={{ x: 860 }}
-        pagination={{
-          current: page,
-          pageSize: PAGE_SIZE,
-          total,
-          showSizeChanger: false,
-          onChange: setPage,
-        }}
-      />
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>邮箱</TableHead>
+            <TableHead>名称</TableHead>
+            <TableHead>状态</TableHead>
+            <TableHead>角色</TableHead>
+            <TableHead>创建时间</TableHead>
+            <TableHead className="text-right">操作</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {managers.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                {busy ? '加载中…' : '没有匹配的管理员'}
+              </TableCell>
+            </TableRow>
+          ) : (
+            managers.map((manager) => (
+              <TableRow key={manager.id}>
+                <TableCell className="font-mono text-xs">{manager.email}</TableCell>
+                <TableCell>{manager.displayName}</TableCell>
+                <TableCell>
+                  <Badge variant={manager.status === 'active' ? 'success' : 'destructive'}>
+                    {manager.status === 'active' ? '启用' : '禁用'}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-1">
+                    {manager.roles.map((role) => (
+                      <Badge key={role} variant="secondary">
+                        {role}
+                      </Badge>
+                    ))}
+                  </div>
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                  {formatDate(manager.createdAt)}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => openRoles(manager)}>
+                      角色
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        manager.status === 'active' && 'text-destructive hover:text-destructive',
+                      )}
+                      onClick={() => void toggleStatus(manager)}
+                    >
+                      {manager.status === 'active' ? '禁用' : '启用'}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
 
-      <Modal
-        title="新建管理员"
-        open={creating}
-        onCancel={() => setCreating(false)}
-        onOk={() => form.submit()}
-        okText="创建"
-        okButtonProps={{ loading: busy }}
-        forceRender
-      >
-        <Form<ManagerDraft>
-          form={form}
-          layout="vertical"
-          onFinish={(draft) => void create(draft)}
-          initialValues={{ roleCodes: [] }}
-        >
-          <Form.Item label="邮箱" name="email" rules={[{ required: true, type: 'email' }]}>
-            <Input autoComplete="off" />
-          </Form.Item>
-          <Form.Item label="名称" name="displayName" rules={[{ required: true }]}>
-            <Input autoComplete="off" />
-          </Form.Item>
-          <Form.Item
-            label="初始密码（至少 8 位）"
-            name="password"
-            rules={[{ required: true, min: 8 }]}
-          >
-            <Input.Password autoComplete="new-password" />
-          </Form.Item>
-          <div className="form-label">角色</div>
-          <Form.Item name="roleCodes">
-            <Checkbox.Group options={roleOptions} />
-          </Form.Item>
-        </Form>
-      </Modal>
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
 
-      <Modal
-        title={editing === null ? '设置角色' : `设置角色 · ${editing.displayName}`}
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>新建管理员</DialogTitle>
+            <DialogDescription>管理端账号与 Hola 产品账号不互通。</DialogDescription>
+          </DialogHeader>
+          <form className="space-y-4" onSubmit={(event) => void create(event)}>
+            <div className="space-y-1.5">
+              <Label htmlFor="manager-new-email">邮箱</Label>
+              <Input
+                id="manager-new-email"
+                value={form.email}
+                onChange={(event) => setForm({ ...form, email: event.target.value })}
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="manager-new-name">名称</Label>
+              <Input
+                id="manager-new-name"
+                value={form.displayName}
+                onChange={(event) => setForm({ ...form, displayName: event.target.value })}
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="manager-new-password">初始密码（至少 8 位）</Label>
+              <PasswordInput
+                id="manager-new-password"
+                value={form.password}
+                onChange={(event) => setForm({ ...form, password: event.target.value })}
+                autoComplete="new-password"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>角色</Label>
+              <div className="grid max-h-48 gap-1.5 overflow-y-auto rounded-lg border border-border p-3">
+                {roles.map((role) => (
+                  <label key={role.code} className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={form.roleCodes.includes(role.code)}
+                      onCheckedChange={(value) =>
+                        setForm((current) => ({
+                          ...current,
+                          roleCodes:
+                            value === true
+                              ? [...current.roleCodes, role.code]
+                              : current.roleCodes.filter((code) => code !== role.code),
+                        }))
+                      }
+                    />
+                    <span>
+                      {role.name}（{role.code} · {role.permissions.length} 项权限）
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            {error !== null && <Alert variant="destructive">{error}</Alert>}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreating(false)}>
+                取消
+              </Button>
+              <Button type="submit" disabled={busy}>
+                创建
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
         open={editing !== null}
-        onCancel={() => setEditing(null)}
-        onOk={() => void saveRoles()}
-        okText="保存"
-        okButtonProps={{ loading: busy }}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null)
+        }}
       >
-        <Checkbox.Group
-          value={selectedRoles}
-          onChange={(values) => setSelectedRoles(values.map(String))}
-          options={roleOptions}
-        />
-      </Modal>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {editing === null ? '设置角色' : `设置角色 · ${editing.displayName}`}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid max-h-72 gap-2 overflow-y-auto rounded-lg border border-border p-3">
+            {roles.map((role) => (
+              <label key={role.code} className="flex items-start gap-2 text-sm">
+                <Checkbox
+                  className="mt-0.5"
+                  checked={selectedRoles.includes(role.code)}
+                  onCheckedChange={(value) =>
+                    setSelectedRoles((current) =>
+                      value === true
+                        ? [...current, role.code]
+                        : current.filter((code) => code !== role.code),
+                    )
+                  }
+                />
+                <span>
+                  {role.name}（{role.code} · {role.permissions.length} 项权限）
+                </span>
+              </label>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditing(null)}>
+              取消
+            </Button>
+            <Button onClick={() => void saveRoles()} disabled={busy}>
+              保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

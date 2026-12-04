@@ -5,9 +5,10 @@
  * Write By: AI
  */
 
-import { App as AntdApp, ConfigProvider } from 'antd'
-import zhCN from 'antd/locale/zh_CN'
 import { useEffect, useState, type ReactElement } from 'react'
+import { Toaster } from 'sonner'
+
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 import { Login, type AuthMode, type LoginValues } from './pages/Login/Login'
 import { Sessions } from './pages/Sessions/Sessions'
@@ -19,7 +20,6 @@ import {
   type Preferences,
 } from './widgets/constants/preferences'
 import { describe } from './widgets/libs/describe-error'
-import { themeConfigOf } from './widgets/themes/config'
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -48,6 +48,8 @@ export function App(): ReactElement {
     document.documentElement.dataset.holaTheme = dark ? 'dark' : 'light'
     document.documentElement.dataset.holaDensity = preferences.density
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+    // shadcn 的 primary token 直接读取该变量，避免与 Tailwind 主题脱节。
+    document.documentElement.style.setProperty('--primary', preferences.primaryColor)
   }, [dark, preferences.density])
 
   useEffect(() => {
@@ -104,35 +106,27 @@ export function App(): ReactElement {
   }
 
   return (
-    <ConfigProvider
-      locale={zhCN}
-      theme={themeConfigOf({
-        dark,
-        density: preferences.density,
-        primaryColor: preferences.primaryColor,
-      })}
-    >
-      <AntdApp>
-        {auth === undefined ? (
-          <Login
-            busy={busy}
-            error={error}
-            onSubmit={(mode, values) => void submitAuth(mode, values)}
-          />
-        ) : (
-          <Sessions
-            auth={auth}
-            account={account}
-            booting={booting}
-            busy={busy}
-            error={error}
-            preferences={preferences}
-            onDismissError={() => setError(null)}
-            onPreferencesChange={changePreferences}
-            onSignOut={() => void signOut()}
-          />
-        )}
-      </AntdApp>
-    </ConfigProvider>
+    <TooltipProvider delayDuration={180}>
+      {auth === undefined ? (
+        <Login
+          busy={busy}
+          error={error}
+          onSubmit={(mode, values) => void submitAuth(mode, values)}
+        />
+      ) : (
+        <Sessions
+          auth={auth}
+          account={account}
+          booting={booting}
+          busy={busy}
+          error={error}
+          preferences={preferences}
+          onDismissError={() => setError(null)}
+          onPreferencesChange={changePreferences}
+          onSignOut={() => void signOut()}
+        />
+      )}
+      <Toaster theme={dark ? 'dark' : 'light'} position="top-center" richColors />
+    </TooltipProvider>
   )
 }
