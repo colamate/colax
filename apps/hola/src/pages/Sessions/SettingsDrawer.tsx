@@ -43,7 +43,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -77,8 +76,8 @@ const KIND_LABELS: Record<ProviderItem['kind'], string> = {
 }
 
 /**
- * 应用设置抽屉：用户中心、外观、供应商、扩展入口与预留程序。
- * 扩展管理本身在独立抽屉中打开，避免设置面板过深。
+ * 应用设置弹窗：用户中心、外观、供应商、扩展入口与预留程序。
+ * 居中弹出，宽度与会话输入框一致（max-w 760px）；扩展管理本身在独立抽屉中打开。
  */
 export function SettingsDrawer(props: {
   open: boolean
@@ -93,21 +92,20 @@ export function SettingsDrawer(props: {
   onSignOut(): void
 }): ReactElement {
   return (
-    <Sheet open={props.open} onOpenChange={(open) => !open && props.onClose()}>
-      <SheetContent
-        side="right"
-        title="设置"
-        className="w-[min(560px,100vw)] sm:max-w-none"
-        bodyClassName="p-0"
-      >
-        <div className="flex h-full min-h-0">
-          <nav className="flex w-36 shrink-0 flex-col gap-1 border-r border-border p-3">
+    <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
+      <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] max-w-[760px] gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-border px-5 py-4">
+          <DialogTitle>设置</DialogTitle>
+          <DialogDescription>管理账户、外观、模型供应商与扩展。</DialogDescription>
+        </DialogHeader>
+        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+          <nav className="flex shrink-0 flex-row gap-1 overflow-x-auto border-b border-border p-3 sm:w-36 sm:flex-col sm:border-b-0 sm:border-r">
             {TABS.map((tab) => (
               <button
                 key={tab.key}
                 type="button"
                 className={cn(
-                  'flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors [&_svg]:size-4',
+                  'flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors [&_svg]:size-4',
                   props.tab === tab.key
                     ? 'bg-accent font-medium text-foreground'
                     : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
@@ -119,7 +117,7 @@ export function SettingsDrawer(props: {
               </button>
             ))}
           </nav>
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <div className="max-h-[60vh] min-h-0 flex-1 overflow-y-auto p-5 sm:max-h-[70vh]">
             {props.tab === 'account' && (
               <AccountPanel
                 account={props.account}
@@ -138,8 +136,8 @@ export function SettingsDrawer(props: {
             {props.tab === 'programs' && <ProgramsPanel />}
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   )
 }
 

@@ -112,10 +112,11 @@ import {
   type Preferences,
   type SessionView,
 } from '../../widgets/constants/preferences'
+import { groupConversation, turnText } from '../../widgets/libs/chat-turns'
 import { describe } from '../../widgets/libs/describe-error'
 import { readSessionIdFromSearch, sessionUrl } from '../../widgets/libs/session-link'
 import styles from './Sessions.module.css'
-import { groupSessions } from '../../widgets/libs/session-groups'
+import { groupSessions, type GroupableSession } from '../../widgets/libs/session-groups'
 import { SettingsDrawer, type SettingsTab } from './SettingsDrawer'
 
 const Assets = lazy(() => import('../Assets/Assets').then((module) => ({ default: module.Assets })))
@@ -260,7 +261,12 @@ export function Sessions(props: {
   const [pendingAttachments, setPendingAttachments] = useState<AttachmentDraft[]>([])
   const [stopped, setStopped] = useState(false)
   const [renameOpen, setRenameOpen] = useState(false)
+  const [renameId, setRenameId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
+  const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(() => new Set())
+  const [expandedSessions, setExpandedSessions] = useState<Set<string>>(() => new Set())
+  const [projectRename, setProjectRename] = useState<{ id: string; value: string } | null>(null)
+  const [editingProject, setEditingProject] = useState<ProjectItem | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [loading, setLoading] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -283,6 +289,7 @@ export function Sessions(props: {
   const scrollRef = useRef<HTMLDivElement>(null)
   const selectSeq = useRef(0)
   const skipHistoryFor = useRef<string | null>(null)
+  const projectsInit = useRef(false)
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 767px)')
@@ -397,6 +404,21 @@ export function Sessions(props: {
     })
   }, [sessions])
 
+  useEffect(() => {
+    // 空项目默认折叠，有会话的分组与未归类会话默认展开。
+    if (projectsInit.current || projects.length === 0) {
+      return
+    }
+    projectsInit.current = true
+    setCollapsedProjects(
+      new Set(
+        projects
+          .filter((project) => !sessions.some((item) => item.projectId === project.id))
+          .map((project) => `project:${project.id}`),
+      ),
+    )
+  }, [projects, sessions])
+
   const groups = useMemo(() => {
     const term = searchQuery.trim().toLowerCase()
     const filtered =
@@ -415,10 +437,16 @@ export function Sessions(props: {
     sessions.find((item) => item.id === selectedId) ??
     (detail !== null && detail.id === selectedId ? detail : null)
   const selectedProject = projects.find((item) => item.id === selected?.projectId) ?? null
-  let lastAssistantId: number | null = null
-  for (const item of messages) {
-    if (item.role === 'assistant') lastAssistantId = item.id
-  }
+  const conversation = useMemo(() => groupConversation(messages), [messages])
+  const lastAssistantTextId = (() => {
+    for (let index = conversation.length - 1; index >= 0; index -= 1) {
+      const entry = conversation[index]
+      if (entry?.kind === 'assistant' && entry.turn.texts.length > 0) {
+        return entry.turn.texts[entry.turn.texts.length - 1]?.id ?? null
+      }
+    }
+    return null
+  })()
   const modelChoices = useMemo(
     () =>
       providers
@@ -683,16 +711,19 @@ export function Sessions(props: {
     }
   }
 
-  const openRename = (): void => {
-    if (selected === null) {
+  const openRename = (id?: string): void => {
+    const targetId = id ?? selected?.id ?? null
+    if (targetId === null) {
       return
     }
-    setRenameValue(selected.title)
+    const target = sessions.find((item) => item.id === targetId) ?? selected
+    setRenameId(targetId)
+    setRenameValue(target?.title ?? '')
     setRenameOpen(true)
   }
 
   const saveRename = async (): Promise<void> => {
-    if (selected === null) {
+    if (renameId === null) {
       return
     }
     const title = renameValue.trim()
@@ -701,13 +732,99 @@ export function Sessions(props: {
       return
     }
     try {
-      await api.updateSession(selected.id, { title })
+      await api.updateSession(renameId, { title })
       setRenameOpen(false)
+      setRenameId(null)
       await load()
       toast.success('标题已更新')
     } catch (caught) {
       toast.error(describe(caught))
     }
+  }
+
+  const toggleProjectCollapsed = (key: string): void => {
+    setCollapsedProjects((current) => {
+      const next = new Set(current)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
+
+  const toggleSessionExpanded = (key: string): void => {
+    setExpandedSessions((current) => {
+      const next = new Set(current)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
+
+  const saveProjectRename = async (): Promise<void> => {
+    if (projectRename === null) {
+      return
+    }
+    const name = projectRename.value.trim()
+    if (name === '') {
+      toast.error('项目名称不能为空')
+      return
+    }
+    try {
+      await api.updateProject(projectRename.id, { name })
+      setProjectRename(null)
+      await load()
+      toast.success('项目已重命名')
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
+  const saveProjectEdit = async (values: ProjectValues): Promise<void> => {
+    if (editingProject === null) {
+      return
+    }
+    try {
+      await api.updateProject(editingProject.id, {
+        name: values.name,
+        path: values.path,
+        description: values.description ?? null,
+      })
+      setEditingProject(null)
+      await load()
+      toast.success('项目已更新')
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
+  const confirmDeleteProject = (project: ProjectItem): void => {
+    setConfirm({
+      title: `删除项目「${project.name}」？`,
+      description: '项目下的会话会保留并移到未归类，项目本身不可恢复。',
+      confirmText: '删除',
+      onConfirm: async () => {
+        try {
+          await api.deleteProject(project.id)
+          setCollapsedProjects((current) => {
+            const next = new Set(current)
+            next.delete(`project:${project.id}`)
+            return next
+          })
+          await load()
+          toast.success('项目已删除')
+        } catch (caught) {
+          toast.error(describe(caught))
+        } finally {
+          setConfirm(null)
+        }
+      },
+    })
   }
 
   const addFiles = (files: FileList | null): void => {
@@ -849,6 +966,7 @@ export function Sessions(props: {
       email={props.auth.email}
       sessions={sessions}
       groups={groups}
+      projects={projects}
       query={searchQuery}
       onQueryChange={setSearchQuery}
       collapsed={!mobile && collapsed}
@@ -883,6 +1001,14 @@ export function Sessions(props: {
       }}
       onDeleteChecked={() => confirmDelete([...checked])}
       onDeleteSession={(id) => confirmDelete([id])}
+      onRenameSession={(id) => openRename(id)}
+      onRenameProject={(project) => setProjectRename({ id: project.id, value: project.name })}
+      onEditProject={(project) => setEditingProject(project)}
+      onDeleteProject={(project) => confirmDeleteProject(project)}
+      collapsedProjects={collapsedProjects}
+      onToggleProject={toggleProjectCollapsed}
+      expandedSessions={expandedSessions}
+      onToggleSessionExpanded={toggleSessionExpanded}
       onCreateProject={() => {
         setViewMenuOpen(false)
         setProjectOpen(true)
@@ -1128,7 +1254,7 @@ export function Sessions(props: {
               <button
                 type="button"
                 className="group flex max-w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onDoubleClick={openRename}
+                onDoubleClick={() => openRename()}
                 onClick={() => {
                   if (selected === null) return
                   openRename()
@@ -1202,7 +1328,7 @@ export function Sessions(props: {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {selected !== null && (
-                  <DropdownMenuItem onSelect={openRename}>
+                  <DropdownMenuItem onSelect={() => openRename()}>
                     <Pencil />
                     重命名
                   </DropdownMenuItem>
@@ -1324,156 +1450,167 @@ export function Sessions(props: {
                 </div>
               ) : (
                 <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 py-4">
-                  {messages.map((item) => {
-                    if (item.role === 'stopped') {
+                  {conversation.map((entry) => {
+                    if (entry.kind === 'user') {
+                      const item = entry.message
                       return (
                         <div
                           key={item.id}
+                          className={cn(styles.fadeIn, 'group flex flex-col items-end')}
+                        >
+                          <div className="flex w-full justify-end">
+                            <div
+                              className={cn(
+                                styles.message,
+                                'max-w-[min(100%,680px)] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-secondary px-4 py-2.5 text-foreground',
+                              )}
+                            >
+                              {item.text}
+                            </div>
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-1 pr-1 text-[10px] text-muted-foreground transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                            <span>{timeLabel(item.createdAt)}</span>
+                          </div>
+                        </div>
+                      )
+                    }
+                    if (entry.kind === 'notice') {
+                      return (
+                        <div
+                          key={entry.message.id}
                           className="flex items-center justify-center gap-1.5 py-1 text-[11px] text-muted-foreground"
                         >
                           <Square className="size-3" />
-                          {item.text || '已停止生成'}
+                          {entry.message.text || '已停止生成'}
                         </div>
                       )
                     }
-                    if (item.role === 'reasoning') {
-                      return (
-                        <div key={item.id} className={cn(styles.fadeIn, 'flex gap-3')}>
-                          <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-                            <Sparkles className="size-3" />
-                          </span>
-                          <details className="min-w-0 flex-1">
-                            <summary className="cursor-pointer select-none text-[12px] text-muted-foreground hover:text-foreground">
-                              思考过程
-                            </summary>
-                            <Markdown className="mt-2 border-l border-border pl-3 text-[13px] text-muted-foreground">
-                              {item.text}
-                            </Markdown>
-                          </details>
-                        </div>
-                      )
-                    }
-                    if (item.role === 'tool') {
-                      const tool = item.tool
-                      const status = tool?.status ?? 'running'
-                      return (
-                        <div key={item.id} className={cn(styles.fadeIn, 'flex gap-3')}>
-                          <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-                            <Wrench className="size-3" />
-                          </span>
-                          <div className="min-w-0 flex-1 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5">
-                            <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                              <span className="font-medium">{tool?.name ?? item.text}</span>
-                              <Badge
-                                variant={
-                                  status === 'running'
-                                    ? 'outline'
-                                    : status === 'done'
-                                      ? 'success'
-                                      : 'destructive'
-                                }
-                              >
-                                {status === 'running'
-                                  ? '运行中'
-                                  : status === 'done'
-                                    ? '已完成'
-                                    : '失败'}
-                              </Badge>
-                            </div>
-                            {(tool?.arguments !== undefined || tool?.output !== undefined) && (
-                              <details className="mt-1.5">
-                                <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground">
-                                  参数与结果
-                                </summary>
-                                {tool?.arguments !== undefined && tool.arguments !== '' && (
-                                  <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-background/70 p-2.5 font-mono text-[11px] leading-5">
-                                    {prettyJson(tool.arguments)}
-                                  </pre>
-                                )}
-                                {tool?.output !== undefined && tool.output !== '' && (
-                                  <pre
-                                    className={cn(
-                                      'mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg p-2.5 font-mono text-[11px] leading-5',
-                                      tool.isError
-                                        ? 'bg-destructive/10 text-destructive'
-                                        : 'bg-background/70',
-                                    )}
-                                  >
-                                    {tool.output}
-                                  </pre>
-                                )}
-                              </details>
-                            )}
-                          </div>
-                        </div>
-                      )
-                    }
-                    const assistant = item.role === 'assistant'
+                    const turn = entry.turn
+                    const conclusion = turnText(turn)
+                    const lastTextId = turn.texts[turn.texts.length - 1]?.id ?? null
                     return (
                       <div
-                        key={item.id}
-                        className={cn(
-                          styles.fadeIn,
-                          'group flex flex-col',
-                          assistant ? 'items-start' : 'items-end',
-                        )}
+                        key={turn.key}
+                        className={cn(styles.fadeIn, 'group flex flex-col items-start')}
                       >
-                        <div
-                          className={cn(
-                            'flex w-full gap-3',
-                            assistant ? 'justify-start' : 'justify-end',
-                          )}
-                        >
-                          {assistant && (
-                            <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
-                              H
-                            </span>
-                          )}
-                          <div
-                            className={cn(
-                              styles.message,
-                              'max-w-[min(100%,680px)] break-words',
-                              assistant
-                                ? 'text-foreground'
-                                : 'whitespace-pre-wrap rounded-[20px] rounded-br-md bg-secondary px-4 py-2.5 text-foreground',
+                        <div className="flex w-full justify-start gap-3">
+                          <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
+                            H
+                          </span>
+                          <div className="min-w-0 max-w-[min(100%,680px)] flex-1">
+                            {turn.reasoning.length > 0 && (
+                              <details className="mb-2">
+                                <summary className="cursor-pointer select-none text-[12px] text-muted-foreground hover:text-foreground">
+                                  思考过程
+                                </summary>
+                                {turn.reasoning.map((reason) => (
+                                  <Markdown
+                                    key={reason.id}
+                                    className="mt-2 border-l border-border pl-3 text-[13px] text-muted-foreground"
+                                  >
+                                    {reason.text}
+                                  </Markdown>
+                                ))}
+                              </details>
                             )}
-                          >
-                            {assistant ? <Markdown>{item.text}</Markdown> : item.text}
+                            {turn.tools.map((toolMessage) => {
+                              const tool = toolMessage.tool
+                              const status = tool?.status ?? 'running'
+                              return (
+                                <div
+                                  key={toolMessage.id}
+                                  className="mb-2 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5"
+                                >
+                                  <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                                    <Wrench className="size-3.5 text-muted-foreground" />
+                                    <span className="font-medium">
+                                      {tool?.name ?? toolMessage.text}
+                                    </span>
+                                    <Badge
+                                      variant={
+                                        status === 'running'
+                                          ? 'outline'
+                                          : status === 'done'
+                                            ? 'success'
+                                            : 'destructive'
+                                      }
+                                    >
+                                      {status === 'running'
+                                        ? '运行中'
+                                        : status === 'done'
+                                          ? '已完成'
+                                          : '失败'}
+                                    </Badge>
+                                  </div>
+                                  {(tool?.arguments !== undefined ||
+                                    tool?.output !== undefined) && (
+                                    <details className="mt-1.5">
+                                      <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground">
+                                        参数与结果
+                                      </summary>
+                                      {tool?.arguments !== undefined && tool.arguments !== '' && (
+                                        <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-background/70 p-2.5 font-mono text-[11px] leading-5">
+                                          {prettyJson(tool.arguments)}
+                                        </pre>
+                                      )}
+                                      {tool?.output !== undefined && tool.output !== '' && (
+                                        <pre
+                                          className={cn(
+                                            'mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg p-2.5 font-mono text-[11px] leading-5',
+                                            tool.isError
+                                              ? 'bg-destructive/10 text-destructive'
+                                              : 'bg-background/70',
+                                          )}
+                                        >
+                                          {tool.output}
+                                        </pre>
+                                      )}
+                                    </details>
+                                  )}
+                                </div>
+                              )
+                            })}
+                            {conclusion !== '' && (
+                              <div className={cn(styles.message, 'break-words text-foreground')}>
+                                <Markdown>{conclusion}</Markdown>
+                              </div>
+                            )}
+                            {turn.stopped !== null && (
+                              <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                <Square className="size-3" />
+                                {turn.stopped.text || '已停止生成'}
+                              </div>
+                            )}
                           </div>
                         </div>
-                        <div
-                          className={cn(
-                            'mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100',
-                            assistant ? 'pl-9' : 'pr-1',
+                        <div className="mt-1.5 flex items-center gap-1 pl-9 text-[10px] text-muted-foreground transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                          <span>{timeLabel(turn.createdAt)}</span>
+                          {conclusion !== '' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-5 gap-1 px-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
+                              aria-label="复制 AI 消息"
+                              onClick={() => void copyText(conclusion)}
+                            >
+                              <Copy className="size-3" />
+                              复制
+                            </Button>
                           )}
-                        >
-                          <span>{timeLabel(item.createdAt)}</span>
-                          {assistant && (
-                            <>
+                          {lastTextId !== null &&
+                            lastTextId === lastAssistantTextId &&
+                            !streaming && (
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 className="h-5 gap-1 px-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
-                                aria-label="复制 AI 消息"
-                                onClick={() => void copyText(item.text)}
+                                aria-label="重新生成"
+                                onClick={() => void regenerate()}
                               >
-                                <Copy className="size-3" />
-                                复制
+                                <RefreshCw className="size-3" />
+                                重新生成
                               </Button>
-                              {item.id === lastAssistantId && !streaming && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-5 gap-1 px-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
-                                  aria-label="重新生成"
-                                  onClick={() => void regenerate()}
-                                >
-                                  <RefreshCw className="size-3" />
-                                  重新生成
-                                </Button>
-                              )}
-                            </>
-                          )}
+                            )}
                         </div>
                       </div>
                     )
@@ -1511,7 +1648,13 @@ export function Sessions(props: {
         </SheetContent>
       </Sheet>
 
-      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+      <Dialog
+        open={renameOpen}
+        onOpenChange={(open) => {
+          if (!open) setRenameId(null)
+          setRenameOpen(open)
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>重命名会话</DialogTitle>
@@ -1543,6 +1686,51 @@ export function Sessions(props: {
         onOpenChange={setProjectOpen}
         onSubmit={(values) => void createProject(values)}
       />
+
+      <ProjectDialog
+        open={editingProject !== null}
+        initial={editingProject}
+        onOpenChange={(open) => {
+          if (!open) setEditingProject(null)
+        }}
+        onSubmit={(values) => void saveProjectEdit(values)}
+      />
+
+      <Dialog
+        open={projectRename !== null}
+        onOpenChange={(open) => {
+          if (!open) setProjectRename(null)
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>重命名项目</DialogTitle>
+            <DialogDescription>名称会显示在项目分组与会话属性中。</DialogDescription>
+          </DialogHeader>
+          <Input
+            value={projectRename?.value ?? ''}
+            onChange={(event) =>
+              setProjectRename((current) =>
+                current === null ? current : { ...current, value: event.target.value },
+              )
+            }
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault()
+                void saveProjectRename()
+              }
+            }}
+            maxLength={128}
+            aria-label="项目名称"
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setProjectRename(null)}>
+              取消
+            </Button>
+            <Button onClick={() => void saveProjectRename()}>保存</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <AiProductsDialog open={aiProductsOpen} onOpenChange={setAiProductsOpen} />
 
@@ -1599,11 +1787,202 @@ export function Sessions(props: {
   )
 }
 
+const SESSION_PAGE_SIZE = 5
+
+/** 会话行：标题不加粗；右侧「更多」里放重命名与删除。 */
+function SessionRow(props: {
+  item: GroupableSession
+  selected: boolean
+  selectMode: boolean
+  checked: boolean
+  onSelect(id: string): void
+  onCheck(id: string, on?: boolean): void
+  onRename(id: string): void
+  onDelete(id: string): void
+}): ReactElement {
+  return (
+    <div
+      className={cn(
+        'group flex items-center gap-1 rounded-lg transition-colors hover:bg-accent',
+        props.selected && 'bg-accent',
+      )}
+    >
+      {props.selectMode && (
+        <Checkbox
+          className="ml-2"
+          checked={props.checked}
+          onCheckedChange={(value) => props.onCheck(props.item.id, value === true)}
+          aria-label={`选择 ${props.item.title}`}
+        />
+      )}
+      <button
+        type="button"
+        className="flex min-w-0 flex-1 items-baseline justify-between gap-2 px-2.5 py-2 text-left"
+        onClick={() => props.onSelect(props.item.id)}
+        title={props.item.title}
+      >
+        <span className="truncate text-[13px] font-normal">{props.item.title}</span>
+        <span className="shrink-0 text-[10px] text-muted-foreground">
+          {timeLabel(props.item.updatedAt)}
+        </span>
+      </button>
+      {!props.selectMode && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="mr-1 size-7 shrink-0 text-muted-foreground opacity-100 hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
+              aria-label={`更多操作 ${props.item.title}`}
+            >
+              <MoreHorizontal className="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => props.onRename(props.item.id)}>
+              <Pencil />
+              重命名
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onSelect={() => props.onDelete(props.item.id)}
+            >
+              <Trash2 />
+              删除
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  )
+}
+
+/** 项目分组：可折叠，长列表默认只展示前 5 个并支持展开全部。 */
+function ProjectGroup(props: {
+  groupKey: string
+  label: string
+  path: string | null
+  sessions: GroupableSession[]
+  collapsed: boolean
+  showAll: boolean
+  selectedId: string | null
+  selectMode: boolean
+  checked: Set<string>
+  project?: ProjectItem
+  onToggle(): void
+  onToggleShowAll(): void
+  onNewChat(): void
+  onRenameProject(): void
+  onEditProject(): void
+  onDeleteProject(): void
+  onSelect(id: string): void
+  onCheck(id: string, on?: boolean): void
+  onRenameSession(id: string): void
+  onDeleteSession(id: string): void
+}): ReactElement {
+  const visible = props.showAll ? props.sessions : props.sessions.slice(0, SESSION_PAGE_SIZE)
+  return (
+    <div className="mb-1.5">
+      <div className="flex items-center gap-0.5 px-1 py-0.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-accent"
+              onClick={props.onToggle}
+              aria-expanded={!props.collapsed}
+              title={props.path ?? undefined}
+            >
+              <Folder className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate text-[13px] font-normal">{props.label}</span>
+              <ChevronDown
+                className={cn(
+                  'size-3.5 shrink-0 text-muted-foreground transition-transform',
+                  props.collapsed && '-rotate-90',
+                )}
+              />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{props.path ?? props.label}</TooltipContent>
+        </Tooltip>
+        {props.project !== undefined && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0 text-muted-foreground"
+                aria-label={`更多操作 ${props.label}`}
+              >
+                <MoreHorizontal className="size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={props.onNewChat}>
+                <Plus />
+                在该项目中新建对话
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={props.onRenameProject}>
+                <Pencil />
+                重命名
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={props.onEditProject}>
+                <Settings />
+                编辑项目属性
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onSelect={props.onDeleteProject}
+              >
+                <Trash2 />
+                删除项目
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+      {!props.collapsed && (
+        <div className="pl-5">
+          {visible.map((item) => (
+            <SessionRow
+              key={item.id}
+              item={item}
+              selected={item.id === props.selectedId}
+              selectMode={props.selectMode}
+              checked={props.checked.has(item.id)}
+              onSelect={props.onSelect}
+              onCheck={props.onCheck}
+              onRename={props.onRenameSession}
+              onDelete={props.onDeleteSession}
+            />
+          ))}
+          {props.sessions.length === 0 && (
+            <div className="px-2.5 py-1.5 text-[12px] text-muted-foreground">暂无会话</div>
+          )}
+          {props.sessions.length > SESSION_PAGE_SIZE && (
+            <button
+              type="button"
+              className="w-full px-2.5 py-1.5 text-left text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+              onClick={props.onToggleShowAll}
+            >
+              {props.showAll ? '收起' : '展示更多'}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Sidebar(props: {
   accountName: string
   email: string
   sessions: SessionItem[]
   groups: ReturnType<typeof groupSessions>
+  projects: ProjectItem[]
   query: string
   onQueryChange(value: string): void
   collapsed: boolean
@@ -1625,6 +2004,14 @@ function Sidebar(props: {
   onNewChatInProject(projectId: string): void
   onDeleteChecked(): void
   onDeleteSession(id: string): void
+  onRenameSession(id: string): void
+  onRenameProject(project: ProjectItem): void
+  onEditProject(project: ProjectItem): void
+  onDeleteProject(project: ProjectItem): void
+  collapsedProjects: Set<string>
+  onToggleProject(key: string): void
+  expandedSessions: Set<string>
+  onToggleSessionExpanded(key: string): void
   onCreateProject(): void
   onOpenAiProducts(): void
   onOpenSettings(): void
@@ -1771,6 +2158,18 @@ function Sidebar(props: {
         新对话
       </Button>
 
+      <button
+        type="button"
+        className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        onClick={props.onOpenAiProducts}
+      >
+        <Sparkles className="size-3.5" />
+        探索 AI 产品
+        <span className="ml-auto text-[10px]">即将上线</span>
+      </button>
+
+      <Separator className="my-2" />
+
       <div className="relative mb-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
@@ -1782,17 +2181,7 @@ function Sidebar(props: {
         />
       </div>
 
-      <button
-        type="button"
-        className="mb-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-        onClick={props.onOpenAiProducts}
-      >
-        <Sparkles className="size-3.5" />
-        探索 AI 产品
-        <span className="ml-auto text-[10px]">即将上线</span>
-      </button>
-
-      <div className="flex items-center justify-between px-2 pb-1 pt-4 text-xs font-semibold text-muted-foreground">
+      <div className="flex items-center justify-between px-2 pb-1 pt-2 text-xs font-semibold text-muted-foreground">
         <span className="text-[11px] uppercase tracking-[0.08em]">
           会话
           <span className="ml-1.5 font-medium normal-case tracking-normal">
@@ -1867,79 +2256,126 @@ function Sidebar(props: {
           <div className="mt-8 px-4 text-center text-sm text-muted-foreground">
             {props.query.trim() === '' ? '还没有会话' : '没有匹配的会话'}
           </div>
+        ) : props.view === 'project' ? (
+          <>
+            <div className="px-2 pb-1 pt-2 text-[13px] font-semibold">项目</div>
+            {props.groups
+              .filter((group) => group.key !== 'ungrouped')
+              .map((group) => (
+                <ProjectGroup
+                  key={group.key}
+                  groupKey={group.key}
+                  label={group.label}
+                  path={group.path}
+                  sessions={group.sessions}
+                  collapsed={props.collapsedProjects.has(group.key)}
+                  showAll={props.expandedSessions.has(group.key)}
+                  selectedId={props.selectedId}
+                  selectMode={props.selectMode}
+                  checked={props.checked}
+                  project={
+                    group.projectId === null
+                      ? undefined
+                      : props.projects.find((item) => item.id === group.projectId)
+                  }
+                  onToggle={() => props.onToggleProject(group.key)}
+                  onToggleShowAll={() => props.onToggleSessionExpanded(group.key)}
+                  onNewChat={() =>
+                    group.projectId !== null && props.onNewChatInProject(group.projectId)
+                  }
+                  onRenameProject={() => {
+                    const project =
+                      group.projectId === null
+                        ? undefined
+                        : props.projects.find((item) => item.id === group.projectId)
+                    if (project !== undefined) props.onRenameProject(project)
+                  }}
+                  onEditProject={() => {
+                    const project =
+                      group.projectId === null
+                        ? undefined
+                        : props.projects.find((item) => item.id === group.projectId)
+                    if (project !== undefined) props.onEditProject(project)
+                  }}
+                  onDeleteProject={() => {
+                    const project =
+                      group.projectId === null
+                        ? undefined
+                        : props.projects.find((item) => item.id === group.projectId)
+                    if (project !== undefined) props.onDeleteProject(project)
+                  }}
+                  onSelect={props.onSelect}
+                  onCheck={props.onCheck}
+                  onRenameSession={props.onRenameSession}
+                  onDeleteSession={props.onDeleteSession}
+                />
+              ))}
+            {props.groups.some((group) => group.key === 'ungrouped') && (
+              <>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-1.5 px-2 pb-1 pt-3 text-left text-[13px] font-semibold"
+                  onClick={() => props.onToggleProject('ungrouped')}
+                  aria-expanded={!props.collapsedProjects.has('ungrouped')}
+                >
+                  <ChevronDown
+                    className={cn(
+                      'size-3.5 text-muted-foreground transition-transform',
+                      props.collapsedProjects.has('ungrouped') && '-rotate-90',
+                    )}
+                  />
+                  对话
+                </button>
+                {!props.collapsedProjects.has('ungrouped') &&
+                  (() => {
+                    const ungrouped = props.groups.find((group) => group.key === 'ungrouped')!
+                    const showAll = props.expandedSessions.has('ungrouped')
+                    const visible = showAll ? ungrouped.sessions : ungrouped.sessions.slice(0, 5)
+                    return (
+                      <div className="mb-1.5">
+                        {visible.map((item) => (
+                          <SessionRow
+                            key={item.id}
+                            item={item}
+                            selected={item.id === props.selectedId}
+                            selectMode={props.selectMode}
+                            checked={props.checked.has(item.id)}
+                            onSelect={props.onSelect}
+                            onCheck={props.onCheck}
+                            onRename={props.onRenameSession}
+                            onDelete={props.onDeleteSession}
+                          />
+                        ))}
+                        {ungrouped.sessions.length > 5 && (
+                          <button
+                            type="button"
+                            className="w-full px-2 py-1.5 text-left text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+                            onClick={() => props.onToggleSessionExpanded('ungrouped')}
+                          >
+                            {showAll ? '收起' : '展示更多'}
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })()}
+              </>
+            )}
+          </>
         ) : (
           props.groups.map((group) => (
             <div key={group.key} className="mb-1.5">
-              {props.view === 'project' && (
-                <div className="flex items-center gap-1.5 px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
-                  <Folder className="size-3.5" />
-                  <span className="truncate">{group.label}</span>
-                  <span className="ml-auto font-medium">{group.sessions.length}</span>
-                  {group.projectId !== null && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-6"
-                          aria-label={`在 ${group.label} 中新建对话`}
-                          onClick={() => props.onNewChatInProject(group.projectId as string)}
-                        >
-                          <Plus />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>在该项目中新建对话</TooltipContent>
-                    </Tooltip>
-                  )}
-                </div>
-              )}
               {group.sessions.map((item) => (
-                <div
+                <SessionRow
                   key={item.id}
-                  className={cn(
-                    'group flex items-center gap-1 rounded-lg transition-colors hover:bg-accent',
-                    item.id === props.selectedId && 'bg-accent',
-                  )}
-                >
-                  {props.selectMode && (
-                    <Checkbox
-                      className="ml-2"
-                      checked={props.checked.has(item.id)}
-                      onCheckedChange={(value) => props.onCheck(item.id, value === true)}
-                      aria-label={`选择 ${item.title}`}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    className="flex min-w-0 flex-1 items-baseline justify-between gap-2 px-2.5 py-2 text-left"
-                    onClick={() => props.onSelect(item.id)}
-                    title={item.title}
-                  >
-                    <span className="truncate text-[13px] font-medium">{item.title}</span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {timeLabel(item.updatedAt)}
-                    </span>
-                  </button>
-                  {!props.selectMode && (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="mr-1 size-7 shrink-0 text-muted-foreground opacity-100 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100"
-                          aria-label={`删除 ${item.title}`}
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            props.onDeleteSession(item.id)
-                          }}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>删除会话</TooltipContent>
-                    </Tooltip>
-                  )}
-                </div>
+                  item={item}
+                  selected={item.id === props.selectedId}
+                  selectMode={props.selectMode}
+                  checked={props.checked.has(item.id)}
+                  onSelect={props.onSelect}
+                  onCheck={props.onCheck}
+                  onRename={props.onRenameSession}
+                  onDelete={props.onDeleteSession}
+                />
               ))}
             </div>
           ))
@@ -2162,6 +2598,7 @@ function InfoRow(props: { label: string; value: string; mono?: boolean }): React
 
 function ProjectDialog(props: {
   open: boolean
+  initial?: ProjectItem | null
   onOpenChange: (open: boolean) => void
   onSubmit: (values: ProjectValues) => void
 }): ReactElement {
@@ -2169,15 +2606,16 @@ function ProjectDialog(props: {
   const [path, setPath] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const editing = props.initial ?? null
 
   useEffect(() => {
     if (props.open) {
-      setName('')
-      setPath('')
-      setDescription('')
+      setName(editing?.name ?? '')
+      setPath(editing?.path ?? '')
+      setDescription(editing?.description ?? '')
       setError(null)
     }
-  }, [props.open])
+  }, [props.open, editing?.name, editing?.path, editing?.description])
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
@@ -2201,7 +2639,7 @@ function ProjectDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>新建项目</DialogTitle>
+          <DialogTitle>{editing === null ? '新建项目' : '编辑项目属性'}</DialogTitle>
           <DialogDescription>项目用于聚合会话，目录应为已存在的绝对路径。</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit}>
@@ -2240,7 +2678,7 @@ function ProjectDialog(props: {
             <Button type="button" variant="outline" onClick={() => props.onOpenChange(false)}>
               取消
             </Button>
-            <Button type="submit">创建</Button>
+            <Button type="submit">{editing === null ? '创建' : '保存'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
