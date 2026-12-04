@@ -125,6 +125,42 @@ describe('P0-2 消息契约', () => {
     expect(last?.text).toBe('方案 A')
   })
 
+  it('返回思考过程与工具调用，并把工具结果合并到对应调用', async () => {
+    const id = await createSession()
+    await appendEvent(id, 'chat/user', { text: '看看目录' })
+    await appendEvent(id, 'chat/reasoning', { text: '先列一下文件' })
+    await appendEvent(id, 'chat/tool-call', {
+      callId: 'call-1',
+      name: 'bash',
+      arguments: '{"command":"ls"}',
+    })
+    await appendEvent(id, 'chat/tool-result', {
+      callId: 'call-1',
+      output: 'a.txt',
+      isError: false,
+    })
+    await appendEvent(id, 'chat/assistant', { text: '目录里只有 **a.txt**' })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages`,
+      headers: bearer(),
+    })
+    const messages = response.json().messages as Array<{
+      role: string
+      text: string
+      tool?: { callId: string; name: string; output?: string; status: string }
+    }>
+    expect(messages.map((item) => item.role)).toEqual(['user', 'reasoning', 'tool', 'assistant'])
+    expect(messages[1]?.text).toBe('先列一下文件')
+    expect(messages[2]?.tool).toMatchObject({
+      callId: 'call-1',
+      name: 'bash',
+      output: 'a.txt',
+      status: 'done',
+    })
+  })
+
   it('未登录不能读取消息，返回 401', async () => {
     const id = await createSession()
     const response = await app.inject({
