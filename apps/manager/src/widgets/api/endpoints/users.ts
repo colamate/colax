@@ -1,0 +1,40 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { ListParams, Page } from '../interface/common'
+import type { UserItem, UserPageResponse } from '../interface/users'
+import { queryString, request } from '../lib/http'
+
+/** 注册用户管理接口。 */
+export const usersApi = {
+  async listUsers(token: string, params: ListParams = {}): Promise<Page<UserItem>> {
+    const body = await request<UserPageResponse>(
+      `/manager/users${queryString({ ...params })}`,
+      { method: 'GET' },
+      token,
+    )
+    return { items: body.users, total: body.total, page: body.page, pageSize: body.pageSize }
+  },
+
+  async updateUserStatus(token: string, id: string, status: UserItem['status']): Promise<UserItem> {
+    const body = await request<{ user: UserItem }>(
+      `/manager/users/${encodeURIComponent(id)}/status`,
+      { method: 'PATCH', body: JSON.stringify({ status }) },
+      token,
+    )
+    return body.user
+  },
+
+  async setUserRoles(token: string, id: string, roleCodes: string[]): Promise<string[]> {
+    const body = await request<{ roles: string[] }>(
+      `/manager/users/${encodeURIComponent(id)}/roles`,
+      { method: 'PUT', body: JSON.stringify({ roleCodes }) },
+      token,
+    )
+    return body.roles
+  },
+}

@@ -1,0 +1,62 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { ReactElement } from 'react'
+
+import { Button } from '@/widgets/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/widgets/ui/dialog'
+import type { ManagerItem } from '../../../widgets/api/interface/managers'
+import type { RoleItem } from '../../../widgets/api/interface/roles'
+import { RoleChecklist } from './RoleChecklist'
+
+/**
+ * 设置管理员角色弹窗。
+ *
+ * @param props.manager 目标管理员；null 表示关闭
+ * @param props.roles 可分配角色
+ * @param props.selected 已选角色码
+ * @param props.busy 提交中
+ * @param props.onChange 勾选变化回调
+ * @param props.onSave 保存回调
+ * @param props.onClose 关闭回调
+ * @returns 设置角色弹窗
+ */
+export function ManagerRolesDialog(props: {
+  manager: ManagerItem | null
+  roles: RoleItem[]
+  selected: string[]
+  busy: boolean
+  onChange: (next: string[]) => void
+  onSave: () => void
+  onClose: () => void
+}): ReactElement {
+  return (
+    <Dialog open={props.manager !== null} onOpenChange={(open) => (open ? null : props.onClose())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {props.manager === null ? '设置角色' : `设置角色 · ${props.manager.displayName}`}
+          </DialogTitle>
+        </DialogHeader>
+        <RoleChecklist
+          roles={props.roles}
+          selected={props.selected}
+          onChange={props.onChange}
+          showPermissionCount={true}
+        />
+        <DialogFooter>
+          <Button variant="outline" onClick={props.onClose}>
+            取消
+          </Button>
+          <Button onClick={props.onSave} disabled={props.busy}>
+            保存
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -1,0 +1,109 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { FormEvent, ReactElement } from 'react'
+
+import { Alert } from '@/widgets/ui/alert'
+import { Button } from '@/widgets/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/widgets/ui/dialog'
+import { Input } from '@/widgets/ui/input'
+import { Label } from '@/widgets/ui/label'
+import { PasswordInput } from '@/widgets/ui/password-input'
+import type { RoleItem } from '../../../widgets/api/interface/roles'
+import type { ManagerFormValues } from '../interface/types'
+import { RoleChecklist } from './RoleChecklist'
+
+/**
+ * 新建管理员弹窗。
+ *
+ * @param props.open 是否显示
+ * @param props.form 受控表单值
+ * @param props.roles 可分配角色
+ * @param props.busy 提交中
+ * @param props.error 当前错误文案
+ * @param props.onFormChange 表单变化回调
+ * @param props.onSubmit 表单提交回调
+ * @param props.onClose 关闭回调
+ * @returns 新建管理员弹窗
+ */
+export function ManagerCreateDialog(props: {
+  open: boolean
+  form: ManagerFormValues
+  roles: RoleItem[]
+  busy: boolean
+  error: string | null
+  onFormChange: (next: ManagerFormValues) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onClose: () => void
+}): ReactElement {
+  const { form, onFormChange } = props
+
+  return (
+    <Dialog open={props.open} onOpenChange={(open) => (open ? null : props.onClose())}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>新建管理员</DialogTitle>
+          <DialogDescription>管理端账号与 Hola 产品账号不互通。</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={props.onSubmit}>
+          <div className="space-y-1.5">
+            <Label htmlFor="manager-new-email">邮箱</Label>
+            <Input
+              id="manager-new-email"
+              value={form.email}
+              onChange={(event) => onFormChange({ ...form, email: event.target.value })}
+              autoComplete="off"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="manager-new-name">名称</Label>
+            <Input
+              id="manager-new-name"
+              value={form.displayName}
+              onChange={(event) => onFormChange({ ...form, displayName: event.target.value })}
+              autoComplete="off"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="manager-new-password">初始密码（至少 8 位）</Label>
+            <PasswordInput
+              id="manager-new-password"
+              value={form.password}
+              onChange={(event) => onFormChange({ ...form, password: event.target.value })}
+              autoComplete="new-password"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>角色</Label>
+            <RoleChecklist
+              roles={props.roles}
+              selected={form.roleCodes}
+              onChange={(roleCodes) => onFormChange({ ...form, roleCodes })}
+              showPermissionCount={true}
+            />
+          </div>
+          {props.error !== null && <Alert variant="destructive">{props.error}</Alert>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={props.onClose}>
+              取消
+            </Button>
+            <Button type="submit" disabled={props.busy}>
+              创建
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
