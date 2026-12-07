@@ -75,8 +75,8 @@ pnpm build
   `modules/manager/admin/{users,managers,roles,audit}.service.ts`，测试在
   `admin/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<page>/`、`widgets/{api,ui,lib,module}/`，
   保持侧边栏 tab 切换、不改变 URL。
-- Hola 前端自 v0.5.0 起统一为 **shadcn/ui + Tailwind CSS v4**（`apps/hola/src/components/ui`），不再使用 antd。
-- Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/Sessions/*`）：264px 可折叠侧栏（品牌、新对话、
+- Hola 前端自 v0.5.0 起统一为 **shadcn/ui + Tailwind CSS v4**（`apps/hola/src/widgets/ui`），不再使用 antd。
+- Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/sessions/*`）：264px 可折叠侧栏（品牌、新对话、
   会话搜索、项目分组、账户），正文限宽居中；输入区是一体化圆角卡片，附件/模型/发送/停止都在卡内；
   助手消息直接铺在画布上，右侧属性改为按需抽屉。主题（明亮/暗黑/跟随系统）、密度、供应商与扩展在设置抽屉；
   偏好存 `colax.hola.preferences.v1`，会话展示存 `colax.hola.session-view.v1`。
