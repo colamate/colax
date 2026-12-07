@@ -193,8 +193,9 @@ stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一
 
 ```
 apps/server/src/index.ts
-  └─ servers/common/router/create-app.ts  (helmet/cors/错误处理/健康检查 + onClose 清理)
-       └─ servers/api/biz/routes.ts         (统一注册路由 + 全局鉴权中间件)
+  └─ servers/api/biz/app.ts               (helmet/cors/错误处理 + onClose 清理)
+       ├─ servers/common/router/health.ts  (/healthz、/readyz)
+       └─ servers/api/biz/routes.ts        (统一注册路由 + 全局鉴权中间件)
           ├─ /healthz, /readyz
           ├─ /auth/*            biz/auth/auth.routes.ts
           ├─ /me                biz/auth/account.routes.ts
@@ -211,7 +212,7 @@ apps/server/src/index.ts
 ```
 apps/server/src/servers/
 ├─ common/{libs,router,database}   # 跨服务共享（公共库、应用组装/中间件、数据库）
-└─ api/{common,biz,widget}         # 单服务：配置 / 薄路由与编排 / 领域服务
+└─ api/{biz,widget}                # 单服务：入口组装/薄路由与编排 / 领域服务
 apps/server/tests/{method,support} # 测试与测试支撑，镜像 servers/ 路径
 ```
 
