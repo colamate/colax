@@ -92,18 +92,12 @@ import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { cn } from '@/widgets/lib/cn'
 import { Brand } from '../../widgets/module/brand/brand'
-import {
-  api,
-  type AgentItem,
-  type AuthState,
-  type ChatFrame,
-  type ChatMessage,
-  type MeResponse,
-  type ProjectItem,
-  type ProviderItem,
-  type SessionDetail,
-  type SessionItem,
-} from '../../widgets/api/api'
+import { api } from '../../widgets/api/api'
+import type { AgentItem } from '../../widgets/api/interface/assets'
+import type { AuthState, MeResponse } from '../../widgets/api/interface/auth'
+import type { ChatFrame, ChatMessage, SessionDetail, SessionItem } from '../../widgets/api/interface/sessions'
+import type { ProjectItem } from '../../widgets/api/interface/projects'
+import type { ProviderItem } from '../../widgets/api/interface/providers'
 import {
   readSessionView,
   readSidebarCollapsed,
@@ -117,28 +111,10 @@ import { describe } from '../../widgets/lib/describe-error'
 import { readSessionIdFromSearch, sessionUrl } from '../../widgets/lib/session-link'
 import styles from './sessions.module.css'
 import { groupSessions, type GroupableSession } from '../../widgets/lib/session-groups'
-import { SettingsDrawer, type SettingsTab } from './components/SettingsDrawer'
+import { SettingsDrawer } from './components/SettingsDrawer'
+import type { AttachmentDraft, PendingConfirm, ProjectValues, SettingsTab } from './interface/types'
 
 const Assets = lazy(() => import('../assets/assets').then((module) => ({ default: module.Assets })))
-
-interface AttachmentDraft {
-  name: string
-  path: string
-  kind: 'file' | 'image' | 'link'
-}
-
-interface ProjectValues {
-  name: string
-  path: string
-  description?: string
-}
-
-interface PendingConfirm {
-  title: string
-  description: string
-  confirmText: string
-  onConfirm: () => Promise<void> | void
-}
 
 const KIND_LABELS: Record<AttachmentDraft['kind'], string> = {
   file: '文件',

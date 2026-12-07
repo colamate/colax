@@ -16,13 +16,7 @@ import { PasswordInput } from '@/widgets/ui/password-input'
 import { Tabs, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
 import { Brand } from '../../widgets/module/brand/brand'
 
-export type AuthMode = 'login' | 'register'
-
-export interface LoginValues {
-  email: string
-  password: string
-  displayName?: string
-}
+import type { AuthMode, LoginValues } from './interface/types'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

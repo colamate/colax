@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import type { ChatMessage } from '../api/api'
+import type { ChatMessage } from '../api/interface/sessions'
 
 /** 一轮助手回复：思考、工具调用与结论同属一次回复，在界面上合并展示。 */
 export interface AssistantTurn {

@@ -10,15 +10,15 @@ import { Toaster } from 'sonner'
 
 import { TooltipProvider } from '@/widgets/ui/tooltip'
 
-import { Login, type AuthMode, type LoginValues } from './pages/login/login'
+import { Login } from './pages/login/login'
+import type { AuthMode, LoginValues } from './pages/login/interface/types'
 import { Sessions } from './pages/sessions/sessions'
 import {
   api,
   AUTH_EXPIRED_EVENT,
   readAuth,
-  type AuthState,
-  type MeResponse,
 } from './widgets/api/api'
+import type { AuthState, MeResponse } from './widgets/api/interface/auth'
 import {
   readPreferences,
   resolveDark,

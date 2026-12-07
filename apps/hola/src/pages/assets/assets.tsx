@@ -36,18 +36,10 @@ import { Switch } from '@/widgets/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
 import { Textarea } from '@/widgets/ui/textarea'
 import { cn } from '@/widgets/lib/cn'
-import { api, type AgentItem, type McpServerItem, type SkillItem } from '../../widgets/api/api'
+import { api } from '../../widgets/api/api'
+import type { AgentItem, McpServerItem, SkillItem } from '../../widgets/api/interface/assets'
+import type { AssetFormValues, AssetKind, AssetTab, MarketPlugin } from './interface/types'
 import { describe } from '../../widgets/lib/describe-error'
-
-type AssetTab = 'agents' | 'skills' | 'mcps' | 'plugins'
-type AssetKind = 'skill' | 'mcp' | 'agent'
-
-interface MarketPlugin {
-  id: string
-  name: string
-  description: string
-  category: string
-}
 
 /** 内置插件目录；真实 registry 接口就绪前先用静态列表。 */
 const PLUGIN_CATALOG: MarketPlugin[] = [
@@ -76,15 +68,6 @@ const PLUGIN_CATALOG: MarketPlugin[] = [
     category: '办公',
   },
 ]
-
-interface AssetFormValues {
-  name: string
-  source: SkillItem['source']
-  transport: McpServerItem['transport']
-  description: string
-  configText: string
-  enabled: boolean
-}
 
 const DEFAULT_FORM: AssetFormValues = {
   name: '',

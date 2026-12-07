@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/widgets/ui/card'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
-import type { MeResponse } from '../../widgets/api/api'
+import type { MeResponse } from '../../widgets/api/interface/auth'
 import { formatDate } from '../../widgets/lib/format-date'
 
 /** 个人中心：账号信息、角色与权限。 */

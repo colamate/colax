@@ -40,7 +40,9 @@ import {
   TableRow,
 } from '@/widgets/ui/table'
 import { cn } from '@/widgets/lib/cn'
-import { api, type RoleItem, type UserItem } from '../../widgets/api/api'
+import { api } from '../../widgets/api/api'
+import type { RoleItem } from '../../widgets/api/interface/roles'
+import type { UserItem } from '../../widgets/api/interface/users'
 import { describe } from '../../widgets/lib/describe-error'
 import { formatDate } from '../../widgets/lib/format-date'
 
