@@ -1,0 +1,140 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { FormEvent, ReactElement } from 'react'
+
+import { Alert } from '@/widgets/ui/alert'
+import { Button } from '@/widgets/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/widgets/ui/dialog'
+import { Input } from '@/widgets/ui/input'
+import { Label } from '@/widgets/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
+import type { PermissionItem, RoleItem } from '../../../widgets/api/interface/roles'
+import type { RoleFormValues } from '../interface/types'
+import { RolePermissionPicker } from './RolePermissionPicker'
+
+/**
+ * 角色新建/编辑弹窗。
+ *
+ * @param props.open 是否显示
+ * @param props.creating true 表示新建，false 表示编辑
+ * @param props.editing 编辑中的角色；新建时为 null
+ * @param props.form 受控表单值
+ * @param props.permissions 权限目录
+ * @param props.busy 提交中
+ * @param props.error 当前错误文案
+ * @param props.onFormChange 表单变化回调
+ * @param props.onSubmit 表单提交回调
+ * @param props.onClose 关闭回调
+ * @returns 角色表单弹窗
+ */
+export function RoleFormDialog(props: {
+  open: boolean
+  creating: boolean
+  editing: RoleItem | null
+  form: RoleFormValues
+  permissions: PermissionItem[]
+  busy: boolean
+  error: string | null
+  onFormChange: (next: RoleFormValues) => void
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onClose: () => void
+}): ReactElement {
+  const { form, onFormChange } = props
+
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={(open) => {
+        if (!open) props.onClose()
+      }}
+    >
+      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {props.creating ? '新建角色' : `编辑角色 · ${props.editing?.code ?? ''}`}
+          </DialogTitle>
+          <DialogDescription>内置角色只读；自定义角色可修改名称与权限。</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={props.onSubmit}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="role-code">标识</Label>
+              <Input
+                id="role-code"
+                value={form.code}
+                disabled={!props.creating}
+                onChange={(event) => onFormChange({ ...form, code: event.target.value })}
+                placeholder="例如 content_editor"
+                autoComplete="off"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="role-name">名称</Label>
+              <Input
+                id="role-name"
+                value={form.name}
+                onChange={(event) => onFormChange({ ...form, name: event.target.value })}
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="role-description">说明</Label>
+            <Input
+              id="role-description"
+              value={form.description}
+              onChange={(event) => onFormChange({ ...form, description: event.target.value })}
+              autoComplete="off"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>范围</Label>
+            <Select
+              value={form.scope}
+              onValueChange={(value: RoleItem['scope']) => onFormChange({ ...form, scope: value })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="user">注册用户</SelectItem>
+                <SelectItem value="manager">管理端</SelectItem>
+                <SelectItem value="both">通用</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>权限</Label>
+            <RolePermissionPicker
+              permissions={props.permissions}
+              selected={form.permissionCodes}
+              disabled={props.editing?.builtIn === true}
+              onChange={(permissionCodes) => onFormChange({ ...form, permissionCodes })}
+            />
+          </div>
+          {props.error !== null && <Alert variant="destructive">{props.error}</Alert>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={props.onClose}>
+              取消
+            </Button>
+            <Button type="submit" disabled={props.busy}>
+              保存
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

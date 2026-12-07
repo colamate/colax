@@ -13,7 +13,7 @@ import { Card, CardContent } from '@/widgets/ui/card'
 import { Input } from '@/widgets/ui/input'
 import { Label } from '@/widgets/ui/label'
 import { PasswordInput } from '@/widgets/ui/password-input'
-import { apiBase } from '../../widgets/api/api'
+import { apiBase } from '../../common/config/api'
 import { Brand } from '../../widgets/module/brand/brand'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
