@@ -70,25 +70,25 @@ pnpm build
   （Vite `root: 'src'`）。侧边栏底部为账户入口，点开「设置」可独立调整外观（浅色/深色/跟随系统）、
   字体大小（小/标准/大）、布局密度（紧凑/标准/宽松）与强调色，并可退出登录；
   偏好存 `colax.manager.theme.v2`（自动迁移 v1）。
-  对应 Server 路由在 `src/servers/api/biz/manager/auth.routes.ts`（认证 + `/me`）与
-  `src/servers/api/biz/manager/admin.routes.ts`（RBAC + 审计）；业务按实体拆在
-  `src/servers/api/widget/module/manager/{users,managers,roles,audit}.service.ts`，测试在
-  `tests/method/servers/api/biz/manager/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<page>/`、`widgets/{api,ui,lib,module}/`，
+  对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）与
+  `src/servers/biz/manager/admin.routes.ts`（RBAC + 审计）；业务按实体拆在
+  `src/servers/widgets/manager/{users,managers,roles,audit}.service.ts`，测试在
+  `tests/method/servers/biz/manager/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<page>/`、`widgets/{api,ui,lib,module}/`，
   保持侧边栏 tab 切换、不改变 URL。
 - Hola 前端自 v0.5.0 起统一为 **shadcn/ui + Tailwind CSS v4**（`apps/hola/src/widgets/ui`），不再使用 antd。
 - Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/sessions/*`）：264px 可折叠侧栏（品牌、新对话、
   会话搜索、项目分组、账户），正文限宽居中；输入区是一体化圆角卡片，附件/模型/发送/停止都在卡内；
   助手消息直接铺在画布上，右侧属性改为按需抽屉。主题（明亮/暗黑/跟随系统）、密度、供应商与扩展在设置抽屉；
   偏好存 `colax.hola.preferences.v1`，会话展示存 `colax.hola.session-view.v1`。
-- **会话页内置 AI 对话**（不跳转 Harness Web）：Server 在 `servers/api/widget/module/chat/*` 为会话按需拉起
+- **会话页内置 AI 对话**（不跳转 Harness Web）：Server 在 `servers/widgets/chat/*` 为会话按需拉起
   `dsh --profile sdk`，经 JSON-RPC 驱动并用 SSE 流式转到 Hola，聊天记录写 `hola_session_events`
   （`chat/user` / `chat/assistant`）。用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
   `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
-- Server 侧还有 `servers/api/widget/module/openbot/*`（assets / projects / providers / tasks / resources）与
-  `servers/api/widget/module/session`（扩展配置）；`skills` / `mcp_servers` / `agents` 表由 `/openbot/assets/*` 使用。
+- Server 侧还有 `servers/widgets/openbot/*`（assets / projects / providers / tasks / resources）与
+  `servers/widgets/session`（扩展配置）；`skills` / `mcp_servers` / `agents` 表由 `/openbot/assets/*` 使用。
   产品会话与 Harness 会话的映射仍是 M3 待办，见 `docs/adr/0002-openbot-client-architecture.md`。
 - `audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
 - 产品层 `/sessions` 读写的是 `hola_sessions` / `hola_session_events`；Harness 会话在
@@ -124,7 +124,7 @@ pnpm build
 单包 / 单文件：
 
 ```sh
-pnpm --filter @colax/server test -- tests/method/servers/api/widget/module/session/session.test.ts
+pnpm --filter @colax/server test -- tests/method/servers/widgets/session/session.test.ts
 pnpm --filter @colax/hola-account test -- test/hop.test.ts
 pnpm --filter @colax/server typecheck
 pnpm --filter @colax/manager typecheck
@@ -193,14 +193,14 @@ stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一
 
 ```
 apps/server/src/index.ts
-  └─ servers/api/biz/app.ts               (helmet/cors/错误处理 + onClose 清理)
+  └─ servers/biz/app.ts                   (helmet/cors/错误处理 + onClose 清理)
        ├─ servers/common/router/health.ts  (/healthz、/readyz)
-       └─ servers/api/biz/routes.ts        (统一注册路由 + 全局鉴权中间件)
-          ├─ /auth/*            biz/auth/auth.routes.ts
-          ├─ /me                biz/auth/account.routes.ts
-          ├─ /sessions/*        biz/session/session.routes.ts       ← 产品层会话（hola_*）
-          ├─ /hosts/ensure      biz/host/host.routes.ts             ← 每用户 Host 启动器
-          ├─ /hosts/route       biz/host/host.routes.ts             ← nginx auth_request 取用户 Host 端口
+       └─ servers/biz/routes.ts            (统一注册路由 + 全局鉴权中间件)
+          ├─ /auth/*            biz/hola/auth/auth.routes.ts
+          ├─ /me                biz/hola/auth/account.routes.ts
+          ├─ /sessions/*        biz/hola/session/session.routes.ts  ← 产品层会话（hola_*）
+          ├─ /hosts/ensure      biz/hola/host/host.routes.ts         ← 每用户 Host 启动器
+          ├─ /hosts/route       biz/hola/host/host.routes.ts         ← nginx auth_request 取用户 Host 端口
           ├─ /manager/auth/*    biz/manager/auth.routes.ts          ← 认证 + /me
           └─ /manager/users|roles|permissions|managers|audit-logs
                                 biz/manager/admin.routes.ts         ← 管理端业务（RBAC + 审计）
@@ -210,13 +210,14 @@ apps/server/src/index.ts
 
 ```
 apps/server/src/servers/
-├─ common/{libs,router,database}   # 跨服务共享（公共库、应用组装/中间件、数据库）
-└─ api/{biz,widget}                # 单服务：入口组装/薄路由与编排 / 领域服务
+├─ common/{libs,router,database}   # 跨服务共享（公共库、健康探针、数据库）
+├─ biz/{hola,manager}              # 业务入口，按产品分组：app/routes/auth-guard + <product>/<domain>/*
+└─ widgets/<domain>                # 领域服务与共享 schema
 apps/server/tests/{method,support} # 测试与测试支撑，镜像 servers/ 路径
 ```
 
-- 依赖只能 `biz → widget → common`；跨服务禁止直接 import，复用走 `servers/common/` 或 HTTP/RPC/MQ。
-- `biz/*.routes.ts` 只做校验、鉴权、编排与错误出口；重逻辑与 SQL 进 `widget/module`。应用组装在 `biz/app.ts`，健康探针在 `common/router/health.ts`；与 service 共享的 schema 放 `widget/module/<domain>/<domain>.schemas.ts`。
+- 依赖只能 `biz → widgets → common`；跨服务禁止直接 import，复用走 `servers/common/` 或 HTTP/RPC/MQ。
+- `biz/<product>/<domain>/*.routes.ts` 只做校验、鉴权、编排与错误出口；重逻辑与 SQL 进 `widgets/<domain>`。应用组装在 `biz/app.ts`，健康探针在 `common/router/health.ts`。
 - 单文件有效代码 ≤ 500 行，超限按内聚职责拆分；测试放 `tests/method/`，`servers/` 不得 import `tests/`。
 
 Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*`，用 `Authorization: Bearer`

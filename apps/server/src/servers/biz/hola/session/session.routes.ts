@@ -1,0 +1,87 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { FastifyInstance } from 'fastify'
+
+import { parseInput } from '../../../common/libs/validation.js'
+import { stopChatSessions } from '../../../widgets/chat/chat.service.js'
+import {
+  AppendEventSchema,
+  BatchDeleteSessionsSchema,
+  CreateSessionSchema,
+  ListSessionsQuerySchema,
+  UpdateSessionSchema,
+} from '../../../widgets/session/session.schemas.js'
+import {
+  appendEvent,
+  createSession,
+  deleteSession,
+  deleteSessions,
+  getSession,
+  listEvents,
+  listSessions,
+  updateSession,
+} from '../../../widgets/session/session.service.js'
+
+function ownerIdOf(request: { auth?: { sub: string } }): string {
+  const ownerId = request.auth?.sub
+  if (ownerId === undefined) {
+    throw new Error('authenticateUser must populate request.auth')
+  }
+  return ownerId
+}
+
+/** 会话路由；所有处理器都以 JWT `sub` 作为 owner 过滤条件。 */
+export async function sessionRoutes(app: FastifyInstance): Promise<void> {
+  app.addHook('preHandler', app.authenticateUser)
+
+  app.get('/', async (request) => {
+    const query = parseInput(ListSessionsQuerySchema, request.query)
+    return { sessions: await listSessions(ownerIdOf(request), query) }
+  })
+
+  app.post('/', async (request, reply) => {
+    const input = parseInput(CreateSessionSchema, request.body)
+    return reply.code(201).send({ session: await createSession(ownerIdOf(request), input) })
+  })
+
+  app.get('/:id', async (request) => {
+    const { id } = request.params as { id: string }
+    return { session: await getSession(ownerIdOf(request), id) }
+  })
+
+  app.patch('/:id', async (request) => {
+    const { id } = request.params as { id: string }
+    const input = parseInput(UpdateSessionSchema, request.body)
+    return { session: await updateSession(ownerIdOf(request), id, input) }
+  })
+
+  app.post('/batch-delete', async (request) => {
+    const input = parseInput(BatchDeleteSessionsSchema, request.body)
+    const deleted = await deleteSessions(ownerIdOf(request), input.ids)
+    stopChatSessions(deleted)
+    return { deleted: deleted.length, ids: deleted }
+  })
+
+  app.delete('/:id', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const deleted = await deleteSession(ownerIdOf(request), id)
+    stopChatSessions(deleted)
+    return reply.code(204).send()
+  })
+
+  app.get('/:id/events', async (request) => {
+    const { id } = request.params as { id: string }
+    return { events: await listEvents(ownerIdOf(request), id) }
+  })
+
+  app.post('/:id/events', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const input = parseInput(AppendEventSchema, request.body)
+    return reply.code(201).send({ event: await appendEvent(ownerIdOf(request), id, input) })
+  })
+}
