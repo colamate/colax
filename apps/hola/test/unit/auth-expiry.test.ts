@@ -46,7 +46,7 @@ const fakeLocalStorage = {
 vi.stubGlobal('document', fakeDocument)
 vi.stubGlobal('localStorage', fakeLocalStorage)
 
-const { api, readAuth, writeAuth } = await import('@/widgets/apis/client')
+const { api, readAuth, writeAuth } = await import('@/widgets/api/api')
 
 const AUTH = {
   email: 'qa@colax.local',
