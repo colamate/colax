@@ -5,8 +5,8 @@
  * Write By: AI
  */
 
-import { buildApp } from './app.js'
-import { env } from './config/env.js'
+import { buildApp } from './servers/api/biz/app.js'
+import { env } from './servers/common/libs/env.js'
 
 const app = await buildApp()
 

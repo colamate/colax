@@ -1,0 +1,107 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { resolve } from 'node:path'
+
+import { config } from 'dotenv'
+import { z } from 'zod'
+
+// 先加载仓库根 .env，再加载包内 .env；默认不覆盖已有进程环境。
+config({
+  path: [
+    resolve(import.meta.dirname, '../../../../../../.env'),
+    resolve(import.meta.dirname, '../../../../.env'),
+  ],
+  quiet: true,
+})
+
+const booleanFromEnv = z
+  .enum(['true', 'false', '1', '0'])
+  .default('false')
+  .transform((value) => value === 'true' || value === '1')
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  HOST: z.string().min(1).default('0.0.0.0'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  TRUST_PROXY: booleanFromEnv,
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  CORS_ORIGINS: z
+    .string()
+    .default(
+      'https://local.hola.colajs.com,https://login.local.hola.colajs.com,https://hola.colajs.com,https://login.hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com',
+    ),
+  DATABASE_URL: z.string().min(1).default('mysql://colax:colax@127.0.0.1:3306/colax'),
+  REDIS_URL: z.string().min(1).default('redis://127.0.0.1:6379'),
+
+  JWT_SECRET: z.string().min(32).default('colax-local-development-secret-please-change'),
+  JWT_ISSUER: z.string().min(1).default('colax'),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(604800),
+
+  SEED_MANAGER_EMAIL: z.email().default('admin@colajs.com'),
+  SEED_MANAGER_PASSWORD: z.string().min(8).default('colax-admin-dev'),
+
+  // 与 DeepSeek Harness Host 共享的内部密钥（M2 接入）。
+  INTERNAL_API_TOKEN: z.string().min(1).default('colax-local-internal-token'),
+
+  // 每用户 Harness Host：每个登录用户独立 DSH_HOME 与 MySQL 作用域，会话不会串用户。
+  // 本地进程启动器仅用于开发；生产环境替换为每用户容器的编排器。
+  DSH_LAUNCHER: z
+    .enum(['process', 'disabled'])
+    .default(
+      process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test'
+        ? 'disabled'
+        : 'process',
+    ),
+  /** 共享登录门 Host 的地址。 */
+  DSH_PORTAL_URL: z.string().min(1).default('http://127.0.0.1:4517'),
+  /** 每用户启动的 Harness profile。 */
+  DSH_PROFILE: z.string().min(1).default('web'),
+  /** 每用户 DSH_HOME 根目录；为空时使用 `<repo>/.dsh/users`。 */
+  DSH_HOME_ROOT: z.string().default(''),
+  /**
+   * 每用户 Host 的 `/api` 浏览器信任围栏额外允许的 authority（逗号分隔）。
+   * 由反向代理从产品域名转发时必填，否则 `/api` 返回 403。
+   */
+  COLAX_DSH_TRUSTED_HOSTS: z.string().default(''),
+  /** 同时运行的每用户 Host 上限。 */
+  DSH_MAX_HOSTS: z.coerce.number().int().positive().default(16),
+  /** 等待 Host 打印浏览器 URL 的秒数。 */
+  DSH_START_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(90),
+  /**
+   * 每用户 Host 中新会话的默认模型路由；留空则沿用 Harness profile 默认值。
+   */
+  COLAX_DEFAULT_PROVIDER: z.string().default(''),
+  COLAX_DEFAULT_MODEL: z.string().default(''),
+
+  // Hola 内嵌 AI 会话：Server 直接拉起 `dsh --profile sdk`，由 Hola 自己渲染对话。
+  // 默认指向本地 OpenAI 兼容 stub；生产改成 deepseek-official / deepseek-flash，
+  // 并提供 DEEPSEEK_API_KEY。
+  OPENBOT_CHAT_PROVIDER: z.string().min(1).default('colax-mock'),
+  OPENBOT_CHAT_MODEL: z.string().min(1).default('mock-chat'),
+  OPENBOT_CHAT_BASE_URL: z.string().default('http://127.0.0.1:4599/v1'),
+  OPENBOT_CHAT_API_KEY_ENV: z.string().min(1).default('COLAX_MOCK_API_KEY'),
+  /** 单轮助手回复的超时秒数，超时后 SSE 返回错误帧。 */
+  OPENBOT_CHAT_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(180),
+  /**
+   * 每会话托管工作区的根目录。未显式指定目录的会话使用
+   * `<root>/<ownerId>/<sessionId>`，也是删除时唯一允许清理的目录。
+   * 为空时使用 `<repo>/.dsh/workspaces`。
+   */
+  HOLA_SESSION_WORKSPACE_ROOT: z.string().default(''),
+  /** 供应商 API Key 加密的附加密钥；为空时复用 `JWT_SECRET`。 */
+  PROVIDER_SECRET_KEY: z.string().default(''),
+})
+
+export type Env = z.infer<typeof EnvSchema>
+
+export const env: Env = EnvSchema.parse(process.env)
+
+export const corsOrigins = env.CORS_ORIGINS.split(',')
+  .map((origin) => origin.trim())
+  .filter((origin) => origin.length > 0)

@@ -1,0 +1,62 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/** Tool invocation attached to a persisted chat entry. */
+export interface ChatTool {
+  callId: string
+  name: string
+  arguments: string
+  output?: string
+  isError?: boolean
+  status: 'running' | 'done' | 'error'
+}
+
+/** One persisted chat bubble / reasoning block / tool card. */
+export interface ChatMessage {
+  id: number
+  role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped'
+  text: string
+  createdAt: string
+  tool?: ChatTool
+}
+
+/** Frames the SSE route forwards to the browser. */
+export type ChatFrame =
+  | { type: 'status'; status: 'starting' | 'running' | 'idle' }
+  | { type: 'assistant'; text: string }
+  | { type: 'reasoning'; text: string }
+  | { type: 'tool-call'; callId: string; name: string; arguments: string }
+  | { type: 'tool-result'; callId: string; output: string; isError: boolean }
+  | { type: 'error'; message: string }
+  | { type: 'stopped' }
+  | { type: 'done' }
+
+/** 会话启动运行时所需的最小投影。 */
+export interface SessionLike {
+  id: string
+  workspaceDir: string | null
+  providerKind: string | null
+  model: string | null
+}
+
+/** Harness SDK 的 JSON-RPC 帧。 */
+export interface RpcFrame {
+  id?: number
+  method?: string
+  params?: Record<string, unknown>
+  result?: unknown
+  error?: { code?: number; message?: string }
+}
+
+/** 等待 SDK 响应的请求句柄。 */
+export interface Pending {
+  resolve: (value: unknown) => void
+  reject: (error: Error) => void
+  timer: NodeJS.Timeout
+}
+
+export type NotificationHandler = (frame: RpcFrame) => void
