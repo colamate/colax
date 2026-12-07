@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 
-import { buildApp } from '../../src/servers/api/biz/app.js'
+import { buildApp } from '../../src/servers/biz/app.js'
 
 let app: FastifyInstance | undefined
 

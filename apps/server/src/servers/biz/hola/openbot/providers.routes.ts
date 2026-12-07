@@ -1,0 +1,47 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { FastifyInstance } from 'fastify'
+
+import { parseInput } from '../../../common/libs/validation.js'
+import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
+import {
+  CreateProviderSchema,
+  UpdateProviderSchema,
+} from '../../../widgets/openbot/providers/providers.schemas.js'
+import {
+  createProvider,
+  deleteProvider,
+  listProviders,
+  updateProvider,
+} from '../../../widgets/openbot/providers/providers.service.js'
+
+/** 供应商 CRUD 路由；凭据只写不读，所有查询按 owner 隔离。 */
+export async function providerRoutes(app: FastifyInstance): Promise<void> {
+  app.addHook('preHandler', app.authenticateUser)
+
+  app.get('/', async (request) => ({
+    providers: await listProviders(ownerIdOf(request)),
+  }))
+
+  app.post('/', async (request, reply) => {
+    const input = parseInput(CreateProviderSchema, request.body)
+    return reply.code(201).send({ provider: await createProvider(ownerIdOf(request), input) })
+  })
+
+  app.patch('/:id', async (request) => {
+    const { id } = parseInput(IdParamsSchema, request.params)
+    const input = parseInput(UpdateProviderSchema, request.body)
+    return { provider: await updateProvider(ownerIdOf(request), id, input) }
+  })
+
+  app.delete('/:id', async (request, reply) => {
+    const { id } = parseInput(IdParamsSchema, request.params)
+    await deleteProvider(ownerIdOf(request), id)
+    return reply.code(204).send()
+  })
+}

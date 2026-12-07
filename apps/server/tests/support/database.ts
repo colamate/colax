@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { buildApp } from '../../src/servers/api/biz/app.js'
+import { buildApp } from '../../src/servers/biz/app.js'
 import {
   applyMigrations,
   closeDatabase,

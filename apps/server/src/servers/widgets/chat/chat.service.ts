@@ -1,0 +1,346 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
+ * Hola 内嵌 AI 对话的编排层。
+ *
+ * 运行时进程与模型路由见 `chat.runtime.ts` / `chat.route.ts`；
+ * 本文件只负责消息历史读取与单轮对话的流式编排。
+ */
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+
+import { env } from '../../common/libs/env.js'
+import { db } from '../../common/database/client.js'
+import { holaSessionEvents } from '../../common/database/schema.js'
+import { badRequest, conflict } from '../../common/libs/app-error.js'
+import { appendEvent } from '../session/session.service.js'
+import { ensureRuntime } from './chat.runtime.js'
+import type { ChatFrame, ChatMessage, SessionLike } from './chat.types.js'
+
+export {
+  startChatRuntimeSweeper,
+  stopChatRuntime,
+  stopChatRuntimes,
+  stopChatSessions,
+} from './chat.runtime.js'
+export type { ChatFrame, ChatMessage, ChatTool } from './chat.types.js'
+
+/** Persisted conversation, oldest first. */
+export async function listChatMessages(
+  ownerId: string,
+  session: SessionLike,
+): Promise<ChatMessage[]> {
+  const rows = await db
+    .select()
+    .from(holaSessionEvents)
+    .where(
+      and(
+        eq(holaSessionEvents.sessionId, session.id),
+        inArray(holaSessionEvents.type, [
+          'chat/user',
+          'chat/assistant',
+          'chat/reasoning',
+          'chat/tool-call',
+          'chat/tool-result',
+          'chat/stop',
+        ]),
+      ),
+    )
+    .orderBy(asc(holaSessionEvents.seq))
+
+  const messages: ChatMessage[] = []
+  for (const row of rows) {
+    if (row.type === 'chat/tool-result') {
+      const callId = typeof row.payload.callId === 'string' ? row.payload.callId : ''
+      let target: ChatMessage | undefined
+      for (let index = messages.length - 1; index >= 0; index -= 1) {
+        const item = messages[index]
+        if (item?.role === 'tool' && item.tool?.callId === callId) {
+          target = item
+          break
+        }
+      }
+      if (target !== undefined && target.tool !== undefined) {
+        target.tool = {
+          ...target.tool,
+          output: typeof row.payload.output === 'string' ? row.payload.output : '',
+          isError: row.payload.isError === true,
+          status: row.payload.isError === true ? 'error' : 'done',
+        }
+      }
+      continue
+    }
+    if (row.type === 'chat/tool-call') {
+      const callId = typeof row.payload.callId === 'string' ? row.payload.callId : ''
+      const name = typeof row.payload.name === 'string' ? row.payload.name : '工具'
+      messages.push({
+        id: row.id,
+        role: 'tool',
+        text: name,
+        createdAt: row.createdAt.toISOString(),
+        tool: {
+          callId,
+          name,
+          arguments: typeof row.payload.arguments === 'string' ? row.payload.arguments : '',
+          status: 'running',
+        },
+      })
+      continue
+    }
+    if (row.type === 'chat/stop') {
+      messages.push({
+        id: row.id,
+        role: 'stopped',
+        text: '已停止生成',
+        createdAt: row.createdAt.toISOString(),
+      })
+      continue
+    }
+    messages.push({
+      id: row.id,
+      role:
+        row.type === 'chat/user'
+          ? 'user'
+          : row.type === 'chat/reasoning'
+            ? 'reasoning'
+            : 'assistant',
+      text: typeof row.payload.text === 'string' ? row.payload.text : '',
+      createdAt: row.createdAt.toISOString(),
+    })
+  }
+  return messages
+}
+
+interface ContentBlock {
+  type?: string
+  text?: string
+  id?: string
+  name?: string
+  arguments?: string
+}
+
+function eventBlocks(event: Record<string, unknown>): ContentBlock[] {
+  const data = event.data as { message?: { content?: unknown[] } } | undefined
+  const blocks = data?.message?.content
+  return Array.isArray(blocks)
+    ? blocks.filter((block): block is ContentBlock => typeof block === 'object' && block !== null)
+    : []
+}
+
+function textOfBlocks(blocks: readonly ContentBlock[]): string {
+  return blocks
+    .filter((block) => block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text ?? '')
+    .join('')
+}
+
+/**
+ * 发送一轮用户消息并流式转发模型输出。
+ * Harness 回合结束后 resolve；进入流式阶段后不再抛错，错误通过 `error` 帧传递。
+ *
+ * @param ownerId 会话归属用户
+ * @param session 会话投影
+ * @param text 用户输入
+ * @param emit SSE 帧回调
+ * @param options.appendUser 是否先落库用户消息（regenerate 时为 false）
+ * @throws {AppError} 消息为空或会话正忙时抛出
+ */
+export async function streamChat(
+  ownerId: string,
+  session: SessionLike,
+  text: string,
+  emit: (frame: ChatFrame) => void,
+  options: { appendUser?: boolean } = {},
+): Promise<void> {
+  const trimmed = text.trim()
+  if (trimmed === '') {
+    throw badRequest('消息不能为空', 'CHAT_EMPTY_MESSAGE')
+  }
+  emit({ type: 'status', status: 'starting' })
+  const runtime = await ensureRuntime(ownerId, session)
+  if (runtime.busy) {
+    throw conflict('该会话正在回复，请稍后再发', 'CHAT_BUSY')
+  }
+  runtime.busy = true
+  runtime.lastUsed = Date.now()
+  if (options.appendUser !== false) {
+    await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
+  }
+
+  let settled = false
+  let resolveTurn: (() => void) | undefined
+  let rejectTurn: ((error: Error) => void) | undefined
+  const turn = new Promise<void>((resolve, reject) => {
+    resolveTurn = resolve
+    rejectTurn = reject
+  })
+  void turn.catch(() => undefined)
+
+  const finish = (): void => {
+    if (!settled) {
+      settled = true
+      resolveTurn?.()
+    }
+  }
+  const fail = (message: string): void => {
+    if (!settled) {
+      settled = true
+      emit({ type: 'error', message })
+      rejectTurn?.(new Error(message))
+    }
+  }
+  let persistQueue: Promise<unknown> = Promise.resolve()
+  const persist = (type: string, payload: Record<string, unknown>): void => {
+    persistQueue = persistQueue
+      .then(() => appendEvent(ownerId, session.id, { type, payload }))
+      .catch(() => undefined)
+  }
+
+  let wasStopped = false
+  const markStopped = (): void => {
+    if (settled) {
+      return
+    }
+    settled = true
+    wasStopped = true
+    void appendEvent(ownerId, session.id, {
+      type: 'chat/stop',
+      payload: { reason: 'user' },
+    }).catch(() => undefined)
+    emit({ type: 'stopped' })
+    resolveTurn?.()
+  }
+
+  const offNotification = runtime.onNotification((frame) => {
+    if (frame.method === 'session.status') {
+      const status = (frame.params as { status?: 'idle' | 'running' } | undefined)?.status
+      if (status !== undefined) {
+        emit({ type: 'status', status })
+      }
+      return
+    }
+    if (frame.method !== 'session.event') {
+      return
+    }
+    const params = frame.params as
+      { sessionId?: string; event?: Record<string, unknown> } | undefined
+    if (params?.sessionId !== session.id || params.event === undefined) {
+      return
+    }
+    const event = params.event
+    const type = event.type
+    if (type === 'assistant/message') {
+      const blocks = eventBlocks(event)
+      const reasoning = blocks
+        .filter((block) => block.type === 'reasoning' && typeof block.text === 'string')
+        .map((block) => block.text ?? '')
+        .join('')
+      if (reasoning !== '') {
+        persist('chat/reasoning', { text: reasoning })
+        emit({ type: 'reasoning', text: reasoning })
+      }
+      const content = textOfBlocks(blocks)
+      if (content !== '') {
+        persist('chat/assistant', { text: content })
+        emit({ type: 'assistant', text: content })
+      }
+      for (const block of blocks) {
+        if (
+          block.type === 'tool-call' &&
+          typeof block.id === 'string' &&
+          typeof block.name === 'string'
+        ) {
+          const call = { callId: block.id, name: block.name, arguments: block.arguments ?? '' }
+          persist('chat/tool-call', call)
+          emit({ type: 'tool-call', ...call })
+        }
+      }
+      return
+    }
+    if (type === 'tool/result') {
+      const data = event.data as
+        | {
+            message?: { content?: unknown[]; toolCallId?: string; isError?: boolean }
+            error?: { reason?: string }
+          }
+        | undefined
+      const callId = data?.message?.toolCallId
+      if (typeof callId === 'string') {
+        const output = textOfBlocks(eventBlocks(event))
+        const isError = data?.message?.isError === true || data?.error !== undefined
+        persist('chat/tool-result', { callId, output, isError })
+        emit({ type: 'tool-result', callId, output, isError })
+      }
+      return
+    }
+    if (type === 'turn/end') {
+      const reason = event.data as
+        { reason?: { kind?: string; error?: { message?: string } } } | undefined
+      if (reason?.reason?.kind === 'error') {
+        fail(reason.reason.error?.message ?? '模型调用失败')
+      } else {
+        finish()
+      }
+    }
+  })
+  const offExit = runtime.onExit((message) => {
+    if (runtime.stopped) {
+      markStopped()
+    } else {
+      fail(message)
+    }
+  })
+
+  let timer: NodeJS.Timeout | undefined
+  try {
+    await runtime.request('session/prompt', {
+      sessionId: session.id,
+      contentBlocks: [{ type: 'text', text: trimmed }],
+    })
+    const timeout = new Promise<void>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error('模型响应超时，请稍后重试')),
+        env.OPENBOT_CHAT_TIMEOUT_SECONDS * 1000,
+      )
+      timer.unref()
+    })
+    await Promise.race([turn, timeout])
+    await persistQueue
+    if (!wasStopped) {
+      emit({ type: 'done' })
+    }
+  } catch (caught) {
+    emit({
+      type: 'error',
+      message: caught instanceof Error ? caught.message : '会话失败',
+    })
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer)
+    }
+    offNotification()
+    offExit()
+    runtime.busy = false
+    runtime.lastUsed = Date.now()
+  }
+}
+
+/**
+ * 会话最后一条用户输入，供 regenerate 复用。
+ *
+ * @param sessionId 会话 id
+ * @returns 最近一条 chat/user 文本；没有则 null
+ */
+export async function lastUserText(sessionId: string): Promise<string | null> {
+  const [row] = await db
+    .select()
+    .from(holaSessionEvents)
+    .where(and(eq(holaSessionEvents.sessionId, sessionId), eq(holaSessionEvents.type, 'chat/user')))
+    .orderBy(desc(holaSessionEvents.seq))
+    .limit(1)
+  return typeof row?.payload.text === 'string' ? row.payload.text : null
+}
