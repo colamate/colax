@@ -196,7 +196,6 @@ apps/server/src/index.ts
   └─ servers/api/biz/app.ts               (helmet/cors/错误处理 + onClose 清理)
        ├─ servers/common/router/health.ts  (/healthz、/readyz)
        └─ servers/api/biz/routes.ts        (统一注册路由 + 全局鉴权中间件)
-          ├─ /healthz, /readyz
           ├─ /auth/*            biz/auth/auth.routes.ts
           ├─ /me                biz/auth/account.routes.ts
           ├─ /sessions/*        biz/session/session.routes.ts       ← 产品层会话（hola_*）
