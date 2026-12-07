@@ -7,111 +7,12 @@
 
 const API_BASE = (import.meta.env.VITE_API_BASE ?? 'http://127.0.0.1:3000').replace(/\/$/, '')
 
-export interface ManagerAccount {
-  id: string
-  email: string
-  displayName: string
-  status: string
-  avatarUrl: string | null
-  createdAt: string
-}
-
-export interface AuthTokens {
-  accessToken: string
-  refreshToken: string
-  tokenType: string
-  expiresIn: number
-}
-
-export interface LoginResponse {
-  manager: ManagerAccount
-  tokens: AuthTokens
-}
-
-export interface MeResponse {
-  manager: ManagerAccount
-  roles: string[]
-  permissions: string[]
-}
-
-export interface UserItem {
-  id: string
-  email: string
-  displayName: string
-  status: 'active' | 'disabled'
-  avatarUrl: string | null
-  lastLoginAt: string | null
-  createdAt: string
-  roles: string[]
-}
-
-export interface ManagerItem {
-  id: string
-  email: string
-  displayName: string
-  status: 'active' | 'disabled'
-  lastLoginAt: string | null
-  createdAt: string
-  roles: string[]
-}
-
-export interface RoleItem {
-  code: string
-  name: string
-  description: string | null
-  scope: 'user' | 'manager' | 'both'
-  permissions: string[]
-  userCount: number
-  managerCount: number
-  builtIn: boolean
-}
-
-export interface PermissionItem {
-  code: string
-  name: string
-  description: string | null
-}
-
-export interface AuditItem {
-  id: string
-  actorKind: string
-  actorId: string | null
-  action: string
-  targetKind: string | null
-  targetId: string | null
-  metadata: Record<string, unknown> | null
-  ip: string | null
-  createdAt: string
-}
-
-export interface Page<T> {
-  items: T[]
-  total: number
-  page: number
-  pageSize: number
-}
-
-export interface ListParams {
-  query?: string
-  status?: 'active' | 'disabled'
-  page?: number
-  pageSize?: number
-}
-
-export interface RoleDraft {
-  code: string
-  name: string
-  description?: string
-  scope: RoleItem['scope']
-  permissionCodes: string[]
-}
-
-export interface ManagerDraft {
-  email: string
-  password: string
-  displayName: string
-  roleCodes: string[]
-}
+import type { LoginResponse, MeResponse } from './interface/auth'
+import type { AuditItem, AuditPageResponse } from './interface/audit'
+import type { ErrorBody, ListParams, Page } from './interface/common'
+import type { ManagerDraft, ManagerItem, ManagerPageResponse } from './interface/managers'
+import type { PermissionItem, RoleDraft, RoleItem } from './interface/roles'
+import type { UserItem, UserPageResponse } from './interface/users'
 
 export class ApiError extends Error {
   readonly code: string
@@ -123,10 +24,6 @@ export class ApiError extends Error {
     this.code = code
     this.status = status
   }
-}
-
-interface ErrorBody {
-  error?: { code?: string; message?: string }
 }
 
 async function request<T>(path: string, init: RequestInit, token?: string): Promise<T> {
@@ -179,27 +76,6 @@ function queryString(params: Record<string, string | number | undefined>): strin
   }
   const result = search.toString()
   return result.length === 0 ? '' : `?${result}`
-}
-
-interface UserPageResponse {
-  users: UserItem[]
-  total: number
-  page: number
-  pageSize: number
-}
-
-interface ManagerPageResponse {
-  managers: ManagerItem[]
-  total: number
-  page: number
-  pageSize: number
-}
-
-interface AuditPageResponse {
-  logs: AuditItem[]
-  total: number
-  page: number
-  pageSize: number
 }
 
 export const api = {

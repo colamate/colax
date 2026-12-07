@@ -7,210 +7,37 @@
 
 import { platform } from '../platform'
 import { AUTH_COOKIE_MAX_AGE_SECONDS, SESSION_KEY } from '../../common/config/session'
+import type { AuthResponse, AuthState, AuthTokens, MeResponse } from './interface/auth'
+import type {
+  AgentDraft,
+  AgentItem,
+  AgentPatch,
+  McpServerDraft,
+  McpServerItem,
+  McpServerPatch,
+  SkillDraft,
+  SkillItem,
+  SkillPatch,
+} from './interface/assets'
+import type { ErrorBody } from './interface/common'
+import type { ProjectDraft, ProjectItem, ProjectPatch } from './interface/projects'
+import type { ProviderDraft, ProviderItem } from './interface/providers'
+import type { ResourceDraft, ResourceItem, ResourcePatch, ResourcesQuery } from './interface/resources'
+import type {
+  ChatFrame,
+  ChatMessage,
+  SessionDetail,
+  SessionDraft,
+  SessionEvent,
+  SessionItem,
+} from './interface/sessions'
+import type { TaskDraft, TaskItem, TaskPatch, TasksQuery } from './interface/tasks'
 
 const COOKIE_NAME = 'colax.auth.v1'
 /** 外壳监听该事件，把界面切回登录页并保留返回目标。 */
 export const AUTH_EXPIRED_EVENT = 'colax:auth-expired'
 
-export interface AuthState {
-  readonly email: string
-  readonly userId: string
-  readonly accessToken: string
-  readonly refreshToken: string
-}
-
-interface AuthTokens {
-  readonly accessToken: string
-  readonly refreshToken: string
-  readonly tokenType: string
-  readonly expiresIn: number
-}
-
-interface AuthResponse {
-  readonly user: { readonly id: string; readonly email: string }
-  readonly tokens: AuthTokens
-}
-
-export interface Account {
-  readonly id: string
-  readonly email: string
-  readonly displayName: string
-  readonly status: string
-  readonly createdAt: string
-}
-
-export interface MeResponse {
-  readonly user: Account
-}
-
-export interface SessionItem {
-  readonly id: string
-  readonly title: string
-  readonly status: 'active' | 'archived'
-  readonly providerKind: string | null
-  readonly model: string | null
-  readonly projectId: string | null
-  readonly workspaceDir: string | null
-  readonly createdAt: string
-  readonly updatedAt: string
-}
-
-export interface SessionAttachment {
-  readonly id: string
-  readonly name: string
-  readonly path: string
-  readonly kind: 'file' | 'image' | 'link'
-  readonly size: number | null
-}
-
-export interface SessionDetail extends SessionItem {
-  readonly agentIds: string[]
-  readonly attachments: SessionAttachment[]
-}
-
-export interface ChatTool {
-  readonly callId: string
-  readonly name: string
-  readonly arguments: string
-  readonly output?: string
-  readonly isError?: boolean
-  readonly status: 'running' | 'done' | 'error'
-}
-
-export interface ChatMessage {
-  readonly id: number
-  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped'
-  readonly text: string
-  readonly createdAt: string
-  readonly tool?: ChatTool
-}
-
-export type ChatFrame =
-  | { type: 'status'; status: 'starting' | 'running' | 'idle' }
-  | { type: 'assistant'; text: string }
-  | { type: 'reasoning'; text: string }
-  | { type: 'tool-call'; callId: string; name: string; arguments: string }
-  | { type: 'tool-result'; callId: string; output: string; isError: boolean }
-  | { type: 'error'; message: string }
-  | { type: 'stopped' }
-  | { type: 'done' }
-
-export interface ProjectItem {
-  readonly id: string
-  readonly name: string
-  readonly path: string
-  readonly description: string | null
-  readonly status: 'active' | 'archived'
-  readonly createdAt: string
-  readonly updatedAt: string
-}
-
-/** 模型供应商的安全投影，密钥只以 `hasApiKey` 表示。 */
-export interface ProviderItem {
-  readonly id: string
-  readonly kind: 'openai' | 'anthropic' | 'deepseek' | 'custom'
-  readonly label: string
-  readonly baseUrl: string | null
-  readonly model: string | null
-  readonly contextWindow: number | null
-  readonly maxOutput: number | null
-  readonly reasoning: boolean
-  readonly priority: number
-  readonly isDefault: boolean
-  readonly enabled: boolean
-  /** 接口只告知是否已保存密钥，永远不会返回密钥本身。 */
-  readonly hasApiKey: boolean
-  readonly createdAt: string
-  readonly updatedAt: string
-}
-
-/** 新建/更新供应商的请求体；`apiKey` 只写，留空表示保持原值。 */
-export interface ProviderDraft {
-  readonly kind: ProviderItem['kind']
-  readonly label: string
-  readonly baseUrl?: string | null
-  readonly apiKey?: string | null
-  readonly model?: string | null
-  readonly contextWindow?: number | null
-  readonly maxOutput?: number | null
-  readonly reasoning?: boolean
-  readonly priority?: number
-  readonly isDefault?: boolean
-  readonly enabled?: boolean
-}
-
-export interface SkillItem {
-  readonly id: string
-  readonly name: string
-  readonly source: 'builtin' | 'local' | 'registry'
-  readonly config: Record<string, unknown> | null
-  readonly enabled: boolean
-  readonly updatedAt: string
-}
-
-export interface McpServerItem {
-  readonly id: string
-  readonly name: string
-  readonly transport: 'stdio' | 'http' | 'sse'
-  readonly config: Record<string, unknown> | null
-  readonly enabled: boolean
-  readonly updatedAt: string
-}
-
-export interface AgentItem {
-  readonly id: string
-  readonly name: string
-  readonly description: string | null
-  readonly config: Record<string, unknown> | null
-  readonly enabled: boolean
-  readonly updatedAt: string
-}
-
-export interface TaskItem {
-  readonly id: string
-  readonly title: string
-  readonly description: string | null
-  readonly projectId: string | null
-  readonly assigneeAgentId: string | null
-  readonly status: 'todo' | 'doing' | 'done' | 'blocked'
-  readonly priority: 'low' | 'medium' | 'high'
-  readonly dueAt: string | null
-  readonly updatedAt: string
-}
-
-export interface ResourceItem {
-  readonly id: string
-  readonly name: string
-  readonly kind: 'file' | 'link' | 'note'
-  readonly location: string
-  readonly description: string | null
-  readonly projectId: string | null
-  readonly updatedAt: string
-}
-
-export interface SessionEvent {
-  readonly id: number
-  readonly sessionId: string
-  readonly seq: number
-  readonly type: string
-  readonly payload: Record<string, unknown>
-  readonly createdAt: string
-}
-
-export interface SessionDraft {
-  readonly title: string
-  readonly providerKind?: 'openai' | 'anthropic' | 'deepseek' | 'custom' | null
-  readonly model?: string | null
-  readonly projectId?: string | null
-  readonly workspaceDir?: string | null
-  readonly agentIds?: string[]
-  readonly attachments?: Array<{
-    readonly name: string
-    readonly path: string
-    readonly kind?: 'file' | 'image' | 'link'
-    readonly size?: number
-  }>
-}
+/** 领域约束见 `./interface/`，按域分文件；本文件只保留传输与接口装配。 */
 
 export class ApiError extends Error {
   readonly code: string
@@ -222,10 +49,6 @@ export class ApiError extends Error {
     this.code = code
     this.status = status
   }
-}
-
-interface ErrorBody {
-  readonly error?: { readonly code?: string; readonly message?: string }
 }
 
 function decode(value: string | undefined): AuthState | undefined {
@@ -581,12 +404,7 @@ export const api = {
     return request<{ projects: ProjectItem[] }>('/openbot/projects', { method: 'GET' })
   },
 
-  createProject(input: {
-    name: string
-    path: string
-    description?: string
-    status?: 'active' | 'archived'
-  }): Promise<{ project: ProjectItem }> {
+  createProject(input: ProjectDraft): Promise<{ project: ProjectItem }> {
     return request<{ project: ProjectItem }>('/openbot/projects', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -595,12 +413,7 @@ export const api = {
 
   updateProject(
     id: string,
-    patch: Partial<{
-      name: string
-      path: string
-      description: string | null
-      status: 'active' | 'archived'
-    }>,
+    patch: ProjectPatch,
   ): Promise<{ project: ProjectItem }> {
     return request<{ project: ProjectItem }>(`/openbot/projects/${encodeURIComponent(id)}`, {
       method: 'PATCH',
@@ -639,27 +452,14 @@ export const api = {
     return request<{ skills: SkillItem[] }>('/openbot/assets/skills', { method: 'GET' })
   },
 
-  createSkill(input: {
-    name: string
-    source?: 'builtin' | 'local' | 'registry'
-    config?: Record<string, unknown>
-    enabled?: boolean
-  }): Promise<{ skill: SkillItem }> {
+  createSkill(input: SkillDraft): Promise<{ skill: SkillItem }> {
     return request<{ skill: SkillItem }>('/openbot/assets/skills', {
       method: 'POST',
       body: JSON.stringify(input),
     })
   },
 
-  updateSkill(
-    id: string,
-    patch: Partial<{
-      name: string
-      source: 'builtin' | 'local' | 'registry'
-      config: Record<string, unknown> | null
-      enabled: boolean
-    }>,
-  ): Promise<{ skill: SkillItem }> {
+  updateSkill(id: string, patch: SkillPatch): Promise<{ skill: SkillItem }> {
     return request<{ skill: SkillItem }>(`/openbot/assets/skills/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
@@ -678,27 +478,14 @@ export const api = {
     })
   },
 
-  createMcpServer(input: {
-    name: string
-    transport: 'stdio' | 'http' | 'sse'
-    config?: Record<string, unknown>
-    enabled?: boolean
-  }): Promise<{ mcpServer: McpServerItem }> {
+  createMcpServer(input: McpServerDraft): Promise<{ mcpServer: McpServerItem }> {
     return request<{ mcpServer: McpServerItem }>('/openbot/assets/mcp-servers', {
       method: 'POST',
       body: JSON.stringify(input),
     })
   },
 
-  updateMcpServer(
-    id: string,
-    patch: Partial<{
-      name: string
-      transport: 'stdio' | 'http' | 'sse'
-      config: Record<string, unknown> | null
-      enabled: boolean
-    }>,
-  ): Promise<{ mcpServer: McpServerItem }> {
+  updateMcpServer(id: string, patch: McpServerPatch): Promise<{ mcpServer: McpServerItem }> {
     return request<{ mcpServer: McpServerItem }>(
       `/openbot/assets/mcp-servers/${encodeURIComponent(id)}`,
       { method: 'PATCH', body: JSON.stringify(patch) },
@@ -715,27 +502,14 @@ export const api = {
     return request<{ agents: AgentItem[] }>('/openbot/assets/agents', { method: 'GET' })
   },
 
-  createAgent(input: {
-    name: string
-    description?: string
-    config?: Record<string, unknown>
-    enabled?: boolean
-  }): Promise<{ agent: AgentItem }> {
+  createAgent(input: AgentDraft): Promise<{ agent: AgentItem }> {
     return request<{ agent: AgentItem }>('/openbot/assets/agents', {
       method: 'POST',
       body: JSON.stringify(input),
     })
   },
 
-  updateAgent(
-    id: string,
-    patch: Partial<{
-      name: string
-      description: string | null
-      config: Record<string, unknown> | null
-      enabled: boolean
-    }>,
-  ): Promise<{ agent: AgentItem }> {
+  updateAgent(id: string, patch: AgentPatch): Promise<{ agent: AgentItem }> {
     return request<{ agent: AgentItem }>(`/openbot/assets/agents/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
@@ -748,7 +522,7 @@ export const api = {
     })
   },
 
-  listTasks(query: { status?: TaskItem['status']; projectId?: string } = {}): Promise<{
+  listTasks(query: TasksQuery = {}): Promise<{
     tasks: TaskItem[]
   }> {
     const params = new URLSearchParams()
@@ -758,33 +532,14 @@ export const api = {
     return request<{ tasks: TaskItem[] }>(`/openbot/tasks${suffix}`, { method: 'GET' })
   },
 
-  createTask(input: {
-    title: string
-    description?: string
-    projectId?: string | null
-    assigneeAgentId?: string | null
-    status?: TaskItem['status']
-    priority?: TaskItem['priority']
-    dueAt?: string | null
-  }): Promise<{ task: TaskItem }> {
+  createTask(input: TaskDraft): Promise<{ task: TaskItem }> {
     return request<{ task: TaskItem }>('/openbot/tasks', {
       method: 'POST',
       body: JSON.stringify(input),
     })
   },
 
-  updateTask(
-    id: string,
-    patch: Partial<{
-      title: string
-      description: string | null
-      projectId: string | null
-      assigneeAgentId: string | null
-      status: TaskItem['status']
-      priority: TaskItem['priority']
-      dueAt: string | null
-    }>,
-  ): Promise<{ task: TaskItem }> {
+  updateTask(id: string, patch: TaskPatch): Promise<{ task: TaskItem }> {
     return request<{ task: TaskItem }>(`/openbot/tasks/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
@@ -795,7 +550,7 @@ export const api = {
     return request<void>(`/openbot/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
 
-  listResources(query: { kind?: ResourceItem['kind']; projectId?: string } = {}): Promise<{
+  listResources(query: ResourcesQuery = {}): Promise<{
     resources: ResourceItem[]
   }> {
     const params = new URLSearchParams()
@@ -805,29 +560,14 @@ export const api = {
     return request<{ resources: ResourceItem[] }>(`/openbot/resources${suffix}`, { method: 'GET' })
   },
 
-  createResource(input: {
-    name: string
-    kind?: ResourceItem['kind']
-    location: string
-    description?: string
-    projectId?: string | null
-  }): Promise<{ resource: ResourceItem }> {
+  createResource(input: ResourceDraft): Promise<{ resource: ResourceItem }> {
     return request<{ resource: ResourceItem }>('/openbot/resources', {
       method: 'POST',
       body: JSON.stringify(input),
     })
   },
 
-  updateResource(
-    id: string,
-    patch: Partial<{
-      name: string
-      kind: ResourceItem['kind']
-      location: string
-      description: string | null
-      projectId: string | null
-    }>,
-  ): Promise<{ resource: ResourceItem }> {
+  updateResource(id: string, patch: ResourcePatch): Promise<{ resource: ResourceItem }> {
     return request<{ resource: ResourceItem }>(`/openbot/resources/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),

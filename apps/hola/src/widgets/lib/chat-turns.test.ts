@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ChatMessage } from '../api/api'
+import type { ChatMessage } from '../api/interface/sessions'
 import { groupConversation, turnText } from './chat-turns'
 
 function message(

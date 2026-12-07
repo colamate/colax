@@ -46,11 +46,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
 import { cn } from '@/widgets/lib/cn'
 import {
   api,
-  type ManagerItem,
-  type PermissionItem,
-  type RoleDraft,
-  type RoleItem,
 } from '../../widgets/api/api'
+import type { ManagerItem } from '../../widgets/api/interface/managers'
+import type { PermissionItem, RoleDraft, RoleItem } from '../../widgets/api/interface/roles'
+import type { ManagerFormValues, RoleFormValues } from './interface/types'
 import { describe } from '../../widgets/lib/describe-error'
 import { formatDate } from '../../widgets/lib/format-date'
 
@@ -80,14 +79,6 @@ export function Permissions(props: { token: string }): ReactElement {
       </CardContent>
     </Card>
   )
-}
-
-interface RoleFormValues {
-  code: string
-  name: string
-  description: string
-  scope: RoleItem['scope']
-  permissionCodes: string[]
 }
 
 const EMPTY_ROLE: RoleFormValues = {
@@ -428,13 +419,6 @@ function RolesPanel(props: { token: string }): ReactElement {
       />
     </div>
   )
-}
-
-interface ManagerFormValues {
-  email: string
-  displayName: string
-  password: string
-  roleCodes: string[]
 }
 
 const EMPTY_MANAGER: ManagerFormValues = {

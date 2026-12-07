@@ -23,7 +23,8 @@ import {
   TableRow,
 } from '@/widgets/ui/table'
 import { cn } from '@/widgets/lib/cn'
-import { api, type AuditItem } from '../../widgets/api/api'
+import { api } from '../../widgets/api/api'
+import type { AuditItem } from '../../widgets/api/interface/audit'
 import { formatDate } from '../../widgets/lib/format-date'
 
 const PAGE_SIZE = 20

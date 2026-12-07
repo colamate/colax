@@ -1,0 +1,84 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/** 会话与消息流的 Request/Response 约束。 */
+
+export interface SessionItem {
+  readonly id: string
+  readonly title: string
+  readonly status: 'active' | 'archived'
+  readonly providerKind: string | null
+  readonly model: string | null
+  readonly projectId: string | null
+  readonly workspaceDir: string | null
+  readonly createdAt: string
+  readonly updatedAt: string
+}
+
+export interface SessionAttachment {
+  readonly id: string
+  readonly name: string
+  readonly path: string
+  readonly kind: 'file' | 'image' | 'link'
+  readonly size: number | null
+}
+
+export interface SessionDetail extends SessionItem {
+  readonly agentIds: string[]
+  readonly attachments: SessionAttachment[]
+}
+
+export interface ChatTool {
+  readonly callId: string
+  readonly name: string
+  readonly arguments: string
+  readonly output?: string
+  readonly isError?: boolean
+  readonly status: 'running' | 'done' | 'error'
+}
+
+export interface ChatMessage {
+  readonly id: number
+  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped'
+  readonly text: string
+  readonly createdAt: string
+  readonly tool?: ChatTool
+}
+
+export type ChatFrame =
+  | { type: 'status'; status: 'starting' | 'running' | 'idle' }
+  | { type: 'assistant'; text: string }
+  | { type: 'reasoning'; text: string }
+  | { type: 'tool-call'; callId: string; name: string; arguments: string }
+  | { type: 'tool-result'; callId: string; output: string; isError: boolean }
+  | { type: 'error'; message: string }
+  | { type: 'stopped' }
+  | { type: 'done' }
+
+export interface SessionEvent {
+  readonly id: number
+  readonly sessionId: string
+  readonly seq: number
+  readonly type: string
+  readonly payload: Record<string, unknown>
+  readonly createdAt: string
+}
+
+export interface SessionDraft {
+  readonly title: string
+  readonly providerKind?: 'openai' | 'anthropic' | 'deepseek' | 'custom' | null
+  readonly model?: string | null
+  readonly projectId?: string | null
+  readonly workspaceDir?: string | null
+  readonly agentIds?: string[]
+  readonly attachments?: Array<{
+    readonly name: string
+    readonly path: string
+    readonly kind?: 'file' | 'image' | 'link'
+    readonly size?: number
+  }>
+}

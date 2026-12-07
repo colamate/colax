@@ -46,12 +46,12 @@ import { Separator } from '@/widgets/ui/separator'
 import { Spinner } from '@/widgets/ui/spinner'
 import { Switch } from '@/widgets/ui/switch'
 import { cn } from '@/widgets/lib/cn'
-import { api, type Account, type ProviderDraft, type ProviderItem } from '../../../widgets/api/api'
+import { api } from '../../../widgets/api/api'
+import type { Account } from '../../../widgets/api/interface/auth'
+import type { ProviderDraft, ProviderItem } from '../../../widgets/api/interface/providers'
+import type { ProviderFormValues, SettingsTab } from '../interface/types'
 import type { Density, Preferences, ThemeMode } from '../../../common/config/preferences'
 import { describe } from '../../../widgets/lib/describe-error'
-
-/** 设置抽屉的五个分区。 */
-export type SettingsTab = 'account' | 'appearance' | 'providers' | 'extensions' | 'programs'
 
 const TABS: Array<{ key: SettingsTab; label: string; icon: ReactElement }> = [
   { key: 'account', label: '用户中心', icon: <UserRound /> },
@@ -334,20 +334,6 @@ function ProgramsPanel(): ReactElement {
       </div>
     </div>
   )
-}
-
-interface ProviderFormValues {
-  kind: ProviderItem['kind']
-  label: string
-  baseUrl: string
-  model: string
-  apiKey: string
-  contextWindow: string
-  maxOutput: string
-  reasoning: boolean
-  priority: string
-  isDefault: boolean
-  enabled: boolean
 }
 
 const EMPTY_PROVIDER: ProviderFormValues = {
