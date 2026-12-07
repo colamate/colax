@@ -8,24 +8,24 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { Toaster } from 'sonner'
 
-import { TooltipProvider } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/widgets/ui/tooltip'
 
-import { Login, type AuthMode, type LoginValues } from './pages/Login/Login'
-import { Sessions } from './pages/Sessions/Sessions'
+import { Login, type AuthMode, type LoginValues } from './pages/login/login'
+import { Sessions } from './pages/sessions/sessions'
 import {
   api,
   AUTH_EXPIRED_EVENT,
   readAuth,
   type AuthState,
   type MeResponse,
-} from './widgets/apis/client'
+} from './widgets/api/api'
 import {
   readPreferences,
   resolveDark,
   writePreferences,
   type Preferences,
-} from './widgets/constants/preferences'
-import { describe } from './widgets/libs/describe-error'
+} from './common/config/preferences'
+import { describe } from './widgets/lib/describe-error'
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches

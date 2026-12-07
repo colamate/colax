@@ -64,16 +64,16 @@ pnpm build
   `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。
 - Manager：`apps/manager`（React 18 + Vite 8 + **shadcn/ui + Tailwind CSS v4**）已实现四个模块：个人中心、
   用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
-  UI 全部用 `src/components/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/widgets/themes/config.ts`
+  UI 全部用 `src/widgets/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/common/config/themes.ts`
   （CSS 变量 + `data-manager-*` 属性）。Web 目录已按规范 §3.3 落地：`common/`、
-  `pages/<Page>/`、`widgets/{apis,components,libs,constants,themes}`，`index.html` 在 `src/`
+  `pages/<page>/`、`widgets/{api,ui,lib,module}`，`index.html` 在 `src/`
   （Vite `root: 'src'`）。侧边栏底部为账户入口，点开「设置」可独立调整外观（浅色/深色/跟随系统）、
   字体大小（小/标准/大）、布局密度（紧凑/标准/宽松）与强调色，并可退出登录；
   偏好存 `colax.manager.theme.v2`（自动迁移 v1）。
   对应 Server 路由在 `modules/manager/auth/auth.routes.ts`（认证 + `/me`）与
   `modules/manager/admin/admin.routes.ts`（RBAC + 审计）；业务按实体拆在
   `modules/manager/admin/{users,managers,roles,audit}.service.ts`，测试在
-  `admin/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<Page>/`、`components/`、`lib/`，
+  `admin/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<page>/`、`widgets/{api,ui,lib,module}/`，
   保持侧边栏 tab 切换、不改变 URL。
 - Hola 前端自 v0.5.0 起统一为 **shadcn/ui + Tailwind CSS v4**（`apps/hola/src/components/ui`），不再使用 antd。
 - Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/Sessions/*`）：264px 可折叠侧栏（品牌、新对话、
@@ -290,7 +290,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - TypeScript 5.9.3：`apps/server` 与 Harness 插件用 `moduleResolution: NodeNext`，相对导入要写 `.js`
   后缀（如 `from './keys.js'`），即使源文件是 `.ts`；`apps/manager` 用 `Bundler`，**不要**加后缀。
 - 前端 UI 统一 **shadcn/ui + Tailwind CSS v4**，禁止再引入 `antd` / `@ant-design/icons`。组件源码放在
-  各应用的 `src/components/ui`，用 `cn()` 合并类名；交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。语义色映射到
+  各应用的 `src/widgets/ui`，用 `cn()` 合并类名（`cn` 在 `src/widgets/lib/cn.ts`）；交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。语义色映射到
   `--background` / `--foreground` / `--primary` 等 CSS 变量，暗色由 `data-hola-theme` 或
   `data-manager-theme` 驱动；主题、字号、密度仍由 `<html>` 的 `data-*` 属性控制。
 - 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch

@@ -9,21 +9,21 @@ import { ClipboardList, IdCard, Settings, ShieldCheck, UserRound, Users } from '
 import { useEffect, useLayoutEffect, useState, type ReactElement } from 'react'
 import { Toaster, toast } from 'sonner'
 
-import { Alert } from '@/components/ui/alert'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { TooltipProvider } from '@/components/ui/tooltip'
-import { cn } from '@/lib/utils'
-import { api, apiBase, type AuthTokens, type MeResponse } from './widgets/apis/client'
-import { Brand } from './widgets/components/Brand/Brand'
-import { SettingsPanel } from './widgets/components/SettingsPanel/SettingsPanel'
-import { describe } from './widgets/libs/describe-error'
-import { SESSION_KEY } from './widgets/constants/session'
-import { Audit } from './pages/Audit/Audit'
-import { Login } from './pages/Login/Login'
-import { Permissions } from './pages/Permissions/Permissions'
-import { Profile } from './pages/Profile/Profile'
-import { Users as UsersPage } from './pages/Users/Users'
+import { Alert } from '@/widgets/ui/alert'
+import { Avatar, AvatarFallback, AvatarImage } from '@/widgets/ui/avatar'
+import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
+import { TooltipProvider } from '@/widgets/ui/tooltip'
+import { cn } from '@/widgets/lib/cn'
+import { api, apiBase, type AuthTokens, type MeResponse } from './widgets/api/api'
+import { Brand } from './widgets/module/brand/brand'
+import { SettingsPanel } from './widgets/module/settingsPanel/settingsPanel'
+import { describe } from './widgets/lib/describe-error'
+import { SESSION_KEY } from './common/config/session'
+import { Audit } from './pages/audit/audit'
+import { Login } from './pages/login/login'
+import { Permissions } from './pages/permissions/permissions'
+import { Profile } from './pages/profile/profile'
+import { Users as UsersPage } from './pages/users/users'
 import {
   applyDocumentTheme,
   DEFAULT_THEME,
@@ -32,7 +32,7 @@ import {
   saveTheme,
   watchSystemTheme,
   type ThemeSettings,
-} from './widgets/themes/config'
+} from './common/config/themes'
 
 interface StoredSession {
   tokens: AuthTokens
