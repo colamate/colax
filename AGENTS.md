@@ -293,6 +293,8 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   各应用的 `src/widgets/ui`，用 `cn()` 合并类名（`cn` 在 `src/widgets/lib/cn.ts`）；交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。语义色映射到
   `--background` / `--foreground` / `--primary` 等 CSS 变量，暗色由 `data-hola-theme` 或
   `data-manager-theme` 驱动；主题、字号、密度仍由 `<html>` 的 `data-*` 属性控制。
+- **单文件 500 行红线**：单文件有效代码（不含空行与注释）超过 500 行必须拆分——UI 进 `components/`、逻辑与纯函数进 `lib/`、带逻辑模块进 `module/`；目录内同样按「公共 / 业务 / 组件」分离，禁止传输、状态、UI、业务混写在一个文件。
+- **API 层三层分离**：`widgets/api/lib/`（公共：http / auth-session / client）、`widgets/api/endpoints/`（业务：按域接口）、`widgets/api/api.ts`（组件：只聚合导出）。`decode`、`readAuth`、`writeAuth` 等与具体接口无关的能力放 `lib/`，不得留在 `api.ts`。
 - 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch
   （`1.0.1 → 1.0.2`），破坏性变更 bump major；需求必须跑全量回归，缺陷必须先补一条修复前失败的
   回归用例。每个产品独立递增，`packages/config` 与根版本不参与。分支命名：需求 `feat_v0.<X>.0`、

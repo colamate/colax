@@ -1,0 +1,67 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { AuthResponse, AuthState, MeResponse } from '../interface/auth'
+import { clearAuth, readAuth, writeAuth } from '../lib/auth-session'
+import { request } from '../lib/client'
+import { raw } from '../lib/http'
+
+/** 认证与账号接口。 */
+export const authApi = {
+  async login(email: string, password: string): Promise<AuthState> {
+    const body = await raw<AuthResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    })
+    const next: AuthState = {
+      email: body.user.email,
+      userId: body.user.id,
+      accessToken: body.tokens.accessToken,
+      refreshToken: body.tokens.refreshToken,
+    }
+    writeAuth(next)
+    return next
+  },
+
+  async register(email: string, password: string, displayName?: string): Promise<AuthState> {
+    const body = await raw<AuthResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        email,
+        password,
+        ...(displayName === undefined || displayName === '' ? {} : { displayName }),
+      }),
+    })
+    const next: AuthState = {
+      email: body.user.email,
+      userId: body.user.id,
+      accessToken: body.tokens.accessToken,
+      refreshToken: body.tokens.refreshToken,
+    }
+    writeAuth(next)
+    return next
+  },
+
+  async logout(): Promise<void> {
+    const auth = readAuth()
+    if (auth !== undefined) {
+      try {
+        await raw<void>('/auth/logout', {
+          method: 'POST',
+          body: JSON.stringify({ refreshToken: auth.refreshToken }),
+        })
+      } catch {
+        // 服务端撤销失败不能阻断本地退出。
+      }
+    }
+    clearAuth()
+  },
+
+  me(): Promise<MeResponse> {
+    return request<MeResponse>('/me')
+  },
+}
