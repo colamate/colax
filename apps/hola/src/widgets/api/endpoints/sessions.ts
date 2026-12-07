@@ -1,0 +1,58 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { SessionDetail, SessionDraft, SessionEvent, SessionItem } from '../interface/sessions'
+import { request } from '../lib/client'
+
+/** 会话与事件接口。 */
+export const sessionsApi = {
+  listSessions(status?: 'active' | 'archived'): Promise<{ sessions: SessionItem[] }> {
+    const query = status === undefined ? '' : `?status=${status}`
+    return request<{ sessions: SessionItem[] }>(`/sessions${query}`, { method: 'GET' })
+  },
+
+  getSession(id: string): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>(`/sessions/${encodeURIComponent(id)}`, {
+      method: 'GET',
+    })
+  },
+
+  createSession(draft: SessionDraft): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>('/sessions', {
+      method: 'POST',
+      body: JSON.stringify(draft),
+    })
+  },
+
+  updateSession(
+    id: string,
+    patch: Partial<SessionDraft> & { status?: 'active' | 'archived' },
+  ): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>(`/sessions/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+  },
+
+  deleteSession(id: string): Promise<void> {
+    return request<void>(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  /** 批量软删除会话；不属于当前用户的 id 会被服务端静默忽略。 */
+  deleteSessions(ids: readonly string[]): Promise<{ deleted: number; ids: string[] }> {
+    return request<{ deleted: number; ids: string[] }>('/sessions/batch-delete', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    })
+  },
+
+  listEvents(id: string): Promise<{ events: SessionEvent[] }> {
+    return request<{ events: SessionEvent[] }>(`/sessions/${encodeURIComponent(id)}/events`, {
+      method: 'GET',
+    })
+  },
+}
