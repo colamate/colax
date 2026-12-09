@@ -24,21 +24,8 @@ import {
 } from '@/widgets/ui/dialog'
 import { Input } from '@/widgets/ui/input'
 import { Pagination } from '@/widgets/ui/pagination'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/widgets/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/widgets/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/widgets/ui/table'
 import { cn } from '@/widgets/lib/cn'
 import { api } from '../../widgets/api/api'
 import type { RoleItem } from '../../widgets/api/interface/roles'

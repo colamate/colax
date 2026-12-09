@@ -14,14 +14,7 @@ import { Button } from '@/widgets/ui/button'
 import { Card, CardContent } from '@/widgets/ui/card'
 import { Input } from '@/widgets/ui/input'
 import { Pagination } from '@/widgets/ui/pagination'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/widgets/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/widgets/ui/table'
 import { cn } from '@/widgets/lib/cn'
 import { api } from '../../widgets/api/api'
 import type { AuditItem } from '../../widgets/api/interface/audit'

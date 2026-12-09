@@ -1,25 +1,25 @@
 # 开发规范（Development Rules）
 
-| 项 | 内容 |
-| --- | --- |
-| 文档版本 | v2.1.0（独立于产品版本） |
-| 状态 | 生效 |
-| 维护 | 架构组 |
-| 更新日期 | 2026-12-04 |
-| 仓库代号 | `acme`（示例，实际以仓库为准；包名 `@acme/*`、缓存前缀 `acme:`） |
-| 适用范围 | `apps/`、`packages/`、`infra/`、`scripts/`、`configs/`、`docs/`、`prd/` |
-| 读者 | 研发、测试、评审人、AI Agent |
-| AI 入口 | `AGENTS.md`（摘要 + 红线）→ 本文件（完整手册） |
+| 项         | 内容                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| 文档版本   | v2.1.0（独立于产品版本）                                                                  |
+| 状态       | 生效                                                                                      |
+| 维护       | 架构组                                                                                    |
+| 更新日期   | 2026-12-04                                                                                |
+| 仓库代号   | `acme`（示例，实际以仓库为准；包名 `@acme/*`、缓存前缀 `acme:`）                          |
+| 适用范围   | `apps/`、`packages/`、`infra/`、`scripts/`、`configs/`、`docs/`、`prd/`                   |
+| 读者       | 研发、测试、评审人、AI Agent                                                              |
+| AI 入口    | `AGENTS.md`（摘要 + 红线）→ 本文件（完整手册）                                            |
 | 规范优先级 | 第三章 > 第二章 > 附录；强制 > 推荐；冲突时取更严格项；`AGENTS.md` 可补充但不得降低强制项 |
-| 事实源 | 本文档；产品版本以根 `package.json` 为事实源 |
+| 事实源     | 本文档；产品版本以根 `package.json` 为事实源                                              |
 
 ## 阅读约定
 
-| 标记 | 含义 | 违反后果 |
-| --- | --- | --- |
-| 【强制】 | 必须遵守 | CI 阻断 / Code Review 不通过 |
-| 【推荐】 | 建议遵守，特殊情况需在 MR 说明 | Review 关注点 |
-| 【禁止】 | 绝对不允许 | 直接打回，必要时回滚 |
+| 标记     | 含义                           | 违反后果                     |
+| -------- | ------------------------------ | ---------------------------- |
+| 【强制】 | 必须遵守                       | CI 阻断 / Code Review 不通过 |
+| 【推荐】 | 建议遵守，特殊情况需在 MR 说明 | Review 关注点                |
+| 【禁止】 | 绝对不允许                     | 直接打回，必要时回滚         |
 
 > 未标注适用端的规则默认适用全部端；端特有规则在标题或正文中注明（Web / Server / Desktop）。
 
@@ -29,13 +29,13 @@
 
 ### 0.1 不同角色的阅读路径
 
-| 角色 | 阅读顺序 | 目标 |
-| --- | --- | --- |
-| 新成员 | 0 → 一 → 2.2 → 2.3 → 2.4 → 2.5 → 2.16 | 建立全局认知，能独立提交第一个 MR |
-| 需求开发 | 2.1 → 2.3 → 2.4 → 2.5 → **第三章** | 按迭代规则完成需求 |
-| Bug 修复 | 2.1.5 → **2.5.5** → 3.3 | 先复现、再修复、带回归用例 |
-| 评审人 | 4.3 → 4.2 → 对应章节 | 按清单评审，阻塞项明确 |
-| AI Agent | `AGENTS.md` → 本文档 → `prd/` → 目标代码 | 不越边界、不臆造、按门禁交付 |
+| 角色     | 阅读顺序                                 | 目标                              |
+| -------- | ---------------------------------------- | --------------------------------- |
+| 新成员   | 0 → 一 → 2.2 → 2.3 → 2.4 → 2.5 → 2.16    | 建立全局认知，能独立提交第一个 MR |
+| 需求开发 | 2.1 → 2.3 → 2.4 → 2.5 → **第三章**       | 按迭代规则完成需求                |
+| Bug 修复 | 2.1.5 → **2.5.5** → 3.3                  | 先复现、再修复、带回归用例        |
+| 评审人   | 4.3 → 4.2 → 对应章节                     | 按清单评审，阻塞项明确            |
+| AI Agent | `AGENTS.md` → 本文档 → `prd/` → 目标代码 | 不越边界、不臆造、按门禁交付      |
 
 AI 最低必读：0、0.4、0.6、2.10、第三章；其余按 0.3 地图按需加载，避免无关上下文。
 
@@ -49,67 +49,67 @@ AI 最低必读：0、0.4、0.6、2.10、第三章；其余按 0.3 地图按需�
 
 ### 0.3 规范地图
 
-| 主题 | 章节 | 关键产物 | 强制手段 |
-| --- | --- | --- | --- |
-| 需求 / Bug / 调研 | 2.1 | `prd/**` | MR 模板 + Review |
-| Monorepo / 依赖边界 | 2.2 | `pnpm-workspace.yaml`、`AGENTS.md` | dependency-cruiser |
-| 目录结构 | 2.3 | `src/{common,pages,widgets}`（前端） | ESLint boundaries |
-| 命名 / 注释 / 响应 | 2.4 | 源码 | ESLint + tsc + jsdoc |
-| 测试 | 2.5 / 3.5 | `*.test.ts`、`tests/e2e/` | Vitest / Playwright |
-| 版本 | 2.6 / 3.2 | 版本载体 7 处 | `bump-version` + `check-version` |
-| 路由 | 2.7 | `routes.yaml`、`router.ts` | Review + 契约测试 |
-| API | 2.8 | OpenAPI / Zod | 契约测试 |
-| 部署 | 2.9 | `infra/**` | CI/CD |
-| AI 协作 | 2.10 | `AGENTS.md`、`.agents/rules` | Review |
-| 数据 | 2.11 | `scripts/migrations/**` | CI + Review |
-| 安全 | 2.12 | 威胁模型、审计日志 | gitleaks + audit + SAST |
-| 服务端 | 2.13 | `apps/server/**` | 测试 + Review |
-| 前端 / 客户端 | 2.14 | `apps/web/**`、`apps/desktop/**` | lint + Playwright |
-| 依赖 | 2.15 | lockfile | audit + license check |
-| 工具链 | `configs/README.md` | ESLint / Vitest / Playwright / commitlint | 本地钩子 + CI |
-| 文档 / 评审 | 2.16 | `docs/**`、ADR | Review |
-| 迭代流程 | 3 | 分支 / MR / tag | 门禁 + 人工授权 |
-| 变更分级 | 0.6 | L1 / L2 / L3 | MR 标注 + Review |
+| 主题                | 章节                | 关键产物                                  | 强制手段                         |
+| ------------------- | ------------------- | ----------------------------------------- | -------------------------------- |
+| 需求 / Bug / 调研   | 2.1                 | `prd/**`                                  | MR 模板 + Review                 |
+| Monorepo / 依赖边界 | 2.2                 | `pnpm-workspace.yaml`、`AGENTS.md`        | dependency-cruiser               |
+| 目录结构            | 2.3                 | `src/{common,pages,widgets}`（前端）      | ESLint boundaries                |
+| 命名 / 注释 / 响应  | 2.4                 | 源码                                      | ESLint + tsc + jsdoc             |
+| 测试                | 2.5 / 3.5           | `*.test.ts`、`tests/e2e/`                 | Vitest / Playwright              |
+| 版本                | 2.6 / 3.2           | 版本载体 7 处                             | `bump-version` + `check-version` |
+| 路由                | 2.7                 | `routes.yaml`、`router.ts`                | Review + 契约测试                |
+| API                 | 2.8                 | OpenAPI / Zod                             | 契约测试                         |
+| 部署                | 2.9                 | `infra/**`                                | CI/CD                            |
+| AI 协作             | 2.10                | `AGENTS.md`、`.agents/rules`              | Review                           |
+| 数据                | 2.11                | `scripts/migrations/**`                   | CI + Review                      |
+| 安全                | 2.12                | 威胁模型、审计日志                        | gitleaks + audit + SAST          |
+| 服务端              | 2.13                | `apps/server/**`                          | 测试 + Review                    |
+| 前端 / 客户端       | 2.14                | `apps/web/**`、`apps/desktop/**`          | lint + Playwright                |
+| 依赖                | 2.15                | lockfile                                  | audit + license check            |
+| 工具链              | `configs/README.md` | ESLint / Vitest / Playwright / commitlint | 本地钩子 + CI                    |
+| 文档 / 评审         | 2.16                | `docs/**`、ADR                            | Review                           |
+| 迭代流程            | 3                   | 分支 / MR / tag                           | 门禁 + 人工授权                  |
+| 变更分级            | 0.6                 | L1 / L2 / L3                              | MR 标注 + Review                 |
 
 ### 0.4 十条红线（最高优先级）
 
-| # | 红线 | 章节 | 级别 |
-| --- | --- | --- | --- |
-| 1 | 直接在 `master` 开发或提交 | 3.3.1 | P0 |
-| 2 | `apps` 之间互相 `import`，或公共目录引用业务/组件 | 2.2.1 / 2.3 | P0 |
-| 3 | 密钥、Token、真实用户隐私数据入库或入日志 | 2.12.4 | P0 |
-| 4 | 跳过门禁、删除用例、放宽断言来「变绿」 | 2.5.2 / 2.5.6 | P0 |
-| 5 | 手工登录生产改代码 / 改配置 / 执行 DDL | 2.9.3 / 2.11.2 | P0 |
-| 6 | 执行 `git reset --hard`、`clean -fd` 破坏他人工作区 | 3.3.3 | P0 |
-| 7 | 删除或覆盖未识别的文件、改动 | 2.10.3 | P0 |
-| 8 | Bug 无回归用例即提交 | 2.5.5 | P1 |
-| 9 | 版本载体不一致（7 处未同步） | 2.6.2 | P1 |
-| 10 | 无回滚方案直接发布 | 2.9.4 | P1 |
+| #   | 红线                                                | 章节           | 级别 |
+| --- | --------------------------------------------------- | -------------- | ---- |
+| 1   | 直接在 `master` 开发或提交                          | 3.3.1          | P0   |
+| 2   | `apps` 之间互相 `import`，或公共目录引用业务/组件   | 2.2.1 / 2.3    | P0   |
+| 3   | 密钥、Token、真实用户隐私数据入库或入日志           | 2.12.4         | P0   |
+| 4   | 跳过门禁、删除用例、放宽断言来「变绿」              | 2.5.2 / 2.5.6  | P0   |
+| 5   | 手工登录生产改代码 / 改配置 / 执行 DDL              | 2.9.3 / 2.11.2 | P0   |
+| 6   | 执行 `git reset --hard`、`clean -fd` 破坏他人工作区 | 3.3.3          | P0   |
+| 7   | 删除或覆盖未识别的文件、改动                        | 2.10.3         | P0   |
+| 8   | Bug 无回归用例即提交                                | 2.5.5          | P1   |
+| 9   | 版本载体不一致（7 处未同步）                        | 2.6.2          | P1   |
+| 10  | 无回滚方案直接发布                                  | 2.9.4          | P1   |
 
 ### 0.5 常见任务索引
 
-| 任务 | 必读章节 | 关键动作 |
-| --- | --- | --- |
-| 新增功能 | 2.1 → 3.1 → 3.3 → 3.5 | 建 `REQ-`、定 Minor、建 `feat_v...` 分支 |
-| 修复 Bug | 2.1.5 → 2.5.5 → 3.3 | 先写能复现的回归用例 |
-| 新增 / 修改接口 | 2.8 → 2.7 → 2.12.2 | 先改契约，再生成 SDK |
-| 改表 / 迁移 | 2.11.1 → 2.11.2 → 2.9.4 | expand / contract，先备份 |
-| 发布上线 | 2.9.3 → 2.9.4 → 3.8 | 灰度 + 观察 + 回滚方案 |
-| 版本发版 | 3.2 → 3.3.2 → 3.4 | 7 处版本 + `CHANGELOG` |
-| 新增依赖 | 2.15 → 2.12.5 | 评审 + lockfile + 漏洞扫描 |
-| 写文档 | 2.16.1 → 2.16.2 | owner + ADR（如需要） |
-| 代码评审 | 4.3 → 4.2 | 按清单检查，阻塞项明确 |
-| 安全评审 | 2.12 → 4.3 | 威胁建模 + 越权 / 注入 / 密钥检查 |
-| 线上回滚 | 3.9 → 2.9.4 | 制品回滚 + 复盘 |
-| AI 改代码 | 2.10 → 第三章 | 最小改动 + 引用章节 + 门禁 |
+| 任务            | 必读章节                | 关键动作                                 |
+| --------------- | ----------------------- | ---------------------------------------- |
+| 新增功能        | 2.1 → 3.1 → 3.3 → 3.5   | 建 `REQ-`、定 Minor、建 `feat_v...` 分支 |
+| 修复 Bug        | 2.1.5 → 2.5.5 → 3.3     | 先写能复现的回归用例                     |
+| 新增 / 修改接口 | 2.8 → 2.7 → 2.12.2      | 先改契约，再生成 SDK                     |
+| 改表 / 迁移     | 2.11.1 → 2.11.2 → 2.9.4 | expand / contract，先备份                |
+| 发布上线        | 2.9.3 → 2.9.4 → 3.8     | 灰度 + 观察 + 回滚方案                   |
+| 版本发版        | 3.2 → 3.3.2 → 3.4       | 7 处版本 + `CHANGELOG`                   |
+| 新增依赖        | 2.15 → 2.12.5           | 评审 + lockfile + 漏洞扫描               |
+| 写文档          | 2.16.1 → 2.16.2         | owner + ADR（如需要）                    |
+| 代码评审        | 4.3 → 4.2               | 按清单检查，阻塞项明确                   |
+| 安全评审        | 2.12 → 4.3              | 威胁建模 + 越权 / 注入 / 密钥检查        |
+| 线上回滚        | 3.9 → 2.9.4             | 制品回滚 + 复盘                          |
+| AI 改代码       | 2.10 → 第三章           | 最小改动 + 引用章节 + 门禁               |
 
 ### 0.6 变更分级（避免流程一刀切）
 
-| 级别 | 适用场景 | 文档要求 | 版本 / 分支 |
-| --- | --- | --- | --- |
-| **L1 重大** | 跨端、改表、新模块、安全 / 资金链路、Major | 必须 `REQ-` + ADR（涉及架构/数据模型时） | `feat_v...`，Major/Minor |
-| **L2 常规** | 单端功能、常规 Bug、单模块优化 | MR 描述使用轻量模板（背景、方案、AC、测试、回滚） | `feat_v...` / `bugfix_v...` |
-| **L3 微调** | 文案、样式、纯文档、CI/工具配置 | 无需独立 PRD，MR 说明即可 | `chore_v...`，不 bump |
+| 级别        | 适用场景                                   | 文档要求                                          | 版本 / 分支                 |
+| ----------- | ------------------------------------------ | ------------------------------------------------- | --------------------------- |
+| **L1 重大** | 跨端、改表、新模块、安全 / 资金链路、Major | 必须 `REQ-` + ADR（涉及架构/数据模型时）          | `feat_v...`，Major/Minor    |
+| **L2 常规** | 单端功能、常规 Bug、单模块优化             | MR 描述使用轻量模板（背景、方案、AC、测试、回滚） | `feat_v...` / `bugfix_v...` |
+| **L3 微调** | 文案、样式、纯文档、CI/工具配置            | 无需独立 PRD，MR 说明即可                         | `chore_v...`，不 bump       |
 
 - 【强制】级别由提出人与模块 owner 在开工前确认，并在 MR 标注。
 - 【强制】L1 不得降级为 L2 规避文档；L3 不得夹带功能或逻辑变更。
@@ -140,26 +140,31 @@ AI 最低必读：0、0.4、0.6、2.10、第三章；其余按 0.3 地图按需�
 ## 二、开发规范
 
 ### 2.1 需求规范
+
 > 门禁：Review（产品 / 研发 / 测试）｜L1 需 approved 文档
 
 变更分级见 0.6：L1 必须在 `prd/` 下有 `approved` 文档；L2 使用 MR 轻量模板，不强制独立 PRD；L3 直接走 `chore` MR。
 
 #### 2.1.1 需求类型与编号
 
-| 类型 | 编号格式 | 文档位置 | 最低必填内容 |
-| --- | --- | --- | --- |
-| 需求 | `REQ-YYYYMMDD-NN` | `prd/requirements/REQ-xxx.md` | 背景、目标、范围、验收标准、影响面 |
-| Bug | `BUG-YYYYMMDD-NN` | `prd/bugs/BUG-xxx.md` | 环境、复现步骤、期望/实际、影响面、根因、回归项 |
-| 调研 | `RSH-YYYYMMDD-NN` | `prd/research/RSH-xxx.md` | 问题、约束、方案对比、结论、PoC 位置 |
-| 测试 | `TST-YYYYMMDD-NN` | `prd/tests/TST-xxx.md` | 被测对象、用例矩阵、环境、通过标准 |
+| 类型 | 编号格式          | 文档位置                      | 最低必填内容                                    |
+| ---- | ----------------- | ----------------------------- | ----------------------------------------------- |
+| 需求 | `REQ-YYYYMMDD-NN` | `prd/requirements/REQ-xxx.md` | 背景、目标、范围、验收标准、影响面              |
+| Bug  | `BUG-YYYYMMDD-NN` | `prd/bugs/BUG-xxx.md`         | 环境、复现步骤、期望/实际、影响面、根因、回归项 |
+| 调研 | `RSH-YYYYMMDD-NN` | `prd/research/RSH-xxx.md`     | 问题、约束、方案对比、结论、PoC 位置            |
+| 测试 | `TST-YYYYMMDD-NN` | `prd/tests/TST-xxx.md`        | 被测对象、用例矩阵、环境、通过标准              |
 
 L2 变更无需独立 PRD，MR 描述使用以下轻量模板：
 
 ```markdown
 ## 背景 / 目标
+
 ## 方案与影响面
+
 ## 验收标准（AC）
+
 ## 测试结果
+
 ## 回滚方式
 ```
 
@@ -171,17 +176,29 @@ L2 变更无需独立 PRD，MR 描述使用以下轻量模板：
 > 状态：draft　负责人：　版本：v0.1　更新：YYYY-MM-DD
 
 ## 1. 背景与问题
+
 ## 2. 目标与非目标（Out of Scope 必须写）
+
 ## 3. 用户场景与流程
+
 ## 4. 功能清单
+
 ## 5. 验收标准（可量化、可自动化优先）
+
 - [ ] AC-1：<操作> 后 <可观测结果>，阈值 <数值>
+
 ## 6. 影响面
+
 - 涉及应用 / 包 / 表 / 接口 / 定时任务 / 权限
+
 ## 7. 数据与埋点
+
 ## 8. 风险与回滚方案
+
 ## 9. 排期与责任人
+
 ## 10. 变更记录
+
 | 日期 | 版本 | 变更内容 | 变更人 |
 ```
 
@@ -215,12 +232,19 @@ L2 变更无需独立 PRD，MR 描述使用以下轻量模板：
 > 状态：open　环境：prod / staging　影响版本：x.y.z　发现时间：YYYY-MM-DD
 
 ## 1. 复现步骤
+
 1.
+
 ## 2. 期望结果 vs 实际结果
+
 ## 3. 影响面（用户 / 订单 / 资金 / 数据）
+
 ## 4. 根因分析
+
 ## 5. 修复方案与风险
+
 ## 6. 回归用例（路径 + 断言点）
+
 ## 7. 同类问题排查结论
 ```
 
@@ -236,10 +260,15 @@ L2 变更无需独立 PRD，MR 描述使用以下轻量模板：
 > 状态：draft　负责人：　截止：YYYY-MM-DD
 
 ## 1. 问题与约束
+
 ## 2. 方案对比（A / B / C）
+
 | 方案 | 成本 | 收益 | 风险 | 可维护性 |
+
 ## 3. 结论与理由
+
 ## 4. PoC 位置与验证结果
+
 ## 5. 迁移 / 回滚 / 风险
 ```
 
@@ -251,9 +280,13 @@ L2 变更无需独立 PRD，MR 描述使用以下轻量模板：
 > 被测对象：　环境：　版本：x.y.z　通过标准：
 
 ## 1. 用例矩阵
+
 | 编号 | 关联 AC | 场景 | 步骤 | 预期 | 自动化 |
+
 ## 2. 执行结果
+
 ## 3. 缺陷与回归
+
 ## 4. 结论（通过 / 阻塞）
 ```
 
@@ -264,6 +297,7 @@ L2 变更无需独立 PRD，MR 描述使用以下轻量模板：
 ---
 
 ### 2.2 项目规范
+
 > 门禁：dependency-cruiser + Review
 
 项目使用一体化建设，使用单一仓库（Monorepo），并配合严格的目录边界与规范约束。目录按领域（Domain）隔离，并在根目录 `AGENTS.md` 中写明「改某模块时允许和禁止触碰的目录边界」。
@@ -292,14 +326,14 @@ acme/
 
 #### 2.2.1 依赖方向（红线）
 
-| 层 | 允许依赖 | 禁止依赖 |
-| --- | --- | --- |
-| `apps/*` | `packages/*`、本 app 内部 | 其它 `apps/*` |
-| `packages/*` | 其它 `packages/*`（禁止循环） | 任何 `apps/*` |
-| `infra/*` | 无（只做部署描述） | 业务代码 |
-| `scripts/*` | `packages/*` | `apps/*` 内部实现 |
-| `configs/*` | 无 | 业务代码 |
-| `docs/*` / `prd/*` | 无（只做文档） | 业务代码、构建产物 |
+| 层                 | 允许依赖                      | 禁止依赖           |
+| ------------------ | ----------------------------- | ------------------ |
+| `apps/*`           | `packages/*`、本 app 内部     | 其它 `apps/*`      |
+| `packages/*`       | 其它 `packages/*`（禁止循环） | 任何 `apps/*`      |
+| `infra/*`          | 无（只做部署描述）            | 业务代码           |
+| `scripts/*`        | `packages/*`                  | `apps/*` 内部实现  |
+| `configs/*`        | 无                            | 业务代码           |
+| `docs/*` / `prd/*` | 无（只做文档）                | 业务代码、构建产物 |
 
 - 【强制】`apps` 之间通信只能走 HTTP / RPC / 消息队列，【禁止】直接 `import` 对方源码。
 - 【强制】依赖必须单向：`apps → packages`，【禁止】反向或循环依赖。
@@ -317,13 +351,13 @@ acme/
 
 #### 2.2.3 配置管理
 
-| 类型 | 命名前缀 | 示例 | 要求 |
-| --- | --- | --- | --- |
-| 应用配置 | `APP_` | `APP_PORT` | 启动时校验 |
-| 数据库 | `DB_` | `DB_HOST` | 禁止明文密码 |
-| 缓存 | `REDIS_` | `REDIS_URL` | 生产启用 TLS |
+| 类型     | 命名前缀   | 示例             | 要求                |
+| -------- | ---------- | ---------------- | ------------------- |
+| 应用配置 | `APP_`     | `APP_PORT`       | 启动时校验          |
+| 数据库   | `DB_`      | `DB_HOST`        | 禁止明文密码        |
+| 缓存     | `REDIS_`   | `REDIS_URL`      | 生产启用 TLS        |
 | 功能开关 | `FEATURE_` | `FEATURE_EXPORT` | 默认关闭 + 过期时间 |
-| 第三方 | `VENDOR_*` | `S3_BUCKET` | 必须配置超时 |
+| 第三方   | `VENDOR_*` | `S3_BUCKET`      | 必须配置超时        |
 
 - 【强制】配置通过环境变量注入，仓库只保留 `.env.example`；`.env*` 加入 `.gitignore`。
 - 【强制】启动时用 Zod / Schema 校验配置，缺失或非法立即失败（fail fast）。
@@ -341,6 +375,7 @@ acme/
 ---
 
 ### 2.3 目录规范
+
 > 门禁：ESLint boundaries + Review
 
 所有项目目录秉承 **公共**、**业务**、**组件** 三类抽象。前端业务 `src/` 根目录只允许出现这三类目录；后端按 2.3.3 的分层结构组织，其它目录必须归纳其中。
@@ -359,11 +394,11 @@ acme/
 
 #### 2.3.1 三类目录职责对照
 
-| 类别 | 可放内容 | 禁止内容 | 典型命名 |
-| --- | --- | --- | --- |
+| 类别 | 可放内容                                    | 禁止内容                     | 典型命名                      |
+| ---- | ------------------------------------------- | ---------------------------- | ----------------------------- |
 | 公共 | 全局配置、请求封装、常量、主题、hooks、工具 | 具体业务逻辑、页面、业务组件 | `common/`、`core/`、`shared/` |
-| 业务 | 页面、路由入口、业务流程编排 | 可复用的通用实现 | `pages/`、`modules/` |
-| 组件 | UI 组件、业务模块、lib 工具、API 封装 | 页面级路由、跨业务编排 | `widgets/`、`components/` |
+| 业务 | 页面、路由入口、业务流程编排                | 可复用的通用实现             | `pages/`、`modules/`          |
+| 组件 | UI 组件、业务模块、lib 工具、API 封装       | 页面级路由、跨业务编排       | `widgets/`、`components/`     |
 
 #### 2.3.2 前端目录示例
 
@@ -452,31 +487,32 @@ src/
 ---
 
 ### 2.4 代码规范
+
 > 门禁：ESLint + tsc + jsdoc + Review
 
 #### 2.4.1 命名
 
-| 对象 | 规则 | 示例 |
-| --- | --- | --- |
-| 目录 | 小驼峰 | `userCenter/`、`orderDetail/` |
-| 页面入口 | 目录小写 + `index.tsx` | `pages/order/index.tsx` |
-| 组件文件 | PascalCase；目录入口可用 `index.tsx` | `UserCard.tsx`、`leftSider/index.tsx` |
-| 类 / 类型文件 | PascalCase | `OrderService.ts`、`Order.ts` |
-| 工具 / 函数文件 | 小驼峰 | `formatDate.ts`、`request.ts` |
-| React 非组件文件 | 小驼峰（hooks / utils / constants） | `useOrder.ts`、`orderUtils.ts` |
-| Hook | `use` + PascalCase | `useOrderList.ts` |
-| 常量文件 | 目录级 `constants.ts`；领域级 `<domain>Constants.ts` | `constants.ts`、`orderConstants.ts` |
-| 类型声明文件 | `types.ts` 或 `<Domain>Types.ts` | `types.ts`、`OrderTypes.ts` |
-| 样式文件 | `<组件>.module.css` 或 `index.module.css` | `UserCard.module.css` |
-| 图片 / 静态资源 | 小写 kebab-case，语义化 | `order-empty.svg`、`icon-close.svg` |
-| 测试文件 | 与被测同名 + `.test.ts` / `.test.tsx` | `formatDate.test.ts`、`UserCard.test.tsx` |
-| 类 | PascalCase，名词，单一职责 | `class OrderRepository` |
-| 方法 / 函数 | 动词开头小驼峰 | `getUserById`、`calculateTotal` |
-| 变量 | 小驼峰，语义完整 | `orderList`，禁止 `a`、`tmp`、`data1` |
-| 常量 | UPPER_SNAKE_CASE | `MAX_RETRY_COUNT` |
-| 布尔 | `is/has/can/should` 前缀 | `isEnabled`、`hasPermission` |
-| 枚举 | 类型 PascalCase，成员 UPPER_SNAKE | `OrderStatus.PAID` |
-| 私有成员 | `#`（TS）或 `_` 前缀，全库统一 | `#cache` |
+| 对象             | 规则                                                 | 示例                                      |
+| ---------------- | ---------------------------------------------------- | ----------------------------------------- |
+| 目录             | 小驼峰                                               | `userCenter/`、`orderDetail/`             |
+| 页面入口         | 目录小写 + `index.tsx`                               | `pages/order/index.tsx`                   |
+| 组件文件         | PascalCase；目录入口可用 `index.tsx`                 | `UserCard.tsx`、`leftSider/index.tsx`     |
+| 类 / 类型文件    | PascalCase                                           | `OrderService.ts`、`Order.ts`             |
+| 工具 / 函数文件  | 小驼峰                                               | `formatDate.ts`、`request.ts`             |
+| React 非组件文件 | 小驼峰（hooks / utils / constants）                  | `useOrder.ts`、`orderUtils.ts`            |
+| Hook             | `use` + PascalCase                                   | `useOrderList.ts`                         |
+| 常量文件         | 目录级 `constants.ts`；领域级 `<domain>Constants.ts` | `constants.ts`、`orderConstants.ts`       |
+| 类型声明文件     | `types.ts` 或 `<Domain>Types.ts`                     | `types.ts`、`OrderTypes.ts`               |
+| 样式文件         | `<组件>.module.css` 或 `index.module.css`            | `UserCard.module.css`                     |
+| 图片 / 静态资源  | 小写 kebab-case，语义化                              | `order-empty.svg`、`icon-close.svg`       |
+| 测试文件         | 与被测同名 + `.test.ts` / `.test.tsx`                | `formatDate.test.ts`、`UserCard.test.tsx` |
+| 类               | PascalCase，名词，单一职责                           | `class OrderRepository`                   |
+| 方法 / 函数      | 动词开头小驼峰                                       | `getUserById`、`calculateTotal`           |
+| 变量             | 小驼峰，语义完整                                     | `orderList`，禁止 `a`、`tmp`、`data1`     |
+| 常量             | UPPER_SNAKE_CASE                                     | `MAX_RETRY_COUNT`                         |
+| 布尔             | `is/has/can/should` 前缀                             | `isEnabled`、`hasPermission`              |
+| 枚举             | 类型 PascalCase，成员 UPPER_SNAKE                    | `OrderStatus.PAID`                        |
+| 私有成员         | `#`（TS）或 `_` 前缀，全库统一                       | `#cache`                                  |
 
 - 【禁止】拼音命名、缩写歧义（`usrMgr`）、单字母变量（循环变量 `i/j` 除外）。
 - 【强制】命名与业务语义一致，禁止 `handleData`、`doSomething`、`process2` 这类无信息量命名。
@@ -513,18 +549,18 @@ src/
 
 ##### 2.4.3.2 必填范围
 
-| 对象 | 要求 | 标签 |
-| --- | --- | --- |
-| 文件 / 模块 | 文件头说明职责、边界、入口 | — |
-| `export` 类 / 函数 / 类型 / 常量 | 必须写 JSDoc / TSDoc | `@param` `@returns` `@throws` |
-| `public` 方法 | 同导出对象 | 同上 |
-| 业务规则 / 边界 / 兼容逻辑 | 内联说明原因与来源 | — |
-| 算法 / 正则 / 位运算 / 魔法值 | 说明思路、复杂度或取值依据 | — |
-| 常量 / 枚举 / 配置 | 含义、单位、默认值、范围 | `@defaultValue` |
-| 数据库字段 / 迁移 | 业务含义、兼容性、回滚影响 | — |
-| 安全 / 权限 / 资损逻辑 | 风险点与约束 | — |
-| 废弃 API | 替代方案、移除版本 | `@deprecated` `@see` |
-| 组件 Props | 用途、默认值、单位 | `@defaultValue` |
+| 对象                             | 要求                       | 标签                          |
+| -------------------------------- | -------------------------- | ----------------------------- |
+| 文件 / 模块                      | 文件头说明职责、边界、入口 | —                             |
+| `export` 类 / 函数 / 类型 / 常量 | 必须写 JSDoc / TSDoc       | `@param` `@returns` `@throws` |
+| `public` 方法                    | 同导出对象                 | 同上                          |
+| 业务规则 / 边界 / 兼容逻辑       | 内联说明原因与来源         | —                             |
+| 算法 / 正则 / 位运算 / 魔法值    | 说明思路、复杂度或取值依据 | —                             |
+| 常量 / 枚举 / 配置               | 含义、单位、默认值、范围   | `@defaultValue`               |
+| 数据库字段 / 迁移                | 业务含义、兼容性、回滚影响 | —                             |
+| 安全 / 权限 / 资损逻辑           | 风险点与约束               | —                             |
+| 废弃 API                         | 替代方案、移除版本         | `@deprecated` `@see`          |
+| 组件 Props                       | 用途、默认值、单位         | `@defaultValue`               |
 
 - 【强制】`packages/*` 公共库的导出必须提供可运行 `@example`。
 - 【推荐】`apps/*` 业务代码只对复杂函数、公共工具写示例，避免为过 lint 堆砌废话注释。
@@ -554,18 +590,18 @@ src/
 export function calculatePayable(order: Order, coupon?: Coupon): number {}
 ```
 
-| 标签 | 用途 | 是否必填 |
-| --- | --- | --- |
-| `@param` | 参数含义、单位、默认值 | 有参必填 |
-| `@returns` | 返回值含义与空值语义 | 有返回必填 |
-| `@throws` | 异常类型与触发条件 | 会抛异常必填 |
-| `@example` | 可运行示例 | `packages/*` 必填 |
-| `@deprecated` | 废弃原因、替代方案、移除版本 | 废弃 API 必填 |
-| `@see` | 关联文档 / 函数 / 需求编号 | 推荐 |
-| `@since` | 引入版本 | 公共 API 推荐 |
-| `@internal` | 内部使用，不对外承诺 | 按需 |
-| `@remarks` | 边界、注意事项 | 复杂逻辑推荐 |
-| `@defaultValue` | 默认值 | 有默认值必填 |
+| 标签            | 用途                         | 是否必填          |
+| --------------- | ---------------------------- | ----------------- |
+| `@param`        | 参数含义、单位、默认值       | 有参必填          |
+| `@returns`      | 返回值含义与空值语义         | 有返回必填        |
+| `@throws`       | 异常类型与触发条件           | 会抛异常必填      |
+| `@example`      | 可运行示例                   | `packages/*` 必填 |
+| `@deprecated`   | 废弃原因、替代方案、移除版本 | 废弃 API 必填     |
+| `@see`          | 关联文档 / 函数 / 需求编号   | 推荐              |
+| `@since`        | 引入版本                     | 公共 API 推荐     |
+| `@internal`     | 内部使用，不对外承诺         | 按需              |
+| `@remarks`      | 边界、注意事项               | 复杂逻辑推荐      |
+| `@defaultValue` | 默认值                       | 有默认值必填      |
 
 - 【强制】`@param` 名称、顺序与签名一致；可选参数写 `[name]`，默认值写 `[name=value]`。
 - 【强制】说明单位、取值范围、空值语义；有副作用（写库、发消息、改缓存）必须写明。
@@ -579,21 +615,21 @@ export function calculatePayable(order: Order, coupon?: Coupon): number {}
 
 ```ts
 // 满减与优惠券互斥：结算规则 3.2 明确取最优，不叠加。
-const payable = Math.min(couponPrice, fullReductionPrice);
+const payable = Math.min(couponPrice, fullReductionPrice)
 
 // 兼容 1.2 之前写入的历史订单，amount 可能为 null。
-const amount = order.amount ?? 0;
+const amount = order.amount ?? 0
 ```
 
 统一格式：`// TODO(owner, YYYY-MM-DD): 内容 [关联编号]`
 
-| 标签 | 含义 | 额外要求 |
-| --- | --- | --- |
-| `TODO` | 待完成 / 优化 | owner + 截止日期 |
-| `FIXME` | 已知缺陷 | 关联 `BUG-` 编号 |
-| `HACK` | 临时绕过 | 原因 + 移除条件 |
-| `XXX` | 高风险 | 说明风险 |
-| `NOTE` | 重要说明 | 可无日期 |
+| 标签    | 含义          | 额外要求         |
+| ------- | ------------- | ---------------- |
+| `TODO`  | 待完成 / 优化 | owner + 截止日期 |
+| `FIXME` | 已知缺陷      | 关联 `BUG-` 编号 |
+| `HACK`  | 临时绕过      | 原因 + 移除条件  |
+| `XXX`   | 高风险        | 说明风险         |
+| `NOTE`  | 重要说明      | 可无日期         |
 
 - 【强制】禁止 `// TODO: 优化` 这类无 owner、无日期、无内容的注释。
 - 【推荐】CI 扫描过期 TODO 并提醒。
@@ -613,7 +649,7 @@ const amount = order.amount ?? 0;
 // ❌ 反例：复述代码 + 过期 + 注释掉的代码
 // 获取订单
 // const order = await repo.find(id);
-const order = await orderService.getById(id);
+const order = await orderService.getById(id)
 // 老逻辑，暂时保留
 // if (!order) return null;
 ```
@@ -678,13 +714,13 @@ export async function getOrderDetail(id: string): Promise<OrderDetail | null> {}
 
 #### 2.5.1 分层与工具链
 
-| 层级 | 范围 | 工具 | 位置 | 目标 |
-| --- | --- | --- | --- | --- |
-| 单元测试 | 纯函数、类方法、工具 | Vitest | 源码同级 `*.test.ts(x)` | 新增代码 ≥ 80% |
-| 集成测试 | API、DB、缓存、消息 | Vitest + supertest / testcontainers | `apps/*/tests/integration/` | 核心链路 100% |
-| E2E / UI | 关键用户旅程 | Playwright | `apps/*/tests/e2e/` | P0 流程 100% |
-| 契约测试 | 前后端接口契约 | Vitest + OpenAPI / Zod diff | `packages/shared-types` | 全部接口 |
-| 性能测试 | 核心接口、批处理 | k6 / autocannon | `apps/*/tests/perf/` | P95 / P99 达标 |
+| 层级     | 范围                 | 工具                                | 位置                        | 目标           |
+| -------- | -------------------- | ----------------------------------- | --------------------------- | -------------- |
+| 单元测试 | 纯函数、类方法、工具 | Vitest                              | 源码同级 `*.test.ts(x)`     | 新增代码 ≥ 80% |
+| 集成测试 | API、DB、缓存、消息  | Vitest + supertest / testcontainers | `apps/*/tests/integration/` | 核心链路 100%  |
+| E2E / UI | 关键用户旅程         | Playwright                          | `apps/*/tests/e2e/`         | P0 流程 100%   |
+| 契约测试 | 前后端接口契约       | Vitest + OpenAPI / Zod diff         | `packages/shared-types`     | 全部接口       |
+| 性能测试 | 核心接口、批处理     | k6 / autocannon                     | `apps/*/tests/perf/`        | P95 / P99 达标 |
 
 - 【强制】测试配置模板见 `configs/README.md`，落地为 `configs/vitest.config.ts`、`configs/playwright.config.ts`，禁止各包各写一套。
 - 【强制】`pnpm test` 运行 Vitest 全量单元 / 集成用例；`pnpm test:e2e` 运行 Playwright；`pnpm smoke` 作为 `test:e2e` 的兼容别名。
@@ -702,10 +738,10 @@ export async function getOrderDetail(id: string): Promise<OrderDetail | null> {}
 ```ts
 describe('calculatePayable', () => {
   it('should deduct coupon when coupon is valid', () => {
-    const order = buildOrder({ amount: 10000 });
-    expect(calculatePayable(order, buildCoupon({ value: 1000 }))).toBe(9000);
-  });
-});
+    const order = buildOrder({ amount: 10000 })
+    expect(calculatePayable(order, buildCoupon({ value: 1000 }))).toBe(9000)
+  })
+})
 ```
 
 #### 2.5.3 覆盖率
@@ -736,14 +772,14 @@ describe('calculatePayable', () => {
 
 - 【强制】提交前按顺序执行，全部通过：
 
-| 顺序 | 命令 | 说明 |
-| --- | --- | --- |
-| 1 | `pnpm typecheck` | 全 workspace 类型检查 |
-| 2 | `pnpm lint` | `--max-warnings=0` |
-| 3 | `pnpm test` | Vitest，用例数必须 > 0 |
-| 4 | `pnpm test:coverage` | 覆盖率达标 |
-| 5 | `pnpm test:e2e`（或 `pnpm smoke`） | 涉及 UI 必跑 |
-| 6 | `pnpm build` | 构建通过 |
+| 顺序 | 命令                               | 说明                   |
+| ---- | ---------------------------------- | ---------------------- |
+| 1    | `pnpm typecheck`                   | 全 workspace 类型检查  |
+| 2    | `pnpm lint`                        | `--max-warnings=0`     |
+| 3    | `pnpm test`                        | Vitest，用例数必须 > 0 |
+| 4    | `pnpm test:coverage`               | 覆盖率达标             |
+| 5    | `pnpm test:e2e`（或 `pnpm smoke`） | 涉及 UI 必跑           |
+| 6    | `pnpm build`                       | 构建通过               |
 
 - 【强制】存量用例 + 本次增量用例双双全绿才可提交；任何存量失败视为回归，先修复。
 - 【强制】E2E 产物：`test-results/`、`playwright-report/`；关键截图复制到 `.qa/<日期>-<分支名>/`，均不入库，CI 作为制品上传。
@@ -759,11 +795,11 @@ describe('calculatePayable', () => {
 
 #### 2.6.1 版本号
 
-| 版本位 | 名称 | 升级时机 | 兼容性 | 示例 |
-| --- | --- | --- | --- | --- |
-| 第一位 | Major | 不兼容 API、架构重构、颠覆性改版 | 不保证兼容 | `1.5.0 → 2.0.0` |
-| 第二位 | Minor | 向下兼容的新功能、功能增强（feature） | 向下兼容 | `1.4.2 → 1.5.0` |
-| 第三位 | Patch | 向下兼容的缺陷修复（bug / hotfix） | 向下兼容 | `1.4.2 → 1.4.3` |
+| 版本位 | 名称  | 升级时机                              | 兼容性     | 示例            |
+| ------ | ----- | ------------------------------------- | ---------- | --------------- |
+| 第一位 | Major | 不兼容 API、架构重构、颠覆性改版      | 不保证兼容 | `1.5.0 → 2.0.0` |
+| 第二位 | Minor | 向下兼容的新功能、功能增强（feature） | 向下兼容   | `1.4.2 → 1.5.0` |
+| 第三位 | Patch | 向下兼容的缺陷修复（bug / hotfix）    | 向下兼容   | `1.4.2 → 1.4.3` |
 
 - 【强制】一次迭代只升级一个版本位；版本号只涨不降，禁止复用已发布版本号。
 - 【强制】版本号以根 `package.json` 为事实源，其余载体同步。
@@ -772,14 +808,14 @@ describe('calculatePayable', () => {
 
 #### 2.6.2 版本载体与一键升级
 
-| # | 载体 |
-| --- | --- |
-| 1 | 根 `package.json` |
-| 2 | `apps/server/package.json` |
-| 3 | `apps/web/package.json` |
-| 4 | `apps/desktop/package.json` |
+| #   | 载体                                               |
+| --- | -------------------------------------------------- |
+| 1   | 根 `package.json`                                  |
+| 2   | `apps/server/package.json`                         |
+| 3   | `apps/web/package.json`                            |
+| 4   | `apps/desktop/package.json`                        |
 | 5–6 | `packages/*/package.json`（当前 2 个，按实际展开） |
-| 7 | `apps/desktop/src-tauri/tauri.conf.json` |
+| 7   | `apps/desktop/src-tauri/tauri.conf.json`           |
 
 - 【强制】所有载体版本必须一致；新增 / 删除 workspace 包时同步更新本表与脚本。
 - 【强制】升级使用一键脚本，禁止逐个手改：
@@ -803,16 +839,17 @@ node scripts/check-version.mjs        # 校验 7 处一致
 ---
 
 ### 2.7 路由规范
+
 > 门禁：Review + 契约测试
 
 #### 2.7.1 域名与环境
 
-| 环境 | 域名示例 | 说明 |
-| --- | --- | --- |
-| 本地 | `http://localhost:3000` | 端口固定，写入 README |
-| 测试 | `https://api-test.example.com` | 联调环境 |
-| 预发 | `https://api-staging.example.com` | 生产同构，数据脱敏 |
-| 生产 | `https://api.example.com` | 只经网关访问 |
+| 环境 | 域名示例                          | 说明                  |
+| ---- | --------------------------------- | --------------------- |
+| 本地 | `http://localhost:3000`           | 端口固定，写入 README |
+| 测试 | `https://api-test.example.com`    | 联调环境              |
+| 预发 | `https://api-staging.example.com` | 生产同构，数据脱敏    |
+| 生产 | `https://api.example.com`         | 只经网关访问          |
 
 - 【强制】前端禁止直连服务内网地址，统一走网关。
 - 【强制】域名、网关、服务三者映射登记在 `infra/gateway/routes.yaml`。
@@ -822,10 +859,10 @@ node scripts/check-version.mjs        # 校验 7 处一致
 
 统一区分两层，禁止重复拼接 `/api`：
 
-| 层 | 路径格式 | 示例 |
-| --- | --- | --- |
+| 层           | 路径格式                             | 示例                   |
+| ------------ | ------------------------------------ | ---------------------- |
 | 网关（对外） | `/api/{version}/{domain}/{resource}` | `/api/v1/order/orders` |
-| 服务（内部） | `/{version}/{domain}/{resource}` | `/v1/order/orders` |
+| 服务（内部） | `/{version}/{domain}/{resource}`     | `/v1/order/orders`     |
 
 - 【强制】网关统一前缀 `/api`，转发到服务时剥离；服务内部路由不得再写 `/api`。
 - 【强制】`version` 使用 `v1`、`v2`；路径中禁止出现动词（动作通过 Method 或子资源表达）。
@@ -867,6 +904,7 @@ GET    /v1/order/orders
 ---
 
 ### 2.8 API 规范
+
 > 门禁：契约测试 + Review
 
 #### 2.8.1 契约优先
@@ -878,13 +916,13 @@ GET    /v1/order/orders
 
 契约与代码目录必须一一对应，`domain` 与路由 / 服务端业务域同名：
 
-| 产物 | 目录 | 说明 |
-| --- | --- | --- |
-| 契约 / 类型 | `packages/shared-types/src/<domain>/` | 类型、Zod Schema、枚举 |
-| 请求 SDK | `packages/api-client/src/<domain>.ts` | 自动生成，禁止手改 |
-| 服务端 DTO | `apps/server/src/server/<domain>/dto/` | 入参 / 出参 |
-| 前端调用 | `apps/web/src/widgets/api/<domain>.ts` | 只调用 SDK，不手写 URL |
-| Mock | `scripts/mocks/<domain>/` | 由契约生成 |
+| 产物        | 目录                                   | 说明                   |
+| ----------- | -------------------------------------- | ---------------------- |
+| 契约 / 类型 | `packages/shared-types/src/<domain>/`  | 类型、Zod Schema、枚举 |
+| 请求 SDK    | `packages/api-client/src/<domain>.ts`  | 自动生成，禁止手改     |
+| 服务端 DTO  | `apps/server/src/server/<domain>/dto/` | 入参 / 出参            |
+| 前端调用    | `apps/web/src/widgets/api/<domain>.ts` | 只调用 SDK，不手写 URL |
+| Mock        | `scripts/mocks/<domain>/`              | 由契约生成             |
 
 - 【强制】禁止跨域直接引用内部类型，公共类型必须提升到 `shared-types`。
 - 【强制】生成目录标注 `@generated`，禁止手工修改。
@@ -893,15 +931,15 @@ GET    /v1/order/orders
 
 下表为**网关完整路径**；服务内部路径去掉 `/api` 前缀（见 2.7.2）。
 
-| 操作 | Method | 路径 | 幂等 |
-| --- | --- | --- | --- |
-| 查询列表 | GET | `/api/v1/{domain}/resources` | 是 |
-| 查询详情 | GET | `/api/v1/{domain}/resources/:id` | 是 |
-| 创建 | POST | `/api/v1/{domain}/resources` | 否（需幂等键） |
-| 全量更新 | PUT | `/api/v1/{domain}/resources/:id` | 是 |
-| 局部更新 | PATCH | `/api/v1/{domain}/resources/:id` | 是 |
-| 删除 | DELETE | `/api/v1/{domain}/resources/:id` | 是 |
-| 动作 | POST | `/api/v1/{domain}/resources/:id/actions/xxx` | 视业务 |
+| 操作     | Method | 路径                                         | 幂等           |
+| -------- | ------ | -------------------------------------------- | -------------- |
+| 查询列表 | GET    | `/api/v1/{domain}/resources`                 | 是             |
+| 查询详情 | GET    | `/api/v1/{domain}/resources/:id`             | 是             |
+| 创建     | POST   | `/api/v1/{domain}/resources`                 | 否（需幂等键） |
+| 全量更新 | PUT    | `/api/v1/{domain}/resources/:id`             | 是             |
+| 局部更新 | PATCH  | `/api/v1/{domain}/resources/:id`             | 是             |
+| 删除     | DELETE | `/api/v1/{domain}/resources/:id`             | 是             |
+| 动作     | POST   | `/api/v1/{domain}/resources/:id/actions/xxx` | 视业务         |
 
 - 【强制】字段名统一 `camelCase`；布尔字段用 `is/has` 前缀；时间统一 ISO 8601 字符串（`2026-12-03T10:00:00+08:00`），禁止混用时间戳。
 - 【强制】ID 一律用字符串传输，避免 JS 精度丢失。
@@ -966,16 +1004,17 @@ GET    /v1/order/orders
 ---
 
 ### 2.9 部署规范
+
 > 门禁：CI/CD + Review
 
 #### 2.9.1 环境矩阵
 
-| 环境 | 用途 | 数据 | 发布方式 | 审批 |
-| --- | --- | --- | --- | --- |
-| local | 本地开发 | Mock / 本地容器 | 手动 | 无 |
-| dev | 联调 | 测试数据 | 推送即部署 | 无 |
-| staging | 预发验收 | 脱敏生产数据 | 自动 + 手动触发 | 测试负责人 |
-| prod | 生产 | 真实数据 | 灰度 → 全量 | 研发 + 测试 + owner |
+| 环境    | 用途     | 数据            | 发布方式        | 审批                |
+| ------- | -------- | --------------- | --------------- | ------------------- |
+| local   | 本地开发 | Mock / 本地容器 | 手动            | 无                  |
+| dev     | 联调     | 测试数据        | 推送即部署      | 无                  |
+| staging | 预发验收 | 脱敏生产数据    | 自动 + 手动触发 | 测试负责人          |
+| prod    | 生产     | 真实数据        | 灰度 → 全量     | 研发 + 测试 + owner |
 
 #### 2.9.2 部署配置与密钥
 
@@ -1028,29 +1067,37 @@ install → typecheck → lint → test → test:coverage → build → 镜像�
 ---
 
 ### 2.10 AI 规范
+
 > 门禁：Review（AI 改动需说明影响面与验证）
 
 #### 2.10.1 文件职责
 
-| 文件 / 目录 | 作用 | 维护要求 |
-| --- | --- | --- |
-| `AGENTS.md` | AI 主入口摘要：架构、命令、目录边界、红线 | 与完整手册同步，冲突以手册为准 |
-| `.agents/rules/*.md` | 按目录 / 技术栈生效的细分规则 | 必须写明适用范围（glob） |
-| `README.md` | 人读入口：是什么、怎么跑、怎么测、怎么发 | 命令可直接复制执行 |
-| `CHANGELOG.md` | 版本变更记录 | 按 3.4 格式维护，历史条目只增不改 |
-| `prd/` | 需求 / Bug / 调研文档 | 与代码同 MR 更新 |
-| `docs/adr/` | 架构决策记录 | 决策变更时新增，不修改历史 |
+| 文件 / 目录          | 作用                                      | 维护要求                          |
+| -------------------- | ----------------------------------------- | --------------------------------- |
+| `AGENTS.md`          | AI 主入口摘要：架构、命令、目录边界、红线 | 与完整手册同步，冲突以手册为准    |
+| `.agents/rules/*.md` | 按目录 / 技术栈生效的细分规则             | 必须写明适用范围（glob）          |
+| `README.md`          | 人读入口：是什么、怎么跑、怎么测、怎么发  | 命令可直接复制执行                |
+| `CHANGELOG.md`       | 版本变更记录                              | 按 3.4 格式维护，历史条目只增不改 |
+| `prd/`               | 需求 / Bug / 调研文档                     | 与代码同 MR 更新                  |
+| `docs/adr/`          | 架构决策记录                              | 决策变更时新增，不修改历史        |
 
 #### 2.10.2 AGENTS.md 必备章节
 
 ```markdown
 # 项目概览（一句话 + 架构图链接）
+
 # 技术栈与版本
+
 # 常用命令（dev / build / test / lint / db:migrate）
+
 # 目录地图与边界红线（允许改什么、禁止改什么）
+
 # 编码约定（命名、错误处理、响应体）
+
 # 测试与验收方式
+
 # 提交与发布流程
+
 # 已知坑与 FAQ
 ```
 
@@ -1075,22 +1122,29 @@ install → typecheck → lint → test → test:coverage → build → 镜像�
 
 ```markdown
 # 项目名
+
 一句话说明业务价值。
 
 ## 快速开始
+
 pnpm install && pnpm dev
 
 ## 目录结构
+
 （关键目录 + 职责）
 
 ## 环境变量
+
 | 变量 | 说明 | 是否必填 | 默认值 |
 
 ## 常用命令
+
 | 命令 | 说明 |
 
 ## 测试
+
 ## 部署
+
 ## FAQ
 ```
 
@@ -1103,6 +1157,7 @@ pnpm install && pnpm dev
 ---
 
 ### 2.11 数据规范
+
 > 门禁：CI + DBA / owner Review
 
 #### 2.11.1 表与字段
@@ -1150,11 +1205,11 @@ pnpm install && pnpm dev
 
 #### 2.11.5 数据分级与保留
 
-| 级别 | 示例 | 要求 |
-| --- | --- | --- |
-| 公开 | 商品标题 | 可直接展示 |
-| 内部 | 订单号、配置 | 仅登录用户 / 内部系统 |
-| 机密 | 手机号、地址 | 脱敏展示，最小权限 |
+| 级别 | 示例                 | 要求                   |
+| ---- | -------------------- | ---------------------- |
+| 公开 | 商品标题             | 可直接展示             |
+| 内部 | 订单号、配置         | 仅登录用户 / 内部系统  |
+| 机密 | 手机号、地址         | 脱敏展示，最小权限     |
 | 敏感 | 身份证、银行卡、密码 | 加密存储，禁止日志输出 |
 
 - 【强制】数据分级在表 / 字段注释中标注；查询与导出遵循最小必要原则。
@@ -1172,6 +1227,7 @@ pnpm install && pnpm dev
 ---
 
 ### 2.12 安全规范
+
 > 门禁：gitleaks + audit + SAST + Review
 
 - 【强制】涉及认证、支付、文件上传、外部请求的新功能，设计阶段完成威胁建模（STRIDE 或等价清单），并记录缓解措施。
@@ -1239,16 +1295,17 @@ pnpm install && pnpm dev
 ---
 
 ### 2.13 服务端规范
+
 > 门禁：单测 / 集成测试 + Review
 
 #### 2.13.1 分层与职责
 
-| 层 | 职责 | 禁止 |
-| --- | --- | --- |
+| 层         | 职责                         | 禁止                    |
+| ---------- | ---------------------------- | ----------------------- |
 | Controller | 解析请求、参数校验、组装响应 | 写业务规则、直接访问 DB |
-| Service | 业务规则、事务边界、编排 | 处理 HTTP 细节 |
-| Repository | SQL / 缓存 / 外部存储访问 | 写业务判断 |
-| DTO | 入参 / 出参契约 | 包含业务逻辑 |
+| Service    | 业务规则、事务边界、编排     | 处理 HTTP 细节          |
+| Repository | SQL / 缓存 / 外部存储访问    | 写业务判断              |
+| DTO        | 入参 / 出参契约              | 包含业务逻辑            |
 
 - 【强制】依赖方向：Controller → Service → Repository，禁止反向与跨层调用。
 - 【强制】DTO 与领域模型分离，禁止直接把 DB Entity 返回给前端。
@@ -1298,6 +1355,7 @@ pnpm install && pnpm dev
 ---
 
 ### 2.14 前端与客户端规范
+
 > 门禁：ESLint + Playwright + Review
 
 #### 2.14.1 组件
@@ -1375,6 +1433,7 @@ pnpm install && pnpm dev
 ---
 
 ### 2.15 依赖与供应链
+
 > 门禁：audit + license check（CI）
 
 - 【强制】lockfile 入库；CI 使用 `pnpm install --frozen-lockfile`，禁止手动改 lockfile。
@@ -1389,21 +1448,22 @@ pnpm install && pnpm dev
 ---
 
 ### 2.16 文档与评审
+
 > 门禁：Review（CODEOWNERS）
 
 #### 2.16.1 文档结构
 
-| 目录 | 内容 | Owner |
-| --- | --- | --- |
-| `AGENTS.md` | AI 主入口摘要与红线 | 架构组 |
-| `.agents/rules/` | 按路径生效的 AI 细则 | 模块 owner |
-| `prd/` | 需求、Bug、调研、测试文档 | 产品 / 研发 |
-| `docs/architecture/` | 架构图、模块说明、时序图 | 架构组 |
-| `docs/adr/` | 架构决策记录 | 决策提出人 |
-| `docs/runbook/` | 部署、排障、应急预案 | 服务 owner |
-| `docs/tech-debt.md` | 技术债清单（owner + 截止日期） | 架构组 |
-| `docs/api/` | 接口文档（可由 OpenAPI 生成） | 后端 |
-| `configs/README.md` | 工具链配置说明 | 架构组 |
+| 目录                 | 内容                           | Owner       |
+| -------------------- | ------------------------------ | ----------- |
+| `AGENTS.md`          | AI 主入口摘要与红线            | 架构组      |
+| `.agents/rules/`     | 按路径生效的 AI 细则           | 模块 owner  |
+| `prd/`               | 需求、Bug、调研、测试文档      | 产品 / 研发 |
+| `docs/architecture/` | 架构图、模块说明、时序图       | 架构组      |
+| `docs/adr/`          | 架构决策记录                   | 决策提出人  |
+| `docs/runbook/`      | 部署、排障、应急预案           | 服务 owner  |
+| `docs/tech-debt.md`  | 技术债清单（owner + 截止日期） | 架构组      |
+| `docs/api/`          | 接口文档（可由 OpenAPI 生成）  | 后端        |
+| `configs/README.md`  | 工具链配置说明                 | 架构组      |
 
 - 【强制】文档与代码同 MR 更新；失效文档必须删除或标注废弃。
 - 【强制】文档中的命令、路径、配置必须可直接执行 / 访问。
@@ -1465,10 +1525,10 @@ pnpm install && pnpm dev
 
 ### 3.1 需求类型识别
 
-| 类型 | 识别关键词 | 示例 |
-| --- | --- | --- |
-| **feature** | 需求、新功能、新增、支持、优化（以新增能力为目的） | 「支持会话导出」 |
-| **bug** | bug、缺陷、报错、异常、不工作、修复（以纠正错误行为为目的） | 「登录后侧边栏不刷新」 |
+| 类型        | 识别关键词                                                  | 示例                   |
+| ----------- | ----------------------------------------------------------- | ---------------------- |
+| **feature** | 需求、新功能、新增、支持、优化（以新增能力为目的）          | 「支持会话导出」       |
+| **bug**     | bug、缺陷、报错、异常、不工作、修复（以纠正错误行为为目的） | 「登录后侧边栏不刷新」 |
 
 判定优先级（自上而下，命中即停）：
 
@@ -1479,12 +1539,12 @@ pnpm install && pnpm dev
 
 ### 3.2 版本映射（详细规则见 2.6）
 
-| 迭代类型 | 版本位 | 示例 |
-| --- | --- | --- |
-| feature / feat | Minor + 1 | `1.4.2 → 1.5.0` |
+| 迭代类型              | 版本位    | 示例            |
+| --------------------- | --------- | --------------- |
+| feature / feat        | Minor + 1 | `1.4.2 → 1.5.0` |
 | bug / bugfix / hotfix | Patch + 1 | `1.4.2 → 1.4.3` |
-| 不兼容变更 | Major + 1 | `1.5.0 → 2.0.0` |
-| 纯文档 / 规则 / 工具 | 不 bump | — |
+| 不兼容变更            | Major + 1 | `1.5.0 → 2.0.0` |
+| 纯文档 / 规则 / 工具  | 不 bump   | —               |
 
 - 【强制】一次迭代只升一个版本位；版本号只涨不降。
 - 【强制】7 处载体、`bump-version` / `check-version` 用法见 2.6.2；禁止逐个手改。
@@ -1503,13 +1563,13 @@ pnpm install && pnpm dev
 
 所有变更在开始编码前必须确定目标版本，并从最新 `master` 创建版本分支。
 
-| 类型 | 命名格式 | 示例 | 目标版本位 |
-| --- | --- | --- | --- |
-| feature | `feat_v<版本>_<需求简述>` | `feat_v1.5.0_新增会话导出` | Minor |
-| Major 变更 | `feat_v<版本>_<需求简述>` | `feat_v2.0.0_架构升级` | Major |
-| bug / bugfix | `bugfix_v<版本>_<问题简述>` | `bugfix_v1.4.3_修复登录失败` | Patch |
-| hotfix | `hotfix_v<版本>_<问题简述>` | `hotfix_v1.4.3_修复生产阻断` | Patch |
-| 纯文档 / 规则 / 工具 | `chore_v<当前版本>_<简述>` | `chore_v1.4.3_完善开发规范` | 不 bump |
+| 类型                 | 命名格式                    | 示例                         | 目标版本位 |
+| -------------------- | --------------------------- | ---------------------------- | ---------- |
+| feature              | `feat_v<版本>_<需求简述>`   | `feat_v1.5.0_新增会话导出`   | Minor      |
+| Major 变更           | `feat_v<版本>_<需求简述>`   | `feat_v2.0.0_架构升级`       | Major      |
+| bug / bugfix         | `bugfix_v<版本>_<问题简述>` | `bugfix_v1.4.3_修复登录失败` | Patch      |
+| hotfix               | `hotfix_v<版本>_<问题简述>` | `hotfix_v1.4.3_修复生产阻断` | Patch      |
+| 纯文档 / 规则 / 工具 | `chore_v<当前版本>_<简述>`  | `chore_v1.4.3_完善开发规范`  | 不 bump    |
 
 - 【强制】分支名必须匹配：`^(feat|bugfix|hotfix|chore)_v\d+\.\d+\.\d+_[^/\\\s]+$`。
 - 【强制】分支名不含空格、`..`、`~`、`^`、`:`、`?`、`*`、`[`、`\`。
@@ -1543,16 +1603,16 @@ git worktree add ../<repo>-<分支名> -b <分支名> origin/master
 
 MR 必须包含以下信息，缺项视为未完成：
 
-| 项目 | 要求 |
-| --- | --- |
-| 目标版本 | 如 `1.5.0`，并注明 7 处已同步 |
-| 变更摘要 | 改了什么、为什么改、影响面 |
-| 关联编号 | `REQ-` / `BUG-` 编号 |
+| 项目     | 要求                                                                 |
+| -------- | -------------------------------------------------------------------- |
+| 目标版本 | 如 `1.5.0`，并注明 7 处已同步                                        |
+| 变更摘要 | 改了什么、为什么改、影响面                                           |
+| 关联编号 | `REQ-` / `BUG-` 编号                                                 |
 | 测试结果 | `typecheck` / `lint` / `test` / `coverage` / `test:e2e` 结果与用例数 |
-| Bug 证据 | 回归用例路径 + 失败→通过证据（bug 必填） |
-| 已知阻断 | 无则写「无」，禁止留空 |
-| 回滚方式 | 制品回滚 / 开关降级 / revert + 新 Patch |
-| UI 证据 | `.qa/` 截图或录屏路径（涉及 UI 时必填） |
+| Bug 证据 | 回归用例路径 + 失败→通过证据（bug 必填）                             |
+| 已知阻断 | 无则写「无」，禁止留空                                               |
+| 回滚方式 | 制品回滚 / 开关降级 / revert + 新 Patch                              |
+| UI 证据  | `.qa/` 截图或录屏路径（涉及 UI 时必填）                              |
 
 - 【强制】未经用户明确授权，不得自动合并或关闭 MR；可以推送分支并创建 MR。
 - 【强制】合并前必须确认 CI 门禁绿灯且无未解决评论；`master` 开启分支保护，禁止绕过。
@@ -1561,12 +1621,12 @@ MR 必须包含以下信息，缺项视为未完成：
 
 #### 3.3.5 异常处理
 
-| 场景 | 处理 |
-| --- | --- |
-| 门禁失败 | 先判断是否本次改动引入；只修本次引入的失败，不扩大范围 |
+| 场景             | 处理                                                   |
+| ---------------- | ------------------------------------------------------ |
+| 门禁失败         | 先判断是否本次改动引入；只修本次引入的失败，不扩大范围 |
 | 与 `master` 冲突 | `rebase` 到最新 `master`，重跑全部门禁，必要时重算版本 |
-| MR 创建失败 | 保留分支与提交，报告原因与命令，等待人工处理 |
-| 合并后发现回归 | 优先回滚制品止损，再走新 `PATCH` 修复（见 3.9） |
+| MR 创建失败      | 保留分支与提交，报告原因与命令，等待人工处理           |
+| 合并后发现回归   | 优先回滚制品止损，再走新 `PATCH` 修复（见 3.9）        |
 
 ### 3.4 CHANGELOG 规范
 
@@ -1582,14 +1642,17 @@ MR 必须包含以下信息，缺项视为未完成：
 ## [1.5.0] - 2026-12-03
 
 ### Feature
+
 - **[order]** 支持订单批量导出，影响导出任务与权限校验。
 
 ### Bug
+
 - **[auth]** 修复登录后侧边栏不刷新，影响全部 Web 端用户。
 
 ## [1.4.3] - 2026-12-01
 
 ### Bug
+
 - **[pay]** 修复优惠券并发核销导致的重复抵扣，影响下单支付链路。
 ```
 
@@ -1622,16 +1685,16 @@ MR 必须包含以下信息，缺项视为未完成：
 
 ### 3.7 提交信息规范
 
-| 迭代类型 | 格式 | 示例 |
-| --- | --- | --- |
-| feature | `feat(模块): 概要` | `feat(order): 支持订单批量导出` |
-| Major | `feat(模块): 概要` + `BREAKING CHANGE:` 脚注 | `feat(core): 重构鉴权模型` |
-| bug | `fix(模块): 概要` | `fix(auth): 修复登录后侧边栏不刷新` |
-| hotfix | `hotfix(模块): 概要` | `hotfix(pay): 修复生产环境重复扣款` |
-| 纯文档 / 规则 | `chore(docs): 概要` | `chore(docs): 完善开发规范` |
-| 重构 | `refactor(模块): 概要` | `refactor(api): 抽出分页参数解析` |
-| 测试 | `test(模块): 概要` | `test(order): 补充导出回归用例` |
-| 性能 | `perf(模块): 概要` | `perf(list): 虚拟滚动优化长列表` |
+| 迭代类型      | 格式                                         | 示例                                |
+| ------------- | -------------------------------------------- | ----------------------------------- |
+| feature       | `feat(模块): 概要`                           | `feat(order): 支持订单批量导出`     |
+| Major         | `feat(模块): 概要` + `BREAKING CHANGE:` 脚注 | `feat(core): 重构鉴权模型`          |
+| bug           | `fix(模块): 概要`                            | `fix(auth): 修复登录后侧边栏不刷新` |
+| hotfix        | `hotfix(模块): 概要`                         | `hotfix(pay): 修复生产环境重复扣款` |
+| 纯文档 / 规则 | `chore(docs): 概要`                          | `chore(docs): 完善开发规范`         |
+| 重构          | `refactor(模块): 概要`                       | `refactor(api): 抽出分页参数解析`   |
+| 测试          | `test(模块): 概要`                           | `test(order): 补充导出回归用例`     |
+| 性能          | `perf(模块): 概要`                           | `perf(list): 虚拟滚动优化长列表`    |
 
 - 【强制】`模块` 使用业务域或目录名（`order`、`auth`、`web`），不使用 `*`、`all`。
 - 【强制】概要使用中文、动词开头、不超过 50 字，结尾不加句号。
@@ -1653,6 +1716,7 @@ fix(auth): 修复登录后侧边栏不刷新
 
 ```markdown
 ## 迭代交付说明
+
 - 类型 / 编号：
 - 目标版本：x.y.z（7 处已同步，check-version 通过）
 - 分支 / Commit / MR：
@@ -1692,19 +1756,19 @@ fix(auth): 修复登录后侧边栏不刷新
 
 ### 4.1 命令速查
 
-| 场景 | 命令 | 说明 |
-| --- | --- | --- |
-| 安装依赖 | `pnpm install --frozen-lockfile` | CI / 干净环境 |
-| 本地启动 | `pnpm dev` | 一条命令启动 |
-| 构建 | `pnpm build` | 产物用于部署 |
-| 类型检查 | `pnpm typecheck` | 全 workspace |
-| 代码检查 | `pnpm lint` | 0 warning |
-| 回归测试 | `pnpm test` | Vitest，用例数必须 > 0 |
-| 覆盖率 | `pnpm test:coverage` | 达标才可提交 |
-| 端到端 | `pnpm test:e2e`（或 `pnpm smoke`） | Playwright |
-| 版本升级 | `node scripts/bump-version.mjs <major / minor / patch>` | 自动同步 7 处 |
-| 版本校验 | `node scripts/check-version.mjs` | 7 处一致 |
-| 单包测试 | `pnpm --filter <pkg> test` | 局部调试 |
+| 场景     | 命令                                                    | 说明                   |
+| -------- | ------------------------------------------------------- | ---------------------- |
+| 安装依赖 | `pnpm install --frozen-lockfile`                        | CI / 干净环境          |
+| 本地启动 | `pnpm dev`                                              | 一条命令启动           |
+| 构建     | `pnpm build`                                            | 产物用于部署           |
+| 类型检查 | `pnpm typecheck`                                        | 全 workspace           |
+| 代码检查 | `pnpm lint`                                             | 0 warning              |
+| 回归测试 | `pnpm test`                                             | Vitest，用例数必须 > 0 |
+| 覆盖率   | `pnpm test:coverage`                                    | 达标才可提交           |
+| 端到端   | `pnpm test:e2e`（或 `pnpm smoke`）                      | Playwright             |
+| 版本升级 | `node scripts/bump-version.mjs <major / minor / patch>` | 自动同步 7 处          |
+| 版本校验 | `node scripts/check-version.mjs`                        | 7 处一致               |
+| 单包测试 | `pnpm --filter <pkg> test`                              | 局部调试               |
 
 ### 4.2 提交前自检清单
 
@@ -1755,42 +1819,42 @@ fix(auth): 修复登录后侧边栏不刷新
 
 ### 4.5 违规处理
 
-| 级别 | 场景 | 处理 |
-| --- | --- | --- |
-| P0 | 跨层依赖、密钥入库、跳过流水线发生产、跳过门禁 / 删用例 / 放宽断言、直接在 `master` 开发、破坏工作区 | 立即回滚 + 复盘 |
-| P1 | 无测试、Bug 无回归用例、版本号不同步、契约不一致、无迁移脚本改表 | 阻断合并，限期整改 |
-| P2 | 命名 / 注释 / 格式不规范、提交信息无信息量 | Review 打回，工具自动修复 |
+| 级别 | 场景                                                                                                 | 处理                      |
+| ---- | ---------------------------------------------------------------------------------------------------- | ------------------------- |
+| P0   | 跨层依赖、密钥入库、跳过流水线发生产、跳过门禁 / 删用例 / 放宽断言、直接在 `master` 开发、破坏工作区 | 立即回滚 + 复盘           |
+| P1   | 无测试、Bug 无回归用例、版本号不同步、契约不一致、无迁移脚本改表                                     | 阻断合并，限期整改        |
+| P2   | 命名 / 注释 / 格式不规范、提交信息无信息量                                                           | Review 打回，工具自动修复 |
 
 处理流程：发现 → 标注级别 → 通知 owner → 限期修复 → 复验 → 记录到复盘。P0 必须在 24 小时内完成复盘。
 
 ### 4.6 术语表
 
-| 术语 | 含义 |
-| --- | --- |
-| PRD | 产品需求文档 |
-| AC | 验收标准（Acceptance Criteria） |
-| DoD | 完成定义（Definition of Done） |
-| MR / PR | 合并请求（GitLab MR / GitHub PR） |
-| ADR | 架构决策记录（Architecture Decision Record） |
-| PII | 个人可识别信息 |
-| RBAC / ABAC | 基于角色 / 属性的访问控制 |
-| SSOT | 单一事实源（Single Source of Truth） |
-| N+1 | 循环内查询导致的数据库 N+1 问题 |
-| flaky | 不稳定、时好时坏的测试 |
-| Feature Flag | 功能开关 |
-| Outbox | 事务发件箱模式，保证消息与事务一致 |
-| Branded ID | 用交叉类型区分不同 ID 的 TypeScript 技巧，防止 ID 混用 |
-| SLI / SLO | 服务水平指标 / 服务水平目标 |
-| P95 / P99 | 95% / 99% 请求延迟分位值 |
-| SSR / SSG | 服务端渲染 / 静态站点生成 |
-| CWV | Core Web Vitals（LCP / INP / CLS） |
-| SBOM | 软件物料清单（Software Bill of Materials） |
-| CSP | 内容安全策略（Content Security Policy） |
-| SSRF / XXE | 服务端请求伪造 / XML 外部实体注入 |
-| SAST / DAST | 静态 / 动态应用安全测试 |
-| MFA | 多因素认证 |
-| PDB | Pod 中断预算（PodDisruptionBudget） |
-| RPO / RTO | 恢复点目标 / 恢复时间目标 |
+| 术语         | 含义                                                   |
+| ------------ | ------------------------------------------------------ |
+| PRD          | 产品需求文档                                           |
+| AC           | 验收标准（Acceptance Criteria）                        |
+| DoD          | 完成定义（Definition of Done）                         |
+| MR / PR      | 合并请求（GitLab MR / GitHub PR）                      |
+| ADR          | 架构决策记录（Architecture Decision Record）           |
+| PII          | 个人可识别信息                                         |
+| RBAC / ABAC  | 基于角色 / 属性的访问控制                              |
+| SSOT         | 单一事实源（Single Source of Truth）                   |
+| N+1          | 循环内查询导致的数据库 N+1 问题                        |
+| flaky        | 不稳定、时好时坏的测试                                 |
+| Feature Flag | 功能开关                                               |
+| Outbox       | 事务发件箱模式，保证消息与事务一致                     |
+| Branded ID   | 用交叉类型区分不同 ID 的 TypeScript 技巧，防止 ID 混用 |
+| SLI / SLO    | 服务水平指标 / 服务水平目标                            |
+| P95 / P99    | 95% / 99% 请求延迟分位值                               |
+| SSR / SSG    | 服务端渲染 / 静态站点生成                              |
+| CWV          | Core Web Vitals（LCP / INP / CLS）                     |
+| SBOM         | 软件物料清单（Software Bill of Materials）             |
+| CSP          | 内容安全策略（Content Security Policy）                |
+| SSRF / XXE   | 服务端请求伪造 / XML 外部实体注入                      |
+| SAST / DAST  | 静态 / 动态应用安全测试                                |
+| MFA          | 多因素认证                                             |
+| PDB          | Pod 中断预算（PodDisruptionBudget）                    |
+| RPO / RTO    | 恢复点目标 / 恢复时间目标                              |
 
 ### 4.7 规范演进
 
@@ -1802,10 +1866,10 @@ fix(auth): 修复登录后侧边栏不刷新
 
 ### 4.8 文档变更记录
 
-| 版本 | 日期 | 变更内容 |
-| --- | --- | --- |
-| v1.0.0 | 2026-12-03 | 初版：需求、项目、目录、代码、测试、版本、路由、API、部署规范 |
-| v1.1.0 | 2026-12-03 | 新增第三章项目迭代规则（分支、版本、CHANGELOG、门禁） |
-| v1.2.0 | 2026-12-04 | 新增代码注释规范（12 个子节） |
-| v2.0.0 | 2026-12-04 | 重构目录；新增使用说明、规范地图、红线清单；补全数据、安全、服务端、前端、依赖、文档与评审规范；新增需求 / Bug / 调研 / 测试模板；修复目录示例与命名冲突 |
+| 版本   | 日期       | 变更内容                                                                                                                                                                   |
+| ------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| v1.0.0 | 2026-12-03 | 初版：需求、项目、目录、代码、测试、版本、路由、API、部署规范                                                                                                              |
+| v1.1.0 | 2026-12-03 | 新增第三章项目迭代规则（分支、版本、CHANGELOG、门禁）                                                                                                                      |
+| v1.2.0 | 2026-12-04 | 新增代码注释规范（12 个子节）                                                                                                                                              |
+| v2.0.0 | 2026-12-04 | 重构目录；新增使用说明、规范地图、红线清单；补全数据、安全、服务端、前端、依赖、文档与评审规范；新增需求 / Bug / 调研 / 测试模板；修复目录示例与命名冲突                   |
 | v2.1.0 | 2026-12-04 | 去重：测试 / 版本 / 安全建立单一事实源；引入 L1–L3 变更分级、Vitest + Playwright、`bump-version`、`AGENTS.md` 分层与工具链配置；修复路由、测试位置、文件命名、仓库代号冲突 |
