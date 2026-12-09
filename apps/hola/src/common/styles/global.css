@@ -12,15 +12,16 @@
 @custom-variant dark (&:where([data-hola-theme='dark'], [data-hola-theme='dark'] *));
 
 :root {
-  --hola-bg: #f7f7f5;
+  /* 对齐 DeepSeek Harness：中性偏蓝灰的画布与侧栏，正文 #0F1115、次级 #81858C。 */
+  --hola-bg: #ffffff;
   --hola-surface: #ffffff;
-  --hola-border: rgba(20, 20, 23, 0.09);
-  --hola-text: #141417;
-  --hola-text-2: #71717a;
-  --hola-hover: rgba(20, 20, 23, 0.045);
-  --hola-hover-strong: rgba(20, 20, 23, 0.07);
-  --hola-sider: #f2f2ef;
-  --hola-shadow: 0 1px 2px rgba(20, 20, 23, 0.04);
+  --hola-border: rgba(15, 17, 21, 0.08);
+  --hola-text: #0f1115;
+  --hola-text-2: #81858c;
+  --hola-hover: rgba(38, 49, 72, 0.04);
+  --hola-hover-strong: rgba(38, 49, 72, 0.06);
+  --hola-sider: #f9fafb;
+  --hola-shadow: 0 1px 2px rgba(15, 17, 21, 0.04);
 
   /* shadcn/ui 语义色统一映射到 Hola 现有主题变量，避免两套主题系统漂移。 */
   --background: var(--hola-bg);
@@ -29,11 +30,11 @@
   --card-foreground: var(--hola-text);
   --popover: var(--hola-surface);
   --popover-foreground: var(--hola-text);
-  --primary: #141417;
+  --primary: #0f1115;
   --primary-foreground: #ffffff;
-  --secondary: #edede9;
+  --secondary: #f1f2f4;
   --secondary-foreground: var(--hola-text);
-  --muted: #f1f1ee;
+  --muted: #f4f5f7;
   --muted-foreground: var(--hola-text-2);
   --accent: var(--hola-hover-strong);
   --accent-foreground: var(--hola-text);
@@ -41,26 +42,26 @@
   --destructive-foreground: #ffffff;
   --border: var(--hola-border);
   --input: var(--hola-border);
-  --ring: rgba(20, 20, 23, 0.35);
+  --ring: rgba(65, 118, 230, 0.4);
   --radius: 12px;
 }
 
 html[data-hola-theme='dark'] {
-  --hola-bg: #0e0e10;
-  --hola-surface: #161618;
-  --hola-border: rgba(255, 255, 255, 0.09);
-  --hola-text: #f4f4f5;
-  --hola-text-2: #a1a1aa;
-  --hola-hover: rgba(255, 255, 255, 0.055);
-  --hola-hover-strong: rgba(255, 255, 255, 0.09);
-  --hola-sider: #0b0b0d;
+  --hola-bg: #151517;
+  --hola-surface: #1b1b1c;
+  --hola-border: rgba(255, 255, 255, 0.12);
+  --hola-text: #f9fafb;
+  --hola-text-2: #adb2b8;
+  --hola-hover: rgba(255, 255, 255, 0.05);
+  --hola-hover-strong: rgba(255, 255, 255, 0.08);
+  --hola-sider: #1b1b1c;
   --hola-shadow: none;
-  --primary: #f4f4f5;
-  --primary-foreground: #111113;
+  --primary: #f9fafb;
+  --primary-foreground: #151517;
   --secondary: #26262a;
-  --muted: #1b1b1e;
-  --accent: #232327;
-  --ring: rgba(255, 255, 255, 0.35);
+  --muted: #212124;
+  --accent: #26262a;
+  --ring: rgba(120, 160, 245, 0.5);
   --destructive: #ff6369;
 }
 

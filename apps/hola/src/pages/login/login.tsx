@@ -15,6 +15,7 @@ import { Label } from '@/widgets/ui/label'
 import { PasswordInput } from '@/widgets/ui/password-input'
 import { Tabs, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
 import { Brand } from '../../widgets/module/brand/brand'
+import { APP_VERSION } from '../../common/config/app-meta'
 
 import type { AuthMode, LoginValues } from './interface/types'
 
@@ -53,7 +54,7 @@ export function Login(props: {
   const message = localError ?? props.error
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-6">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6">
       <Card className="w-full max-w-[420px] shadow-lg">
         <CardContent className="space-y-5 p-8">
           <div className="space-y-2">
@@ -122,6 +123,9 @@ export function Login(props: {
           </form>
         </CardContent>
       </Card>
+      <div className="text-[11px] text-muted-foreground">
+        Hola <span className="font-mono">v{APP_VERSION}</span>
+      </div>
     </div>
   )
 }

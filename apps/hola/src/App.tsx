@@ -13,11 +13,7 @@ import { TooltipProvider } from '@/widgets/ui/tooltip'
 import { Login } from './pages/login/login'
 import type { AuthMode, LoginValues } from './pages/login/interface/types'
 import { Sessions } from './pages/sessions/sessions'
-import {
-  api,
-  AUTH_EXPIRED_EVENT,
-  readAuth,
-} from './widgets/api/api'
+import { api, AUTH_EXPIRED_EVENT, readAuth } from './widgets/api/api'
 import type { AuthState, MeResponse } from './widgets/api/interface/auth'
 import {
   readPreferences,
