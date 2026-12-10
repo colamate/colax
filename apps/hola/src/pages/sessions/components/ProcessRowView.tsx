@@ -1,0 +1,148 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { Brain, ChevronDown, ChevronRight, Copy } from 'lucide-react'
+import type { ReactElement } from 'react'
+
+import { Button } from '@/widgets/ui/button'
+import { Markdown } from '@/widgets/ui/markdown'
+import { cx } from '@/widgets/lib/cx'
+import { copyText as copyToClipboard } from '../../../widgets/lib/clipboard'
+import {
+  categorizeTool,
+  compactText,
+  reasoningPreview,
+  toolDurationMs,
+  toolSummary,
+  type ProcessRow,
+} from '../../../widgets/lib/chat-turns'
+import { formatDurationMs, prettyJson } from '../../../widgets/lib/format'
+import { CategoryIcon, STATUS_LABEL, StatusDot } from './ChatMessageIcons'
+import styles from './MessageThread.module.css'
+
+/**
+ * 过程行：思考或工具调用，点击展开详情（参数/结果/耗时）。
+ * 保持挂载以保留展开态，显隐由父组件控制。
+ */
+export function ProcessRowView(props: {
+  row: ProcessRow
+  open: boolean
+  onToggle: () => void
+}): ReactElement {
+  const { row } = props
+  const tool = row.message.tool
+  const running = tool?.status === 'running'
+  const failed = tool?.status === 'error'
+  const duration = formatDurationMs(toolDurationMs(row.message))
+  const category = tool === undefined ? null : categorizeTool(tool.name)
+  const label =
+    row.kind === 'reasoning'
+      ? '思考'
+      : category === null || category.key === 'tools'
+        ? (tool?.name ?? row.message.text)
+        : category.label
+  return (
+    <div className={styles.processItem}>
+      <button
+        type="button"
+        className={styles.processRow}
+        aria-expanded={props.open}
+        onClick={props.onToggle}
+      >
+        <span className={styles.processIcon}>
+          {row.kind === 'reasoning' ? (
+            <Brain />
+          ) : (
+            <CategoryIcon category={tool === undefined ? 'tools' : categorizeTool(tool.name).key} />
+          )}
+        </span>
+        <span className={styles.processLabel}>{label}</span>
+        <span className={styles.processDot}>·</span>
+        <span className={styles.processSummary}>
+          {row.kind === 'reasoning'
+            ? reasoningPreview(row.message)
+            : tool === undefined
+              ? compactText(row.message.text)
+              : toolSummary(tool)}
+        </span>
+        {running && <span className={styles.runningChip}>运行中</span>}
+        {failed && <span className={styles.failedChip}>失败</span>}
+        <span className={styles.processChevron}>
+          {props.open ? <ChevronDown /> : <ChevronRight />}
+        </span>
+      </button>
+
+      {props.open && (
+        <div className={styles.processBody}>
+          {row.kind === 'reasoning' ? (
+            <Markdown className={styles.reasoningMarkdown}>{row.message.text}</Markdown>
+          ) : tool === undefined ? (
+            <pre className={styles.toolPre}>{compactText(row.message.text)}</pre>
+          ) : (
+            <>
+              <div className={styles.toolMeta}>
+                <span
+                  className={cx(
+                    styles.toolStatus,
+                    tool.status === 'error' && styles.toolStatusError,
+                  )}
+                >
+                  <StatusDot status={tool.status} />
+                  {STATUS_LABEL[tool.status]}
+                </span>
+                {duration !== null && <span className={styles.toolDuration}>{duration}</span>}
+                <span className={styles.toolSpacer} />
+                {tool.arguments !== '' && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={styles.toolAction}
+                    onClick={() => copyToClipboard(tool.arguments)}
+                  >
+                    <Copy />
+                    复制参数
+                  </Button>
+                )}
+                {tool.output !== undefined && tool.output !== '' && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={styles.toolAction}
+                    onClick={() => copyToClipboard(tool.output ?? '')}
+                  >
+                    <Copy />
+                    复制结果
+                  </Button>
+                )}
+              </div>
+              {tool.arguments !== '' && (
+                <div className={styles.toolSection}>
+                  <div className={styles.toolSectionTitle}>参数</div>
+                  <pre className={styles.toolPre}>{prettyJson(tool.arguments)}</pre>
+                </div>
+              )}
+              {tool.output !== undefined && (
+                <div className={styles.toolSection}>
+                  <div className={styles.toolSectionTitle}>结果</div>
+                  <pre
+                    className={cx(
+                      styles.toolPre,
+                      styles.toolOutput,
+                      tool.isError && styles.toolPreError,
+                    )}
+                  >
+                    {tool.output === '' ? '（无输出）' : tool.output}
+                  </pre>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

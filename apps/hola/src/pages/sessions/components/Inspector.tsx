@@ -10,7 +10,10 @@ import type { ReactElement } from 'react'
 import {
   Archive,
   Copy,
+  FileText,
   Folder,
+  Image as ImageIcon,
+  Link as LinkIcon,
   Plus,
   RotateCcw,
   Settings,
@@ -119,6 +122,21 @@ export function Inspector(props: {
           <ul className={styles.attachments}>
             {props.detail.attachments.map((item) => (
               <li key={item.id} className={styles.attachmentRow}>
+                {item.kind === 'image' ? (
+                  <ImageIcon className={styles.attachmentIcon} aria-hidden="true" />
+                ) : item.kind === 'link' ? (
+                  <LinkIcon className={styles.attachmentIcon} aria-hidden="true" />
+                ) : (
+                  <FileText className={styles.attachmentIcon} aria-hidden="true" />
+                )}
+                {item.kind === 'image' && /^https?:\/\//.test(item.path) ? (
+                  <img
+                    className={styles.attachmentThumb}
+                    src={item.path}
+                    alt={item.name}
+                    loading="lazy"
+                  />
+                ) : null}
                 <span className={styles.attachmentName}>{item.name}</span>
                 <span className={styles.attachmentKind}>{KIND_LABELS[item.kind]}</span>
               </li>

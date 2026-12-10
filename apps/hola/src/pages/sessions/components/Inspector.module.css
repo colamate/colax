@@ -163,6 +163,22 @@
   white-space: nowrap;
 }
 
+.attachmentIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.attachmentThumb {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--r-xs);
+  object-fit: cover;
+  background: var(--c-sunken);
+}
+
 .attachmentKind {
   flex-shrink: 0;
   font-size: 10px;

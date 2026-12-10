@@ -5,20 +5,26 @@
  * Write By: AI
  */
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useRef, type KeyboardEvent, type RefObject } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import { describe } from '../../../../widgets/lib/describe-error'
-import type {
-  ChatFrame,
-  ChatMessage,
-  SessionDetail,
-} from '../../../../widgets/api/interface/sessions'
+import type { ChatMessage, SessionDetail } from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
+import { stepNewer, stepOlder, userTextsOf } from '../../lib/draft-history'
+import { useChatDraft } from './useChatDraft'
+import { useChatStream } from './useChatStream'
+
+/** 历史召回的进行态：展示中下标 -1 表示未在浏览。 */
+interface RecallState {
+  active: boolean
+  index: number
+  original: string
+}
+
+const IDLE_RECALL: RecallState = { active: false, index: -1, original: '' }
 
 /**
- * 会话聊天状态机：消息流、草稿、附件、流式发送/停止/重新生成。
- * 新建会话的落库与本地预插入通过 `claimCreatedSession` 回调衔接数据层。
+ * 会话聊天组装层：草稿域 + 流域接线，对外保持原有接口。
+ * 跨域编排（新对话/切换会话/发送键）收敛在这里，状态分属两个 hook。
  */
 export function useSessionChat(options: {
   selectedId: string | null
@@ -53,348 +59,138 @@ export function useSessionChat(options: {
 } {
   const { selectedId, detail, load, setDetail, claimCreatedSession, consumeSkipHistory, setError } =
     options
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [draft, setDraft] = useState('')
-  const [pendingChat, setPendingChat] = useState<{
-    projectId: string | null
-    workspaceDir: string | null
-  } | null>(null)
-  const [pendingAttachments, setPendingAttachments] = useState<AttachmentDraft[]>([])
-  const [stopped, setStopped] = useState(false)
-  const [streaming, setStreaming] = useState(false)
-  const [activity, setActivity] = useState<string | null>(null)
-  const [historyLoading, setHistoryLoading] = useState(false)
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const messageSeq = useRef(0)
-  const stickRef = useRef(true)
-  const [atBottom, setAtBottom] = useState(true)
-
-  const scrollToBottom = useCallback(() => {
-    const node = scrollRef.current
-    if (node === null) return
-    node.scrollTop = node.scrollHeight
-    stickRef.current = true
-    setAtBottom(true)
-  }, [])
-
-  const onScroll = useCallback(() => {
-    const node = scrollRef.current
-    if (node === null) return
-    // 距底部 64px 内视为跟随尾部，避免流式输出时把正在阅读的历史顶走。
-    const near = node.scrollHeight - node.scrollTop - node.clientHeight < 64
-    stickRef.current = near
-    setAtBottom(near)
-  }, [])
-
-  useEffect(() => {
-    if (stickRef.current) {
-      const node = scrollRef.current
-      if (node !== null) node.scrollTop = node.scrollHeight
-    }
-  }, [messages, streaming, activity])
-
-  useEffect(() => {
-    if (selectedId === null) {
-      setMessages([])
-      setHistoryLoading(false)
-      stickRef.current = true
-      setAtBottom(true)
-      return
-    }
-    if (consumeSkipHistory(selectedId)) {
-      // 新建会话：消息已在本地（乐观用户消息 + 流式回复），跳过一次拉取。
-      setHistoryLoading(false)
-      return
-    }
-    const token = ++messageSeq.current
-    setHistoryLoading(true)
-    setError(null)
-    api
-      .listChatMessages(selectedId)
-      .then((history) => {
-        if (token === messageSeq.current) {
-          setMessages(history.messages)
+  const draft = useChatDraft({ selectedId })
+  const stream = useChatStream({
+    selectedId,
+    detail,
+    load,
+    setDetail,
+    claimCreatedSession,
+    consumeSkipHistory,
+    setError,
+    draft: {
+      draft: draft.draft,
+      setDraft: draft.setDraft,
+      pendingChat: draft.pendingChat,
+      setPendingChat: (target) => {
+        if (target === null) {
+          draft.clearTarget()
+        } else {
+          draft.beginTarget(target.projectId, target.workspaceDir)
         }
-      })
-      .catch((caught: unknown) => {
-        if (token === messageSeq.current) {
-          setError(describe(caught))
-        }
-      })
-      .finally(() => {
-        if (token === messageSeq.current) {
-          setHistoryLoading(false)
-        }
-      })
-  }, [selectedId, consumeSkipHistory, setError])
+      },
+      pendingAttachments: draft.pendingAttachments,
+      replaceAttachments: draft.replaceAttachments,
+    },
+  })
+  const recallRef = useRef<RecallState>(IDLE_RECALL)
 
   /** 新对话草稿：不落库，首次发送时才创建会话，避免误点产生空记录。 */
   const startDraft = (projectId: string | null, workspaceDir: string | null): void => {
-    stickRef.current = true
-    setAtBottom(true)
-    setPendingChat({ projectId, workspaceDir })
-    setPendingAttachments([])
-    setMessages([])
-    setDraft('')
-    setStopped(false)
+    recallRef.current = IDLE_RECALL
+    stream.resetConversation()
+    draft.beginTarget(projectId, workspaceDir)
     setError(null)
   }
 
-  /** 切换会话时清空聊天区，等待历史拉取。 */
+  /** 切换会话时清理聊天区，目标会话的草稿由草稿域的切换 effect 载入。 */
   const resetForSelect = (): void => {
-    stickRef.current = true
-    setAtBottom(true)
-    setPendingChat(null)
-    setPendingAttachments([])
-    setMessages([])
-    setDraft('')
-    setStopped(false)
+    recallRef.current = IDLE_RECALL
+    stream.resetConversation()
+    draft.clearTarget()
   }
 
-  const applyFrame = (frame: ChatFrame): void => {
-    if (frame.type === 'status') {
-      setActivity(
-        frame.status === 'starting'
-          ? '正在启动模型…'
-          : frame.status === 'running'
-            ? '模型正在回复…'
-            : null,
-      )
-    } else if (frame.type === 'assistant') {
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'assistant',
-          text: frame.text,
-          createdAt: new Date().toISOString(),
-        },
-      ])
-    } else if (frame.type === 'reasoning') {
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'reasoning',
-          text: frame.text,
-          createdAt: new Date().toISOString(),
-        },
-      ])
-    } else if (frame.type === 'tool-call') {
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'tool',
-          text: frame.name,
-          createdAt: new Date().toISOString(),
-          tool: {
-            callId: frame.callId,
-            name: frame.name,
-            arguments: frame.arguments,
-            status: 'running',
-          },
-        },
-      ])
-      setActivity(`正在调用工具 ${frame.name}…`)
-    } else if (frame.type === 'tool-result') {
-      setMessages((current) =>
-        current.map((item) =>
-          item.role === 'tool' && item.tool?.callId === frame.callId
-            ? {
-                ...item,
-                tool: {
-                  ...item.tool,
-                  output: frame.output,
-                  isError: frame.isError,
-                  status: frame.isError ? 'error' : 'done',
-                  finishedAt: new Date().toISOString(),
-                },
-              }
-            : item,
-        ),
-      )
-    } else if (frame.type === 'stopped') {
-      setStopped(true)
-      setStreaming(false)
-      setActivity(null)
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'stopped',
-          text: '已停止生成',
-          createdAt: new Date().toISOString(),
-        },
-      ])
-    } else if (frame.type === 'error') {
-      setError(frame.message)
-      setStreaming(false)
-      setActivity(null)
-    } else if (frame.type === 'done') {
-      setStreaming(false)
-      setActivity(null)
-    }
+  /** 外部写入草稿（输入框/建议）：视为用户编辑，结束历史浏览。 */
+  const changeDraft = (value: string): void => {
+    recallRef.current = IDLE_RECALL
+    draft.setDraft(value)
   }
 
-  const send = async (textOverride?: string): Promise<void> => {
-    const text = (textOverride ?? draft).trim()
-    if (text === '' || streaming) {
+  const recallOlder = (target: EventTarget & HTMLTextAreaElement): void => {
+    const state = recallRef.current
+    if (target.selectionStart !== target.value.length) {
       return
     }
-    const draftTarget = pendingChat ?? { projectId: null, workspaceDir: null }
-    setDraft('')
-    setError(null)
-    setStopped(false)
-    setStreaming(true)
-    setActivity('正在启动模型…')
-    stickRef.current = true
-    setAtBottom(true)
-    setMessages((current) => [
-      ...current,
-      { id: -Date.now(), role: 'user', text, createdAt: new Date().toISOString() },
-    ])
-
-    let sessionId = selectedId
-    try {
-      if (sessionId === null) {
-        const result = await api.createSession({
-          title: '新对话',
-          projectId: draftTarget.projectId,
-          workspaceDir: draftTarget.workspaceDir,
-          attachments: pendingAttachments.map((item) => ({
-            name: item.name,
-            path: item.path,
-            kind: item.kind,
-          })),
-        })
-        sessionId = result.session.id
-        claimCreatedSession(result.session)
-        setPendingChat(null)
-        setPendingAttachments([])
-        setDetail(result.session)
-        setActivity('正在启动模型…')
-      } else if (sessionId !== null && pendingAttachments.length > 0) {
-        const existing = (detail?.attachments ?? []).map((item) => ({
-          name: item.name,
-          path: item.path,
-          kind: item.kind,
-        }))
-        await api.updateSession(sessionId, {
-          attachments: [...existing, ...pendingAttachments],
-        })
-        setPendingAttachments([])
-      }
-
-      if (sessionId === null) {
-        throw new Error('会话尚未创建')
-      }
-      await api.streamChatMessage(sessionId, text, applyFrame)
-    } catch (caught) {
-      setError(describe(caught))
-    } finally {
-      setStreaming(false)
-      setActivity(null)
-      void load()
-      if (sessionId !== null) {
-        void api
-          .getSession(sessionId)
-          .then((result) => setDetail(result.session))
-          .catch(() => undefined)
-      }
-    }
-  }
-
-  const stopGeneration = async (): Promise<void> => {
-    if (!streaming || selectedId === null) {
+    if (!state.active && draft.draft.trim() !== '') {
       return
     }
-    setActivity('正在停止…')
-    try {
-      await api.stopChat(selectedId)
-    } catch (caught) {
-      setError(describe(caught))
-    }
-  }
-
-  const regenerate = async (): Promise<void> => {
-    if (selectedId === null || streaming) {
+    const texts = userTextsOf(stream.messages)
+    if (texts.length === 0) {
       return
     }
-    setMessages((current) => {
-      const next = [...current]
-      // 去掉最后一条用户消息之后的 AI 回复与停止标记，再重新生成。
-      while (next.length > 0 && next[next.length - 1]?.role !== 'user') {
-        next.pop()
-      }
-      return next
-    })
-    setStopped(false)
-    setError(null)
-    setStreaming(true)
-    setActivity('正在重新生成…')
-    try {
-      await api.regenerateChatMessage(selectedId, applyFrame)
-    } catch (caught) {
-      setError(describe(caught))
-    } finally {
-      setStreaming(false)
-      setActivity(null)
-      void load()
-    }
-  }
-
-  const addFiles = (files: FileList | null): void => {
-    if (files === null || files.length === 0) {
+    const stepped = stepOlder(texts, { index: state.index })
+    if (stepped === null) {
       return
     }
-    const next = Array.from(files).map((file) => ({
-      name: file.name,
-      // 浏览器不暴露本地绝对路径；这里只登记文件名，明确是索引而非上传。
-      path: file.name,
-      kind: (file.type.startsWith('image/') ? 'image' : 'file') as AttachmentDraft['kind'],
-    }))
-    setPendingAttachments((current) => [...current, ...next])
+    recallRef.current = {
+      active: true,
+      index: stepped.cursor.index,
+      original: state.active ? state.original : draft.draft,
+    }
+    draft.setDraft(stepped.text)
   }
 
-  /** 移除待发送附件。 */
-  const removeAttachment = (index: number): void => {
-    setPendingAttachments((current) => current.filter((_, i) => i !== index))
+  const recallNewer = (): void => {
+    const state = recallRef.current
+    if (!state.active) {
+      return
+    }
+    const texts = userTextsOf(stream.messages)
+    const stepped = stepNewer(texts, { index: state.index }, state.original)
+    recallRef.current = stepped.exited
+      ? IDLE_RECALL
+      : { active: true, index: stepped.cursor.index, original: state.original }
+    draft.setDraft(stepped.text)
   }
 
   const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key === 'Escape' && streaming) {
+    if (event.nativeEvent.isComposing) {
+      return
+    }
+    if (event.key === 'ArrowUp' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      recallOlder(event.currentTarget)
       event.preventDefault()
-      void stopGeneration()
+      return
+    }
+    if (event.key === 'ArrowDown' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
+      if (recallRef.current.active) {
+        recallNewer()
+        event.preventDefault()
+      }
+      return
+    }
+    if (event.key === 'Escape' && stream.streaming) {
+      event.preventDefault()
+      void stream.stopGeneration()
       return
     }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
-      void send()
+      void stream.send()
     }
   }
 
   return {
-    messages,
-    draft,
-    setDraft,
-    pendingChat,
-    pendingAttachments,
-    stopped,
-    streaming,
-    activity,
-    historyLoading,
-    atBottom,
-    scrollRef,
-    onScroll,
-    scrollToBottom,
+    messages: stream.messages,
+    draft: draft.draft,
+    setDraft: changeDraft,
+    pendingChat: draft.pendingChat,
+    pendingAttachments: draft.pendingAttachments,
+    stopped: stream.stopped,
+    streaming: stream.streaming,
+    activity: stream.activity,
+    historyLoading: stream.historyLoading,
+    atBottom: stream.atBottom,
+    scrollRef: stream.scrollRef,
+    onScroll: stream.onScroll,
+    scrollToBottom: stream.scrollToBottom,
     startDraft,
     resetForSelect,
-    send,
-    stopGeneration,
-    regenerate,
-    addFiles,
-    removeAttachment,
+    send: stream.send,
+    stopGeneration: stream.stopGeneration,
+    regenerate: stream.regenerate,
+    addFiles: draft.addFiles,
+    removeAttachment: draft.removeAttachment,
     onComposerKey,
   }
 }

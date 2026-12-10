@@ -7,7 +7,16 @@
 
 import { useRef, type KeyboardEvent, type ReactElement } from 'react'
 
-import { ArrowUp, Check, ChevronDown, Cpu, Paperclip, Square, X } from 'lucide-react'
+import {
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Cpu,
+  Image,
+  Paperclip,
+  Square,
+  X,
+} from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import {
@@ -62,7 +71,10 @@ export function Composer(props: {
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault()
-        props.onAddFiles(event.dataTransfer.files)
+        // 流式生成中不接新附件，避免附件与正在进行的轮次错位。
+        if (!props.streaming) {
+          props.onAddFiles(event.dataTransfer.files)
+        }
       }}
     >
       <div className={styles.composer}>
@@ -71,7 +83,7 @@ export function Composer(props: {
             <div className={styles.chips}>
               {props.pendingAttachments.map((item, index) => (
                 <span key={`${item.name}-${index}`} className={styles.chip}>
-                  <Paperclip />
+                  {item.kind === 'image' ? <Image /> : <Paperclip />}
                   <span className={styles.chipName}>{item.name}</span>
                   <button
                     type="button"
@@ -118,6 +130,7 @@ export function Composer(props: {
                 size="icon"
                 className={styles.toolIcon}
                 aria-label="添加附件"
+                disabled={props.streaming}
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Paperclip />
