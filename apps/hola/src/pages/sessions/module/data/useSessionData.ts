@@ -1,0 +1,408 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
+
+import { api } from '../../../../widgets/api/api'
+import { describe } from '../../../../widgets/lib/describe-error'
+import { modelLabel } from '../../../../widgets/lib/model-label'
+import { filterSessions, groupSessions } from '../../../../widgets/lib/session-groups'
+import { readSessionIdFromSearch, sessionUrl } from '../../../../widgets/lib/session-link'
+import type { AgentItem } from '../../../../widgets/api/interface/assets'
+import type { ProjectItem } from '../../../../widgets/api/interface/projects'
+import type { ProviderItem } from '../../../../widgets/api/interface/providers'
+import type { SessionDetail, SessionItem } from '../../../../widgets/api/interface/sessions'
+import {
+  readLastSessionId,
+  readSessionArchiveFilter,
+  readSessionView,
+  readSidebarCollapsed,
+  rememberSessionId,
+  writeSessionArchiveFilter,
+  writeSessionView,
+  writeSidebarCollapsed,
+  type SessionArchiveFilter,
+  type SessionView,
+} from '../../../../common/config/preferences'
+
+/**
+ * 会话列表数据：加载会话/项目/Agent/供应商，维护选择、历史、搜索与分组。
+ * 新建会话的本地预插入走 `claimCreatedSession`，跳过一次历史拉取。
+ */
+export function useSessionData(): {
+  sessions: SessionItem[]
+  projects: ProjectItem[]
+  agents: AgentItem[]
+  providers: ProviderItem[]
+  loading: boolean
+  error: string | null
+  setError: (error: string | null) => void
+  searchQuery: string
+  setSearchQuery: (query: string) => void
+  view: SessionView
+  archiveFilter: SessionArchiveFilter
+  collapsed: boolean
+  collapsedProjects: Set<string>
+  expandedSessions: Set<string>
+  checked: Set<string>
+  setChecked: (checked: Set<string>) => void
+  selectMode: boolean
+  setSelectMode: (mode: boolean) => void
+  viewMenuOpen: boolean
+  setViewMenuOpen: (open: boolean) => void
+  sidebarOpen: boolean
+  setSidebarOpen: (open: boolean) => void
+  selectedId: string | null
+  setSelectedId: (id: string | null) => void
+  detail: SessionDetail | null
+  setDetail: (detail: SessionDetail | null) => void
+  selected: SessionItem | SessionDetail | null
+  selectedProject: ProjectItem | null
+  groups: ReturnType<typeof groupSessions>
+  load: () => Promise<void>
+  claimCreatedSession: (session: SessionDetail) => void
+  consumeSkipHistory: (id: string) => boolean
+  toggleCollapsed: () => void
+  changeView: (next: SessionView) => void
+  changeArchiveFilter: (next: SessionArchiveFilter) => void
+  toggleProjectCollapsed: (key: string) => void
+  toggleSessionExpanded: (key: string) => void
+  removeProjectCollapse: (key: string) => void
+  toggleCheck: (id: string, on?: boolean) => void
+  chooseModel: (kind: string | null, model: string | null) => Promise<void>
+} {
+  const [sessions, setSessions] = useState<SessionItem[]>([])
+  const [projects, setProjects] = useState<ProjectItem[]>([])
+  const [agents, setAgents] = useState<AgentItem[]>([])
+  const [providers, setProviders] = useState<ProviderItem[]>([])
+  const [view, setView] = useState<SessionView>(() => readSessionView())
+  const [archiveFilter, setArchiveFilter] = useState<SessionArchiveFilter>(() =>
+    readSessionArchiveFilter(),
+  )
+  const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed())
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(() =>
+    readSessionIdFromSearch(window.location.search),
+  )
+  const [detail, setDetail] = useState<SessionDetail | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [selectMode, setSelectMode] = useState(false)
+  const [checked, setChecked] = useState<Set<string>>(() => new Set())
+  const [viewMenuOpen, setViewMenuOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(() => new Set())
+  const [expandedSessions, setExpandedSessions] = useState<Set<string>>(() => new Set())
+  const selectSeq = useRef(0)
+  const skipDetailFor = useRef<string | null>(null)
+  const skipMessagesFor = useRef<string | null>(null)
+  const projectsInit = useRef(false)
+  /** 刚落库的新会话：列表可能因 U-01（无消息的默认标题会话不显示）暂时缺失，兜底时保留。 */
+  const createdSessionRef = useRef<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [sessionResult, projectResult, agentResult, providerResult] = await Promise.all([
+        api.listSessions(),
+        api.listProjects(),
+        api.listAgents(),
+        api.listProviders(),
+      ])
+      setSessions(sessionResult.sessions)
+      setProjects(projectResult.projects)
+      setAgents(agentResult.agents)
+      setProviders(providerResult.providers)
+      setSelectedId((current) => {
+        if (
+          current !== null &&
+          (sessionResult.sessions.some((item) => item.id === current) ||
+            current === createdSessionRef.current)
+        ) {
+          return current
+        }
+        // 登录过期后回到原会话：上次选中的 id 仍存在时优先恢复。
+        const remembered = readLastSessionId()
+        if (remembered !== null && sessionResult.sessions.some((item) => item.id === remembered)) {
+          return remembered
+        }
+        return sessionResult.sessions[0]?.id ?? null
+      })
+    } catch (caught) {
+      setError(describe(caught))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    rememberSessionId(selectedId)
+    // 切走后不再保护：只保留当前选中的新建会话。
+    if (selectedId !== createdSessionRef.current) {
+      createdSessionRef.current = null
+    }
+    // 会话选择同步到地址栏，分享链接可以直接打开同一会话。
+    try {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        sessionUrl(window.location.href, selectedId),
+      )
+    } catch {
+      // 地址栏不可写时不影响会话本身。
+    }
+  }, [selectedId])
+
+  useEffect(() => {
+    const onPopState = (): void => {
+      setSelectedId(readSessionIdFromSearch(window.location.search))
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  useEffect(() => {
+    if (selectedId === null) {
+      setDetail(null)
+      return
+    }
+    if (skipDetailFor.current === selectedId) {
+      // 新建会话刚落库：详情已由 claimCreatedSession 预填，跳过一次拉取。
+      skipDetailFor.current = null
+      return
+    }
+    const token = ++selectSeq.current
+    setError(null)
+    api
+      .getSession(selectedId)
+      .then((result) => {
+        if (token === selectSeq.current) {
+          setDetail(result.session)
+        }
+      })
+      .catch((caught: unknown) => {
+        if (token === selectSeq.current) {
+          setError(describe(caught))
+        }
+      })
+  }, [selectedId])
+
+  useEffect(() => {
+    setChecked((current) => {
+      const existing = new Set(sessions.map((item) => item.id))
+      const next = new Set([...current].filter((id) => existing.has(id)))
+      return next.size === current.size ? current : next
+    })
+  }, [sessions])
+
+  useEffect(() => {
+    // 对齐 Harness：灰色（未选中）工作区默认收起，只有当前会话所在工作区展开。
+    if (projectsInit.current || projects.length === 0) {
+      return
+    }
+    projectsInit.current = true
+    setCollapsedProjects(
+      new Set(
+        projects
+          .filter((project) => !sessions.some((item) => item.id === selectedId && item.projectId === project.id))
+          .map((project) => `project:${project.id}`),
+      ),
+    )
+  }, [projects, sessions, selectedId])
+
+
+  const groups = useMemo(() => {
+    const filtered = filterSessions(sessions, projects, searchQuery, archiveFilter)
+    return groupSessions(filtered, projects, view)
+  }, [sessions, projects, view, searchQuery, archiveFilter])
+  const selected =
+    sessions.find((item) => item.id === selectedId) ??
+    (detail !== null && detail.id === selectedId ? detail : null)
+  const selectedProject = projects.find((item) => item.id === selected?.projectId) ?? null
+
+  useEffect(() => {
+    // 选中会话切换后确保其所属工作区展开；不主动收起用户手动展开的分组。
+    if (selected === null) {
+      return
+    }
+    const key = selected.projectId === null ? 'ungrouped' : `project:${selected.projectId}`
+    setCollapsedProjects((current) => {
+      if (!current.has(key)) {
+        return current
+      }
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+  }, [selected])
+
+  const toggleCollapsed = (): void => {
+    setCollapsed((current) => {
+      const next = !current
+      writeSidebarCollapsed(next)
+      return next
+    })
+  }
+
+  const changeView = (next: SessionView): void => {
+    setView(next)
+    writeSessionView(next)
+  }
+
+  const changeArchiveFilter = (next: SessionArchiveFilter): void => {
+    setArchiveFilter(next)
+    writeSessionArchiveFilter(next)
+  }
+
+  /** 新建会话落库后调用：本地预插入并跳过一次历史拉取。 */
+  const claimCreatedSession = (session: SessionDetail): void => {
+    skipDetailFor.current = session.id
+    skipMessagesFor.current = session.id
+    createdSessionRef.current = session.id
+    // 先插入本地会话，避免等待 load 才从欢迎页切换到对话。
+    setSessions((current) => [
+      session,
+      ...current.filter((item) => item.id !== session.id),
+    ])
+    setSelectedId(session.id)
+    setDetail(session)
+  }
+
+  /** 聊天侧消费跳过标记：新建会话的消息历史已在本地，无需拉取。 */
+  const consumeSkipHistory = useCallback((id: string): boolean => {
+    if (skipMessagesFor.current === id) {
+      skipMessagesFor.current = null
+      return true
+    }
+    return false
+  }, [])
+
+  const toggleProjectCollapsed = (key: string): void => {
+    setCollapsedProjects((current) => {
+      const next = new Set(current)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+    // 折叠分组重置其水位线展开状态（对齐 Harness：折叠即回到初始 5 条）。
+    setExpandedSessions((current) => {
+      if (!current.has(key)) {
+        return current
+      }
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+  }
+
+  const toggleSessionExpanded = (key: string): void => {
+    setExpandedSessions((current) => {
+      const next = new Set(current)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
+
+  /** 项目删除后清理其折叠状态，避免残留不可见的分组键。 */
+  const removeProjectCollapse = (key: string): void => {
+    setCollapsedProjects((current) => {
+      if (!current.has(key)) {
+        return current
+      }
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+  }
+
+  const toggleCheck = (id: string, on?: boolean): void => {
+    setChecked((current) => {
+      const next = new Set(current)
+      const shouldCheck = on ?? !next.has(id)
+      if (shouldCheck) {
+        next.add(id)
+      } else {
+        next.delete(id)
+      }
+      return next
+    })
+  }
+
+  const chooseModel = async (kind: string | null, model: string | null): Promise<void> => {
+    if (selectedId === null) {
+      return
+    }
+    try {
+      await api.updateSession(selectedId, {
+        providerKind:
+          kind === null ? null : (kind as 'openai' | 'anthropic' | 'deepseek' | 'custom'),
+        model,
+      })
+      await load()
+      const result = await api.getSession(selectedId)
+      setDetail(result.session)
+      toast.success(`已切换为 ${modelLabel(kind, model)}`)
+    } catch (caught) {
+      setError(describe(caught))
+    }
+  }
+
+  return {
+    sessions,
+    projects,
+    agents,
+    providers,
+    loading,
+    error,
+    setError,
+    searchQuery,
+    setSearchQuery,
+    view,
+    archiveFilter,
+    collapsed,
+    collapsedProjects,
+    expandedSessions,
+    checked,
+    setChecked,
+    selectMode,
+    setSelectMode,
+    viewMenuOpen,
+    setViewMenuOpen,
+    sidebarOpen,
+    setSidebarOpen,
+    selectedId,
+    setSelectedId,
+    detail,
+    setDetail,
+    selected,
+    selectedProject,
+    groups,
+    load,
+    claimCreatedSession,
+    consumeSkipHistory,
+    toggleCollapsed,
+    changeView,
+    changeArchiveFilter,
+    toggleProjectCollapsed,
+    toggleSessionExpanded,
+    removeProjectCollapse,
+    toggleCheck,
+    chooseModel,
+  }
+}
