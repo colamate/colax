@@ -9,7 +9,6 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import readline, { type Interface } from 'node:readline'
 
 import { and, eq, inArray } from 'drizzle-orm'
 
@@ -19,22 +18,19 @@ import { holaSessionEvents } from '../../common/database/schema.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
 import { prepareHome, repoRoot } from '../host/host.service.js'
 import { chatRouteKey, resolveChatRoute, type ChatRoute } from './chat.route.js'
-import type { NotificationHandler, Pending, RpcFrame, SessionLike } from './chat.types.js'
+import { JsonRpcTransport } from './chat.rpc.js'
+import type { NotificationHandler, SessionLike } from './chat.types.js'
 
 const MAX_RUNTIME_SECONDS = 15 * 60
 const MAX_RUNTIMES = 4
 const runtimes = new Map<string, SdkRuntime>()
 
-/** 单个会话的 SDK 子进程封装：JSON-RPC 收发、通知分发与生命周期。 */
+/** 单个会话的 SDK 子进程封装：传输委托给 JsonRpcTransport，本类只保留会话状态机。 */
 class SdkRuntime {
   readonly sessionId: string
   readonly userId: string
+  private readonly transport: JsonRpcTransport
   private readonly child: ChildProcess
-  private readonly lines: Interface
-  private seq = 0
-  private readonly pending = new Map<number, Pending>()
-  private readonly handlers = new Set<NotificationHandler>()
-  private readonly exitHandlers = new Set<(message: string) => void>()
   private ready = false
   stopped = false
   cwd = ''
@@ -48,18 +44,8 @@ class SdkRuntime {
     this.sessionId = sessionId
     this.userId = userId
     this.child = child
-    this.lines = readline.createInterface({ input: child.stdout! })
-    this.lines.on('line', (line) => this.handleLine(line))
-    child.stderr?.on('data', (chunk: Buffer) => {
-      console.error(`[openbot-chat ${sessionId.slice(0, 8)}] ${chunk.toString().trim()}`)
-    })
-    child.once('exit', (code, signal) => {
-      const message = `Harness SDK 退出（code=${String(code)}, signal=${String(signal)}）`
-      for (const pending of this.pending.values()) {
-        clearTimeout(pending.timer)
-        pending.reject(new Error(message))
-      }
-      this.pending.clear()
+    this.transport = new JsonRpcTransport(child)
+    this.transport.onExit((message) => {
       for (const handler of this.exitHandlers) {
         handler(message)
       }
@@ -69,69 +55,15 @@ class SdkRuntime {
     })
   }
 
-  private handleLine(line: string): void {
-    let frame: RpcFrame
-    try {
-      frame = JSON.parse(line) as RpcFrame
-    } catch {
-      return
-    }
+  private readonly exitHandlers = new Set<(message: string) => void>()
 
-    if (frame.id !== undefined && frame.method !== undefined) {
-      // Server-to-client 请求要立即响应：审批拒绝、提问取消，避免无 UI 时整轮挂死。
-      const result =
-        frame.method === 'approval/request'
-          ? { outcome: 'rejected' }
-          : frame.method === 'user-question/ask'
-            ? { cancelled: true }
-            : {}
-      this.write({ jsonrpc: '2.0', id: frame.id, result })
-      return
-    }
-    if (frame.id !== undefined) {
-      const pending = this.pending.get(frame.id)
-      if (pending === undefined) {
-        return
-      }
-      this.pending.delete(frame.id)
-      clearTimeout(pending.timer)
-      if (frame.error !== undefined) {
-        pending.reject(new Error(frame.error.message ?? 'Harness SDK request failed'))
-      } else {
-        pending.resolve(frame.result)
-      }
-      return
-    }
-    if (frame.method !== undefined) {
-      for (const handler of this.handlers) {
-        handler(frame)
-      }
-    }
-  }
-
-  private write(frame: Record<string, unknown>): void {
-    this.child.stdin?.write(`${JSON.stringify(frame)}\n`)
-  }
-
+  /** 委托传输层发送请求；保留旧调用点不变。 */
   request(method: string, params: Record<string, unknown>, timeoutMs = 30_000): Promise<unknown> {
-    if (!this.child.stdin?.writable) {
-      return Promise.reject(new Error('Harness SDK 未在运行'))
-    }
-    const id = ++this.seq
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id)
-        reject(new Error(`Harness SDK 请求超时：${method}`))
-      }, timeoutMs)
-      timer.unref()
-      this.pending.set(id, { resolve, reject, timer })
-      this.write({ jsonrpc: '2.0', id, method, params })
-    })
+    return this.transport.request(method, params, timeoutMs)
   }
 
   onNotification(handler: NotificationHandler): () => void {
-    this.handlers.add(handler)
-    return () => this.handlers.delete(handler)
+    return this.transport.onNotification(handler)
   }
 
   onExit(handler: (message: string) => void): () => void {
@@ -162,6 +94,12 @@ class SdkRuntime {
         // 上次运行时可能已持久化对话；resume 只是尽力而为，日志缺失时直接开新会话。
         await this.request('session/resume', { sessionId: this.sessionId }).catch(() => undefined)
       }
+      // initialize 的 cwd 已固定进程目录；再尽力同步 Harness 的工作区边界，
+      // 让 workspace-write 与审批策略跟随会话目录，老版本直接忽略该方法。
+      await this.request('session/working-directory/set', {
+        sessionId: this.sessionId,
+        path: cwd,
+      }).catch(() => undefined)
       this.routeKey = chatRouteKey(route)
       this.ready = true
     })()
@@ -173,7 +111,7 @@ class SdkRuntime {
   }
 
   close(): void {
-    this.child.kill('SIGTERM')
+    this.transport.close()
   }
 
   /** Abort the current turn; the exit handler turns this into a normal stop. */
@@ -197,7 +135,14 @@ async function hasChatHistory(sessionId: string): Promise<boolean> {
   return row !== undefined
 }
 
-async function resolveCwd(session: SessionLike): Promise<string> {
+/**
+ * 解析会话生效的工作目录：显式目录优先，否则回退仓库根。
+ *
+ * @param session 仅含目录字段的会话投影
+ * @returns 存在且为目录的绝对路径
+ * @throws 目录缺失或不是文件夹时抛出对应的 AppError
+ */
+export async function resolveCwd(session: SessionLike): Promise<string> {
   const cwd = session.workspaceDir ?? repoRoot()
   if (!existsSync(cwd)) {
     throw badRequest(`会话目录不存在：${cwd}`, 'CHAT_WORKSPACE_MISSING')

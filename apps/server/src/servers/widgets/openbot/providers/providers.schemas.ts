@@ -40,3 +40,11 @@ export const UpdateProviderSchema = CreateProviderSchema.partial().refine(
   (value) => Object.keys(value).length > 0,
   { message: 'At least one field is required' },
 )
+
+/** 连通性测试入参：显式连接参数，或指向已存供应商（服务端解密密钥）。 */
+export const TestProviderSchema = z.object({
+  kind: ProviderKindSchema.optional(),
+  baseUrl: z.string().trim().max(512).nullable().optional(),
+  apiKey: z.string().max(4096).nullable().optional(),
+  providerId: z.string().uuid().nullable().optional(),
+})

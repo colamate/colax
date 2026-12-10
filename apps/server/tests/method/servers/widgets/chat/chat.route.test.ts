@@ -1,0 +1,37 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { describe, expect, it } from 'vitest'
+
+import { chatRouteKey, type ChatRoute } from '../../../../../src/servers/widgets/chat/chat.route.js'
+
+function route(overrides: Partial<ChatRoute> = {}): ChatRoute {
+  return {
+    provider: 'colax-user',
+    model: 'm',
+    baseUrl: 'https://gateway.example/v1',
+    apiKeyEnv: 'COLAX_PROVIDER_KEY',
+    apiKey: 'k',
+    contextWindow: 131_072,
+    maxOutput: null,
+    reasoning: false,
+    kind: 'custom',
+    ...overrides,
+  }
+}
+
+describe('chatRouteKey', () => {
+  it('接线协议变化时指纹变化，运行时才会重建', () => {
+    expect(chatRouteKey(route({ kind: 'custom' }))).not.toBe(
+      chatRouteKey(route({ kind: 'anthropic' })),
+    )
+  })
+
+  it('同类型同参数指纹稳定', () => {
+    expect(chatRouteKey(route())).toBe(chatRouteKey(route()))
+  })
+})

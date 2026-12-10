@@ -28,24 +28,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/widgets/ui/spinner'
 import { Switch } from '@/widgets/ui/switch'
 import { api } from '../../../../widgets/api/api'
-import type { ProviderDraft, ProviderItem } from '../../../../widgets/api/interface/providers'
+import type {
+  ProviderDraft,
+  ProviderItem,
+  ProviderKindMeta,
+} from '../../../../widgets/api/interface/providers'
 import type { ProviderFormValues } from '../../interface/types'
+import { kindMetaOf, wireLabel, FALLBACK_KINDS } from '../../lib/provider-kind'
 import { describe } from '../../../../widgets/lib/describe-error'
 import styles from './ProviderPanel.module.css'
-
-const KIND_OPTIONS: Array<{ value: ProviderItem['kind']; label: string }> = [
-  { value: 'openai', label: 'OpenAI' },
-  { value: 'anthropic', label: 'Anthropic' },
-  { value: 'deepseek', label: 'DeepSeek' },
-  { value: 'custom', label: 'OpenAI 兼容' },
-]
-
-const KIND_LABELS: Record<ProviderItem['kind'], string> = {
-  openai: 'OpenAI',
-  anthropic: 'Anthropic',
-  deepseek: 'DeepSeek',
-  custom: 'OpenAI 兼容',
-}
+import { ProviderConnectionTest } from './ProviderConnectionTest'
 
 const EMPTY_PROVIDER: ProviderFormValues = {
   kind: 'openai',
@@ -64,6 +56,7 @@ const EMPTY_PROVIDER: ProviderFormValues = {
 /** 模型供应商：列表、启停、默认与编辑弹窗。 */
 export function ProviderPanel(): ReactElement {
   const [providers, setProviders] = useState<ProviderItem[]>([])
+  const [kinds, setKinds] = useState<ProviderKindMeta[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [editing, setEditing] = useState<ProviderItem | null | undefined>(undefined)
   const [form, setForm] = useState<ProviderFormValues>(EMPTY_PROVIDER)
@@ -74,8 +67,12 @@ export function ProviderPanel(): ReactElement {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const result = await api.listProviders()
-      setProviders(result.providers)
+      const [providerResult, kindResult] = await Promise.all([
+        api.listProviders(),
+        api.listKinds().catch(() => null),
+      ])
+      setProviders(providerResult.providers)
+      if (kindResult !== null) setKinds(kindResult.kinds)
     } catch (caught) {
       toast.error(describe(caught))
     } finally {
@@ -176,13 +173,15 @@ export function ProviderPanel(): ReactElement {
     }
   }
 
+  const formMeta = kindMetaOf(kinds, form.kind)
+
   return (
     <div className={styles.panel}>
       <div className={styles.head}>
         <div className={styles.headText}>
           <div className={styles.title}>模型供应商</div>
           <div className={styles.hint}>
-            对接 OpenAI 兼容接口；密钥只写不读，默认供应商会用于新会话。
+            对接 OpenAI 兼容网关与 Anthropic 原生接口；密钥只写不读，默认供应商会用于新会话。
           </div>
         </div>
         <Button onClick={() => openEditor(null)}>
@@ -200,7 +199,10 @@ export function ProviderPanel(): ReactElement {
               <CardContent className={styles.cardBody}>
                 <div className={styles.row}>
                   <span className={styles.providerName}>{provider.label}</span>
-                  <Badge variant="secondary">{KIND_LABELS[provider.kind]}</Badge>
+                  <Badge variant="secondary">{kindMetaOf(kinds, provider.kind).label}</Badge>
+                  <Badge variant="outline">
+                    {wireLabel(kindMetaOf(kinds, provider.kind).wire)}
+                  </Badge>
                   {provider.isDefault && <Badge>默认</Badge>}
                   {!provider.enabled && <Badge variant="outline">已停用</Badge>}
                   <div className={styles.rowActions}>
@@ -292,13 +294,14 @@ export function ProviderPanel(): ReactElement {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {KIND_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
+                    {(kinds ?? FALLBACK_KINDS).map((option) => (
+                      <SelectItem key={option.kind} value={option.kind}>
                         {option.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                <div className={styles.hint}>{kindMetaOf(kinds, form.kind).hint}</div>
               </div>
             </div>
 
@@ -308,7 +311,7 @@ export function ProviderPanel(): ReactElement {
                 id="provider-base"
                 value={form.baseUrl}
                 onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
-                placeholder="https://api.deepseek.com/v1"
+                placeholder={formMeta.defaultBaseUrl ?? 'https://gateway.example/v1'}
                 maxLength={512}
               />
             </div>
@@ -320,7 +323,7 @@ export function ProviderPanel(): ReactElement {
                   id="provider-model"
                   value={form.model}
                   onChange={(event) => setForm({ ...form, model: event.target.value })}
-                  placeholder="deepseek-chat"
+                  placeholder={formMeta.defaultModel ?? '从下方测试连接拉取后点选填入'}
                   maxLength={128}
                 />
               </div>
@@ -335,6 +338,14 @@ export function ProviderPanel(): ReactElement {
                 />
               </div>
             </div>
+
+            <ProviderConnectionTest
+              kind={form.kind}
+              baseUrl={form.baseUrl}
+              apiKey={form.apiKey}
+              providerId={editing === null || editing === undefined ? null : editing.id}
+              onPickModel={(model) => setForm((current) => ({ ...current, model }))}
+            />
 
             <div className={styles.grid3}>
               <NumberField

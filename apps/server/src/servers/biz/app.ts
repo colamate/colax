@@ -24,8 +24,17 @@ import { closeRedis } from '../common/libs/redis.js'
  */
 const DEV_LOOPBACK_ORIGIN = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/
 
+/**
+ * Tauri WebView 的固定来源：macOS/Linux 为 `tauri://localhost`，
+ * Windows 为 `http(s)://tauri.localhost`。普通网页无法伪造 Origin，
+ * 因此无条件放行不会扩大浏览器的攻击面，桌面端也能直连生产 Server。
+ */
+const TAURI_ORIGINS = ['tauri://localhost', 'http://tauri.localhost', 'https://tauri.localhost']
+
 function allowedOrigins(): Array<string | RegExp> {
-  return env.NODE_ENV === 'production' ? corsOrigins : [...corsOrigins, DEV_LOOPBACK_ORIGIN]
+  return env.NODE_ENV === 'production'
+    ? [...corsOrigins, ...TAURI_ORIGINS]
+    : [...corsOrigins, ...TAURI_ORIGINS, DEV_LOOPBACK_ORIGIN]
 }
 
 function loggerConfig() {
