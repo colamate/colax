@@ -213,12 +213,14 @@ export function useSessionData(): {
     setCollapsedProjects(
       new Set(
         projects
-          .filter((project) => !sessions.some((item) => item.id === selectedId && item.projectId === project.id))
+          .filter(
+            (project) =>
+              !sessions.some((item) => item.id === selectedId && item.projectId === project.id),
+          )
           .map((project) => `project:${project.id}`),
       ),
     )
   }, [projects, sessions, selectedId])
-
 
   const groups = useMemo(() => {
     const filtered = filterSessions(sessions, projects, searchQuery, archiveFilter)
@@ -269,10 +271,7 @@ export function useSessionData(): {
     skipMessagesFor.current = session.id
     createdSessionRef.current = session.id
     // 先插入本地会话，避免等待 load 才从欢迎页切换到对话。
-    setSessions((current) => [
-      session,
-      ...current.filter((item) => item.id !== session.id),
-    ])
+    setSessions((current) => [session, ...current.filter((item) => item.id !== session.id)])
     setSelectedId(session.id)
     setDetail(session)
   }
