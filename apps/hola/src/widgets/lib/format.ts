@@ -39,3 +39,17 @@ export function timeLabel(value: string): string {
     minute: '2-digit',
   })
 }
+
+/**
+ * 耗时标签：不到 1 秒显示毫秒，超过则显示秒并去掉多余的零。
+ *
+ * @param milliseconds 毫秒；未知时为 null
+ * @returns 可读耗时，未知时返回“—”
+ */
+export function formatDurationMs(milliseconds: number | null): string {
+  if (milliseconds === null || !Number.isFinite(milliseconds)) return '—'
+  const value = Math.max(0, milliseconds)
+  if (value < 1000) return `${String(Math.round(value))} 毫秒`
+  const seconds = Number((value / 1000).toFixed(value < 10_000 ? 2 : 1))
+  return `${String(seconds)} 秒`
+}

@@ -13,6 +13,8 @@ export interface ChatTool {
   output?: string
   isError?: boolean
   status: 'running' | 'done' | 'error'
+  /** 结果事件落库时间；用于会话页计算工具耗时。 */
+  finishedAt?: string
 }
 
 /** One persisted chat bubble / reasoning block / tool card. */

@@ -11,10 +11,17 @@
   max-width: var(--content-w);
   margin: 0 auto;
   flex-direction: column;
-  gap: 28px;
+  gap: 32px;
   padding: var(--sp-4) 0;
 }
 
+.turnBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* 用户消息 */
 .userRow {
   display: flex;
   flex-direction: column;
@@ -44,145 +51,377 @@
 .userMeta {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   margin-top: 6px;
   padding-right: 4px;
   font-size: 10px;
   color: var(--c-fg-2);
 }
 
-.notice {
-  display: flex;
+.metaIcon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 4px 0;
-  font-size: var(--fs-xs);
+  border-radius: var(--r-xs);
   color: var(--c-fg-2);
 }
 
-.notice svg {
+.metaIcon:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.metaIcon svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* 助手轮次 */
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.turnHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.turnToggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--r-sm);
+  padding: 3px 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.turnToggle:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.turnState {
+  display: inline-flex;
+  color: var(--c-fg-3);
+}
+
+.turnState svg {
+  width: 13px;
+  height: 13px;
+}
+
+.turnStateLive {
+  color: var(--c-accent);
+}
+
+.turnChevron {
+  display: inline-flex;
+  color: var(--c-fg-3);
+}
+
+.turnChevron svg {
+  width: 13px;
+  height: 13px;
+}
+
+.turnRule {
+  height: 1px;
+  flex: 1;
+  background: var(--c-border);
+}
+
+/* 过程组 */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.groupHead {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-sm);
+  padding: 3px 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  text-align: left;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.groupHead:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.groupIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--c-fg-3);
+}
+
+.groupIcon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.groupTitle {
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.groupDetail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-fg-3);
+}
+
+.groupChevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--c-fg-3);
+  opacity: 0.6;
+}
+
+.groupHead:hover .groupChevron {
+  opacity: 1;
+}
+
+.groupChevron svg {
+  width: 13px;
+  height: 13px;
+}
+
+.groupBody {
+  display: flex;
+  max-height: min(400px, 50vh);
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px 19px;
+  overflow-y: auto;
+}
+
+/* 过程行 */
+.processItem {
+  display: flex;
+  flex-direction: column;
+}
+
+.processRow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.processRow:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.processIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--c-fg-3);
+}
+
+.processIcon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.processLabel {
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.processDot {
+  flex-shrink: 0;
+  color: var(--c-fg-3);
+}
+
+.processSummary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-fg-2);
+}
+
+.processChevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--c-fg-3);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.processRow:hover .processChevron,
+.processRow:focus-visible .processChevron {
+  opacity: 1;
+}
+
+.processChevron svg {
   width: 12px;
   height: 12px;
 }
 
-.turn {
+.runningChip {
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--c-accent-soft);
+  padding: 0 6px;
+  font-size: 10px;
+  color: var(--c-accent);
+}
+
+.failedChip {
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--c-danger-soft);
+  padding: 0 6px;
+  font-size: 10px;
+  color: var(--c-danger);
+}
+
+.processBody {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-}
-
-.turnBody {
-  display: flex;
-  width: 100%;
-  justify-content: flex-start;
-  gap: var(--sp-3);
-}
-
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-top: 2px;
-  flex-shrink: 0;
-  border-radius: 6px;
-  background: var(--c-fg);
-  color: var(--c-bg);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.turnContent {
-  min-width: 0;
-  max-width: min(100%, 680px);
-  flex: 1;
-}
-
-.reasoning {
-  margin-bottom: var(--sp-2);
-}
-
-.reasoningSummary {
-  cursor: pointer;
-  user-select: none;
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
-.reasoningSummary:hover {
-  color: var(--c-fg);
-}
-
-.reasoningText {
-  margin-top: var(--sp-2);
+  gap: var(--sp-2);
+  margin: 2px 0 6px 19px;
   border-left: 1px solid var(--c-border);
-  padding-left: var(--sp-3);
+  padding: 2px 0 2px var(--sp-3);
+}
+
+.reasoningMarkdown {
   font-size: 13px;
+  line-height: 1.65;
   color: var(--c-fg-2);
 }
 
-.toolCard {
-  margin-bottom: var(--sp-2);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-sunken);
-  padding: 10px 14px;
-}
-
-.toolHead {
+.toolMeta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-
-.toolHead svg {
-  width: 14px;
-  height: 14px;
-  color: var(--c-fg-2);
-}
-
-.toolName {
-  font-weight: 500;
-}
-
-.toolDetails {
-  margin-top: 6px;
-}
-
-.toolSummary {
-  cursor: pointer;
-  user-select: none;
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
 
-.toolSummary:hover {
-  color: var(--c-fg);
+.toolStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
-.toolPre {
-  margin-top: var(--sp-2);
-  max-height: 240px;
-  overflow: auto;
-  border-radius: var(--r-sm);
-  background: var(--c-bg);
-  padding: 10px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.toolStatus svg {
+  width: 12px;
+  height: 12px;
 }
 
-.toolPreError {
-  background: var(--c-danger-soft);
+.toolStatusError {
   color: var(--c-danger);
 }
 
-.conclusion {
+.toolDuration {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--c-fg-3);
+}
+
+.toolSpacer {
+  flex: 1;
+}
+
+.toolAction {
+  height: 22px;
+  gap: 4px;
+  padding: 0 5px;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.toolAction svg {
+  width: 11px;
+  height: 11px;
+}
+
+.toolSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.toolSectionTitle {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--c-fg-3);
+}
+
+.toolPre {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-code-bg);
+  padding: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--c-code-fg);
+}
+
+.toolOutput {
+  white-space: pre-wrap;
+}
+
+.toolPreError {
+  border-color: color-mix(in srgb, var(--c-danger) 40%, var(--c-border));
+  color: var(--c-danger);
+}
+
+.spinning {
+  animation: spin 900ms linear infinite;
+}
+
+.errorIcon {
+  color: var(--c-danger);
+}
+
+.doneIcon {
+  color: var(--c-success);
+}
+
+/* 助手正文 */
+.reply {
   font-size: var(--fs-chat);
   line-height: 1.72;
   letter-spacing: -0.006em;
@@ -193,7 +432,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
@@ -203,29 +441,14 @@
   height: 12px;
 }
 
+/* 轮次页脚 */
 .turnMeta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-  padding-left: 36px;
+  gap: var(--sp-2);
   font-size: 10px;
   color: var(--c-fg-2);
-}
-
-@media (min-width: 640px) {
-  .turnMeta,
-  .userMeta {
-    opacity: 0;
-    transition: opacity var(--dur) var(--ease);
-  }
-
-  .turn:hover .turnMeta,
-  .turn:focus-within .turnMeta,
-  .userRow:hover .userMeta,
-  .userRow:focus-within .userMeta {
-    opacity: 1;
-  }
 }
 
 .metaButton {
@@ -246,13 +469,22 @@
   height: 12px;
 }
 
-.streaming {
+.notice {
   display: flex;
-  align-items: flex-start;
-  gap: var(--sp-3);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
 }
 
-.streamingText {
+.notice svg {
+  width: 12px;
+  height: 12px;
+}
+
+.streaming {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -264,4 +496,19 @@
 .streamingSpinner {
   width: 14px;
   height: 14px;
+}
+
+@media (min-width: 640px) {
+  .turnMeta,
+  .userMeta {
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease);
+  }
+
+  .turnBlock:hover .turnMeta,
+  .turnBlock:focus-within .turnMeta,
+  .turnBlock:hover .userMeta,
+  .turnBlock:focus-within .userMeta {
+    opacity: 1;
+  }
 }

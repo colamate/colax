@@ -6,6 +6,7 @@
  */
 
 import type { SessionEvent } from '../../../widgets/api/interface/sessions'
+import { formatDurationMs } from '../../../widgets/lib/format'
 
 /** 轨迹记录类型：与 Harness 的账本语义对齐，但不依赖其内部节点。 */
 export type TrajectoryKind = 'user' | 'reasoning' | 'assistant' | 'tool' | 'stop'
@@ -358,11 +359,7 @@ export function filterTrajectory(model: TrajectoryModel, query: string): Traject
  * @returns 可读耗时，未知时返回“—”
  */
 export function formatTrajectoryDuration(milliseconds: number | null): string {
-  if (milliseconds === null || !Number.isFinite(milliseconds)) return '—'
-  const value = Math.max(0, milliseconds)
-  if (value < 1000) return `${String(Math.round(value))} 毫秒`
-  const seconds = Number((value / 1000).toFixed(value < 10_000 ? 2 : 1))
-  return `${String(seconds)} 秒`
+  return formatDurationMs(milliseconds)
 }
 
 /**

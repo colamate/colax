@@ -148,3 +148,68 @@
 .markdown strong {
   font-weight: 600;
 }
+
+/* 代码块：标题栏 + 复制；pre 只负责正文。 */
+.codeBlock {
+  margin: var(--sp-3) 0;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-code-bg);
+}
+
+.codeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--c-border);
+  background: color-mix(in srgb, var(--c-fg) 3%, transparent);
+  padding: 3px 8px;
+}
+
+.codeLang {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--c-fg-3);
+}
+
+.codeCopy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-xs);
+  padding: 2px 5px;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.codeCopy:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.codeCopy svg {
+  width: 11px;
+  height: 11px;
+}
+
+.codeBlock pre {
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.tableWrap {
+  margin: var(--sp-3) 0;
+  overflow-x: auto;
+}
+
+.tableWrap table {
+  margin: 0;
+}
+
+.image {
+  max-width: 100%;
+  border-radius: var(--r-sm);
+}

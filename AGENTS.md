@@ -88,6 +88,8 @@ pnpm build
   会话页顶部的「对话 / 轨迹」切换复用 `GET /sessions/:id/events`，前端在 `pages/sessions/lib/trajectory*.ts`
   投影为按轮次/步骤组织的账本（时间线、折叠、搜索、参数/结果/计时详情），不新增后端接口；
   `hola_session_events.created_at` 为 `timestamp(3)`，工具耗时按毫秒计算。
+  对话侧由 `widgets/lib/chat-turns.ts` 投影为「过程组 + 阶段回复」：保留模型真实顺序，过程组按工具类别
+  汇总并默认收起，回复始终可见；`ChatTool.finishedAt` 由 `listChatMessages` 从结果事件补齐，用于工具耗时。
   用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
   `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
