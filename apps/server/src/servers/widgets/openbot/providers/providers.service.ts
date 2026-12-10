@@ -7,11 +7,11 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { and, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import type { z } from 'zod'
 
 import { db } from '../../../common/database/client.js'
-import { aiProviders } from '../../../common/database/schema.js'
+import { aiProviders, providerModels } from '../../../common/database/schema.js'
 import { badRequest, notFound } from '../../../common/libs/app-error.js'
 import { decryptSecret, encryptSecret } from '../../../common/libs/provider-cipher.js'
 import { probeEndpoint, wireForKind, type ProviderKind } from './probe.service.js'
@@ -20,6 +20,13 @@ import type { CreateProviderSchema, UpdateProviderSchema } from './providers.sch
 type CreateInput = z.infer<typeof CreateProviderSchema>
 type UpdateInput = z.infer<typeof UpdateProviderSchema>
 type ProviderRow = typeof aiProviders.$inferSelect
+
+/** 供应商目录中的一个模型条目：请求 id 与选择器顺序。 */
+export interface ProviderModelItem {
+  id: string
+  model: string
+  position: number
+}
 
 /** 可安全返回给浏览器的供应商投影，不包含任何密文。 */
 export interface PublicProvider {
@@ -31,6 +38,9 @@ export interface PublicProvider {
   contextWindow: number | null
   maxOutput: number | null
   reasoning: boolean
+  apiKeyEnv: string | null
+  compat: Record<string, unknown> | null
+  models: ProviderModelItem[]
   priority: number
   isDefault: boolean
   enabled: boolean
@@ -146,7 +156,7 @@ export async function testProviderConnection(
       baseUrl = row.baseUrl ?? providerDefaults(row.kind).baseUrl
     }
     if (apiKey === null) {
-      apiKey = decryptSecret(row.apiKeyCipher) ?? null
+      apiKey = resolveApiKey(row) ?? null
     }
   }
   if (baseUrl === null || baseUrl.trim() === '') {
@@ -160,7 +170,7 @@ export async function testProviderConnection(
 }
 
 /** API 返回前剥离密文，只暴露 `hasApiKey`；空字段按类型补默认值。 */
-function toPublic(row: ProviderRow): PublicProvider {
+function toPublic(row: ProviderRow, models: ProviderModelItem[]): PublicProvider {
   const defaults = providerDefaults(row.kind)
   return {
     id: row.id,
@@ -171,6 +181,9 @@ function toPublic(row: ProviderRow): PublicProvider {
     contextWindow: row.contextWindow,
     maxOutput: row.maxOutput,
     reasoning: row.reasoning,
+    apiKeyEnv: row.apiKeyEnv,
+    compat: row.compat,
+    models,
     priority: row.priority,
     isDefault: row.isDefault,
     enabled: row.enabled,
@@ -178,6 +191,45 @@ function toPublic(row: ProviderRow): PublicProvider {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
+}
+
+/** 按 `(providerId, position)` 排序读出目录，供列表与运行时共用。 */
+async function loadModels(providerId: string): Promise<ProviderModelItem[]> {
+  const rows = await db
+    .select({
+      id: providerModels.id,
+      model: providerModels.model,
+      position: providerModels.position,
+    })
+    .from(providerModels)
+    .where(eq(providerModels.providerId, providerId))
+    .orderBy(asc(providerModels.position), asc(providerModels.model))
+  return rows
+}
+
+/**
+ * 整单替换一个供应商的模型目录（“更新列表”语义）。
+ * 空数组表示清空目录；调用方负责保证默认模型仍在其中。
+ */
+async function saveModels(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  providerId: string,
+  models: readonly string[],
+): Promise<void> {
+  await tx.delete(providerModels).where(eq(providerModels.providerId, providerId))
+  if (models.length === 0) {
+    return
+  }
+  await tx
+    .insert(providerModels)
+    .values(
+      models.map((model, index) => ({ id: randomUUID(), providerId, model, position: index })),
+    )
+}
+
+/** 去重并保序，供创建/更新入口共用。 */
+function normalizeModels(models: readonly string[]): string[] {
+  return [...new Set(models.map((model) => model.trim()).filter((model) => model !== ''))]
 }
 
 async function ownedProvider(ownerId: string, id: string): Promise<ProviderRow> {
@@ -194,6 +246,7 @@ async function ownedProvider(ownerId: string, id: string): Promise<ProviderRow> 
 
 /**
  * 列出当前用户的供应商，默认项、优先级和更新时间依次决定顺序。
+ * 每个供应商附带其模型目录（`position` 排序），供选择器与运行时共用。
  *
  * @param ownerId 当前用户 ID，来自 JWT `sub`
  */
@@ -203,7 +256,46 @@ export async function listProviders(ownerId: string): Promise<PublicProvider[]> 
     .from(aiProviders)
     .where(eq(aiProviders.ownerId, ownerId))
     .orderBy(desc(aiProviders.isDefault), desc(aiProviders.priority), desc(aiProviders.updatedAt))
-  return rows.map(toPublic)
+  if (rows.length === 0) {
+    return []
+  }
+  const modelRows = await db
+    .select({
+      providerId: providerModels.providerId,
+      id: providerModels.id,
+      model: providerModels.model,
+      position: providerModels.position,
+    })
+    .from(providerModels)
+    .where(
+      inArray(
+        providerModels.providerId,
+        rows.map((row) => row.id),
+      ),
+    )
+    .orderBy(asc(providerModels.position), asc(providerModels.model))
+  const byProvider = new Map<string, ProviderModelItem[]>()
+  for (const item of modelRows) {
+    const list = byProvider.get(item.providerId) ?? []
+    list.push({ id: item.id, model: item.model, position: item.position })
+    byProvider.set(item.providerId, list)
+  }
+  return rows.map((row) => toPublic(row, byProvider.get(row.id) ?? []))
+}
+
+/**
+ * 解析供应商的可用密钥：存储密钥优先，其次是 `apiKeyEnv` 指向的环境变量。
+ * 对应上游“密钥留空用环境认证”；两者都没有时返回 undefined，由调用方兜底。
+ *
+ * @param row 供应商行
+ * @returns 明文密钥或 undefined
+ */
+export function resolveApiKey(row: ProviderRow): string | undefined {
+  return (
+    decryptSecret(row.apiKeyCipher) ??
+    (row.apiKeyEnv === null ? undefined : process.env[row.apiKeyEnv]) ??
+    undefined
+  )
 }
 
 function cipherInput(apiKey: string | null | undefined): string | null | undefined {
@@ -218,12 +310,20 @@ function cipherInput(apiKey: string | null | undefined): string | null | undefin
 
 /**
  * 新建供应商；`isDefault` 为真时先清除该用户其他默认项。
+ * 未显式给目录时，用默认模型种子一条；默认模型一定在目录首位。
  *
  * @param input `apiKey` 只写，写入前会加密
  * @returns 不含密钥明文的供应商
  */
 export async function createProvider(ownerId: string, input: CreateInput): Promise<PublicProvider> {
   const id = randomUUID()
+  const defaults = providerDefaults(input.kind)
+  const defaultModel = input.model ?? defaults.model
+  const directory = normalizeModels(input.models ?? (defaultModel === null ? [] : [defaultModel]))
+  if (defaultModel !== null && !directory.includes(defaultModel)) {
+    directory.unshift(defaultModel)
+  }
+  const effectiveModel = defaultModel ?? directory[0] ?? null
   await db.transaction(async (tx) => {
     if (input.isDefault === true) {
       await tx
@@ -231,7 +331,6 @@ export async function createProvider(ownerId: string, input: CreateInput): Promi
         .set({ isDefault: false })
         .where(and(eq(aiProviders.ownerId, ownerId), eq(aiProviders.isDefault, true)))
     }
-    const defaults = providerDefaults(input.kind)
     await tx.insert(aiProviders).values({
       id,
       ownerId,
@@ -239,16 +338,20 @@ export async function createProvider(ownerId: string, input: CreateInput): Promi
       label: input.label,
       baseUrl: input.baseUrl ?? defaults.baseUrl,
       apiKeyCipher: cipherInput(input.apiKey) ?? null,
-      model: input.model ?? defaults.model,
+      model: effectiveModel,
       contextWindow: input.contextWindow ?? null,
       maxOutput: input.maxOutput ?? null,
       reasoning: input.reasoning ?? false,
+      apiKeyEnv: input.apiKeyEnv ?? null,
+      compat: input.compat ?? null,
       priority: input.priority ?? 0,
       isDefault: input.isDefault ?? false,
       enabled: input.enabled ?? true,
     })
+    await saveModels(tx, id, directory)
   })
-  return toPublic(await ownedProvider(ownerId, id))
+  const row = await ownedProvider(ownerId, id)
+  return toPublic(row, await loadModels(id))
 }
 
 /**
@@ -276,6 +379,33 @@ export async function updateProvider(
         ? defaults.model
         : input.model
   const apiKeyCipher = cipherInput(input.apiKey)
+  const apiKeyEnv =
+    input.apiKeyEnv === undefined
+      ? undefined
+      : input.apiKeyEnv === null || input.apiKeyEnv === ''
+        ? null
+        : input.apiKeyEnv
+  // 默认模型改名时先读出现有目录，事务内只写，避免目录与默认模型脱节。
+  const existingNames =
+    input.models === undefined && model !== undefined && model !== null
+      ? (await loadModels(id)).map((item) => item.model)
+      : []
+  // 只有 `models` 的 PATCH 没有标量列可写；空 `.set({})` 会让 drizzle 抛错并变成 500。
+  const columnPatch = {
+    ...(input.kind !== undefined ? { kind: input.kind } : {}),
+    ...(input.label !== undefined ? { label: input.label } : {}),
+    ...(baseUrl !== undefined ? { baseUrl } : {}),
+    ...(apiKeyCipher !== undefined ? { apiKeyCipher } : {}),
+    ...(model !== undefined ? { model } : {}),
+    ...(input.contextWindow !== undefined ? { contextWindow: input.contextWindow } : {}),
+    ...(input.maxOutput !== undefined ? { maxOutput: input.maxOutput } : {}),
+    ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
+    ...(apiKeyEnv !== undefined ? { apiKeyEnv } : {}),
+    ...(input.compat !== undefined ? { compat: input.compat } : {}),
+    ...(input.priority !== undefined ? { priority: input.priority } : {}),
+    ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
+    ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
+  }
   await db.transaction(async (tx) => {
     if (input.isDefault === true) {
       await tx
@@ -283,24 +413,26 @@ export async function updateProvider(
         .set({ isDefault: false })
         .where(and(eq(aiProviders.ownerId, ownerId), eq(aiProviders.isDefault, true)))
     }
-    await tx
-      .update(aiProviders)
-      .set({
-        ...(input.kind !== undefined ? { kind: input.kind } : {}),
-        ...(input.label !== undefined ? { label: input.label } : {}),
-        ...(baseUrl !== undefined ? { baseUrl } : {}),
-        ...(apiKeyCipher !== undefined ? { apiKeyCipher } : {}),
-        ...(model !== undefined ? { model } : {}),
-        ...(input.contextWindow !== undefined ? { contextWindow: input.contextWindow } : {}),
-        ...(input.maxOutput !== undefined ? { maxOutput: input.maxOutput } : {}),
-        ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
-        ...(input.priority !== undefined ? { priority: input.priority } : {}),
-        ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
-        ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
-      })
-      .where(and(eq(aiProviders.id, id), eq(aiProviders.ownerId, ownerId)))
+    if (Object.keys(columnPatch).length > 0) {
+      await tx
+        .update(aiProviders)
+        .set(columnPatch)
+        .where(and(eq(aiProviders.id, id), eq(aiProviders.ownerId, ownerId)))
+    }
+    if (input.models !== undefined) {
+      const directory = normalizeModels(input.models)
+      if (model !== undefined && model !== null && !directory.includes(model)) {
+        directory.unshift(model)
+      }
+      await saveModels(tx, id, directory)
+    } else if (model !== undefined && model !== null) {
+      if (!existingNames.includes(model)) {
+        await saveModels(tx, id, [model, ...existingNames])
+      }
+    }
   })
-  return toPublic(await ownedProvider(ownerId, id))
+  const row = await ownedProvider(ownerId, id)
+  return toPublic(row, await loadModels(id))
 }
 
 /**
@@ -345,5 +477,5 @@ export async function resolveChatProvider(
   if (row === undefined) {
     return undefined
   }
-  return { provider: toPublic(row), apiKey: decryptSecret(row.apiKeyCipher) }
+  return { provider: toPublic(row, await loadModels(row.id)), apiKey: resolveApiKey(row) }
 }

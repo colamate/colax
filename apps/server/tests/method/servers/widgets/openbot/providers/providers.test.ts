@@ -224,4 +224,187 @@ describe('/openbot/providers', () => {
     const anonymous = await app.inject({ method: 'GET', url: '/openbot/providers' })
     expect(anonymous.statusCode).toBe(401)
   })
+
+  it('seeds the model directory from the default model and keeps it first', async () => {
+    const token = await register('provider-models')
+
+    const created = await createProvider(token, {
+      kind: 'custom',
+      label: '多模型网关',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      models: ['b-model', 'a-model', 'b-model'],
+    })
+    expect(created.statusCode).toBe(201)
+    // 去重保序；默认模型缺省（custom 无默认）时目录即所给顺序
+    expect(created.json().provider.models.map((item: { model: string }) => item.model)).toEqual([
+      'b-model',
+      'a-model',
+    ])
+
+    const withDefault = await createProvider(token, {
+      kind: 'deepseek',
+      label: 'DeepSeek',
+      model: 'deepseek-chat',
+      models: ['deepseek-reasoner'],
+    })
+    expect(withDefault.statusCode).toBe(201)
+    // 显式默认模型不在目录时自动补到首位
+    expect(withDefault.json().provider.models.map((item: { model: string }) => item.model)).toEqual(
+      ['deepseek-chat', 'deepseek-reasoner'],
+    )
+  })
+
+  it('replaces the directory on update and merges a renamed default model', async () => {
+    const token = await register('provider-models-update')
+
+    const created = await createProvider(token, {
+      kind: 'custom',
+      label: '网关',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      model: 'm1',
+    })
+    const id = created.json().provider.id as string
+    expect(created.json().provider.models.map((item: { model: string }) => item.model)).toEqual([
+      'm1',
+    ])
+
+    const replaced = await app.inject({
+      method: 'PATCH',
+      url: `/openbot/providers/${id}`,
+      headers: bearer(token),
+      payload: { models: ['m2', 'm3'] },
+    })
+    expect(replaced.statusCode).toBe(200)
+    expect(replaced.json().provider.models.map((item: { model: string }) => item.model)).toEqual([
+      'm2',
+      'm3',
+    ])
+
+    const renamed = await app.inject({
+      method: 'PATCH',
+      url: `/openbot/providers/${id}`,
+      headers: bearer(token),
+      payload: { model: 'm9' },
+    })
+    expect(renamed.json().provider.models.map((item: { model: string }) => item.model)).toEqual([
+      'm9',
+      'm2',
+      'm3',
+    ])
+  })
+
+  it('rejects unknown compat switches and malformed env names', async () => {
+    const token = await register('provider-compat-validation')
+
+    const unknownSwitch = await createProvider(token, {
+      kind: 'custom',
+      label: '网关',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      compat: { noSuchSwitch: true },
+    })
+    expect(unknownSwitch.statusCode).toBe(400)
+
+    const badEnv = await createProvider(token, {
+      kind: 'custom',
+      label: '网关',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      apiKeyEnv: 'lowercase-no good',
+    })
+    expect(badEnv.statusCode).toBe(400)
+
+    const ok = await createProvider(token, {
+      kind: 'custom',
+      label: '网关',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      apiKeyEnv: 'COLAX_TEST_GATEWAY_KEY',
+      compat: { maxTokensField: 'max_tokens', supportsDeveloperRole: false },
+    })
+    expect(ok.statusCode).toBe(201)
+    expect(ok.json().provider.apiKeyEnv).toBe('COLAX_TEST_GATEWAY_KEY')
+    expect(ok.json().provider.compat).toEqual({
+      maxTokensField: 'max_tokens',
+      supportsDeveloperRole: false,
+    })
+  })
+
+  it('resolves keys stored-first then env, and cascades model rows on delete', async () => {
+    const token = await register('provider-key-order')
+    const { resolveApiKey } =
+      await import('../../../../../../src/servers/widgets/openbot/providers/providers.service.js')
+    const { encryptSecret } =
+      await import('../../../../../../src/servers/common/libs/provider-cipher.js')
+    process.env.COLAX_TEST_ORDER_KEY = 'env-key'
+    try {
+      expect(
+        resolveApiKey({
+          apiKeyCipher: encryptSecret('stored'),
+          apiKeyEnv: 'COLAX_TEST_ORDER_KEY',
+        } as never),
+      ).toBe('stored')
+      expect(
+        resolveApiKey({ apiKeyCipher: null, apiKeyEnv: 'COLAX_TEST_ORDER_KEY' } as never),
+      ).toBe('env-key')
+      expect(resolveApiKey({ apiKeyCipher: null, apiKeyEnv: null } as never)).toBeUndefined()
+    } finally {
+      delete process.env.COLAX_TEST_ORDER_KEY
+    }
+
+    const created = await createProvider(token, {
+      kind: 'custom',
+      label: '待删',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      models: ['x', 'y'],
+    })
+    const id = created.json().provider.id as string
+    expect(
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: `/openbot/providers/${id}`,
+          headers: bearer(token),
+        })
+      ).statusCode,
+    ).toBe(204)
+    const { db: testDb } = await import('../../../../../../src/servers/common/database/client.js')
+    const { providerModels } =
+      await import('../../../../../../src/servers/common/database/schema.js')
+    const { eq } = await import('drizzle-orm')
+    expect(
+      await testDb.select().from(providerModels).where(eq(providerModels.providerId, id)),
+    ).toEqual([])
+  })
+
+  it('writes the full model directory, compat and native anthropic wire into the patch', async () => {
+    const token = await register('provider-patch')
+    const me = await app.inject({ method: 'GET', url: '/me', headers: bearer(token) })
+    const userId = me.json().user.id as string
+
+    const created = await createProvider(token, {
+      kind: 'anthropic',
+      label: 'Anthropic 官方',
+      models: ['claude-x', 'claude-y'],
+      compat: { maxTokensField: 'max_tokens' },
+    })
+    expect(created.statusCode).toBe(201)
+
+    const { mkdtemp, readFile } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const home = await mkdtemp(join(tmpdir(), 'colax-patch-'))
+    const { resolveChatRoute } =
+      await import('../../../../../../src/servers/widgets/chat/chat.route.js')
+    const route = await resolveChatRoute(userId, home, {
+      id: 'patch-session',
+      workspaceDir: null,
+      providerKind: 'anthropic',
+      model: null,
+    })
+    expect(route.patch).toBeDefined()
+    const patch = await readFile(route.patch as string, 'utf8')
+    expect(patch).toContain('api: anthropic-messages')
+    expect(patch).toContain('claude-x')
+    expect(patch).toContain('claude-y')
+    expect(patch).toContain('compat:')
+    expect(patch).toContain('maxTokensField')
+  })
 })

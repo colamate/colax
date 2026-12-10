@@ -13,18 +13,7 @@ import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
 import { Card, CardContent } from '@/widgets/ui/card'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { PasswordInput } from '@/widgets/ui/password-input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
+import { Dialog } from '@/widgets/ui/dialog'
 import { Spinner } from '@/widgets/ui/spinner'
 import { Switch } from '@/widgets/ui/switch'
 import { api } from '../../../../widgets/api/api'
@@ -34,10 +23,11 @@ import type {
   ProviderKindMeta,
 } from '../../../../widgets/api/interface/providers'
 import type { ProviderFormValues } from '../../interface/types'
-import { kindMetaOf, wireLabel, FALLBACK_KINDS } from '../../lib/provider-kind'
+import { kindMetaOf, wireLabel } from '../../lib/provider-kind'
+import { parseCompatJson } from '../../lib/provider-models'
 import { describe } from '../../../../widgets/lib/describe-error'
 import styles from './ProviderPanel.module.css'
-import { ProviderConnectionTest } from './ProviderConnectionTest'
+import { ProviderEditor } from './ProviderEditor'
 
 const EMPTY_PROVIDER: ProviderFormValues = {
   kind: 'openai',
@@ -45,6 +35,9 @@ const EMPTY_PROVIDER: ProviderFormValues = {
   baseUrl: '',
   model: '',
   apiKey: '',
+  apiKeyEnv: '',
+  compatText: '',
+  models: [],
   contextWindow: '131072',
   maxOutput: '8192',
   reasoning: false,
@@ -60,6 +53,7 @@ export function ProviderPanel(): ReactElement {
   const [loading, setLoading] = useState(false)
   const [editing, setEditing] = useState<ProviderItem | null | undefined>(undefined)
   const [form, setForm] = useState<ProviderFormValues>(EMPTY_PROVIDER)
+  const [clearKey, setClearKey] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ProviderItem | null>(null)
@@ -87,6 +81,7 @@ export function ProviderPanel(): ReactElement {
   const openEditor = (provider: ProviderItem | null): void => {
     setEditing(provider)
     setError(null)
+    setClearKey(false)
     setForm(
       provider === null
         ? { ...EMPTY_PROVIDER, isDefault: providers.length === 0 }
@@ -96,6 +91,9 @@ export function ProviderPanel(): ReactElement {
             baseUrl: provider.baseUrl ?? '',
             model: provider.model ?? '',
             apiKey: '',
+            apiKeyEnv: provider.apiKeyEnv ?? '',
+            compatText: provider.compat === null ? '' : JSON.stringify(provider.compat, null, 2),
+            models: provider.models.map((item) => item.model),
             contextWindow: provider.contextWindow === null ? '' : String(provider.contextWindow),
             maxOutput: provider.maxOutput === null ? '' : String(provider.maxOutput),
             reasoning: provider.reasoning,
@@ -112,12 +110,20 @@ export function ProviderPanel(): ReactElement {
       setError('请输入名称')
       return
     }
+    const parsed = parseCompatJson(form.compatText)
+    if (parsed.error !== undefined) {
+      setError(parsed.error)
+      return
+    }
     const draft: ProviderDraft = {
       kind: form.kind,
       label: form.label.trim(),
       baseUrl: form.baseUrl.trim() === '' ? null : form.baseUrl.trim(),
       model: form.model.trim() === '' ? null : form.model.trim(),
-      apiKey: form.apiKey === '' ? undefined : form.apiKey,
+      apiKey: clearKey ? null : form.apiKey === '' ? undefined : form.apiKey,
+      apiKeyEnv: form.apiKeyEnv.trim() === '' ? null : form.apiKeyEnv.trim(),
+      compat: parsed.compat,
+      models: form.models,
       contextWindow: parseOptionalNumber(form.contextWindow),
       maxOutput: parseOptionalNumber(form.maxOutput),
       reasoning: form.reasoning,
@@ -172,8 +178,6 @@ export function ProviderPanel(): ReactElement {
       setPendingDelete(null)
     }
   }
-
-  const formMeta = kindMetaOf(kinds, form.kind)
 
   return (
     <div className={styles.panel}>
@@ -238,6 +242,10 @@ export function ProviderPanel(): ReactElement {
                 </div>
                 <div className={styles.meta}>
                   <span>模型：{provider.model ?? '跟随环境默认'}</span>
+                  <span>
+                    目录：
+                    {provider.models.length === 0 ? '未建' : `${String(provider.models.length)} 个`}
+                  </span>
                   <span>上下文：{provider.contextWindow ?? '继承'}</span>
                   <span>最大输出：{provider.maxOutput ?? '继承'}</span>
                   <span>推理：{provider.reasoning ? '已开启' : '关闭'}</span>
@@ -265,138 +273,18 @@ export function ProviderPanel(): ReactElement {
           if (!open) setEditing(undefined)
         }}
       >
-        <DialogContent className={styles.formContent}>
-          <DialogHeader>
-            <DialogTitle>
-              {editing === null || editing === undefined ? '添加供应商' : '编辑供应商'}
-            </DialogTitle>
-            <DialogDescription>密钥只写存储，保存后不会再显示。</DialogDescription>
-          </DialogHeader>
-          <form className={styles.form} onSubmit={(event) => void submit(event)}>
-            <div className={styles.grid2}>
-              <div className={styles.field}>
-                <Label htmlFor="provider-label">名称</Label>
-                <Input
-                  id="provider-label"
-                  value={form.label}
-                  onChange={(event) => setForm({ ...form, label: event.target.value })}
-                  placeholder="例如：DeepSeek 官方"
-                  maxLength={128}
-                />
-              </div>
-              <div className={styles.field}>
-                <Label>类型</Label>
-                <Select
-                  value={form.kind}
-                  onValueChange={(kind: ProviderItem['kind']) => setForm({ ...form, kind })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(kinds ?? FALLBACK_KINDS).map((option) => (
-                      <SelectItem key={option.kind} value={option.kind}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className={styles.hint}>{kindMetaOf(kinds, form.kind).hint}</div>
-              </div>
-            </div>
-
-            <div className={styles.field}>
-              <Label htmlFor="provider-base">Base URL</Label>
-              <Input
-                id="provider-base"
-                value={form.baseUrl}
-                onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
-                placeholder={formMeta.defaultBaseUrl ?? 'https://gateway.example/v1'}
-                maxLength={512}
-              />
-            </div>
-
-            <div className={styles.grid2}>
-              <div className={styles.field}>
-                <Label htmlFor="provider-model">模型</Label>
-                <Input
-                  id="provider-model"
-                  value={form.model}
-                  onChange={(event) => setForm({ ...form, model: event.target.value })}
-                  placeholder={formMeta.defaultModel ?? '从下方测试连接拉取后点选填入'}
-                  maxLength={128}
-                />
-              </div>
-              <div className={styles.field}>
-                <Label htmlFor="provider-key">API 密钥</Label>
-                <PasswordInput
-                  id="provider-key"
-                  value={form.apiKey}
-                  onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
-                  placeholder="sk-..."
-                  autoComplete="new-password"
-                />
-              </div>
-            </div>
-
-            <ProviderConnectionTest
-              kind={form.kind}
-              baseUrl={form.baseUrl}
-              apiKey={form.apiKey}
-              providerId={editing === null || editing === undefined ? null : editing.id}
-              onPickModel={(model) => setForm((current) => ({ ...current, model }))}
-            />
-
-            <div className={styles.grid3}>
-              <NumberField
-                label="上下文长度"
-                value={form.contextWindow}
-                onChange={(contextWindow) => setForm({ ...form, contextWindow })}
-              />
-              <NumberField
-                label="最大输出"
-                value={form.maxOutput}
-                onChange={(maxOutput) => setForm({ ...form, maxOutput })}
-              />
-              <NumberField
-                label="优先级"
-                value={form.priority}
-                onChange={(priority) => setForm({ ...form, priority })}
-                allowNegative
-              />
-            </div>
-
-            <div className={styles.switchGroup}>
-              <SwitchRow
-                label="开启推理"
-                hint="模型支持 low / medium / high 推理档位时打开。"
-                checked={form.reasoning}
-                onChange={(reasoning) => setForm({ ...form, reasoning })}
-              />
-              <SwitchRow
-                label="设为默认"
-                hint="同一时间只会有一个默认供应商。"
-                checked={form.isDefault}
-                onChange={(isDefault) => setForm({ ...form, isDefault })}
-              />
-              <SwitchRow
-                label="启用"
-                checked={form.enabled}
-                onChange={(enabled) => setForm({ ...form, enabled })}
-              />
-            </div>
-
-            {error !== null && <div className={styles.error}>{error}</div>}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditing(undefined)}>
-                取消
-              </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? '保存中…' : '保存'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
+        <ProviderEditor
+          form={form}
+          onForm={setForm}
+          kinds={kinds}
+          editing={editing === undefined ? null : editing}
+          clearKey={clearKey}
+          onClearKeyChange={setClearKey}
+          saving={saving}
+          error={error}
+          onSubmit={(event) => void submit(event)}
+          onCancel={() => setEditing(undefined)}
+        />
       </Dialog>
 
       <ConfirmDialog
@@ -411,44 +299,6 @@ export function ProviderPanel(): ReactElement {
           if (pendingDelete !== null) void remove(pendingDelete)
         }}
       />
-    </div>
-  )
-}
-
-function NumberField(props: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  allowNegative?: boolean
-}): ReactElement {
-  return (
-    <div className={styles.field}>
-      <Label>{props.label}</Label>
-      <Input
-        type="number"
-        inputMode="numeric"
-        min={props.allowNegative === true ? -100 : 1}
-        max={props.allowNegative === true ? 100 : 10_000_000}
-        value={props.value}
-        onChange={(event) => props.onChange(event.target.value)}
-      />
-    </div>
-  )
-}
-
-function SwitchRow(props: {
-  label: string
-  hint?: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-}): ReactElement {
-  return (
-    <div className={styles.switchRow}>
-      <div>
-        <div className={styles.switchText}>{props.label}</div>
-        {props.hint !== undefined && <div className={styles.switchHint}>{props.hint}</div>}
-      </div>
-      <Switch checked={props.checked} onCheckedChange={props.onChange} />
     </div>
   )
 }

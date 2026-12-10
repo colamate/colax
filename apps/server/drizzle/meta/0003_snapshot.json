@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "5643a06a-69b2-4d97-81e3-8be42f3336fa",
+  "id": "220c3244-626e-453e-b942-493014cbbf92",
   "prevId": "11abf438-dd31-467f-9e7c-1372f3166d93",
   "tables": {
     "agents": {
@@ -177,6 +177,20 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
+        },
+        "api_key_env": {
+          "name": "api_key_env",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "compat": {
+          "name": "compat",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "priority": {
           "name": "priority",
@@ -551,7 +565,7 @@
         },
         "created_at": {
           "name": "created_at",
-          "type": "timestamp(3)",
+          "type": "timestamp",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
@@ -1425,6 +1439,100 @@
           "name": "permissions_code",
           "columns": [
             "code"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
+    "provider_models": {
+      "name": "provider_models",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "varchar(36)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "model": {
+          "name": "model",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "position": {
+          "name": "position",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(now())"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "onUpdate": true,
+          "default": "(now())"
+        }
+      },
+      "indexes": {
+        "provider_models_provider_model_uq": {
+          "name": "provider_models_provider_model_uq",
+          "columns": [
+            "provider_id",
+            "model"
+          ],
+          "isUnique": true
+        },
+        "provider_models_provider_idx": {
+          "name": "provider_models_provider_idx",
+          "columns": [
+            "provider_id",
+            "position"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "provider_models_provider_id_ai_providers_id_fk": {
+          "name": "provider_models_provider_id_ai_providers_id_fk",
+          "tableFrom": "provider_models",
+          "tableTo": "ai_providers",
+          "columnsFrom": [
+            "provider_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "provider_models_id": {
+          "name": "provider_models_id",
+          "columns": [
+            "id"
           ]
         }
       },

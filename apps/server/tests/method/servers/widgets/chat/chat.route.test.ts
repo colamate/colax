@@ -13,9 +13,11 @@ function route(overrides: Partial<ChatRoute> = {}): ChatRoute {
   return {
     provider: 'colax-user',
     model: 'm',
+    models: ['m'],
     baseUrl: 'https://gateway.example/v1',
     apiKeyEnv: 'COLAX_PROVIDER_KEY',
     apiKey: 'k',
+    compat: null,
     contextWindow: 131_072,
     maxOutput: null,
     reasoning: false,

@@ -16,7 +16,7 @@ CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当�
 - **缺陷分支**：`feat_v0.<X>.<Y>`。`X` 为被修复版本所在的需求线（与需求分支同一个 `X`），`Y` 从 1 起自增；取该线已有修复分支与补丁版本的最大 `Y` 再加 1。
 - 示例：需求 `feat_v0.1.0`；该线第 1 个缺陷 `feat_v0.1.1`，第 2 个 `feat_v0.1.2`；下一个需求 `feat_v0.2.0`。
 - 缺陷分支沿用 `feat_` 前缀是**有意约定**，不再使用旧的 `bug_<slug>`；新分支不得使用 `<slug>` 式命名。
-- 分支名中的版本号即本次交付版本号：同一次交付的 PRD、受影响包 `package.json` 必须与之一致（需求 bump minor，缺陷 bump patch）；禁止跳号、回退或一个版本号多处复用。
+- 分支名中的版本号即本次交付版本号，也就是仓库统一版本号：根 `package.json` 为唯一事实源；**需求** bump minor（如 `0.13.0 → 0.14.0`），**缺陷** bump patch（如 `0.13.0 → 0.13.1`）；同一次交付的 PRD、根 `package.json`、`apps/*` 与 Harness 插件的 `package.json`、`src-tauri/tauri.conf.json` 必须与之一致，各包禁止独立递增；禁止跳号、回退或一个版本号多处复用。
 - 一个分支只做一件事，需求与缺陷不得混在同一分支。`main` 只接受 PR 合并，禁止直推与强推。
 - 存量分支（`feat_auth-cookie-1d`、`feat_hola-app` 等）不追溯重命名；本次规则自新分支起执行。
 
@@ -323,11 +323,11 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   强调色由偏好写入 `--c-accent`；`--primary` 等 Tailwind 语义变量不再使用。
 - **单文件 500 行红线**：单文件有效代码（不含空行与注释）超过 500 行必须拆分——UI 进 `components/`、逻辑与纯函数进 `lib/`、带逻辑模块进 `module/`；目录内同样按「公共 / 业务 / 组件」分离，禁止传输、状态、UI、业务混写在一个文件。
 - **API 层三层分离**：`widgets/api/lib/`（公共：http / auth-session / client）、`widgets/api/endpoints/`（业务：按域接口）、`widgets/api/api.ts`（组件：只聚合导出）。`decode`、`readAuth`、`writeAuth` 等与具体接口无关的能力放 `lib/`，不得留在 `api.ts`。
-- 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch
-  （`1.0.1 → 1.0.2`），破坏性变更 bump major；需求必须跑全量回归，缺陷必须先补一条修复前失败的
-  回归用例。每个产品独立递增，`packages/config` 与根版本不参与。分支命名：需求 `feat_v0.<X>.0`、
+- 版本与变更：全仓单一版本号，根 `package.json` 为唯一事实源。`apps/*`（server/manager/hola）、`packages/config`、`apps/hola/harness-plugins/*` 的 `package.json`，以及 `src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 必须与根版本完全一致，禁止各包独立递增。**需求** bump minor（如 `0.13.0 → 0.14.0`），**缺陷** bump patch
+  （如 `0.13.0 → 0.13.1`），破坏性变更 bump major；需求必须跑全量回归，缺陷必须先补一条修复前失败的
+  回归用例。分支命名：需求 `feat_v0.<X>.0`、
   缺陷 `feat_v0.<X>.<Y>`，详见本文「开发流程强制要求」。合并到 `main` 前必须有 CI 自动化测试全绿，
-  本地通过不能替代。详见 `docs/prd/v0.0.2_标准化规范.md` §16、§17 与
+  本地通过不能替代。详见 `docs/prd/v0.0.2_标准化规范.md` §16、§17（其中“各包独立递增”条款已作废，以本条为准）与
   `.github/pull_request_template.md`。
 - `apps/server` 的 `typecheck` 含测试文件，`build` 用 `tsconfig.build.json` 排除 `*.test.ts`。
 - 标识符用英文；注释用简体中文（专有名词、API 名称保持英文）；产品文案与文档/PRD 用中文。

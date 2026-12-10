@@ -26,6 +26,7 @@ import { SessionHeader } from './components/SessionHeader'
 import { SessionViewTabs, type SessionView } from './components/SessionViewTabs'
 import { TrajectoryPanel } from './components/trajectory/TrajectoryPanel'
 import { Composer, type ModelChoice } from './components/Composer'
+import { expandModelChoices } from './lib/provider-models'
 import { MessageThread } from './components/MessageThread'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
@@ -90,15 +91,7 @@ export function Sessions(props: {
   )
   const lastAssistantTextId = useMemo(() => lastReplyId(conversation), [conversation])
   const modelChoices = useMemo<ModelChoice[]>(
-    () =>
-      data.providers
-        .filter((provider) => provider.enabled && provider.model !== null)
-        .map((provider) => ({
-          id: provider.id,
-          label: `${provider.label} · ${provider.model ?? ''}`,
-          kind: provider.kind,
-          model: provider.model ?? '',
-        })),
+    () => expandModelChoices(data.providers),
     [data.providers],
   )
 

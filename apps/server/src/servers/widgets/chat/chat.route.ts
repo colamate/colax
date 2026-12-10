@@ -20,9 +20,13 @@ import type { SessionLike } from './chat.types.js'
 export interface ChatRoute {
   provider: string
   model: string
+  /** 该路由声明的完整模型目录；会话 model 不在其中时自动追加，避免误报。 */
+  models: readonly string[]
   baseUrl: string
   apiKeyEnv: string
   apiKey: string
+  /** 路由级接线兼容开关；为空时不写 `compat` 段。 */
+  compat: Record<string, unknown> | null
   contextWindow: number
   maxOutput: number | null
   reasoning: boolean
@@ -56,9 +60,11 @@ export async function resolveChatRoute(
     const fallback: ChatRoute = {
       provider: env.OPENBOT_CHAT_PROVIDER,
       model: env.OPENBOT_CHAT_MODEL,
+      models: [],
       baseUrl: env.OPENBOT_CHAT_BASE_URL,
       apiKeyEnv: env.OPENBOT_CHAT_API_KEY_ENV,
       apiKey: process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? 'mock-key',
+      compat: null,
       contextWindow: 131_072,
       maxOutput: null,
       reasoning: false,
@@ -72,15 +78,23 @@ export async function resolveChatRoute(
   }
 
   const provider = configured.provider
+  const directory = provider.models.map((item) => item.model)
+  const selected = session.model ?? provider.model ?? env.OPENBOT_CHAT_MODEL
+  if (!directory.includes(selected)) {
+    directory.push(selected)
+  }
   const route: ChatRoute = {
     provider: 'colax-user',
-    model: session.model ?? provider.model ?? env.OPENBOT_CHAT_MODEL,
+    model: selected,
+    models: directory,
     baseUrl:
       provider.baseUrl === null || provider.baseUrl === ''
         ? env.OPENBOT_CHAT_BASE_URL
         : provider.baseUrl,
-    apiKeyEnv: 'COLAX_PROVIDER_KEY',
+    // 有存储密钥时经固定中转变量注入；用环境变量后备时直接引用变量名，不注入。
+    apiKeyEnv: provider.apiKeyEnv ?? 'COLAX_PROVIDER_KEY',
     apiKey: configured.apiKey ?? process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? 'mock-key',
+    compat: provider.compat,
     contextWindow: provider.contextWindow ?? 131_072,
     maxOutput: provider.maxOutput,
     reasoning: provider.reasoning,
@@ -112,6 +126,18 @@ async function writeChatPatch(
   const reasoning = route.reasoning
     ? '{ off: null, low: "low", medium: "medium", high: "high" }'
     : 'false'
+  const models = route.models.map(
+    (model) => `          - id: ${JSON.stringify(model)}
+            name: ${JSON.stringify(model)}
+            contextWindow: ${String(route.contextWindow)}${maxTokens}
+            reasoningEfforts: ${reasoning}`,
+  )
+  const compat =
+    route.compat === null
+      ? ''
+      : `        compat:\n${Object.entries(route.compat)
+          .map(([key, value]) => `          ${key}: ${JSON.stringify(value)}`)
+          .join('\n')}\n`
   const body = `- id: llm-pi-ai
   config:
     providers:
@@ -120,11 +146,8 @@ async function writeChatPatch(
         api: ${wireForKind(kind)}
         baseURL: ${JSON.stringify(route.baseUrl)}
         apiKeyEnv: ${route.apiKeyEnv}
-        models:
-          - id: ${JSON.stringify(route.model)}
-            name: ${JSON.stringify(route.model)}
-            contextWindow: ${String(route.contextWindow)}${maxTokens}
-            reasoningEfforts: ${reasoning}
+${compat}        models:
+${models.join('\n')}
 `
   await writeFile(path, body, 'utf8')
   return path
