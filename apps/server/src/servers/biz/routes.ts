@@ -18,6 +18,7 @@ import { assetRoutes } from './hola/openbot/assets.routes.js'
 import { projectRoutes } from './hola/openbot/projects.routes.js'
 import { providerRoutes } from './hola/openbot/providers.routes.js'
 import { resourceRoutes } from './hola/openbot/resources.routes.js'
+import { harnessRoutes } from './hola/openbot/harness.routes.js'
 import { taskRoutes } from './hola/openbot/tasks.routes.js'
 import { sessionRoutes } from './hola/session/session.routes.js'
 
@@ -39,6 +40,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(providerRoutes, { prefix: '/openbot/providers' })
   await app.register(taskRoutes, { prefix: '/openbot/tasks' })
   await app.register(resourceRoutes, { prefix: '/openbot/resources' })
+  await app.register(harnessRoutes, { prefix: '/openbot/harness' })
   await app.register(chatRoutes, { prefix: '/openbot/chat' })
   await app.register(hostRoutes, { prefix: '/hosts' })
   await app.register(managerRoutes, { prefix: '/manager' })

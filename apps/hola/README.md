@@ -51,3 +51,7 @@ Harness 内部的 `dsh_sessions` 与产品层 `hola_sessions` 目前没有映射
 2. 在 `src-tauri/icons/` 放入真实图标并把 `bundle.active` 改为 `true`。
 3. 把 `dsh` sidecar 与桌面默认配置放进 `src-tauri/resources/`，并在
    `src/platform/desktop/` 补齐平台能力；不要把桌面运行时代码放进 Web 产物。
+
+## GitHub
+
+- [DeepSeek Harness Client](https://github.com/deepseek-ai/deepseek-harness/tree/master/packages/client)

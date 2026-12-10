@@ -208,6 +208,7 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | POST   | `/openbot/resources`              | 新建 `{ name, kind?, location, projectId?, description? }`                                                                                                            |
 | PATCH  | `/openbot/resources/:id`          | 修改                                                                                                                                                                  |
 | DELETE | `/openbot/resources/:id`          | 删除                                                                                                                                                                  |
+| GET    | `/openbot/harness/status`         | Harness 聚合：资产计数 + 登录门探针 + 能力面；探针失败只 `degraded:true`                                                                                              |
 
 - `workspaceDir`、项目 `path` 必须是绝对路径；`/hosts/ensure` 传目录时会校验存在性（400
   `WORKSPACE_DIR_MISSING` / `INVALID_WORKSPACE_DIR`）。
