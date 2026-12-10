@@ -5,9 +5,9 @@
  * Write By: AI
  */
 
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Archive, Copy, MoreHorizontal, Pencil, RotateCcw, Trash2 } from 'lucide-react'
+import { Archive, MoreHorizontal, RotateCcw } from 'lucide-react'
 
 import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
@@ -22,6 +22,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { cx } from '@/widgets/lib/cx'
 import type { GroupableSession } from '../../../widgets/lib/session-groups'
+import { sessionRowActions } from '../lib/sidebar-registry'
 import styles from './SessionRow.module.css'
 
 /**
@@ -43,6 +44,13 @@ export function SessionRow(props: {
 }): ReactElement {
   const rowRef = useRef<HTMLDivElement>(null)
   const archived = props.item.status === 'archived'
+  const menuActions = sessionRowActions(archived, {
+    onRename: props.onRename,
+    onCopyId: props.onCopyId,
+    onArchive: props.onArchive,
+    onUnarchive: props.onUnarchive,
+    onDelete: props.onDelete,
+  })
 
   useEffect(() => {
     if (props.selected) {
@@ -117,31 +125,18 @@ export function SessionRow(props: {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => props.onRename(props.item.id)}>
-                <Pencil />
-                重命名
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => props.onCopyId(props.item.id)}>
-                <Copy />
-                复制会话 ID
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {archived ? (
-                <DropdownMenuItem onSelect={() => props.onUnarchive(props.item.id)}>
-                  <RotateCcw />
-                  取消归档
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem onSelect={() => props.onArchive(props.item.id)}>
-                  <Archive />
-                  归档会话
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem variant="danger" onSelect={() => props.onDelete(props.item.id)}>
-                <Trash2 />
-                删除
-              </DropdownMenuItem>
+              {menuActions.map((action) => (
+                <Fragment key={action.id}>
+                  {action.separatorBefore === true && <DropdownMenuSeparator />}
+                  <DropdownMenuItem
+                    variant={action.danger === true ? 'danger' : undefined}
+                    onSelect={() => action.run(props.item.id)}
+                  >
+                    <action.icon />
+                    {action.label}
+                  </DropdownMenuItem>
+                </Fragment>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

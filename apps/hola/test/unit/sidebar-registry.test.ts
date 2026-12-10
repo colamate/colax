@@ -1,0 +1,56 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { describe, expect, it, vi } from 'vitest'
+
+import { assetPanelEntries, sessionRowActions } from '@/pages/sessions/lib/sidebar-registry'
+
+function handlers() {
+  return {
+    onRename: vi.fn(),
+    onCopyId: vi.fn(),
+    onArchive: vi.fn(),
+    onUnarchive: vi.fn(),
+    onDelete: vi.fn(),
+  }
+}
+
+describe('assetPanelEntries', () => {
+  it('按 order 返回入口并接好打开回调', () => {
+    const onOpenAssets = vi.fn()
+    const onOpenAiProducts = vi.fn()
+    const entries = assetPanelEntries({ onOpenAssets, onOpenAiProducts })
+    expect(entries.map((item) => item.id)).toEqual(['extensions', 'ai-products'])
+    entries[0]?.onOpen()
+    entries[1]?.onOpen()
+    expect(onOpenAssets).toHaveBeenCalledTimes(1)
+    expect(onOpenAiProducts).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('sessionRowActions', () => {
+  it('未归档行给出重命名/复制/归档/删除，复制前有分隔线', () => {
+    const actions = sessionRowActions(false, handlers())
+    expect(actions.map((item) => item.id)).toEqual(['rename', 'copy-id', 'archive', 'delete'])
+    expect(actions.find((item) => item.id === 'copy-id')?.separatorBefore).toBe(true)
+    expect(actions.find((item) => item.id === 'delete')?.danger).toBe(true)
+  })
+
+  it('已归档行把归档换成取消归档', () => {
+    const actions = sessionRowActions(true, handlers())
+    expect(actions.map((item) => item.id)).toEqual(['rename', 'copy-id', 'unarchive', 'delete'])
+  })
+
+  it('run 透传会话 id 到对应回调', () => {
+    const stubs = handlers()
+    const actions = sessionRowActions(false, stubs)
+    actions.find((item) => item.id === 'rename')?.run('s1')
+    actions.find((item) => item.id === 'delete')?.run('s2')
+    expect(stubs.onRename).toHaveBeenCalledWith('s1')
+    expect(stubs.onDelete).toHaveBeenCalledWith('s2')
+  })
+})
