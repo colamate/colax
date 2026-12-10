@@ -11,12 +11,35 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../..')
-const pluginsRoot = resolve(repoRoot, 'apps/hola/harness-plugins')
-const plugins = ['hola-account', 'hola-brand', 'hola-host', 'session-persistence-mysql']
+
+/**
+ * 全仓统一版本号的包清单：根 `package.json` 为唯一事实源，其余必须与之完全一致。
+ * Tauri 的产品版本取自 `tauri.conf.json`，一并锁定。
+ */
+const VERSIONED_FILES = [
+  'package.json',
+  'packages/config/package.json',
+  'apps/server/package.json',
+  'apps/manager/package.json',
+  'apps/hola/package.json',
+  'apps/hola/harness-plugins/hola-account/package.json',
+  'apps/hola/harness-plugins/hola-brand/package.json',
+  'apps/hola/harness-plugins/hola-host/package.json',
+  'apps/hola/harness-plugins/session-persistence-mysql/package.json',
+  'apps/hola/src-tauri/tauri.conf.json',
+]
+
+function readVersion(relativePath: string): string {
+  const pkg = JSON.parse(readFileSync(resolve(repoRoot, relativePath), 'utf8')) as {
+    version: string
+  }
+  return pkg.version
+}
 
 describe('Hola workspace layout', () => {
   it('keeps all harness plugins under apps/hola', () => {
-    for (const name of plugins) {
+    const pluginsRoot = resolve(repoRoot, 'apps/hola/harness-plugins')
+    for (const name of ['hola-account', 'hola-brand', 'hola-host', 'session-persistence-mysql']) {
       expect(
         existsSync(resolve(pluginsRoot, name, 'package.json')),
         `${name} 应位于 apps/hola/harness-plugins`,
@@ -27,21 +50,15 @@ describe('Hola workspace layout', () => {
     )
   })
 
-  it('keeps every plugin at or above the 0.1.0 placement baseline', () => {
-    const expected: Record<string, string> = {
-      // Bumped independently since the placement move (see §16 version rules).
-      'hola-account': '0.4.0',
-      'hola-brand': '0.2.0',
-      'session-persistence-mysql': '0.2.0',
+  it('全仓版本号统一：所有包与根 package.json 完全一致', () => {
+    const rootVersion = readVersion('package.json')
+    expect(rootVersion, '根版本号格式应为 x.y.z').toMatch(/^\d+\.\d+\.\d+$/)
+    for (const file of VERSIONED_FILES) {
+      expect(readVersion(file), `${file} 必须与根版本 ${rootVersion} 一致`).toBe(rootVersion)
     }
-
-    for (const name of plugins) {
-      const pkg = JSON.parse(readFileSync(resolve(pluginsRoot, name, 'package.json'), 'utf8')) as {
-        version: string
-      }
-      expect(pkg.version, `${name} 版本应为 ${expected[name] ?? '0.1.0'}`).toBe(
-        expected[name] ?? '0.1.0',
-      )
-    }
+    const cargo = readFileSync(resolve(repoRoot, 'apps/hola/src-tauri/Cargo.toml'), 'utf8')
+    expect(cargo, `Cargo.toml 版本必须与根版本 ${rootVersion} 一致`).toContain(
+      `version = "${rootVersion}"`,
+    )
   })
 })
