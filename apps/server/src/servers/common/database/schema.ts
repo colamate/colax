@@ -238,6 +238,16 @@ export const aiProviders = mysqlTable(
     maxOutput: int('max_output', { unsigned: true }),
     /** 配置的模型是否支持推理档位。 */
     reasoning: boolean('reasoning').notNull().default(false),
+    /**
+     * 服务端环境变量名（`^[A-Z][A-Z0-9_]*$`）：无存储密钥时从该变量读密钥。
+     * 解析顺序：存储密钥 > 该变量 > 部署默认；补齐上游“留空用环境认证”。
+     */
+    apiKeyEnv: varchar('api_key_env', { length: 128 }),
+    /**
+     * 路由级接线兼容开关（JSON）：只允许 `PiAiCompatProfile` 子集，
+     * 写入 `sdk-chat.patch.yml` 的 `compat` 段，解决“地址密钥都对但网关拒收”。
+     */
+    compat: json('compat').$type<Record<string, unknown>>(),
     /** 多个启用供应商并存时，优先级高者胜出。 */
     priority: int('priority').notNull().default(0),
     isDefault: boolean('is_default').notNull().default(false),
@@ -247,6 +257,27 @@ export const aiProviders = mysqlTable(
   (table) => [
     index('ai_providers_owner_idx').on(table.ownerId, table.kind),
     index('ai_providers_owner_default_idx').on(table.ownerId, table.isDefault),
+  ],
+)
+
+/**
+ * 供应商的模型目录：一个供应商 N 个模型，对齐上游“模型”一节。
+ * `model` 为请求 id；`position` 决定选择器顺序；默认模型为 `ai_providers.model`。
+ */
+export const providerModels = mysqlTable(
+  'provider_models',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    providerId: varchar('provider_id', { length: 36 })
+      .notNull()
+      .references(() => aiProviders.id, { onDelete: 'cascade' }),
+    model: varchar('model', { length: 128 }).notNull(),
+    position: int('position').notNull().default(0),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('provider_models_provider_model_uq').on(table.providerId, table.model),
+    index('provider_models_provider_idx').on(table.providerId, table.position),
   ],
 )
 

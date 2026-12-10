@@ -214,3 +214,67 @@
   border-color: var(--c-accent);
   color: var(--c-accent);
 }
+
+/* 模型目录 */
+.directoryList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.directoryRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: 2px 4px 2px 10px;
+}
+
+.directoryName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.miniButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-fg-2);
+  cursor: pointer;
+}
+
+.miniButton:hover {
+  color: var(--c-fg);
+}
+
+.miniButton svg {
+  width: 14px;
+  height: 14px;
+}
+
+.modelCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 4px 2px 0;
+  cursor: pointer;
+}
+
+.linkButton {
+  border: none;
+  background: none;
+  color: var(--c-accent);
+  cursor: pointer;
+  font-size: inherit;
+  padding: 0;
+}

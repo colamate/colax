@@ -37,6 +37,12 @@ export interface ProviderFormValues {
   baseUrl: string
   model: string
   apiKey: string
+  /** 服务端环境变量名；留空表示不使用环境后备。 */
+  apiKeyEnv: string
+  /** 兼容开关 JSON 文本；空表示未配置，提交时解析校验。 */
+  compatText: string
+  /** 模型目录（草稿）；新建时可空，服务端用默认模型种子。 */
+  models: string[]
   contextWindow: string
   maxOutput: string
   reasoning: boolean

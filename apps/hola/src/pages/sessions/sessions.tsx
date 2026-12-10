@@ -23,6 +23,7 @@ import { SettingsDrawer } from './components/SettingsDrawer'
 import { LeftSider } from './components/LeftSider'
 import { SessionHeader } from './components/SessionHeader'
 import { Composer, type ModelChoice } from './components/Composer'
+import { expandModelChoices } from './lib/provider-models'
 import { MessageThread } from './components/MessageThread'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
@@ -80,15 +81,7 @@ export function Sessions(props: {
     return null
   })()
   const modelChoices = useMemo<ModelChoice[]>(
-    () =>
-      data.providers
-        .filter((provider) => provider.enabled && provider.model !== null)
-        .map((provider) => ({
-          id: provider.id,
-          label: `${provider.label} · ${provider.model ?? ''}`,
-          kind: provider.kind,
-          model: provider.model ?? '',
-        })),
+    () => expandModelChoices(data.providers),
     [data.providers],
   )
 
