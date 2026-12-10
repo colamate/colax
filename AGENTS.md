@@ -77,14 +77,20 @@ pnpm build
   保持侧边栏 tab 切换、不改变 URL。
 - Hola 前端自 v0.10.0 起**移除 Tailwind**：UI 统一为 **CSS Modules + 全局设计令牌**（`apps/hola/src/widgets/ui/*.module.css`，
   令牌在 `src/common/styles/{tokens,base,layout}.module.css`）。仍在用 shadcn 风格的组件 API，但类名由各组件自己的
-  `*.module.css` 声明，禁止再写工具类。Manager 仍是 Tailwind v4（待后续同规则迁移）。
+  `*.module.css` 声明，禁止再写工具类。Manager 已按同一规则迁移（见下方样式规则）。
 - Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/sessions/*`）：264px 可折叠侧栏（品牌、新对话、
   会话搜索、项目分组、账户），正文限宽居中；输入区是一体化圆角卡片，附件/模型/发送/停止都在卡内；
   助手消息直接铺在画布上，右侧属性改为按需抽屉。主题（明亮/暗黑/跟随系统）、密度、供应商与扩展在设置抽屉；
   偏好存 `colax.hola.preferences.v1`，会话展示存 `colax.hola.session-view.v1`。
 - **会话页内置 AI 对话**（不跳转 Harness Web）：Server 在 `servers/widgets/chat/*` 为会话按需拉起
   `dsh --profile sdk`，经 JSON-RPC 驱动并用 SSE 流式转到 Hola，聊天记录写 `hola_session_events`
-  （`chat/user` / `chat/assistant`）。用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
+  （`chat/user` / `chat/assistant` / `chat/reasoning` / `chat/tool-call` / `chat/tool-result` / `chat/stop`）。
+  会话页顶部的「对话 / 轨迹」切换复用 `GET /sessions/:id/events`，前端在 `pages/sessions/lib/trajectory*.ts`
+  投影为按轮次/步骤组织的账本（时间线、折叠、搜索、参数/结果/计时详情），不新增后端接口；
+  `hola_session_events.created_at` 为 `timestamp(3)`，工具耗时按毫秒计算。
+  对话侧由 `widgets/lib/chat-turns.ts` 投影为「过程组 + 阶段回复」：保留模型真实顺序，过程组按工具类别
+  汇总并默认收起，回复始终可见；`ChatTool.finishedAt` 由 `listChatMessages` 从结果事件补齐，用于工具耗时。
+  用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
   `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管

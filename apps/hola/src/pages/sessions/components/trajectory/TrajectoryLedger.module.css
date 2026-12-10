@@ -1,0 +1,228 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.ledger {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-2) 0 var(--sp-6);
+}
+
+.turn {
+  display: flex;
+  gap: var(--sp-2);
+  padding: 2px var(--sp-4) 0;
+}
+
+.rail {
+  display: flex;
+  width: 62px;
+  flex-shrink: 0;
+  align-items: flex-start;
+  gap: 2px;
+  padding-top: 5px;
+}
+
+.turnToggle {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-xs);
+  color: var(--c-fg-3);
+}
+
+.turnToggle:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.turnToggle svg {
+  width: 13px;
+  height: 13px;
+}
+
+.turnLabel {
+  padding-top: 1px;
+  font-size: 10px;
+  color: var(--c-fg-3);
+  white-space: nowrap;
+}
+
+.turnBody {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  border-left: 1px solid var(--c-border);
+  padding: 0 0 var(--sp-3) var(--sp-2);
+}
+
+.row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 7px;
+  border-radius: 6px;
+  padding: 4px 7px;
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.row:hover {
+  background: var(--c-hover);
+}
+
+.rowSelected {
+  background: var(--c-selected);
+}
+
+.dot {
+  width: 4px;
+  height: 4px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--c-fg-3);
+}
+
+.kind {
+  width: 32px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  padding: 1px 0;
+  font-size: 10px;
+  text-align: center;
+}
+
+.kindUser {
+  background: var(--c-sunken);
+  color: var(--c-fg-2);
+}
+
+.kindReasoning {
+  background: color-mix(in srgb, var(--c-accent) 10%, transparent);
+  color: color-mix(in srgb, var(--c-accent) 70%, var(--c-fg-2));
+}
+
+.kindAssistant {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.kindTool {
+  background: color-mix(in srgb, var(--c-warn) 12%, transparent);
+  color: var(--c-warn);
+}
+
+.kindStop {
+  background: var(--c-sunken);
+  color: var(--c-fg-3);
+}
+
+.text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.textError {
+  color: var(--c-danger);
+}
+
+.toolLine {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.toolName {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg);
+}
+
+.toolArgs {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--c-fg-2);
+}
+
+.arrow {
+  flex-shrink: 0;
+  color: var(--c-fg-3);
+}
+
+.toolResult {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--c-fg-2);
+}
+
+.toolResultError {
+  color: var(--c-danger);
+}
+
+.running {
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--c-accent-soft);
+  padding: 0 6px;
+  font-size: 10px;
+  color: var(--c-accent);
+}
+
+.collapsedTools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  border-radius: var(--r-xs);
+  padding: 3px 8px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.collapsedTools:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.collapsedTools svg {
+  width: 11px;
+  height: 11px;
+}
+
+.collapsedHint {
+  padding: 2px 8px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+@media (max-width: 767px) {
+  .turn {
+    padding-right: var(--sp-2);
+    padding-left: var(--sp-2);
+  }
+
+  .rail {
+    width: 44px;
+  }
+}

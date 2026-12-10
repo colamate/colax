@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 
 import { api } from '../../../../widgets/api/api'
 import { describe } from '../../../../widgets/lib/describe-error'
@@ -38,7 +38,10 @@ export function useSessionChat(options: {
   streaming: boolean
   activity: string | null
   historyLoading: boolean
+  atBottom: boolean
   scrollRef: RefObject<HTMLDivElement>
+  onScroll: () => void
+  scrollToBottom: () => void
   startDraft: (projectId: string | null, workspaceDir: string | null) => void
   resetForSelect: () => void
   send: (textOverride?: string) => Promise<void>
@@ -63,11 +66,30 @@ export function useSessionChat(options: {
   const [historyLoading, setHistoryLoading] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const messageSeq = useRef(0)
+  const stickRef = useRef(true)
+  const [atBottom, setAtBottom] = useState(true)
+
+  const scrollToBottom = useCallback(() => {
+    const node = scrollRef.current
+    if (node === null) return
+    node.scrollTop = node.scrollHeight
+    stickRef.current = true
+    setAtBottom(true)
+  }, [])
+
+  const onScroll = useCallback(() => {
+    const node = scrollRef.current
+    if (node === null) return
+    // 距底部 64px 内视为跟随尾部，避免流式输出时把正在阅读的历史顶走。
+    const near = node.scrollHeight - node.scrollTop - node.clientHeight < 64
+    stickRef.current = near
+    setAtBottom(near)
+  }, [])
 
   useEffect(() => {
-    const node = scrollRef.current
-    if (node !== null) {
-      node.scrollTop = node.scrollHeight
+    if (stickRef.current) {
+      const node = scrollRef.current
+      if (node !== null) node.scrollTop = node.scrollHeight
     }
   }, [messages, streaming, activity])
 
@@ -75,6 +97,8 @@ export function useSessionChat(options: {
     if (selectedId === null) {
       setMessages([])
       setHistoryLoading(false)
+      stickRef.current = true
+      setAtBottom(true)
       return
     }
     if (consumeSkipHistory(selectedId)) {
@@ -106,6 +130,8 @@ export function useSessionChat(options: {
 
   /** 新对话草稿：不落库，首次发送时才创建会话，避免误点产生空记录。 */
   const startDraft = (projectId: string | null, workspaceDir: string | null): void => {
+    stickRef.current = true
+    setAtBottom(true)
     setPendingChat({ projectId, workspaceDir })
     setPendingAttachments([])
     setMessages([])
@@ -116,6 +142,8 @@ export function useSessionChat(options: {
 
   /** 切换会话时清空聊天区，等待历史拉取。 */
   const resetForSelect = (): void => {
+    stickRef.current = true
+    setAtBottom(true)
     setPendingChat(null)
     setPendingAttachments([])
     setMessages([])
@@ -180,6 +208,7 @@ export function useSessionChat(options: {
                   output: frame.output,
                   isError: frame.isError,
                   status: frame.isError ? 'error' : 'done',
+                  finishedAt: new Date().toISOString(),
                 },
               }
             : item,
@@ -219,6 +248,8 @@ export function useSessionChat(options: {
     setStopped(false)
     setStreaming(true)
     setActivity('正在启动模型…')
+    stickRef.current = true
+    setAtBottom(true)
     setMessages((current) => [
       ...current,
       { id: -Date.now(), role: 'user', text, createdAt: new Date().toISOString() },
@@ -353,7 +384,10 @@ export function useSessionChat(options: {
     streaming,
     activity,
     historyLoading,
+    atBottom,
     scrollRef,
+    onScroll,
+    scrollToBottom,
     startDraft,
     resetForSelect,
     send,
