@@ -43,6 +43,7 @@ export function Composer(props: {
   activity: string | null
   hasSelection: boolean
   currentModelLabel: string
+  defaultModelLabel: string
   isDefaultModel: boolean
   modelChoices: ModelChoice[]
   isChoiceActive: (kind: string, model: string) => boolean
@@ -128,7 +129,7 @@ export function Composer(props: {
           {!props.hasSelection ? (
             <span className={styles.modelStatic}>
               <Cpu />
-              本地体验模型
+              {props.defaultModelLabel}
             </span>
           ) : (
             <DropdownMenu>
@@ -144,7 +145,7 @@ export function Composer(props: {
                   <Check
                     className={cx(styles.checkIcon, !props.isDefaultModel && styles.checkHidden)}
                   />
-                  本地体验模型
+                  跟随默认 · {props.defaultModelLabel}
                 </DropdownMenuItem>
                 {props.modelChoices.map((choice) => (
                   <DropdownMenuItem

@@ -163,7 +163,6 @@ async function launchHost(userId: string, workspaceDir?: string): Promise<HostRe
       COLAX_USER_SCOPE: userId,
       COLAX_PORTAL_URL: env.DSH_PORTAL_URL,
       DATABASE_URL: env.DATABASE_URL,
-      COLAX_MOCK_API_KEY: process.env.COLAX_MOCK_API_KEY ?? 'mock-key',
       ...(env.COLAX_DEFAULT_PROVIDER === ''
         ? {}
         : { COLAX_DEFAULT_PROVIDER: env.COLAX_DEFAULT_PROVIDER }),

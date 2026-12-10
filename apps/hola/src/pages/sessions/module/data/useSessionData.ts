@@ -356,7 +356,9 @@ export function useSessionData(): {
       await load()
       const result = await api.getSession(selectedId)
       setDetail(result.session)
-      toast.success(`已切换为 ${modelLabel(kind, model)}`)
+      toast.success(
+        kind === null && model === null ? '已跟随默认模型' : `已切换为 ${modelLabel(kind, model)}`,
+      )
     } catch (caught) {
       setError(describe(caught))
     }

@@ -150,17 +150,11 @@ pnpm --filter @colax/server db:studio     # 根目录没有 db:studio 别名
 
 ### 本地 Harness（登录门 + 每用户 Host）
 
-先起本地模型桩（本机常常连不上 `api.openai.com`）：
+默认路由走真实 DeepSeek 网关，启动登录门前请提供 `DEEPSEEK_API_KEY`：
 
 ```sh
-node scripts/dev/mock-llm.mjs &        # http://127.0.0.1:4599/v1，默认回复 colax-persistence-spike-ok
-```
-
-再起登录门（**必须**指向仓库内的 `DSH_HOME`，否则 profile/插件都不对）：
-
-```sh
+DEEPSEEK_API_KEY=sk-... \
 DSH_HOME=$PWD/.dsh DATABASE_URL='mysql://colax:colax@127.0.0.1:3306/colax' \
-  COLAX_MOCK_API_KEY=mock-key \
   pnpm dsh --profile web --no-open --host 127.0.0.1 --port 4517
 ```
 
@@ -187,7 +181,6 @@ stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一
 | Hola 本地域名   | `local.hola.colajs.com`（需 hosts + `infra/nginx`，见其 README）                   |
 | Hola 本地 nginx | `127.0.0.1:80`（容器 `colax-nginx`，`pnpm infra:nginx:up`）                        |
 | MySQL / Redis   | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）                       |
-| 本地模型桩      | `127.0.0.1:4599/v1`                                                                |
 
 - **MySQL 是硬依赖**；Redis 不可用时限流会退回进程内计数（`lib/rate-limit.ts`），本地不必强求。
 - 环境变量优先级：**进程环境 > 根 `.env`**。`apps/server/.env` 不会覆盖根 `.env`
@@ -271,9 +264,8 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
    `host.service.ts` 找不到 profile 时会提示先跑一次 `pnpm dsh --profile web`。
 6. 每用户 Host 的调试入口：`.dsh/users/<userId>/host.log`；凭据在
    `.dsh/users/<userId>/.credentials.yaml`。模型密钥目前是在 Host 设置里直接填的，**不是** `ai_providers` 表。
-7. 模型路由在 `.dsh/profiles/web/cordis.patch.yml`：本地默认挂 `colax-mock`（mock-chat → 4599）；
-   真实网关用 `COLAX_DEFAULT_PROVIDER=deepseek-official`、`COLAX_DEFAULT_MODEL=deepseek-flash` 覆盖。
-   本机常连不上 OpenAI；先用 mock 桩完成链路验证。
+7. 模型路由默认使用真实 DeepSeek 网关（`deepseek-official` / `deepseek-flash`）；
+   可用 `COLAX_DEFAULT_PROVIDER` / `COLAX_DEFAULT_MODEL` 覆盖，密钥走 `DEEPSEEK_API_KEY`。
 
 ### 登录态与 Host 路由（最容易改坏的地方）
 

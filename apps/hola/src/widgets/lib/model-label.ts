@@ -5,6 +5,8 @@
  * Write By: AI
  */
 
+import type { ProviderItem } from '../api/interface/providers'
+
 const PROVIDER_KIND_LABELS: Record<string, string> = {
   openai: 'OpenAI',
   anthropic: 'Anthropic',
@@ -12,20 +14,21 @@ const PROVIDER_KIND_LABELS: Record<string, string> = {
   custom: 'OpenAI 兼容',
 }
 
+/** 没有可用供应商时的诚实占位，不再伪造本地模型。 */
+export const UNCONFIGURED_MODEL_LABEL = '未配置模型'
+
 /**
- * 会话模型标签：无供应商时必须明示体验模型，不用“默认模型”误导用户。
- * DSH 标准要求输入区显示真实模型名；Hola 在 stub 下显示“本地体验模型”（v0.6.0 AC-10）。
+ * 会话模型标签：显示供应商与真实模型名。
  *
- * @param kind 供应商类型，为空表示未绑定供应商
- * @param model 模型名，为空表示跟随供应商默认
- * @returns 展示用标签；未知 kind 原样透出，避免吞掉后端新增类型
+ * @param kind 供应商类型，为空表示跟随默认
+ * @param model 模型名，为空表示跟随该供应商默认
+ * @returns 展示用标签；无供应商且无模型时返回「未配置模型」，未知 kind 原样透出
  */
 export function modelLabel(kind: string | null, model: string | null): string {
   if (kind === null && model === null) {
-    return '本地体验模型'
+    return UNCONFIGURED_MODEL_LABEL
   }
   if (kind === null) {
-    // 已知模型名但未绑定供应商时直接展示真实模型名。
     return model as string
   }
   const provider = PROVIDER_KIND_LABELS[kind] ?? kind
@@ -33,4 +36,54 @@ export function modelLabel(kind: string | null, model: string | null): string {
     return provider
   }
   return `${provider} · ${model}`
+}
+
+function isBetter(candidate: ProviderItem, current: ProviderItem): boolean {
+  if (candidate.isDefault !== current.isDefault) return candidate.isDefault
+  if (candidate.priority !== current.priority) return candidate.priority > current.priority
+  return Date.parse(candidate.updatedAt) >= Date.parse(current.updatedAt)
+}
+
+/**
+ * 选择与服务端一致的默认供应商：显式默认项优先，其次优先级最高，再按更新时间。
+ *
+ * @param providers 当前用户的供应商列表
+ * @returns 可用的默认供应商；全部禁用或为空时返回 null
+ */
+export function pickDefaultProvider(providers: readonly ProviderItem[]): ProviderItem | null {
+  let best: ProviderItem | null = null
+  for (const provider of providers) {
+    if (!provider.enabled) continue
+    if (best === null || isBetter(provider, best)) best = provider
+  }
+  return best
+}
+
+/**
+ * 解析会话实际生效的模型标签。
+ *
+ * 会话未绑定供应商/模型时，服务端会使用默认供应商；界面按同一规则展示真实模型，
+ * 避免新会话停留在占位标签。
+ *
+ * @param providers 当前用户的供应商列表
+ * @param kind 会话绑定的供应商类型；null 表示跟随默认
+ * @param model 会话绑定的模型；null 表示跟随供应商默认
+ * @returns 实际生效的展示标签
+ */
+export function resolveModelLabel(
+  providers: readonly ProviderItem[],
+  kind: string | null,
+  model: string | null,
+): string {
+  if (kind !== null) {
+    const provider = pickDefaultProvider(providers.filter((item) => item.kind === kind))
+    return modelLabel(kind, model ?? provider?.model ?? null)
+  }
+  if (model !== null) {
+    return modelLabel(null, model)
+  }
+  const provider = pickDefaultProvider(providers)
+  return provider === null
+    ? UNCONFIGURED_MODEL_LABEL
+    : modelLabel(provider.kind, provider.model)
 }
