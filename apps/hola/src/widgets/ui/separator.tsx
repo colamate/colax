@@ -8,7 +8,8 @@
 import { Separator as BaseSeparator } from '@base-ui/react/separator'
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './separator.module.css'
 
 /** 分隔线。 */
 export function Separator({
@@ -19,9 +20,9 @@ export function Separator({
   return (
     <BaseSeparator
       orientation={orientation}
-      className={cn(
-        'shrink-0 bg-border',
-        orientation === 'horizontal' ? 'h-px w-full' : 'h-full w-px',
+      className={cx(
+        styles.separator,
+        orientation === 'horizontal' ? styles.horizontal : styles.vertical,
         className,
       )}
       {...props}

@@ -21,6 +21,7 @@ import { Input } from '@/widgets/ui/input'
 import { Label } from '@/widgets/ui/label'
 import type { ProjectItem } from '../../../../widgets/api/interface/projects'
 import type { ProjectValues } from '../../interface/types'
+import styles from './ProjectDialog.module.css'
 
 /** 工作区新建 / 编辑弹窗：目录必须为已存在的绝对路径。 */
 export function ProjectDialog(props: {
@@ -69,8 +70,8 @@ export function ProjectDialog(props: {
           <DialogTitle>{editing === null ? '新增工作区' : '编辑工作区属性'}</DialogTitle>
           <DialogDescription>工作区用于聚合会话，目录应为已存在的绝对路径。</DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit}>
-          <div className="space-y-1.5">
+        <form className={styles.form} onSubmit={submit}>
+          <div className={styles.field}>
             <Label htmlFor="project-name">工作区名称</Label>
             <Input
               id="project-name"
@@ -80,7 +81,7 @@ export function ProjectDialog(props: {
               maxLength={128}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label htmlFor="project-path">文件目录</Label>
             <Input
               id="project-path"
@@ -90,7 +91,7 @@ export function ProjectDialog(props: {
               maxLength={700}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label htmlFor="project-description">说明</Label>
             <Input
               id="project-description"

@@ -21,7 +21,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } fr
 import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
 import { Button } from '@/widgets/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
 import { Brand } from '../../../widgets/module/brand/brand'
 import type { ProjectItem } from '../../../widgets/api/interface/projects'
 import type { SessionItem } from '../../../widgets/api/interface/sessions'
@@ -31,6 +31,7 @@ import { SessionRow } from './SessionRow'
 import { ProjectGroup } from './ProjectGroup'
 import { WorkspaceMenu } from './WorkspaceMenu'
 import { CollapsedRail } from './CollapsedRail'
+import styles from './LeftSider.module.css'
 
 /** 左侧栏属性：四个分区共用同一会话数据源，工作区支持搜索与配置。 */
 export interface LeftSiderProps {
@@ -82,11 +83,10 @@ export interface LeftSiderProps {
 }
 
 /**
- * Hola 左侧栏：Logo 区 / 创建新会话区 / 数据资产区 / 工作区，区之间以横向分隔线区分。
- * 工作区右侧提供搜索与配置入口；搜索框支持开合，配置支持分组方式与归档筛选。
+ * Hola 左侧栏：品牌行 / 新会话 / 数据资产 / 工作区 / 账户。
+ * 搜索激活时输入框占据整行区头，关闭后还原标题与操作区。
  */
 export function LeftSider(props: LeftSiderProps): ReactElement {
-  // 搜索框默认收起；外部已有关键字时自动展开，保证刷新后状态可恢复。
   const [searchOpen, setSearchOpen] = useState(() => props.query.trim() !== '')
   const searchInputRef = useRef<HTMLInputElement>(null)
 
@@ -114,7 +114,6 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
   const hasVisibleSessions = props.groups.some((group) => group.sessions.length > 0)
   const visibleCount = props.groups.reduce((total, group) => total + group.sessions.length, 0)
 
-  const openSearch = (): void => setSearchOpen(true)
   const closeSearch = (): void => {
     setSearchOpen(false)
     if (props.query !== '') {
@@ -125,8 +124,9 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
   /** 回车选中首个可见会话，Esc 关闭搜索（对齐 Harness 搜索键盘行为）。 */
   const firstVisibleSessionId = (): string | null => {
     for (const group of props.groups) {
-      if (group.sessions.length > 0 && group.sessions[0] !== undefined) {
-        return group.sessions[0].id
+      const first = group.sessions[0]
+      if (first !== undefined) {
+        return first.id
       }
     }
     return null
@@ -145,21 +145,32 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
     }
   }
 
+  const rowProps = {
+    selectedId: props.selectedId,
+    selectMode: props.selectMode,
+    checked: props.checked,
+    onSelect: props.onSelect,
+    onCheck: props.onCheck,
+    onRenameSession: props.onRenameSession,
+    onCopySession: props.onCopySession,
+    onArchiveSession: props.onArchiveSession,
+    onUnarchiveSession: props.onUnarchiveSession,
+    onDeleteSession: props.onDeleteSession,
+  }
+
   return (
-    <div className="flex h-full w-full flex-col px-2 pb-2">
-      {/* 品牌行：logo + 字标 + 折叠，对齐 Harness 的 28px 图标按钮与紧凑留白。 */}
-      <div className="flex h-14 items-center gap-2 px-2">
-        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-foreground text-[13px] font-semibold tracking-[-0.02em] text-background">
-          H
-        </span>
-        <Brand className="text-[15px] font-semibold tracking-[-0.02em]" />
+    <div className={styles.sider}>
+      {/* 品牌行 */}
+      <div className={styles.brand}>
+        <span className={styles.mark}>H</span>
+        <Brand className={styles.brandName} />
         {props.showCollapse && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="ml-auto size-7 rounded-[8px] text-muted-foreground/80"
+                className={styles.collapse}
                 aria-label="收起侧边栏"
                 onClick={props.onToggleCollapse}
               >
@@ -171,50 +182,36 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         )}
       </div>
 
-      {/* 新会话：白色药丸（38px、12 圆角、0.5px 描边），内容居中。 */}
-      <div className="px-1 pt-1 pb-2">
-        <button
-          type="button"
-          className="flex h-[38px] w-full items-center justify-center gap-1.5 rounded-[12px] border-[0.5px] border-black/12 bg-card text-[14px] text-foreground transition-colors hover:bg-accent dark:border-white/16 dark:bg-[#43454a]"
-          onClick={props.onNewChat}
-        >
-          <Plus className="size-4 text-muted-foreground" />
+      {/* 新会话 */}
+      <div className={styles.newChatRow}>
+        <button type="button" className={styles.newChat} onClick={props.onNewChat}>
+          <Plus />
           新对话
         </button>
       </div>
 
-      {/* 数据资产：与 Harness 导航行同高同圆角（32px / 12px），标签 14px 常规字重。 */}
-      <div className="pb-2">
-        <div className="flex h-5 items-center px-2.5 text-[14px] text-muted-foreground">
-          数据资产
-        </div>
-        <button
-          type="button"
-          className="flex h-8 w-full items-center gap-1.5 rounded-[12px] px-2.5 text-[14px] text-foreground transition-colors hover:bg-accent"
-          onClick={props.onOpenAssets}
-        >
-          <Blocks className="size-4 text-muted-foreground" />
+      {/* 数据资产 */}
+      <div className={styles.assets}>
+        <div className={styles.sectionTitle}>数据资产</div>
+        <button type="button" className={styles.navRow} onClick={props.onOpenAssets}>
+          <Blocks />
           扩展管理
-          <span className="ml-auto text-[11px] text-muted-foreground">Agents / Skills / MCP</span>
+          <span className={styles.navMeta}>Agents / Skills / MCP</span>
         </button>
-        <button
-          type="button"
-          className="flex h-8 w-full items-center gap-1.5 rounded-[12px] px-2.5 text-[14px] text-foreground transition-colors hover:bg-accent"
-          onClick={props.onOpenAiProducts}
-        >
-          <Sparkles className="size-4 text-muted-foreground" />
+        <button type="button" className={styles.navRow} onClick={props.onOpenAiProducts}>
+          <Sparkles />
           探索 AI 产品
-          <span className="ml-auto text-[11px] text-muted-foreground">即将上线</span>
+          <span className={styles.navMeta}>即将上线</span>
         </button>
       </div>
 
-      {/* 工作区：搜索激活时输入框占据整行区头，关闭后还原标题与操作区。 */}
-      <div className="flex min-h-0 flex-1 flex-col pt-2">
-        <div className="flex h-8 items-center gap-1 px-2.5">
+      {/* 工作区 */}
+      <div className={styles.workspace}>
+        <div className={styles.header}>
           {searchOpen ? (
             <>
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <div className={styles.searchWrap}>
+                <Search className={styles.searchIcon} />
                 <input
                   ref={searchInputRef}
                   value={props.query}
@@ -222,37 +219,37 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
                   placeholder="搜索会话"
                   aria-label="搜索会话"
                   onKeyDown={onSearchKeyDown}
-                  className="h-8 w-full rounded-[12px] border border-transparent bg-secondary/60 pl-9 pr-3 text-[14px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-border focus:bg-card"
+                  className={styles.searchInput}
                 />
               </div>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-7 shrink-0 text-muted-foreground/70"
+                className={styles.headerButton}
                 aria-label="关闭搜索"
                 onClick={closeSearch}
               >
-                <X className="size-3.5" />
+                <X />
               </Button>
             </>
           ) : (
             <>
-              <span className="text-[14px] text-muted-foreground">
+              <span className={styles.headerLabel}>
                 工作区
-                <span className="ml-1.5">{visibleCount}</span>
+                <span className={styles.headerCount}>{visibleCount}</span>
               </span>
-              <div className="ml-auto flex items-center">
+              <div className={styles.headerActions}>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-7 rounded-[8px] text-muted-foreground/80"
+                      className={styles.headerButton}
                       aria-label="刷新会话"
                       onClick={props.onRefresh}
                       disabled={props.loading}
                     >
-                      <RefreshCw className={cn(props.loading && 'animate-spin')} />
+                      <RefreshCw className={cx(props.loading && styles.spinning)} />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>刷新</TooltipContent>
@@ -262,9 +259,9 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-7 rounded-[8px] text-muted-foreground/80"
+                      className={styles.headerButton}
                       aria-label="搜索会话"
-                      onClick={openSearch}
+                      onClick={() => setSearchOpen(true)}
                     >
                       <Search />
                     </Button>
@@ -276,11 +273,11 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="size-7 rounded-[8px] text-muted-foreground/80"
+                      className={styles.headerButton}
                       aria-label="新增工作区"
                       onClick={props.onCreateProject}
                     >
-                      <Plus className="size-4" />
+                      <Plus />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>新增工作区</TooltipContent>
@@ -302,9 +299,9 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
           )}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-2">
+        <div className={styles.list}>
           {!hasVisibleSessions ? (
-            <div className="mt-8 space-y-3 px-4 text-center text-sm text-muted-foreground">
+            <div className={styles.empty}>
               <div>
                 {props.query.trim() === ''
                   ? props.archiveFilter === 'archived'
@@ -330,84 +327,56 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
                   groupKey="ungrouped"
                   label="默认工作区"
                   path={null}
-                  sessions={props.groups.find((group) => group.key === 'ungrouped')!.sessions}
+                  sessions={props.groups.find((group) => group.key === 'ungrouped')?.sessions ?? []}
                   collapsed={props.collapsedProjects.has('ungrouped')}
                   showAll={props.expandedSessions.has('ungrouped')}
-                  selectedId={props.selectedId}
-                  selectMode={props.selectMode}
-                  checked={props.checked}
+                  active={props.selectedId !== null}
                   onToggle={() => props.onToggleProject('ungrouped')}
                   onToggleShowAll={() => props.onToggleSessionExpanded('ungrouped')}
-                  onNewChat={() => props.onNewChat()}
-                  active={props.selectedId !== null}
-                  onSelect={props.onSelect}
-                  onCheck={props.onCheck}
-                  onRenameSession={props.onRenameSession}
-                  onCopySession={props.onCopySession}
-                  onArchiveSession={props.onArchiveSession}
-                  onUnarchiveSession={props.onUnarchiveSession}
-                  onDeleteSession={props.onDeleteSession}
+                  onNewChat={props.onNewChat}
+                  {...rowProps}
                 />
               )}
               {props.groups
                 .filter((group) => group.key !== 'ungrouped')
-                .map((group) => (
-                  <ProjectGroup
-                    key={group.key}
-                    groupKey={group.key}
-                    label={group.label}
-                    path={group.path}
-                    sessions={group.sessions}
-                    collapsed={props.collapsedProjects.has(group.key)}
-                    showAll={props.expandedSessions.has(group.key)}
-                    selectedId={props.selectedId}
-                    selectMode={props.selectMode}
-                    checked={props.checked}
-                    project={
-                      group.projectId === null
-                        ? undefined
-                        : props.projects.find((item) => item.id === group.projectId)
-                    }
-                    onToggle={() => props.onToggleProject(group.key)}
-                    onToggleShowAll={() => props.onToggleSessionExpanded(group.key)}
-                    onNewChat={() =>
-                      group.projectId !== null && props.onNewChatInProject(group.projectId)
-                    }
-                    active={group.sessions.some((item) => item.id === props.selectedId)}
-                    onRenameProject={() => {
-                      const project =
-                        group.projectId === null
-                          ? undefined
-                          : props.projects.find((item) => item.id === group.projectId)
-                      if (project !== undefined) props.onRenameProject(project)
-                    }}
-                    onEditProject={() => {
-                      const project =
-                        group.projectId === null
-                          ? undefined
-                          : props.projects.find((item) => item.id === group.projectId)
-                      if (project !== undefined) props.onEditProject(project)
-                    }}
-                    onDeleteProject={() => {
-                      const project =
-                        group.projectId === null
-                          ? undefined
-                          : props.projects.find((item) => item.id === group.projectId)
-                      if (project !== undefined) props.onDeleteProject(project)
-                    }}
-                    onSelect={props.onSelect}
-                    onCheck={props.onCheck}
-                    onRenameSession={props.onRenameSession}
-                    onCopySession={props.onCopySession}
-                    onArchiveSession={props.onArchiveSession}
-                    onUnarchiveSession={props.onUnarchiveSession}
-                    onDeleteSession={props.onDeleteSession}
-                  />
-                ))}
+                .map((group) => {
+                  const project =
+                    group.projectId === null
+                      ? undefined
+                      : props.projects.find((item) => item.id === group.projectId)
+                  return (
+                    <ProjectGroup
+                      key={group.key}
+                      groupKey={group.key}
+                      label={group.label}
+                      path={group.path}
+                      sessions={group.sessions}
+                      collapsed={props.collapsedProjects.has(group.key)}
+                      showAll={props.expandedSessions.has(group.key)}
+                      project={project}
+                      active={group.sessions.some((item) => item.id === props.selectedId)}
+                      onToggle={() => props.onToggleProject(group.key)}
+                      onToggleShowAll={() => props.onToggleSessionExpanded(group.key)}
+                      onNewChat={() => {
+                        if (group.projectId !== null) props.onNewChatInProject(group.projectId)
+                      }}
+                      onRenameProject={() => {
+                        if (project !== undefined) props.onRenameProject(project)
+                      }}
+                      onEditProject={() => {
+                        if (project !== undefined) props.onEditProject(project)
+                      }}
+                      onDeleteProject={() => {
+                        if (project !== undefined) props.onDeleteProject(project)
+                      }}
+                      {...rowProps}
+                    />
+                  )
+                })}
             </>
           ) : (
             props.groups.map((group) => (
-              <div key={group.key} className="mb-1 flex flex-col gap-[2px]">
+              <div key={group.key} className={styles.flatGroup}>
                 {group.sessions.map((item) => (
                   <SessionRow
                     key={item.id}
@@ -430,14 +399,14 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         </div>
 
         {props.selectMode && (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-lg bg-muted px-2 py-1.5 text-xs">
-            <div className="flex items-center gap-1 text-muted-foreground">
+          <div className={styles.selectBar}>
+            <div className={styles.selectInfo}>
               已选 {props.checked.size} 项
-              <Button variant="link" size="sm" className="h-auto p-0" onClick={props.onSelectAll}>
+              <Button variant="link" size="sm" onClick={props.onSelectAll}>
                 {props.checked.size === props.sessions.length ? '取消全选' : '全选'}
               </Button>
             </div>
-            <div className="flex items-center gap-1">
+            <div className={styles.selectActions}>
               <Button variant="outline" size="sm" onClick={props.onToggleSelectMode}>
                 完成
               </Button>
@@ -454,25 +423,28 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         )}
       </div>
 
-      <div className="mt-1 flex h-11 items-center gap-1 border-t border-border px-0.5 pt-1">
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-accent"
-          onClick={props.onOpenAccount}
-        >
-          <Avatar className="size-6">
+      {/* 账户 */}
+      <div className={styles.account}>
+        <button type="button" className={styles.accountButton} onClick={props.onOpenAccount}>
+          <Avatar>
             <AvatarFallback>
-              <User className="size-3.5" />
+              <User />
             </AvatarFallback>
           </Avatar>
-          <span className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate text-[14px]">{props.accountName}</span>
-            <span className="truncate text-[11px] text-muted-foreground">{props.email}</span>
+          <span className={styles.accountText}>
+            <span className={styles.accountName}>{props.accountName}</span>
+            <span className={styles.accountEmail}>{props.email}</span>
           </span>
         </button>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="设置" onClick={props.onOpenSettings}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={styles.settingsButton}
+              aria-label="设置"
+              onClick={props.onOpenSettings}
+            >
               <Settings />
             </Button>
           </TooltipTrigger>

@@ -19,9 +19,9 @@ import {
 import { Spinner } from '@/widgets/ui/spinner'
 import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { cn } from '@/widgets/lib/cn'
-import styles from '../sessions.module.css'
+import { cx } from '@/widgets/lib/cx'
 import type { AttachmentDraft } from '../interface/types'
+import styles from './Composer.module.css'
 
 /** 输入区可选的模型供应商组合。 */
 export interface ModelChoice {
@@ -33,7 +33,6 @@ export interface ModelChoice {
 
 /**
  * 一体化输入区：附件 chips、上方输入、下方工具栏（附件 + 模型选择 + 发送/停止）。
- * 空输入时发送键置灰；生成中同一位置变停止键。
  */
 export function Composer(props: {
   draft: string
@@ -58,38 +57,33 @@ export function Composer(props: {
 
   return (
     <div
-      className="w-full"
+      className={styles.wrapper}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault()
         props.onAddFiles(event.dataTransfer.files)
       }}
     >
-      <div className={cn(styles.composer, 'px-3 pb-2 pt-2.5')}>
+      <div className={styles.composer}>
         {props.pendingAttachments.length > 0 && (
-          <div className="mb-2 px-1">
-            <div className="flex flex-wrap gap-1.5">
+          <div className={styles.attachments}>
+            <div className={styles.chips}>
               {props.pendingAttachments.map((item, index) => (
-                <span
-                  key={`${item.name}-${index}`}
-                  className="flex items-center gap-1.5 rounded-lg border border-border/70 bg-background px-2 py-1 text-[11px]"
-                >
-                  <Paperclip className="size-3 text-muted-foreground" />
-                  <span className="max-w-40 truncate">{item.name}</span>
+                <span key={`${item.name}-${index}`} className={styles.chip}>
+                  <Paperclip />
+                  <span className={styles.chipName}>{item.name}</span>
                   <button
                     type="button"
+                    className={styles.chipRemove}
                     aria-label={`移除附件 ${item.name}`}
-                    className="rounded-full p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
                     onClick={() => props.onRemoveAttachment(index)}
                   >
-                    <X className="size-3" />
+                    <X />
                   </button>
                 </span>
               ))}
             </div>
-            <p className="mt-1 text-[10px] text-muted-foreground">
-              仅索引，尚未进入上下文；发送后可在会话配置中查看。
-            </p>
+            <p className={styles.chipNote}>仅索引，尚未进入上下文；发送后可在会话配置中查看。</p>
           </div>
         )}
 
@@ -97,7 +91,7 @@ export function Composer(props: {
           ref={fileInputRef}
           type="file"
           multiple
-          className="hidden"
+          className={styles.fileInput}
           onChange={(event) => {
             props.onAddFiles(event.target.files)
             event.target.value = ''
@@ -112,47 +106,43 @@ export function Composer(props: {
           rows={1}
           disabled={props.streaming}
           aria-label="消息输入框"
-          className="min-h-[52px] max-h-52 resize-none border-0 bg-transparent px-1 py-2 text-[15px] leading-6 shadow-none placeholder:text-muted-foreground/80 focus-visible:ring-0 focus-visible:ring-offset-0 disabled:cursor-not-allowed"
+          className={styles.textarea}
         />
 
-        <div className="flex items-center gap-1 px-0.5">
+        <div className={styles.toolbar}>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 shrink-0 rounded-full text-muted-foreground"
+                className={styles.toolIcon}
                 aria-label="添加附件"
                 onClick={() => fileInputRef.current?.click()}
               >
-                <Paperclip className="size-4" />
+                <Paperclip />
               </Button>
             </TooltipTrigger>
             <TooltipContent>添加附件（仅索引，不上传）</TooltipContent>
           </Tooltip>
 
           {!props.hasSelection ? (
-            <span className="flex h-8 items-center gap-1.5 rounded-full px-2 text-[12px] text-muted-foreground">
-              <Cpu className="size-3.5" />
+            <span className={styles.modelStatic}>
+              <Cpu />
               本地体验模型
             </span>
           ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 gap-1.5 rounded-full px-2.5 text-[12px] font-normal text-muted-foreground hover:text-foreground"
-                >
-                  <Cpu className="size-3.5" />
+                <Button variant="ghost" size="sm" className={styles.modelTrigger}>
+                  <Cpu />
                   {props.currentModelLabel}
-                  <ChevronDown className="size-3" />
+                  <ChevronDown />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+              <DropdownMenuContent align="start" className={styles.modelMenu}>
                 <DropdownMenuItem onSelect={() => props.onChooseModel(null, null)}>
                   <Check
-                    className={cn('size-3.5', props.isDefaultModel ? 'opacity-100' : 'opacity-0')}
+                    className={cx(styles.checkIcon, !props.isDefaultModel && styles.checkHidden)}
                   />
                   本地体验模型
                 </DropdownMenuItem>
@@ -162,11 +152,9 @@ export function Composer(props: {
                     onSelect={() => props.onChooseModel(choice.kind, choice.model)}
                   >
                     <Check
-                      className={cn(
-                        'size-3.5',
-                        props.isChoiceActive(choice.kind, choice.model)
-                          ? 'opacity-100'
-                          : 'opacity-0',
+                      className={cx(
+                        styles.checkIcon,
+                        !props.isChoiceActive(choice.kind, choice.model) && styles.checkHidden,
                       )}
                     />
                     {choice.label}
@@ -176,21 +164,19 @@ export function Composer(props: {
             </DropdownMenu>
           )}
 
-          <div className="ml-auto flex items-center gap-2">
-            <span className="hidden text-[10px] text-muted-foreground sm:inline">
-              Enter 发送 · Shift+Enter 换行
-            </span>
+          <div className={styles.right}>
+            <span className={styles.shortcut}>Enter 发送 · Shift+Enter 换行</span>
             {props.streaming ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     size="icon"
                     variant="secondary"
-                    className="size-[34px] shrink-0 rounded-full"
+                    className={styles.stop}
                     aria-label="停止生成"
                     onClick={() => void props.onStop()}
                   >
-                    <Square className="size-3.5 fill-current" />
+                    <Square className={styles.checkIcon} />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>停止生成（Esc）</TooltipContent>
@@ -198,12 +184,12 @@ export function Composer(props: {
             ) : (
               <Button
                 size="icon"
-                className="size-[34px] shrink-0 rounded-full shadow-none disabled:bg-secondary disabled:text-muted-foreground"
+                className={styles.send}
                 aria-label="发送"
                 disabled={props.draft.trim() === ''}
                 onClick={() => void props.onSend()}
               >
-                <ArrowUp className="size-4" />
+                <ArrowUp />
               </Button>
             )}
           </div>
@@ -211,10 +197,10 @@ export function Composer(props: {
       </div>
 
       {(props.streaming || props.stopped) && (
-        <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+        <div className={styles.status}>
           {props.streaming ? (
             <>
-              <Spinner className="size-3" />
+              <Spinner className={styles.spinner} />
               {props.activity ?? '正在回复…'}
             </>
           ) : (

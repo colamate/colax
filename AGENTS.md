@@ -75,7 +75,9 @@ pnpm build
   `src/servers/widgets/manager/{users,managers,roles,audit}.service.ts`，测试在
   `tests/method/servers/biz/manager/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<page>/`、`widgets/{api,ui,lib,module}/`，
   保持侧边栏 tab 切换、不改变 URL。
-- Hola 前端自 v0.5.0 起统一为 **shadcn/ui + Tailwind CSS v4**（`apps/hola/src/widgets/ui`），不再使用 antd。
+- Hola 前端自 v0.10.0 起**移除 Tailwind**：UI 统一为 **CSS Modules + 全局设计令牌**（`apps/hola/src/widgets/ui/*.module.css`，
+  令牌在 `src/common/styles/{tokens,base,layout}.module.css`）。仍在用 shadcn 风格的组件 API，但类名由各组件自己的
+  `*.module.css` 声明，禁止再写工具类。Manager 仍是 Tailwind v4（待后续同规则迁移）。
 - Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/sessions/*`）：264px 可折叠侧栏（品牌、新对话、
   会话搜索、项目分组、账户），正文限宽居中；输入区是一体化圆角卡片，附件/模型/发送/停止都在卡内；
   助手消息直接铺在画布上，右侧属性改为按需抽屉。主题（明亮/暗黑/跟随系统）、密度、供应商与扩展在设置抽屉；
@@ -304,10 +306,13 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   不要“顺手修复”这两项。
 - TypeScript 5.9.3：`apps/server` 与 Harness 插件用 `moduleResolution: NodeNext`，相对导入要写 `.js`
   后缀（如 `from './keys.js'`），即使源文件是 `.ts`；`apps/manager` 用 `Bundler`，**不要**加后缀。
-- 前端 UI 统一 **shadcn/ui + Tailwind CSS v4**，禁止再引入 `antd` / `@ant-design/icons`。组件源码放在
-  各应用的 `src/widgets/ui`，用 `cn()` 合并类名（`cn` 在 `src/widgets/lib/cn.ts`）；交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。语义色映射到
-  `--background` / `--foreground` / `--primary` 等 CSS 变量，暗色由 `data-hola-theme` 或
-  `data-manager-theme` 驱动；主题、字号、密度仍由 `<html>` 的 `data-*` 属性控制。
+- 前端禁止引入 `antd` / `@ant-design/icons`，交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。
+- **Hola 不使用 Tailwind**：样式写在组件同名 `*.module.css` 中（语义类名 + 文件头），通过 `styles.xxx` 引用；
+  跨组件复用的只有布局原语 `src/common/styles/layout.module.css` 与浮层共用样式 `widgets/ui/overlay.module.css`。
+  颜色/圆角/间距/字号一律引用 `src/common/styles/tokens.css` 的变量，禁止在组件里写死色值或像素。
+  暗色由 `data-hola-theme` 驱动、密度由 `data-hola-density` 驱动，强调色由偏好写入 `--c-accent`。
+- **Manager 仍使用 shadcn/ui + Tailwind CSS v4**，用 `cn()` 合并类名（`src/widgets/lib/cn.ts`），语义色映射到
+  `--background` / `--foreground` / `--primary`，暗色由 `data-manager-theme` 驱动。
 - **单文件 500 行红线**：单文件有效代码（不含空行与注释）超过 500 行必须拆分——UI 进 `components/`、逻辑与纯函数进 `lib/`、带逻辑模块进 `module/`；目录内同样按「公共 / 业务 / 组件」分离，禁止传输、状态、UI、业务混写在一个文件。
 - **API 层三层分离**：`widgets/api/lib/`（公共：http / auth-session / client）、`widgets/api/endpoints/`（业务：按域接口）、`widgets/api/api.ts`（组件：只聚合导出）。`decode`、`readAuth`、`writeAuth` 等与具体接口无关的能力放 `lib/`，不得留在 `api.ts`。
 - 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch

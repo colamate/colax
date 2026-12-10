@@ -8,22 +8,27 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 
+import { cx } from '@/widgets/lib/cx'
 import { Input } from '@/widgets/ui/input'
-import { cn } from '@/widgets/lib/cn'
+import styles from './password-input.module.css'
 
 /** 带显隐切换的密码输入框。 */
 export function PasswordInput({ className, ...props }: ComponentProps<'input'>) {
   const [visible, setVisible] = useState(false)
   return (
-    <div className="relative">
-      <Input type={visible ? 'text' : 'password'} className={cn('pr-9', className)} {...props} />
+    <div className={styles.wrapper}>
+      <Input
+        type={visible ? 'text' : 'password'}
+        className={cx(styles.input, className)}
+        {...props}
+      />
       <button
         type="button"
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+        className={styles.toggle}
         aria-label={visible ? '隐藏密码' : '显示密码'}
         onClick={() => setVisible((current) => !current)}
       >
-        {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        {visible ? <EyeOff /> : <Eye />}
       </button>
     </div>
   )

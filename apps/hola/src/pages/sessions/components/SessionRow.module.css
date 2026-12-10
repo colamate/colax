@@ -1,0 +1,131 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.row {
+  position: relative;
+  display: flex;
+  height: var(--row-h);
+  align-items: center;
+  gap: var(--sp-1);
+  border-radius: var(--r-md);
+  transition: background-color var(--dur) var(--ease);
+}
+
+.row:hover {
+  background: var(--c-hover);
+}
+
+.selected {
+  background: var(--c-selected);
+}
+
+.archived {
+  opacity: 0.6;
+}
+
+.checkbox {
+  margin-left: var(--sp-2);
+}
+
+.main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 0 10px;
+  text-align: left;
+}
+
+.titleWrap {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+  transition: transform 500ms var(--ease);
+}
+
+.titleReveal {
+  text-overflow: clip;
+}
+
+.time {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-fg-2);
+}
+
+/* 细指针悬停或键盘 focus-visible 时，时间让位给行操作 */
+@media (hover: hover) {
+  .row:hover .time,
+  .row:has(button:focus-visible) .time {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .time {
+    display: none;
+  }
+}
+
+.actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transform: translateY(-50%);
+  border-radius: 10px;
+  background: var(--c-active);
+  padding: 0 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.row:hover .actions,
+.row:has(button:focus-visible) .actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.actionButton {
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  color: var(--c-fg-2);
+}
+
+.actionButton:hover {
+  background: var(--c-bg);
+  color: var(--c-fg);
+}
+
+.archivedBadge {
+  flex-shrink: 0;
+  font-size: 10px;
+}

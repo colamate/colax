@@ -29,7 +29,8 @@ import {
   DropdownMenuTrigger,
 } from '@/widgets/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './SessionHeader.module.css'
 
 /**
  * 会话页顶栏：标题（双击重命名）、副标题、连接状态与操作入口。
@@ -53,8 +54,8 @@ export function SessionHeader(props: {
   onDelete: () => void
 }): ReactElement {
   return (
-    <header className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
-      <div className="flex min-w-0 items-center gap-2">
+    <header className={styles.header}>
+      <div className={styles.left}>
         {props.mobile && (
           <Button
             variant="ghost"
@@ -65,37 +66,25 @@ export function SessionHeader(props: {
             <Menu />
           </Button>
         )}
-        <div className="min-w-0">
+        <div className={styles.titleBlock}>
           <button
             type="button"
-            className="group flex max-w-full items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={styles.titleButton}
             onDoubleClick={props.onRename}
             onClick={() => {
               if (props.selectable) props.onRename()
             }}
             title={props.selectable ? '双击重命名' : undefined}
           >
-            <span className="truncate text-[14px] font-semibold leading-5 tracking-[-0.01em]">
-              {props.title}
-            </span>
-            {props.selectable && (
-              <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-            )}
+            <span className={styles.title}>{props.title}</span>
+            {props.selectable && <Pencil className={styles.titlePencil} />}
           </button>
-          <div className="truncate text-[11px] text-muted-foreground">{props.subtitle}</div>
+          <div className={styles.subtitle}>{props.subtitle}</div>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <span
-          className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex"
-          title={props.booting ? '正在连接服务' : '已连接到服务'}
-        >
-          <span
-            className={cn(
-              'size-1.5 rounded-full',
-              props.booting ? 'bg-amber-500' : 'bg-emerald-500',
-            )}
-          />
+      <div className={styles.right}>
+        <span className={styles.status} title={props.booting ? '正在连接服务' : '已连接到服务'}>
+          <span className={cx(styles.dot, props.booting ? styles.dotBooting : styles.dotReady)} />
         </span>
         {props.selectable && (
           <Tooltip>
@@ -118,7 +107,7 @@ export function SessionHeader(props: {
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-muted-foreground"
+                className={styles.iconButton}
                 aria-label="会话属性"
                 onClick={props.onOpenInspector}
               >
@@ -130,7 +119,7 @@ export function SessionHeader(props: {
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="更多操作">
+            <Button variant="ghost" size="icon" className={styles.iconButton} aria-label="更多操作">
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -160,10 +149,7 @@ export function SessionHeader(props: {
                   复制会话链接
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={props.onDelete}
-                >
+                <DropdownMenuItem variant="danger" onSelect={props.onDelete}>
                   <Trash2 />
                   删除会话
                 </DropdownMenuItem>

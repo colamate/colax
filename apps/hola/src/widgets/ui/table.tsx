@@ -7,49 +7,44 @@
 
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './table.module.css'
 
+/** 表格容器（横向滚动）。 */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className="relative w-full overflow-auto">
-      <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
+    <div className={styles.wrapper}>
+      <table className={cx(styles.table, className)} {...props} />
     </div>
   )
 }
 
+/** 表头。 */
 export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
-  return <thead className={cn('[&_tr]:border-b', className)} {...props} />
+  return <thead className={cx(styles.headerRow, className)} {...props} />
 }
 
+/** 表体。 */
 export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
-  return <tbody className={cn('[&_tr:last-child]:border-0', className)} {...props} />
+  return <tbody className={className} {...props} />
 }
 
+/** 表格行。 */
 export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
-  return (
-    <tr
-      className={cn('border-b border-border transition-colors hover:bg-muted/40', className)}
-      {...props}
-    />
-  )
+  return <tr className={cx(styles.row, className)} {...props} />
 }
 
+/** 表头单元格。 */
 export function TableHead({ className, ...props }: ComponentProps<'th'>) {
-  return (
-    <th
-      className={cn(
-        'h-9 px-3 text-left align-middle text-xs font-semibold text-muted-foreground',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <th className={cx(styles.head, className)} {...props} />
 }
 
+/** 数据单元格。 */
 export function TableCell({ className, ...props }: ComponentProps<'td'>) {
-  return <td className={cn('px-3 py-3 align-middle', className)} {...props} />
+  return <td className={cx(styles.cell, className)} {...props} />
 }
 
+/** 表格标题。 */
 export function TableCaption({ className, ...props }: ComponentProps<'caption'>) {
-  return <caption className={cn('mt-4 text-sm text-muted-foreground', className)} {...props} />
+  return <caption className={cx(styles.caption, className)} {...props} />
 }

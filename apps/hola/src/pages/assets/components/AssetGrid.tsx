@@ -13,7 +13,10 @@ import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
 import { Card, CardContent } from '@/widgets/ui/card'
 import { Switch } from '@/widgets/ui/switch'
+import { cx } from '@/widgets/lib/cx'
+import styles from './AssetGrid.module.css'
 
+/** 资产卡片网格：图标开关 + 编辑/删除。 */
 export function AssetGrid(props: {
   items: Array<{
     id: string
@@ -28,38 +31,34 @@ export function AssetGrid(props: {
   onToggle: (id: string, enabled: boolean) => void
 }): ReactElement {
   if (props.items.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-border py-16 text-center text-sm text-muted-foreground">
-        {props.emptyText}
-      </div>
-    )
+    return <div className={styles.empty}>{props.emptyText}</div>
   }
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className={styles.grid}>
       {props.items.map((item) => (
         <Card key={item.id}>
-          <CardContent className="flex h-full flex-col gap-3 p-4">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-semibold">{item.name}</span>
-              <Badge variant="secondary" className="ml-auto">
+          <CardContent className={styles.cardBody}>
+            <div className={styles.head}>
+              <span className={styles.name}>{item.name}</span>
+              <Badge variant="secondary" className={styles.meta}>
                 {item.meta}
               </Badge>
             </div>
-            <p className="line-clamp-3 flex-1 break-all text-xs leading-5 text-muted-foreground">
+            <p className={styles.description}>
               {item.description === '' ? '无配置' : item.description}
             </p>
-            <div className="flex items-center justify-between">
+            <div className={styles.foot}>
               <Switch
                 checked={item.enabled}
                 onCheckedChange={(checked) => props.onToggle(item.id, checked)}
                 aria-label="启用"
               />
-              <div className="flex items-center gap-1">
+              <div className={styles.actions}>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8"
+                  className={styles.iconButton}
                   aria-label="编辑"
                   onClick={() => props.onEdit(item.id)}
                 >
@@ -68,7 +67,7 @@ export function AssetGrid(props: {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-destructive hover:text-destructive"
+                  className={cx(styles.iconButton, styles.danger)}
                   aria-label="删除"
                   onClick={() => props.onDelete(item.id)}
                 >

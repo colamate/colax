@@ -1,0 +1,150 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 富文本内容：用后代选择器统一模型输出的排版，避免给每个节点传 className。 */
+.markdown {
+  min-width: 0;
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  color: var(--c-fg);
+}
+
+.markdown > * {
+  max-width: 100%;
+}
+
+.markdown p {
+  margin: 6px 0;
+}
+
+.markdown p:first-child {
+  margin-top: 0;
+}
+
+.markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.markdown a {
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.markdown ul,
+.markdown ol {
+  margin: var(--sp-2) 0;
+  padding-left: var(--sp-5);
+}
+
+.markdown ul {
+  list-style: disc;
+}
+
+.markdown ol {
+  list-style: decimal;
+}
+
+.markdown li + li {
+  margin-top: 4px;
+}
+
+.markdown h1 {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.markdown h2 {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.markdown h3 {
+  margin: var(--sp-3) 0 6px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.markdown h4 {
+  margin: var(--sp-3) 0 6px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.markdown blockquote {
+  margin: var(--sp-2) 0;
+  border-left: 2px solid var(--c-border);
+  padding-left: var(--sp-3);
+  color: var(--c-fg-2);
+}
+
+.markdown hr {
+  margin: var(--sp-3) 0;
+  border: 0;
+  border-top: 1px solid var(--c-border);
+}
+
+.markdown pre {
+  margin: var(--sp-3) 0;
+  overflow-x: auto;
+  border-radius: var(--r-sm);
+  background: var(--c-code-bg);
+  padding: var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--c-code-fg);
+}
+
+.markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  border-radius: var(--r-xs);
+  background: var(--c-code-bg);
+  padding: 1px 4px;
+  color: var(--c-code-fg);
+}
+
+.markdown pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--sp-3) 0;
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+
+.markdown thead {
+  border-bottom: 1px solid var(--c-border);
+}
+
+.markdown th {
+  padding: 6px var(--sp-2);
+  font-weight: 600;
+}
+
+.markdown td {
+  border-top: 1px solid var(--c-border);
+  padding: 6px var(--sp-2);
+}
+
+.markdown input[type='checkbox'] {
+  margin-right: 4px;
+  vertical-align: middle;
+  accent-color: var(--c-accent);
+}
+
+.markdown strong {
+  font-weight: 600;
+}

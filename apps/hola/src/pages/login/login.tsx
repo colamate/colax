@@ -18,6 +18,7 @@ import { Brand } from '../../widgets/module/brand/brand'
 import { APP_VERSION } from '../../common/config/app-meta'
 
 import type { AuthMode, LoginValues } from './interface/types'
+import styles from './login.module.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -54,15 +55,13 @@ export function Login(props: {
   const message = localError ?? props.error
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6">
-      <Card className="w-full max-w-[420px] shadow-lg">
-        <CardContent className="space-y-5 p-8">
-          <div className="space-y-2">
+    <div className={styles.page}>
+      <Card className={styles.card}>
+        <CardContent className={styles.body}>
+          <div className={styles.intro}>
             <Brand />
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {mode === 'login' ? '登录 Hola' : '注册 Hola 账号'}
-            </h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className={styles.title}>{mode === 'login' ? '登录 Hola' : '注册 Hola 账号'}</h1>
+            <p className={styles.subtitle}>
               {mode === 'login' ? '使用邮箱与密码继续。' : '创建一个新账号开始使用产品端。'}
             </p>
           </div>
@@ -74,15 +73,15 @@ export function Login(props: {
               setLocalError(null)
             }}
           >
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className={styles.tabs}>
               <TabsTrigger value="login">登录</TabsTrigger>
               <TabsTrigger value="register">注册</TabsTrigger>
             </TabsList>
           </Tabs>
 
-          <form className="space-y-4" onSubmit={submit} noValidate>
+          <form className={styles.form} onSubmit={submit} noValidate>
             {mode === 'register' && (
-              <div className="space-y-1.5">
+              <div className={styles.field}>
                 <Label htmlFor="displayName">显示名称</Label>
                 <Input
                   id="displayName"
@@ -94,7 +93,7 @@ export function Login(props: {
                 />
               </div>
             )}
-            <div className="space-y-1.5">
+            <div className={styles.field}>
               <Label htmlFor="email">邮箱</Label>
               <Input
                 id="email"
@@ -105,7 +104,7 @@ export function Login(props: {
                 onChange={(event) => setEmail(event.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className={styles.field}>
               <Label htmlFor="password">密码</Label>
               <PasswordInput
                 id="password"
@@ -117,14 +116,14 @@ export function Login(props: {
               />
             </div>
             {message !== null && <Alert variant="destructive">{message}</Alert>}
-            <Button type="submit" className="w-full" disabled={props.busy}>
+            <Button type="submit" className={styles.submit} disabled={props.busy}>
               {props.busy ? '请稍候…' : mode === 'login' ? '登录' : '注册并登录'}
             </Button>
           </form>
         </CardContent>
       </Card>
-      <div className="text-[11px] text-muted-foreground">
-        Hola <span className="font-mono">v{APP_VERSION}</span>
+      <div className={styles.version}>
+        Hola <span className={styles.versionMono}>v{APP_VERSION}</span>
       </div>
     </div>
   )

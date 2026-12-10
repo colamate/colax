@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
 import { Button } from '@/widgets/ui/button'
 import { Separator } from '@/widgets/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
+import styles from './CollapsedRail.module.css'
 
 /** 折叠态图标栏：新对话、扩展、AI 产品入口与底部账户。 */
 export function CollapsedRail(props: {
@@ -26,17 +27,15 @@ export function CollapsedRail(props: {
   onOpenSettings: () => void
 }): ReactElement {
   return (
-    <div className="flex h-full w-full flex-col items-center gap-1 p-2">
-      <span className="mb-1 grid size-8 place-items-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-500 text-sm font-bold text-white">
-        H
-      </span>
+    <div className={styles.rail}>
+      <span className={styles.mark}>H</span>
       {props.showCollapse && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="size-8"
+              className={styles.toggle}
               aria-label="展开侧边栏"
               onClick={props.onToggleCollapse}
             >
@@ -46,10 +45,15 @@ export function CollapsedRail(props: {
           <TooltipContent side="right">展开侧边栏</TooltipContent>
         </Tooltip>
       )}
-      <Separator className="my-1" />
+      <Separator />
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button size="icon" className="size-9" aria-label="新对话" onClick={props.onNewChat}>
+          <Button
+            size="icon"
+            className={styles.newChat}
+            aria-label="新对话"
+            onClick={props.onNewChat}
+          >
             <Plus />
           </Button>
         </TooltipTrigger>
@@ -60,7 +64,7 @@ export function CollapsedRail(props: {
           <Button
             variant="ghost"
             size="icon"
-            className="size-9"
+            className={styles.newChat}
             aria-label="扩展管理"
             onClick={props.onOpenAssets}
           >
@@ -74,7 +78,7 @@ export function CollapsedRail(props: {
           <Button
             variant="ghost"
             size="icon"
-            className="size-9"
+            className={styles.newChat}
             aria-label="AI 产品"
             onClick={props.onOpenAiProducts}
           >
@@ -83,18 +87,18 @@ export function CollapsedRail(props: {
         </TooltipTrigger>
         <TooltipContent side="right">AI 产品（敬请期待）</TooltipContent>
       </Tooltip>
-      <div className="mt-auto flex flex-col items-center gap-1">
+      <div className={styles.footer}>
         <Tooltip>
           <TooltipTrigger asChild>
             <button
               type="button"
-              className="rounded-full transition-opacity hover:opacity-80"
+              className={styles.avatar}
               aria-label="账户与设置"
               onClick={props.onOpenAccount}
             >
-              <Avatar className="size-8">
+              <Avatar>
                 <AvatarFallback>
-                  <User className="size-4" />
+                  <User />
                 </AvatarFallback>
               </Avatar>
             </button>
@@ -106,7 +110,7 @@ export function CollapsedRail(props: {
             <Button
               variant="ghost"
               size="icon"
-              className="size-8"
+              className={styles.toggle}
               aria-label="设置"
               onClick={props.onOpenSettings}
             >

@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@/widgets/ui/dialog'
 import { AI_PRODUCTS } from '../../lib/ui-text'
+import styles from './AiProductsDialog.module.css'
 
 /** AI 产品占位弹窗：能力上线前只做敬请期待展示。 */
 export function AiProductsDialog(props: {
@@ -33,18 +34,18 @@ export function AiProductsDialog(props: {
           <DialogTitle>AI 产品</DialogTitle>
           <DialogDescription>这些入口正在规划中，当前版本先专注对话体验。</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2">
+        <div className={styles.stack}>
           {AI_PRODUCTS.map((item) => (
-            <Card key={item.name} className="shadow-none">
-              <CardContent className="flex items-center gap-3 p-3">
-                <Avatar className="size-9">
+            <Card key={item.name}>
+              <CardContent className={styles.cardBody}>
+                <Avatar>
                   <AvatarFallback>
-                    <Bot className="size-4" />
+                    <Bot />
                   </AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-medium">{item.name}</div>
-                  <div className="text-xs text-muted-foreground">{item.description}</div>
+                <div className={styles.text}>
+                  <div className={styles.name}>{item.name}</div>
+                  <div className={styles.description}>{item.description}</div>
                 </div>
                 <Badge variant="outline">敬请期待</Badge>
               </CardContent>

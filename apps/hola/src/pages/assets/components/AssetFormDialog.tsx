@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/widgets/ui/textarea'
 import type { McpServerItem, SkillItem } from '../../../widgets/api/interface/assets'
 import type { AssetFormValues, AssetKind } from '../interface/types'
+import styles from './AssetFormDialog.module.css'
 
 /**
  * 资产新建 / 编辑弹窗：名称、类型相关字段与 JSON 配置。
@@ -44,13 +45,13 @@ export function AssetFormDialog(props: {
         if (!open) props.onClose()
       }}
     >
-      <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
+      <DialogContent className={styles.content}>
         <DialogHeader>
           <DialogTitle>{editing?.id === undefined ? '新建资产' : '编辑资产'}</DialogTitle>
           <DialogDescription>Agents 是角色，Skills 是技能，MCP 是外部工具服务。</DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={(event) => props.onSubmit(event)}>
-          <div className="space-y-1.5">
+        <form className={styles.form} onSubmit={(event) => props.onSubmit(event)}>
+          <div className={styles.field}>
             <Label htmlFor="asset-name">名称</Label>
             <Input
               id="asset-name"
@@ -60,7 +61,7 @@ export function AssetFormDialog(props: {
             />
           </div>
           {editing?.kind === 'skill' && (
-            <div className="space-y-1.5">
+            <div className={styles.field}>
               <Label>来源</Label>
               <Select
                 value={form.source}
@@ -80,7 +81,7 @@ export function AssetFormDialog(props: {
             </div>
           )}
           {editing?.kind === 'mcp' && (
-            <div className="space-y-1.5">
+            <div className={styles.field}>
               <Label>传输方式</Label>
               <Select
                 value={form.transport}
@@ -100,7 +101,7 @@ export function AssetFormDialog(props: {
             </div>
           )}
           {editing?.kind === 'agent' && (
-            <div className="space-y-1.5">
+            <div className={styles.field}>
               <Label htmlFor="asset-description">说明</Label>
               <Input
                 id="asset-description"
@@ -113,7 +114,7 @@ export function AssetFormDialog(props: {
               />
             </div>
           )}
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label htmlFor="asset-config">配置（JSON）</Label>
             <Textarea
               id="asset-config"
@@ -121,10 +122,10 @@ export function AssetFormDialog(props: {
               value={form.configText}
               onChange={(event) => props.onFormChange({ ...form, configText: event.target.value })}
               placeholder={'{\n  "command": "npx",\n  "args": ["-y", "server"]\n}'}
-              className="font-mono text-xs"
+              className={styles.mono}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <label className={styles.checkRow}>
             <Checkbox
               checked={form.enabled}
               onCheckedChange={(checked) =>
@@ -133,7 +134,7 @@ export function AssetFormDialog(props: {
             />
             启用
           </label>
-          {props.error !== null && <div className="text-sm text-destructive">{props.error}</div>}
+          {props.error !== null && <div className={styles.error}>{props.error}</div>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={props.onClose}>
               取消

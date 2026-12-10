@@ -1,0 +1,130 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  border-radius: var(--r-sm);
+  background: var(--c-sunken);
+  padding: 4px;
+}
+
+.option {
+  border-radius: 6px;
+  padding: 6px var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.option:hover {
+  color: var(--c-fg);
+}
+
+.optionActive {
+  background: var(--c-bg);
+  color: var(--c-fg);
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+
+.preview {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-bg);
+  padding: var(--sp-3);
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.previewMark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--c-fg);
+  color: var(--c-bg);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.previewAssistant {
+  margin-top: var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--c-sunken);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+.previewUser {
+  width: fit-content;
+  max-width: 85%;
+  margin-left: auto;
+  margin-top: var(--sp-2);
+  border-radius: var(--r-md);
+  border-bottom-right-radius: 6px;
+  background: var(--c-sunken);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+}
+
+.previewComposer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.previewSend {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-full);
+  background: var(--c-fg);
+  color: var(--c-bg);
+}

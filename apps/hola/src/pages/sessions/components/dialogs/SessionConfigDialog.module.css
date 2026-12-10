@@ -1,0 +1,73 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.content {
+  max-height: 85vh;
+  max-width: 672px;
+  overflow-y: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.agentsList {
+  display: grid;
+  max-height: 144px;
+  gap: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2);
+}
+
+.agentRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-base);
+}
+
+.attachmentHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.attachmentHint {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.attachmentRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.attachmentName {
+  width: 96px;
+  flex-shrink: 0;
+}
+
+.attachmentPath {
+  min-width: 0;
+  flex: 1;
+}
+
+.attachmentKind {
+  width: 80px;
+  flex-shrink: 0;
+}

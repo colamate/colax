@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/widgets/ui/dialog'
 import { Input } from '@/widgets/ui/input'
+import styles from './RenameDialogs.module.css'
 
 /** 会话重命名弹窗：标题显示在历史列表和会话顶部。 */
 export function SessionRenameDialog(props: {
@@ -28,7 +29,7 @@ export function SessionRenameDialog(props: {
 }): ReactElement {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className={styles.narrow}>
         <DialogHeader>
           <DialogTitle>重命名会话</DialogTitle>
           <DialogDescription>标题会显示在历史列表和会话顶部。</DialogDescription>
@@ -65,7 +66,7 @@ export function ProjectRenameDialog(props: {
 }): ReactElement {
   return (
     <Dialog open={props.value !== null} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className={styles.narrow}>
         <DialogHeader>
           <DialogTitle>重命名工作区</DialogTitle>
           <DialogDescription>名称会显示在工作区列表与会话属性中。</DialogDescription>

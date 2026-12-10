@@ -31,6 +31,7 @@ import type { SessionDetail } from '../../../../widgets/api/interface/sessions'
 import { KIND_LABELS } from '../../lib/ui-text'
 import { isManagedWorkspace } from '../../lib/workspace'
 import type { AttachmentDraft } from '../../interface/types'
+import styles from './SessionConfigDialog.module.css'
 
 /**
  * 会话配置弹窗：标题、工作区、工作目录、成员与附件索引。
@@ -105,13 +106,13 @@ export function SessionConfigDialog(props: {
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+      <DialogContent className={styles.content}>
         <DialogHeader>
           <DialogTitle>会话配置</DialogTitle>
           <DialogDescription>修改工作目录后，下一条消息会重启运行时。</DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={(event) => void save(event)}>
-          <div className="space-y-1.5">
+        <form className={styles.form} onSubmit={(event) => void save(event)}>
+          <div className={styles.field}>
             <Label htmlFor="config-title">标题</Label>
             <Input
               id="config-title"
@@ -120,7 +121,7 @@ export function SessionConfigDialog(props: {
               maxLength={255}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label>工作区</Label>
             <Select value={projectId} onValueChange={setProjectId}>
               <SelectTrigger>
@@ -136,7 +137,7 @@ export function SessionConfigDialog(props: {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label htmlFor="config-workspace">工作目录</Label>
             <Input
               id="config-workspace"
@@ -147,11 +148,11 @@ export function SessionConfigDialog(props: {
             />
           </div>
           {props.agents.length > 0 && (
-            <div className="space-y-2">
+            <div className={styles.field}>
               <Label>Agents（成员）</Label>
-              <div className="grid max-h-36 gap-1 overflow-y-auto rounded-lg border border-border p-2">
+              <div className={styles.agentsList}>
                 {props.agents.map((agent) => (
-                  <label key={agent.id} className="flex items-center gap-2 text-sm">
+                  <label key={agent.id} className={styles.agentRow}>
                     <Checkbox
                       checked={agentIds.includes(agent.id)}
                       onCheckedChange={(value) =>
@@ -169,8 +170,8 @@ export function SessionConfigDialog(props: {
             </div>
           )}
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
+          <div className={styles.field}>
+            <div className={styles.attachmentHead}>
               <Label>附件索引</Label>
               <Button
                 type="button"
@@ -184,13 +185,13 @@ export function SessionConfigDialog(props: {
                 添加
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className={styles.attachmentHint}>
               只记录路径，不上传文件；当前版本附件不会自动进入对话上下文。
             </p>
             {attachments.map((row, index) => (
-              <div key={index} className="flex items-center gap-1.5">
+              <div key={index} className={styles.attachmentRow}>
                 <Input
-                  className="w-24 shrink-0"
+                  className={styles.attachmentName}
                   value={row.name}
                   placeholder="名称"
                   onChange={(event) =>
@@ -202,7 +203,7 @@ export function SessionConfigDialog(props: {
                   }
                 />
                 <Input
-                  className="min-w-0 flex-1"
+                  className={styles.attachmentPath}
                   value={row.path}
                   placeholder="文件路径或 URL"
                   onChange={(event) =>
@@ -221,7 +222,7 @@ export function SessionConfigDialog(props: {
                     )
                   }
                 >
-                  <SelectTrigger className="w-20 shrink-0">
+                  <SelectTrigger className={styles.attachmentKind}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

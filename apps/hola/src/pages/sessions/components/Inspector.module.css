@@ -1,0 +1,198 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.empty {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+}
+
+.emptyLabel {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.emptyHint {
+  margin-top: 48px;
+  text-align: center;
+  font-size: var(--fs-base);
+  color: var(--c-fg-2);
+}
+
+.emptyAction {
+  margin-top: auto;
+}
+
+.panel {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow-y: auto;
+  padding: var(--sp-4);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.title {
+  font-size: var(--fs-chat);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.copyButton {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  text-align: left;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  transition: color var(--dur) var(--ease);
+}
+
+.copyButton:hover {
+  color: var(--c-fg);
+}
+
+.copyButton svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-3);
+}
+
+.section:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.sectionTitle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.infoRow {
+  display: flex;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.infoLabel {
+  width: 56px;
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.infoValue {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+.members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mutedText {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+}
+
+.attachmentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.attachmentName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachmentKind {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-3);
+}
+
+.footerButton {
+  justify-content: flex-start;
+}
+
+.dangerButton {
+  justify-content: flex-start;
+  color: var(--c-danger);
+}
+
+.dangerButton:hover {
+  color: var(--c-danger);
+}
+
+.meta {
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--c-fg-2);
+}

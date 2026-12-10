@@ -22,17 +22,15 @@ import {
 import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
 import { Separator } from '@/widgets/ui/separator'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
 import type { AgentItem } from '../../../widgets/api/interface/assets'
 import type { ProjectItem } from '../../../widgets/api/interface/projects'
 import type { SessionDetail, SessionItem } from '../../../widgets/api/interface/sessions'
 import { KIND_LABELS } from '../lib/ui-text'
 import { isManagedWorkspace } from '../lib/workspace'
+import styles from './Inspector.module.css'
 
-/**
- * 会话属性抽屉内容：状态、工作区目录、模型、成员、附件与底部操作。
- * 无选中时展示引导，操作区常驻底部。
- */
+/** 会话属性抽屉内容：状态、工作区目录、模型、成员、附件与底部操作。 */
 export function Inspector(props: {
   session: SessionItem | null
   detail: SessionDetail | null
@@ -46,10 +44,10 @@ export function Inspector(props: {
 }): ReactElement {
   if (props.session === null) {
     return (
-      <div className="flex h-full flex-col gap-4 p-4">
-        <div className="text-xs font-semibold text-muted-foreground">会话属性</div>
-        <div className="mt-12 text-center text-sm text-muted-foreground">选择一个会话查看属性</div>
-        <Button variant="outline" className="mt-auto" onClick={props.onNewChat}>
+      <div className={styles.empty}>
+        <div className={styles.emptyLabel}>会话属性</div>
+        <div className={styles.emptyHint}>选择一个会话查看属性</div>
+        <Button variant="outline" className={styles.emptyAction} onClick={props.onNewChat}>
           <Plus />
           新对话
         </Button>
@@ -64,23 +62,19 @@ export function Inspector(props: {
     .filter((agent): agent is AgentItem => agent !== undefined)
 
   return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-muted-foreground">会话属性</span>
+    <div className={styles.panel}>
+      <div className={styles.top}>
+        <span className={styles.label}>会话属性</span>
         <Badge variant={session.status === 'active' ? 'success' : 'outline'}>
           {session.status === 'active' ? '进行中' : '已归档'}
         </Badge>
       </div>
 
       <div>
-        <div className="text-[15px] font-semibold leading-snug">{session.title}</div>
-        <button
-          type="button"
-          className="mt-1 flex w-full items-center gap-1.5 text-left text-[11px] text-muted-foreground hover:text-foreground"
-          onClick={props.onCopy}
-        >
-          <Copy className="size-3 shrink-0" />
-          <span className="truncate">复制会话 ID</span>
+        <div className={styles.title}>{session.title}</div>
+        <button type="button" className={styles.copyButton} onClick={props.onCopy}>
+          <Copy />
+          <span>复制会话 ID</span>
         </button>
       </div>
 
@@ -106,9 +100,9 @@ export function Inspector(props: {
 
       <InspectorSection title="成员" icon={<User />}>
         {members.length === 0 ? (
-          <span className="text-xs text-muted-foreground">未指定成员</span>
+          <span className={styles.mutedText}>未指定成员</span>
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div className={styles.members}>
             {members.map((agent) => (
               <Badge key={agent.id} variant="secondary">
                 {agent.name}
@@ -120,33 +114,31 @@ export function Inspector(props: {
 
       <InspectorSection title="附件" icon={<Folder />}>
         {props.detail === null || props.detail.attachments.length === 0 ? (
-          <span className="text-xs text-muted-foreground">暂无附件</span>
+          <span className={styles.mutedText}>暂无附件</span>
         ) : (
-          <ul className="space-y-1 text-xs">
+          <ul className={styles.attachments}>
             {props.detail.attachments.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-2">
-                <span className="truncate">{item.name}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">
-                  {KIND_LABELS[item.kind]}
-                </span>
+              <li key={item.id} className={styles.attachmentRow}>
+                <span className={styles.attachmentName}>{item.name}</span>
+                <span className={styles.attachmentKind}>{KIND_LABELS[item.kind]}</span>
               </li>
             ))}
           </ul>
         )}
       </InspectorSection>
 
-      <div className="mt-auto flex flex-col gap-1.5 border-t border-border pt-3">
-        <Button variant="outline" className="justify-start" onClick={props.onConfig}>
+      <div className={styles.footer}>
+        <Button variant="outline" className={styles.footerButton} onClick={props.onConfig}>
           <Settings />
           会话配置
         </Button>
-        <Button variant="outline" className="justify-start" onClick={props.onArchive}>
+        <Button variant="outline" className={styles.footerButton} onClick={props.onArchive}>
           {session.status === 'active' ? <Archive /> : <RotateCcw />}
           {session.status === 'active' ? '归档会话' : '恢复会话'}
         </Button>
         <Button
           variant="outline"
-          className="justify-start text-destructive hover:text-destructive"
+          className={cx(styles.footerButton, styles.dangerButton)}
           onClick={props.onDelete}
         >
           <Trash2 />
@@ -154,7 +146,7 @@ export function Inspector(props: {
         </Button>
       </div>
 
-      <div className="text-[10px] leading-relaxed text-muted-foreground">
+      <div className={styles.meta}>
         创建于 {new Date(session.createdAt).toLocaleString('zh-CN')}
         <br />
         更新于 {new Date(session.updatedAt).toLocaleString('zh-CN')}
@@ -169,9 +161,9 @@ function InspectorSection(props: {
   children: ReactElement | ReactElement[]
 }): ReactElement {
   return (
-    <section className="space-y-1.5 border-t border-border pt-3 first:border-t-0">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-        <span className="[&_svg]:size-3.5">{props.icon}</span>
+    <section className={styles.section}>
+      <div className={styles.sectionTitle}>
+        {props.icon}
         {props.title}
       </div>
       {props.children}
@@ -181,10 +173,10 @@ function InspectorSection(props: {
 
 function InfoRow(props: { label: string; value: string; mono?: boolean }): ReactElement {
   return (
-    <div className="flex gap-2 text-xs leading-5">
-      <span className="w-14 shrink-0 text-muted-foreground">{props.label}</span>
+    <div className={styles.infoRow}>
+      <span className={styles.infoLabel}>{props.label}</span>
       <span
-        className={cn('min-w-0 flex-1 truncate', props.mono === true && 'font-mono text-[11px]')}
+        className={cx(styles.infoValue, props.mono === true && styles.mono)}
         title={props.value}
       >
         {props.value}

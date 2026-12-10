@@ -13,15 +13,15 @@ import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
 import { Markdown } from '@/widgets/ui/markdown'
 import { Spinner } from '@/widgets/ui/spinner'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
 import { prettyJson, timeLabel } from '../../../widgets/lib/format'
 import { turnText, type ConversationItem } from '../../../widgets/lib/chat-turns'
 import type { ChatMessage } from '../../../widgets/api/interface/sessions'
-import styles from '../sessions.module.css'
+import styles from './MessageThread.module.css'
 
 /**
  * 消息流：用户气泡右对齐，助手内容无气泡直接铺在画布上。
- * 工具调用默认展示状态徽标，参数与结果收进可折叠的 details。
+ * 工具调用展示状态徽标，参数与结果收进可折叠的 details。
  */
 export function MessageThread(props: {
   conversation: ConversationItem[]
@@ -32,23 +32,16 @@ export function MessageThread(props: {
   onRegenerate: () => void
 }): ReactElement {
   return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col gap-7 py-4">
+    <div className={styles.thread}>
       {props.conversation.map((entry) => {
         if (entry.kind === 'user') {
           const item = entry.message
           return (
-            <div key={item.id} className={cn(styles.fadeIn, 'group flex flex-col items-end')}>
-              <div className="flex w-full justify-end">
-                <div
-                  className={cn(
-                    styles.message,
-                    'max-w-[min(100%,680px)] whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-secondary px-4 py-2.5 text-foreground',
-                  )}
-                >
-                  {item.text}
-                </div>
+            <div key={item.id} className={styles.userRow}>
+              <div className={styles.userLine}>
+                <div className={styles.userBubble}>{item.text}</div>
               </div>
-              <div className="mt-1.5 flex items-center gap-1 pr-1 text-[10px] text-muted-foreground transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+              <div className={styles.userMeta}>
                 <span>{timeLabel(item.createdAt)}</span>
               </div>
             </div>
@@ -56,11 +49,8 @@ export function MessageThread(props: {
         }
         if (entry.kind === 'notice') {
           return (
-            <div
-              key={entry.message.id}
-              className="flex items-center justify-center gap-1.5 py-1 text-[11px] text-muted-foreground"
-            >
-              <Square className="size-3" />
+            <div key={entry.message.id} className={styles.notice}>
+              <Square />
               {entry.message.text || '已停止生成'}
             </div>
           )
@@ -69,22 +59,15 @@ export function MessageThread(props: {
         const conclusion = turnText(turn)
         const lastTextId = turn.texts[turn.texts.length - 1]?.id ?? null
         return (
-          <div key={turn.key} className={cn(styles.fadeIn, 'group flex flex-col items-start')}>
-            <div className="flex w-full justify-start gap-3">
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
-                H
-              </span>
-              <div className="min-w-0 max-w-[min(100%,680px)] flex-1">
+          <div key={turn.key} className={styles.turn}>
+            <div className={styles.turnBody}>
+              <span className={styles.avatar}>H</span>
+              <div className={styles.turnContent}>
                 {turn.reasoning.length > 0 && (
-                  <details className="mb-2">
-                    <summary className="cursor-pointer select-none text-[12px] text-muted-foreground hover:text-foreground">
-                      思考过程
-                    </summary>
+                  <details className={styles.reasoning}>
+                    <summary className={styles.reasoningSummary}>思考过程</summary>
                     {turn.reasoning.map((reason) => (
-                      <Markdown
-                        key={reason.id}
-                        className="mt-2 border-l border-border pl-3 text-[13px] text-muted-foreground"
-                      >
+                      <Markdown key={reason.id} className={styles.reasoningText}>
                         {reason.text}
                       </Markdown>
                     ))}
@@ -94,13 +77,10 @@ export function MessageThread(props: {
                   const tool = toolMessage.tool
                   const status = tool?.status ?? 'running'
                   return (
-                    <div
-                      key={toolMessage.id}
-                      className="mb-2 rounded-xl border border-border bg-muted/30 px-3.5 py-2.5"
-                    >
-                      <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                        <Wrench className="size-3.5 text-muted-foreground" />
-                        <span className="font-medium">{tool?.name ?? toolMessage.text}</span>
+                    <div key={toolMessage.id} className={styles.toolCard}>
+                      <div className={styles.toolHead}>
+                        <Wrench />
+                        <span className={styles.toolName}>{tool?.name ?? toolMessage.text}</span>
                         <Badge
                           variant={
                             status === 'running'
@@ -114,23 +94,14 @@ export function MessageThread(props: {
                         </Badge>
                       </div>
                       {(tool?.arguments !== undefined || tool?.output !== undefined) && (
-                        <details className="mt-1.5">
-                          <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground">
-                            参数与结果
-                          </summary>
+                        <details className={styles.toolDetails}>
+                          <summary className={styles.toolSummary}>参数与结果</summary>
                           {tool?.arguments !== undefined && tool.arguments !== '' && (
-                            <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-background/70 p-2.5 font-mono text-[11px] leading-5">
-                              {prettyJson(tool.arguments)}
-                            </pre>
+                            <pre className={styles.toolPre}>{prettyJson(tool.arguments)}</pre>
                           )}
                           {tool?.output !== undefined && tool.output !== '' && (
                             <pre
-                              className={cn(
-                                'mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-lg p-2.5 font-mono text-[11px] leading-5',
-                                tool.isError
-                                  ? 'bg-destructive/10 text-destructive'
-                                  : 'bg-background/70',
-                              )}
+                              className={cx(styles.toolPre, tool.isError && styles.toolPreError)}
                             >
                               {tool.output}
                             </pre>
@@ -141,29 +112,29 @@ export function MessageThread(props: {
                   )
                 })}
                 {conclusion !== '' && (
-                  <div className={cn(styles.message, 'break-words text-foreground')}>
+                  <div className={styles.conclusion}>
                     <Markdown>{conclusion}</Markdown>
                   </div>
                 )}
                 {turn.stopped !== null && (
-                  <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <Square className="size-3" />
+                  <div className={styles.stopped}>
+                    <Square />
                     {turn.stopped.text || '已停止生成'}
                   </div>
                 )}
               </div>
             </div>
-            <div className="mt-1.5 flex items-center gap-1 pl-9 text-[10px] text-muted-foreground transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+            <div className={styles.turnMeta}>
               <span>{timeLabel(turn.createdAt)}</span>
               {conclusion !== '' && (
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-5 gap-1 px-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
+                  className={styles.metaButton}
                   aria-label="复制 AI 消息"
                   onClick={() => props.onCopyText(conclusion)}
                 >
-                  <Copy className="size-3" />
+                  <Copy />
                   复制
                 </Button>
               )}
@@ -173,11 +144,11 @@ export function MessageThread(props: {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-5 gap-1 px-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
+                    className={styles.metaButton}
                     aria-label="重新生成"
                     onClick={() => props.onRegenerate()}
                   >
-                    <RefreshCw className="size-3" />
+                    <RefreshCw />
                     重新生成
                   </Button>
                 )}
@@ -186,12 +157,10 @@ export function MessageThread(props: {
         )
       })}
       {props.streaming && (
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-foreground text-[10px] font-semibold text-background">
-            H
-          </span>
-          <div className="flex items-center gap-2 pt-0.5 text-[12px] text-muted-foreground">
-            <Spinner className="size-3.5" />
+        <div className={styles.streaming}>
+          <span className={styles.avatar}>H</span>
+          <div className={styles.streamingText}>
+            <Spinner className={styles.streamingSpinner} />
             {props.activity ?? '正在思考…'}
           </div>
         </div>

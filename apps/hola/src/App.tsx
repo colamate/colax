@@ -50,8 +50,8 @@ export function App(): ReactElement {
     document.documentElement.dataset.holaTheme = dark ? 'dark' : 'light'
     document.documentElement.dataset.holaDensity = preferences.density
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-    // shadcn 的 primary token 直接读取该变量，避免与 Tailwind 主题脱节。
-    document.documentElement.style.setProperty('--primary', preferences.primaryColor)
+    // 强调色由偏好驱动，写入全局令牌，组件只读变量。
+    document.documentElement.style.setProperty('--c-accent', preferences.primaryColor)
   }, [dark, preferences.density])
 
   useEffect(() => {

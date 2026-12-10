@@ -1,0 +1,108 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.content {
+  display: flex;
+  height: min(640px, 85vh);
+  width: calc(100% - 32px);
+  max-width: 760px;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.header {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-4) var(--sp-5);
+}
+
+.layout {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+@media (min-width: 640px) {
+  .layout {
+    flex-direction: row;
+  }
+}
+
+.nav {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-3);
+}
+
+@media (min-width: 640px) {
+  .nav {
+    width: 152px;
+    flex-direction: column;
+    border-bottom: 0;
+    border-right: 1px solid var(--c-border);
+  }
+}
+
+.navItem {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) 10px;
+  font-size: var(--fs-base);
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.navItem svg {
+  width: 16px;
+  height: 16px;
+}
+
+.navItem:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.navItemActive {
+  background: var(--c-active);
+  color: var(--c-fg);
+  font-weight: 500;
+}
+
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-5);
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--c-border);
+  padding: 10px var(--sp-5);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.version {
+  font-family: var(--font-mono);
+}

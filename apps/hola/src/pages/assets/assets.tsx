@@ -15,7 +15,6 @@ import { Button } from '@/widgets/ui/button'
 import { Card, CardContent } from '@/widgets/ui/card'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
-import { cn } from '@/widgets/lib/cn'
 import { api } from '../../widgets/api/api'
 import type { AgentItem, McpServerItem, SkillItem } from '../../widgets/api/interface/assets'
 import type { AssetFormValues, AssetKind, AssetTab, MarketPlugin } from './interface/types'
@@ -23,6 +22,7 @@ import { describe } from '../../widgets/lib/describe-error'
 import { parseConfig } from './lib/asset-config'
 import { AssetFormDialog } from './components/AssetFormDialog'
 import { AssetGrid } from './components/AssetGrid'
+import styles from './assets.module.css'
 
 /** 内置插件目录；真实 registry 接口就绪前先用静态列表。 */
 const PLUGIN_CATALOG: MarketPlugin[] = [
@@ -261,10 +261,10 @@ export function Assets(): ReactElement {
           : PLUGIN_CATALOG.length
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-muted-foreground">共 {total} 项</div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className={styles.page}>
+      <div className={styles.toolbar}>
+        <div className={styles.total}>共 {total} 项</div>
+        <div className={styles.actions}>
           <Tabs value={tab} onValueChange={(value) => setTab(value as AssetTab)}>
             <TabsList>
               <TabsTrigger value="agents">Agents</TabsTrigger>
@@ -274,7 +274,7 @@ export function Assets(): ReactElement {
             </TabsList>
           </Tabs>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={cn(loading && 'animate-spin')} />
+            <RefreshCw />
             刷新
           </Button>
           {tab !== 'plugins' && (
@@ -298,7 +298,7 @@ export function Assets(): ReactElement {
       )}
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as AssetTab)}>
-        <TabsContent value="agents" className="mt-0">
+        <TabsContent value="agents" className={styles.tabContent}>
           <AssetGrid
             items={agents.map((item) => ({
               id: item.id,
@@ -320,7 +320,7 @@ export function Assets(): ReactElement {
             }}
           />
         </TabsContent>
-        <TabsContent value="skills" className="mt-0">
+        <TabsContent value="skills" className={styles.tabContent}>
           <AssetGrid
             items={skills.map((item) => ({
               id: item.id,
@@ -341,7 +341,7 @@ export function Assets(): ReactElement {
             }}
           />
         </TabsContent>
-        <TabsContent value="mcps" className="mt-0">
+        <TabsContent value="mcps" className={styles.tabContent}>
           <AssetGrid
             items={mcps.map((item) => ({
               id: item.id,
@@ -362,23 +362,21 @@ export function Assets(): ReactElement {
             }}
           />
         </TabsContent>
-        <TabsContent value="plugins" className="mt-0">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <TabsContent value="plugins" className={styles.tabContent}>
+          <div className={styles.grid}>
             {PLUGIN_CATALOG.map((plugin) => {
               const installed = installedPlugins.get(plugin.id)
               return (
                 <Card key={plugin.id}>
-                  <CardContent className="flex h-full flex-col gap-3 p-4">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">{plugin.name}</span>
-                      <Badge variant="secondary" className="ml-auto">
+                  <CardContent className={styles.pluginCard}>
+                    <div className={styles.pluginHead}>
+                      <span className={styles.pluginName}>{plugin.name}</span>
+                      <Badge variant="secondary" className={styles.pluginCategory}>
                         {plugin.category}
                       </Badge>
                     </div>
-                    <p className="flex-1 text-xs leading-5 text-muted-foreground">
-                      {plugin.description}
-                    </p>
-                    <div className="flex items-center justify-between">
+                    <p className={styles.pluginDesc}>{plugin.description}</p>
+                    <div className={styles.pluginFoot}>
                       <Badge variant={installed === undefined ? 'outline' : 'success'}>
                         {installed === undefined ? '未安装' : '已安装'}
                       </Badge>
@@ -390,7 +388,7 @@ export function Assets(): ReactElement {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-destructive hover:text-destructive"
+                          className={styles.dangerAction}
                           onClick={() => setPendingPlugin(plugin)}
                         >
                           卸载

@@ -11,7 +11,6 @@ import { Alert } from '@/widgets/ui/alert'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Sheet, SheetContent } from '@/widgets/ui/sheet'
 import { Spinner } from '@/widgets/ui/spinner'
-import { cn } from '@/widgets/lib/cn'
 import { copyText } from '../../widgets/lib/clipboard'
 import type { AuthState, MeResponse } from '../../widgets/api/interface/auth'
 import type { Preferences } from '../../common/config/preferences'
@@ -31,6 +30,7 @@ import { ProjectDialog } from './components/dialogs/ProjectDialog'
 import { ProjectRenameDialog, SessionRenameDialog } from './components/dialogs/RenameDialogs'
 import { AiProductsDialog } from './components/dialogs/AiProductsDialog'
 import { SessionConfigDialog } from './components/dialogs/SessionConfigDialog'
+import styles from './sessions.module.css'
 
 const Assets = lazy(() => import('../assets/assets').then((module) => ({ default: module.Assets })))
 
@@ -217,30 +217,27 @@ export function Sessions(props: {
   )
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+    <div className={styles.root}>
       {mobile ? (
         <Sheet open={data.sidebarOpen} onOpenChange={data.setSidebarOpen}>
           <SheetContent
             side="left"
             title="会话"
-            className="w-[280px] sm:max-w-[280px]"
-            bodyClassName="p-0"
+            className={styles.mobileSheet}
+            bodyClassName={styles.sheetBodyFlush}
           >
             {sidebar}
           </SheetContent>
         </Sheet>
       ) : (
         <aside
-          className={cn(
-            'flex shrink-0 bg-[var(--hola-sider)] transition-[width] duration-200',
-            data.collapsed ? 'w-16' : 'w-[280px]',
-          )}
+          className={`${styles.aside} ${data.collapsed ? styles.asideCollapsed : styles.asideExpanded}`}
         >
           {sidebar}
         </aside>
       )}
 
-      <main className="flex min-w-0 flex-1 flex-col bg-background">
+      <main className={styles.main}>
         <SessionHeader
           mobile={mobile}
           title={data.selected?.title ?? '新对话'}
@@ -266,7 +263,7 @@ export function Sessions(props: {
         />
 
         {(data.error ?? props.error) !== null && (
-          <div className="px-4 pt-3">
+          <div className={styles.banner}>
             <Alert
               variant="destructive"
               onClose={() => {
@@ -287,10 +284,10 @@ export function Sessions(props: {
           />
         ) : (
           <>
-            <div ref={chat.scrollRef} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+            <div ref={chat.scrollRef} className={styles.scroll}>
               {chat.historyLoading && chat.messages.length === 0 ? (
-                <div className="flex justify-center py-16">
-                  <Spinner className="size-5 text-muted-foreground" />
+                <div className={styles.loading}>
+                  <Spinner className={styles.loadingSpinner} />
                 </div>
               ) : chat.messages.length === 0 ? (
                 <EmptyStates
@@ -310,8 +307,8 @@ export function Sessions(props: {
               )}
             </div>
 
-            <footer className="px-3 pb-3 pt-1 sm:px-6 sm:pb-4">
-              <div className="mx-auto w-full max-w-[760px]">{composer}</div>
+            <footer className={styles.composerFooter}>
+              <div className={styles.composerInner}>{composer}</div>
             </footer>
           </>
         )}
@@ -321,8 +318,8 @@ export function Sessions(props: {
         <SheetContent
           side="right"
           title="会话属性"
-          className="w-[340px] sm:max-w-[340px]"
-          bodyClassName="p-0"
+          className={styles.inspectorSheet}
+          bodyClassName={styles.sheetBodyFlush}
         >
           {inspector}
         </SheetContent>
@@ -392,8 +389,8 @@ export function Sessions(props: {
       />
 
       <Sheet open={mutations.assetsOpen} onOpenChange={mutations.setAssetsOpen}>
-        <SheetContent side="right" title="扩展管理" className="w-[min(1100px,100vw)] sm:max-w-none">
-          <Suspense fallback={<Spinner className="mx-auto mt-20 size-6" />}>
+        <SheetContent side="right" title="扩展管理" className={styles.assetsSheet}>
+          <Suspense fallback={<Spinner className={styles.assetsLoading} />}>
             {mutations.assetsOpen && <Assets />}
           </Suspense>
         </SheetContent>

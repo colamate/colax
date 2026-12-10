@@ -1,0 +1,89 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.trigger {
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  border-radius: var(--r-sm);
+  color: var(--c-fg-2);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.segment {
+  display: grid;
+  gap: 4px;
+  border-radius: var(--r-sm);
+  background: var(--c-sunken);
+  padding: 4px;
+}
+
+.segmentTwo {
+  grid-template-columns: 1fr 1fr;
+}
+
+.segmentOne {
+  grid-template-columns: 1fr;
+}
+
+.option {
+  border-radius: 6px;
+  padding: 6px var(--sp-2);
+  text-align: left;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.option:hover {
+  color: var(--c-fg);
+}
+
+.optionActive {
+  background: var(--c-bg);
+  color: var(--c-fg);
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+
+.divider {
+  height: 1px;
+  background: var(--c-border);
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.fullButton {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.dangerButton {
+  width: 100%;
+  justify-content: flex-start;
+  color: var(--c-danger);
+}
+
+.dangerButton:hover {
+  color: var(--c-danger);
+}
