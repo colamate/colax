@@ -15,7 +15,9 @@
   transition: background-color var(--dur) var(--ease);
 }
 
-.row:hover {
+/* 悬停/键盘聚焦时与 hover 同底色（对齐 Harness 行焦点样式）。 */
+.row:hover,
+.row:focus-within {
   background: var(--c-hover);
 }
 
@@ -91,9 +93,6 @@
   align-items: center;
   gap: 2px;
   transform: translateY(-50%);
-  border-radius: 10px;
-  background: var(--c-active);
-  padding: 0 2px;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur) var(--ease);
@@ -121,7 +120,7 @@
 }
 
 .actionButton:hover {
-  background: var(--c-bg);
+  background: var(--c-selected);
   color: var(--c-fg);
 }
 

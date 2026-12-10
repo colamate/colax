@@ -29,8 +29,8 @@
   height: 28px;
   flex-shrink: 0;
   border-radius: var(--r-sm);
-  background: var(--c-fg);
-  color: var(--c-bg);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -65,9 +65,12 @@
   border: 0.5px solid rgba(0, 0, 0, 0.12);
   border-radius: var(--r-md);
   background: var(--c-surface);
+  box-shadow: var(--shadow-sm);
   font-size: var(--fs-base);
   color: var(--c-fg);
-  transition: background-color var(--dur) var(--ease);
+  transition:
+    background-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
 }
 
 .newChat:hover {
@@ -139,7 +142,7 @@ html[data-hola-theme='dark'] .newChat {
 
 .header {
   display: flex;
-  height: 32px;
+  height: 36px;
   align-items: center;
   gap: 4px;
   padding: 0 10px;
@@ -212,18 +215,26 @@ html[data-hola-theme='dark'] .newChat {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding: 0 4px var(--sp-2);
+  /* 行内容回到侧栏左右内边距，与区头标题左对齐。 */
+  padding: 0 0 var(--sp-2);
 }
 
 .empty {
   margin-top: var(--sp-8);
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--sp-3);
   padding: 0 var(--sp-4);
   text-align: center;
   font-size: var(--fs-base);
   color: var(--c-fg-2);
+}
+
+.emptyIcon {
+  width: 28px;
+  height: 28px;
+  color: var(--c-fg-3);
 }
 
 .flatGroup {

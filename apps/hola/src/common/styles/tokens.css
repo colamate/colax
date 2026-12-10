@@ -23,10 +23,10 @@
   --c-fg-2: #81858c;
   --c-fg-3: #9aa0a6;
 
-  /* 边框与交互底色 */
+  /* 边框与交互底色（hover 对齐 Harness 实测 0.06 / 暗色 0.08） */
   --c-border: rgba(15, 17, 21, 0.08);
   --c-border-strong: rgba(15, 17, 21, 0.16);
-  --c-hover: rgba(38, 49, 72, 0.04);
+  --c-hover: rgba(38, 49, 72, 0.06);
   --c-active: rgba(38, 49, 72, 0.06);
   --c-selected: rgba(38, 49, 72, 0.06);
 
@@ -63,7 +63,7 @@
   --ctrl-h-sm: 32px;
   --icon-btn: 28px;
   --sidebar-w: 280px;
-  --sidebar-w-collapsed: 64px;
+  --sidebar-w-collapsed: 56px;
   --content-w: 760px;
 
   /* 间距 */
@@ -121,7 +121,7 @@ html[data-hola-theme='dark'] {
 
   --c-border: rgba(255, 255, 255, 0.12);
   --c-border-strong: rgba(255, 255, 255, 0.2);
-  --c-hover: rgba(255, 255, 255, 0.05);
+  --c-hover: rgba(255, 255, 255, 0.08);
   --c-active: rgba(255, 255, 255, 0.08);
   --c-selected: rgba(255, 255, 255, 0.08);
 

@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { Plus, RefreshCw, Search, X } from 'lucide-react'
+import { Inbox, Plus, RefreshCw, Search, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
 import { Button } from '@/widgets/ui/button'
@@ -134,6 +134,8 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
                 onChange={(event) => props.onQueryChange(event.target.value)}
                 placeholder="搜索会话"
                 aria-label="搜索会话"
+                autoComplete="off"
+                spellCheck={false}
                 onKeyDown={onSearchKeyDown}
                 className={styles.searchInput}
               />
@@ -218,6 +220,7 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
       <div className={styles.list}>
         {!hasVisibleSessions ? (
           <div className={styles.empty}>
+            <Inbox className={styles.emptyIcon} aria-hidden="true" />
             <div>
               {props.query.trim() === ''
                 ? props.archiveFilter === 'archived'

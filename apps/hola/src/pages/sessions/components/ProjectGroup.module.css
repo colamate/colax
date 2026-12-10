@@ -28,7 +28,9 @@
   transition: background-color var(--dur) var(--ease);
 }
 
-.main:hover {
+.main:hover,
+.head:hover .main,
+.main:focus-visible {
   background: var(--c-hover);
 }
 

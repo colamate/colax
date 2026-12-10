@@ -22,8 +22,8 @@
   height: 32px;
   margin-bottom: 4px;
   border-radius: 10px;
-  background: var(--c-fg);
-  color: var(--c-bg);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-size: 14px;
   font-weight: 700;
 }
