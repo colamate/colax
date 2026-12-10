@@ -5,11 +5,29 @@
  * Write By: AI
  */
 
-import type { ProviderDraft, ProviderItem } from '../interface/providers'
+import type {
+  ProviderDraft,
+  ProviderItem,
+  ProviderKindMeta,
+  ProviderTestDraft,
+  ProviderTestResult,
+} from '../interface/providers'
 import { request } from '../lib/client'
 
 /** 模型供应商接口。 */
 export const providersApi = {
+  /** 供应商类型元数据：展示名、接线协议与默认值，前端表单与之对齐。 */
+  listKinds(): Promise<{ kinds: ProviderKindMeta[] }> {
+    return request<{ kinds: ProviderKindMeta[] }>('/openbot/providers/kinds', { method: 'GET' })
+  },
+
+  /** 只读连通性探针：验证网关并拉取模型列表，不落库、不回传密钥。 */
+  testProvider(draft: ProviderTestDraft): Promise<ProviderTestResult> {
+    return request<ProviderTestResult>('/openbot/providers/test', {
+      method: 'POST',
+      body: JSON.stringify(draft),
+    })
+  },
   /** 列出当前用户的供应商，默认项与优先级由服务端排序。 */
   listProviders(): Promise<{ providers: ProviderItem[] }> {
     return request<{ providers: ProviderItem[] }>('/openbot/providers', { method: 'GET' })

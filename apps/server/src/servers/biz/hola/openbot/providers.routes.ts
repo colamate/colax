@@ -11,18 +11,28 @@ import { parseInput } from '../../../common/libs/validation.js'
 import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
 import {
   CreateProviderSchema,
+  TestProviderSchema,
   UpdateProviderSchema,
 } from '../../../widgets/openbot/providers/providers.schemas.js'
 import {
   createProvider,
   deleteProvider,
+  listProviderKinds,
   listProviders,
+  testProviderConnection,
   updateProvider,
 } from '../../../widgets/openbot/providers/providers.service.js'
 
 /** 供应商 CRUD 路由；凭据只写不读，所有查询按 owner 隔离。 */
 export async function providerRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
+
+  app.get('/kinds', async () => ({ kinds: listProviderKinds() }))
+
+  app.post('/test', async (request) => {
+    const input = parseInput(TestProviderSchema, request.body ?? {})
+    return testProviderConnection(ownerIdOf(request), input)
+  })
 
   app.get('/', async (request) => ({
     providers: await listProviders(ownerIdOf(request)),

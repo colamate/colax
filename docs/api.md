@@ -196,6 +196,8 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | POST   | `/openbot/providers`              | 新建 `{ kind, label, baseUrl?, apiKey?, model?, contextWindow?, maxOutput?, reasoning?, priority?, isDefault?, enabled? }`；未填 `baseUrl` / `model` 时按类型补默认值 |
 | PATCH  | `/openbot/providers/:id`          | 修改；`isDefault=true` 会清除其他默认项                                                                                                                               |
 | DELETE | `/openbot/providers/:id`          | 删除（204）                                                                                                                                                           |
+| GET    | `/openbot/providers/kinds`        | 四种供应商类型的元数据：展示名、接线协议、默认端点/模型、新手提示                                                                                                     |
+| POST   | `/openbot/providers/test`         | 只读连通性探针 `{ kind?, baseUrl?, apiKey?, providerId? }` → `{ reachable, models[], error? }`；密钥只进不出，不落库                                                  |
 | GET    | `/openbot/projects`               | 项目列表（`path` 为绝对路径，owner 内唯一）                                                                                                                           |
 | POST   | `/openbot/projects`               | 新建 `{ name, path, description?, status? }`                                                                                                                          |
 | PATCH  | `/openbot/projects/:id`           | 修改（目录重复 409 `PROJECT_PATH_TAKEN`）                                                                                                                             |
@@ -208,6 +210,7 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | POST   | `/openbot/resources`              | 新建 `{ name, kind?, location, projectId?, description? }`                                                                                                            |
 | PATCH  | `/openbot/resources/:id`          | 修改                                                                                                                                                                  |
 | DELETE | `/openbot/resources/:id`          | 删除                                                                                                                                                                  |
+| GET    | `/openbot/harness/status`         | Harness 聚合：资产计数 + 登录门探针 + 能力面；探针失败只 `degraded:true`                                                                                              |
 
 - `workspaceDir`、项目 `path` 必须是绝对路径；`/hosts/ensure` 传目录时会校验存在性（400
   `WORKSPACE_DIR_MISSING` / `INVALID_WORKSPACE_DIR`）。
@@ -215,6 +218,11 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 - 新增错误码：`SKILL_NAME_TAKEN`、`MCP_NAME_TAKEN`、`AGENT_NAME_TAKEN`、
   `PROJECT_PATH_TAKEN`（409）；`SKILL_NOT_FOUND`、`MCP_NOT_FOUND`、`AGENT_NOT_FOUND`、
   `PROJECT_NOT_FOUND`、`TASK_NOT_FOUND`、`RESOURCE_NOT_FOUND`（404）。
+- 第三方模型一律走“供应商”接入：`custom` 类型填 OpenAI 兼容网关的 `/v1` 地址
+  （OpenRouter、硅基流动、月之暗面、Ollama、vLLM 等），保存前先用
+  `POST /openbot/providers/test` 验证连通并点选模型；Anthropic 官方请选
+  `anthropic` 类型（原生 Messages 协议），中转站请选 `custom` 类型。
+  密钥 AES-256-GCM 加密存储，接口只写不读。
 
 ## Hola 内嵌 AI 对话
 

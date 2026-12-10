@@ -12,8 +12,9 @@ import type { z } from 'zod'
 
 import { db } from '../../../common/database/client.js'
 import { aiProviders } from '../../../common/database/schema.js'
-import { notFound } from '../../../common/libs/app-error.js'
+import { badRequest, notFound } from '../../../common/libs/app-error.js'
 import { decryptSecret, encryptSecret } from '../../../common/libs/provider-cipher.js'
+import { probeEndpoint, wireForKind, type ProviderKind } from './probe.service.js'
 import type { CreateProviderSchema, UpdateProviderSchema } from './providers.schemas.js'
 
 type CreateInput = z.infer<typeof CreateProviderSchema>
@@ -64,6 +65,98 @@ export function providerDefaults(kind: ProviderRow['kind']): {
   model: string | null
 } {
   return PROVIDER_DEFAULTS[kind]
+}
+
+/** 前端供应商类型元数据：展示名、接线协议、默认值与新手提示。 */
+export interface ProviderKindMeta {
+  kind: ProviderRow['kind']
+  label: string
+  wire: string
+  defaultBaseUrl: string | null
+  defaultModel: string | null
+  hint: string
+}
+
+const PROVIDER_KIND_HINTS: Record<ProviderRow['kind'], { label: string; hint: string }> = {
+  openai: { label: 'OpenAI', hint: '官方或 OpenAI 兼容中转，密钥以 sk- 开头' },
+  anthropic: {
+    label: 'Anthropic',
+    hint: '走原生 Messages 协议直连 api.anthropic.com，中转站请用“OpenAI 兼容”类型',
+  },
+  deepseek: { label: 'DeepSeek', hint: '官方 api.deepseek.com，模型如 deepseek-chat' },
+  custom: {
+    label: 'OpenAI 兼容',
+    hint: '第三方网关：OpenRouter、硅基流动、月之暗面、Ollama、vLLM 等，填其 /v1 地址',
+  },
+}
+
+/**
+ * 列出四种供应商类型的元数据，供前端表单与默认填充使用。
+ * 与 `PROVIDER_DEFAULTS` 同源，避免两端各写一套默认值。
+ *
+ * @returns 按 openai/anthropic/deepseek/custom 顺序的元数据
+ */
+export function listProviderKinds(): ProviderKindMeta[] {
+  return (Object.keys(PROVIDER_KIND_HINTS) as Array<ProviderRow['kind']>).map((kind) => ({
+    kind,
+    label: PROVIDER_KIND_HINTS[kind].label,
+    wire: wireForKind(kind as ProviderKind),
+    defaultBaseUrl: PROVIDER_DEFAULTS[kind].baseUrl,
+    defaultModel: PROVIDER_DEFAULTS[kind].model,
+    hint: PROVIDER_KIND_HINTS[kind].hint,
+  }))
+}
+
+export interface ProviderTestInput {
+  kind?: ProviderRow['kind'] | undefined
+  baseUrl?: string | null | undefined
+  apiKey?: string | null | undefined
+  providerId?: string | null | undefined
+}
+
+export interface ProviderTestResult {
+  reachable: boolean
+  models: string[]
+  error?: string
+}
+
+/**
+ * 测试第三方网关连通性并拉取其模型列表。
+ *
+ * 显式 `baseUrl/apiKey` 优先；缺省时用 `providerId` 指向的已存供应商
+ *（密钥在服务端解密，绝不回传）。只读探针，不落库、不消费 token。
+ *
+ * @param ownerId 当前用户 ID，来自 JWT `sub`
+ * @param input 显式连接参数或已存供应商 id
+ * @returns 可达性、模型 id 列表与失败原因
+ * @throws 既无显式地址又无有效 `providerId` 时抛出 400
+ */
+export async function testProviderConnection(
+  ownerId: string,
+  input: ProviderTestInput,
+): Promise<ProviderTestResult> {
+  let kind: ProviderRow['kind'] = input.kind ?? 'custom'
+  let baseUrl = input.baseUrl ?? null
+  let apiKey = input.apiKey ?? null
+  const providerId = input.providerId ?? undefined
+  if ((baseUrl === null || apiKey === null) && providerId !== undefined && providerId !== '') {
+    const row = await ownedProvider(ownerId, providerId)
+    kind = baseUrl === null && input.kind === undefined ? row.kind : kind
+    if (baseUrl === null) {
+      baseUrl = row.baseUrl ?? providerDefaults(row.kind).baseUrl
+    }
+    if (apiKey === null) {
+      apiKey = decryptSecret(row.apiKeyCipher) ?? null
+    }
+  }
+  if (baseUrl === null || baseUrl.trim() === '') {
+    throw badRequest('请填写网关地址，或选择一个已保存的供应商', 'PROVIDER_TEST_NO_BASE_URL')
+  }
+  return probeEndpoint({
+    baseUrl: baseUrl.trim(),
+    apiKey: apiKey ?? '',
+    wire: wireForKind(kind),
+  })
 }
 
 /** API 返回前剥离密文，只暴露 `hasApiKey`；空字段按类型补默认值。 */

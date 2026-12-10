@@ -183,3 +183,34 @@
   font-size: var(--fs-base);
   color: var(--c-danger);
 }
+
+/* 连通性测试 */
+.testBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.testOk {
+  flex-basis: 100%;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.modelChip {
+  margin: 2px 4px 2px 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: transparent;
+  color: var(--c-fg);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 10px;
+}
+
+.modelChip:hover {
+  border-color: var(--c-accent);
+  color: var(--c-accent);
+}

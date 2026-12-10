@@ -32,6 +32,7 @@ describe('Hola workspace layout', () => {
       // Bumped independently since the placement move (see §16 version rules).
       'hola-account': '0.4.0',
       'hola-brand': '0.2.0',
+      'session-persistence-mysql': '0.2.0',
     }
 
     for (const name of plugins) {

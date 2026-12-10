@@ -10,6 +10,7 @@ import { join } from 'node:path'
 
 import { env } from '../../common/libs/env.js'
 import { resolveChatProvider } from '../openbot/providers/providers.service.js'
+import { wireForKind, type ProviderKind } from '../openbot/providers/probe.service.js'
 import type { SessionLike } from './chat.types.js'
 
 /**
@@ -25,6 +26,8 @@ export interface ChatRoute {
   contextWindow: number
   maxOutput: number | null
   reasoning: boolean
+  /** 供应商类型，决定写入 patch 的接线协议；变化时必须重启运行时。 */
+  kind: ProviderKind
   /** 由 profile 自带路由时为 `undefined`，否则指向临时 patch 文件。 */
   patch?: string
 }
@@ -59,11 +62,12 @@ export async function resolveChatRoute(
       contextWindow: 131_072,
       maxOutput: null,
       reasoning: false,
+      kind: 'custom',
     }
     if (fallback.provider === 'deepseek-official') {
       return fallback
     }
-    fallback.patch = await writeChatPatch(home, fallback)
+    fallback.patch = await writeChatPatch(home, fallback, undefined, 'custom')
     return fallback
   }
 
@@ -80,8 +84,9 @@ export async function resolveChatRoute(
     contextWindow: provider.contextWindow ?? 131_072,
     maxOutput: provider.maxOutput,
     reasoning: provider.reasoning,
+    kind: provider.kind,
   }
-  route.patch = await writeChatPatch(home, route, provider.label)
+  route.patch = await writeChatPatch(home, route, provider.label, provider.kind)
   return route
 }
 
@@ -92,13 +97,14 @@ export async function resolveChatRoute(
  * @returns 稳定的路由键
  */
 export function chatRouteKey(route: ChatRoute): string {
-  return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}`
+  return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}|${wireForKind(route.kind)}`
 }
 
 async function writeChatPatch(
   home: string,
   route: ChatRoute,
   label = 'Hola Chat',
+  kind: ProviderKind = 'custom',
 ): Promise<string> {
   const path = join(home, 'sdk-chat.patch.yml')
   const maxTokens =
@@ -111,7 +117,7 @@ async function writeChatPatch(
     providers:
       ${route.provider}:
         displayName: ${JSON.stringify(label)}
-        api: openai-completions
+        api: ${wireForKind(kind)}
         baseURL: ${JSON.stringify(route.baseUrl)}
         apiKeyEnv: ${route.apiKeyEnv}
         models:

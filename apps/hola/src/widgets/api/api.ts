@@ -8,6 +8,7 @@
 import { assetsApi } from './endpoints/assets'
 import { authApi } from './endpoints/auth'
 import { chatApi } from './endpoints/chat'
+import { harnessApi } from './endpoints/harness'
 import { hostApi } from './endpoints/host'
 import { projectsApi } from './endpoints/projects'
 import { providersApi } from './endpoints/providers'
@@ -29,6 +30,7 @@ export const api = {
   ...assetsApi,
   ...tasksApi,
   ...resourcesApi,
+  ...harnessApi,
 }
 
 /** 登录态与过期事件属于公共 API 能力，对外保持同一入口导出。 */

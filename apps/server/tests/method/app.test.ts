@@ -30,3 +30,21 @@ describe('GET /healthz', () => {
     })
   })
 })
+
+describe('CORS', () => {
+  it('allows the Tauri desktop origin', async () => {
+    app = await buildApp()
+
+    const response = await app.inject({
+      method: 'OPTIONS',
+      url: '/healthz',
+      headers: {
+        origin: 'tauri://localhost',
+        'access-control-request-method': 'GET',
+      },
+    })
+
+    expect(response.statusCode).toBe(204)
+    expect(response.headers['access-control-allow-origin']).toBe('tauri://localhost')
+  })
+})
