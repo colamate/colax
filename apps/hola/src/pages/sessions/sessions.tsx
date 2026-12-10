@@ -16,7 +16,7 @@ import { copyText } from '../../widgets/lib/clipboard'
 import type { AuthState, MeResponse } from '../../widgets/api/interface/auth'
 import type { Preferences } from '../../common/config/preferences'
 import { buildConversation, lastReplyId } from '../../widgets/lib/chat-turns'
-import { modelLabel } from '../../widgets/lib/model-label'
+import { resolveModelLabel } from '../../widgets/lib/model-label'
 import { useSessionData } from './module/data/useSessionData'
 import { useSessionChat } from './module/chat/useSessionChat'
 import { useSessionMutations } from './module/mutations/useSessionMutations'
@@ -93,6 +93,21 @@ export function Sessions(props: {
   const modelChoices = useMemo<ModelChoice[]>(
     () => expandModelChoices(data.providers),
     [data.providers],
+  )
+
+  /** 新会话与服务端一致：未绑定时展示默认供应商的真实模型。 */
+  const defaultModelLabel = useMemo(
+    () => resolveModelLabel(data.providers, null, null),
+    [data.providers],
+  )
+  const currentModelLabel = useMemo(
+    () =>
+      resolveModelLabel(
+        data.providers,
+        data.selected?.providerKind ?? null,
+        data.selected?.model ?? null,
+      ),
+    [data.providers, data.selected],
   )
 
   /** 输入区当前选中项高亮：供应商与模型同时命中。 */
@@ -199,9 +214,8 @@ export function Sessions(props: {
       stopped={chat.stopped}
       activity={chat.activity}
       hasSelection={data.selected !== null}
-      currentModelLabel={
-        data.selected === null ? '' : modelLabel(data.selected.providerKind, data.selected.model)
-      }
+      currentModelLabel={data.selected === null ? '' : currentModelLabel}
+      defaultModelLabel={defaultModelLabel}
       isDefaultModel={
         data.selected !== null &&
         data.selected.providerKind === null &&
@@ -249,7 +263,7 @@ export function Sessions(props: {
               ? chat.pendingChat === null
                 ? '选择左侧历史，或直接输入开始新对话'
                 : '发送第一条消息后创建会话'
-              : `${data.selectedProject?.name ?? '默认工作区'} · ${modelLabel(data.selected.providerKind, data.selected.model)}`
+              : `${data.selectedProject?.name ?? '默认工作区'} · ${currentModelLabel}`
           }
           selectable={data.selected !== null}
           archived={data.selected?.status === 'archived'}

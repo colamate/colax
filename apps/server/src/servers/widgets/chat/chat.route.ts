@@ -63,7 +63,7 @@ export async function resolveChatRoute(
       models: [],
       baseUrl: env.OPENBOT_CHAT_BASE_URL,
       apiKeyEnv: env.OPENBOT_CHAT_API_KEY_ENV,
-      apiKey: process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? 'mock-key',
+      apiKey: process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? '',
       compat: null,
       contextWindow: 131_072,
       maxOutput: null,
@@ -93,7 +93,7 @@ export async function resolveChatRoute(
         : provider.baseUrl,
     // 有存储密钥时经固定中转变量注入；用环境变量后备时直接引用变量名，不注入。
     apiKeyEnv: provider.apiKeyEnv ?? 'COLAX_PROVIDER_KEY',
-    apiKey: configured.apiKey ?? process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? 'mock-key',
+    apiKey: configured.apiKey ?? process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? '',
     compat: provider.compat,
     contextWindow: provider.contextWindow ?? 131_072,
     maxOutput: provider.maxOutput,

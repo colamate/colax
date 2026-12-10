@@ -56,20 +56,13 @@ pnpm test
 
 ### 本地跑通 Harness（每用户独立 Host）
 
-Harness spike 的 profile 在 `.dsh/profiles/web/`。离线环境用本地 OpenAI 兼容桩
-（`node scripts/dev/mock-llm.mjs`），新建会话默认路由即 `colax-mock` / `mock-chat`：
+Harness spike 的 profile 在 `.dsh/profiles/web/`，默认路由走真实 DeepSeek 网关，
+启动前请提供 `DEEPSEEK_API_KEY`：
 
 ```sh
-node scripts/dev/mock-llm.mjs &                     # http://127.0.0.1:4599/v1
+DEEPSEEK_API_KEY=sk-... \
 DSH_HOME=$PWD/.dsh DATABASE_URL='mysql://colax:colax@127.0.0.1:3306/colax' \
-  COLAX_MOCK_API_KEY=mock-key \
   pnpm dsh --profile web --no-open --host 127.0.0.1 --port 4517   # 登录门
-```
-
-用真实模型时把默认路由换成官方网关（需要对应 `DEEPSEEK_API_KEY` 等凭据）：
-
-```sh
-COLAX_DEFAULT_PROVIDER=deepseek-official COLAX_DEFAULT_MODEL=deepseek-flash ...
 ```
 
 登录后浏览器会被路由到该账号自己的 Host；**密钥填错服务商**（例如把 OpenRouter 的 `sk-or-v1-…` 填进

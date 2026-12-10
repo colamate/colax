@@ -189,7 +189,8 @@ async function launchRuntime(
       DSH_HOME: home,
       COLAX_USER_SCOPE: ownerId,
       DATABASE_URL: env.DATABASE_URL,
-      [route.apiKeyEnv]: route.apiKey,
+      // 空密钥不覆盖进程环境，保证 DEEPSEEK_API_KEY 等真实环境变量可以直接生效。
+      ...(route.apiKey === '' ? {} : { [route.apiKeyEnv]: route.apiKey }),
     },
     stdio: ['pipe', 'pipe', 'pipe'],
   })

@@ -73,19 +73,16 @@ const EnvSchema = z.object({
   DSH_MAX_HOSTS: z.coerce.number().int().positive().default(16),
   /** 等待 Host 打印浏览器 URL 的秒数。 */
   DSH_START_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(90),
-  /**
-   * 每用户 Host 中新会话的默认模型路由；留空则沿用 Harness profile 默认值。
-   */
-  COLAX_DEFAULT_PROVIDER: z.string().default(''),
-  COLAX_DEFAULT_MODEL: z.string().default(''),
+  /** 每用户 Host 中新会话的默认模型路由；默认走真实 DeepSeek 网关。 */
+  COLAX_DEFAULT_PROVIDER: z.string().default('deepseek-official'),
+  COLAX_DEFAULT_MODEL: z.string().default('deepseek-flash'),
 
   // Hola 内嵌 AI 会话：Server 直接拉起 `dsh --profile sdk`，由 Hola 自己渲染对话。
-  // 默认指向本地 OpenAI 兼容 stub；生产改成 deepseek-official / deepseek-flash，
-  // 并提供 DEEPSEEK_API_KEY。
-  OPENBOT_CHAT_PROVIDER: z.string().min(1).default('colax-mock'),
-  OPENBOT_CHAT_MODEL: z.string().min(1).default('mock-chat'),
-  OPENBOT_CHAT_BASE_URL: z.string().default('http://127.0.0.1:4599/v1'),
-  OPENBOT_CHAT_API_KEY_ENV: z.string().min(1).default('COLAX_MOCK_API_KEY'),
+  // 用户未配置供应商时回退到真实 DeepSeek 网关；部署需提供 DEEPSEEK_API_KEY。
+  OPENBOT_CHAT_PROVIDER: z.string().min(1).default('deepseek-official'),
+  OPENBOT_CHAT_MODEL: z.string().min(1).default('deepseek-flash'),
+  OPENBOT_CHAT_BASE_URL: z.string().default('https://api.deepseek.com'),
+  OPENBOT_CHAT_API_KEY_ENV: z.string().min(1).default('DEEPSEEK_API_KEY'),
   /** 单轮助手回复的超时秒数，超时后 SSE 返回错误帧。 */
   OPENBOT_CHAT_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(180),
   /**

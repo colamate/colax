@@ -257,8 +257,8 @@ SSE 每帧为 `data: {"type": ...}`：
 
 - 模型路由：用户配置了默认/最高优先级供应商时优先使用 `/openbot/providers` 中的
   `baseUrl`、`model`、上下文、最大输出与推理档位；没有供应商时回退到
-  `OPENBOT_CHAT_PROVIDER` / `OPENBOT_CHAT_MODEL`（默认 `colax-mock` / `mock-chat`，指向本地
-  stub）；生产可设为 `deepseek-official` / `deepseek-flash` 并提供 `DEEPSEEK_API_KEY`。
+  `OPENBOT_CHAT_PROVIDER` / `OPENBOT_CHAT_MODEL`（默认 `deepseek-official` / `deepseek-flash`），
+  密钥走 `DEEPSEEK_API_KEY`。
 - 供应商 API Key 以 AES-256-GCM 加密后存入 `ai_providers.api_key_cipher`（密钥来自
   `PROVIDER_SECRET_KEY`，未配置时复用 `JWT_SECRET`），接口只写不读。
 - 未填写端点/模型时，服务端按类型补齐：`deepseek` → `https://api.deepseek.com/v1` +

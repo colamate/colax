@@ -85,8 +85,8 @@ v0.0.1 采用 **每用户独立 Harness Host + 会话按用户隔离 + 工具白
   （例如把 OpenRouter 的 `sk-or-v1-` 填进 DeepSeek 官方槽）。命中时返回中文说明（只保留 `sk-or-v1-…`
   这样的族前缀，不泄露密钥），浏览器顶部弹出「模型密钥可能无法通过校验」。这直接对应「本轮运行失败：
   API 密钥无效」这类 401：供应商只会回一句带末四位的英文报错，体检把原因和改法提前说清楚。
-- 会话默认模型路由可被 `COLAX_DEFAULT_PROVIDER` / `COLAX_DEFAULT_MODEL` 覆盖；离线 spike 默认指向
-  本地 OpenAI 兼容桩（`colax-mock` / `mock-chat`），避免没有外网时新建会话直接失败。
+- 会话默认模型路由由 `COLAX_DEFAULT_PROVIDER` / `COLAX_DEFAULT_MODEL` 决定，默认使用真实
+  DeepSeek 网关（`deepseek-official` / `deepseek-flash`），密钥走 `DEEPSEEK_API_KEY`。
 - 服务商密钥服务端加密存储，客户端永不获取明文。
 - 本地开发的 Host 启动器由 Server 进程按需拉起（`POST /hosts/ensure`）；生产部署把这一层替换成
   **每用户容器/沙箱编排**，协议不变。v0.1+ 再补资源配额与回收策略。
@@ -133,9 +133,7 @@ token 在挂载时通过 `GET /me` 校验，失效则清空并重新拦截。
    `session/disposed`，把事件投递到已打开的写句柄。少了这三个监听，只有 `create` 时的种子事件会写进去。
 5. **验证结果。** 一轮真实模型会话产生 20 条事件（`turn/start` … `turn/end`、会话标题），重启进程后
    会话仍在侧边栏并可继续追加（20 → 30 条，seq 连续，递增 `revision`）。
-6. **离线验证办法。** 本机无法直连 `api.openai.com`；用 `openai-completions` 协议指向本地桩服务
-   （`baseURL: http://127.0.0.1:4599/v1`，脚本见 `scripts/dev/mock-llm.mjs`）即可完成完整会话链路，
-   路由配置与真实网关只差 `baseURL`。
+6. **验证办法。** 使用真实 DeepSeek 网关（`DEEPSEEK_API_KEY`）完成完整会话链路；不再提供本地模型桩。
 7. **写入按 checkpoint 聚合。** 实时事件先缓冲，在 `sessions.flush`（每次模型请求、工具派发、step 之前）
    一次性提交，一轮 10 条事件只产生 3–4 次事务，而不是 10 次；提交失败会把整批退回缓冲，下次
    checkpoint 重试，不丢事件。
