@@ -1,0 +1,117 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.searchWrap {
+  position: relative;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .searchWrap {
+    width: 256px;
+  }
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--c-fg-2);
+  pointer-events: none;
+}
+
+.searchInput {
+  padding-left: 32px;
+}
+
+.statusSelect {
+  width: 144px;
+}
+
+.spinning {
+  animation: spin 900ms linear infinite;
+}
+
+.empty {
+  padding: var(--sp-10) 0;
+  text-align: center;
+  color: var(--c-fg-2);
+}
+
+.email {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.muted {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.time {
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.danger {
+  color: var(--c-danger);
+}
+
+.danger:hover {
+  color: var(--c-danger);
+}
+
+.roleList {
+  display: grid;
+  max-height: 288px;
+  gap: var(--sp-2);
+  overflow-y: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3);
+}
+
+.roleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.roleCheckbox {
+  margin-top: 2px;
+}

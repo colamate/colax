@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
 import { Button } from '@/widgets/ui/button'
 import { Separator } from '@/widgets/ui/separator'
 import { Sheet, SheetContent } from '@/widgets/ui/sheet'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
 import {
   DENSITY_LABELS,
   FONT_SIZE_LABELS,
@@ -23,6 +23,7 @@ import {
   type ThemeMode,
   type ThemeSettings,
 } from '../../../common/config/themes'
+import styles from './settingsPanel.module.css'
 
 const FONT_PREVIEW_PX: Record<FontScale, number> = {
   small: 13,
@@ -56,12 +57,10 @@ export function SettingsPanel(props: {
       <SheetContent
         side={props.mobile === true ? 'bottom' : 'right'}
         title="设置"
-        className={cn(props.mobile === true ? 'max-h-[82vh]' : 'w-[380px] sm:max-w-[380px]')}
+        className={props.mobile === true ? styles.sheetBottom : styles.sheetRight}
         footer={
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-mono text-[10px] text-muted-foreground">
-              API {props.apiBase}
-            </span>
+          <div className={styles.footer}>
+            <span className={styles.apiBase}>API {props.apiBase}</span>
             <Button variant="ghost" size="sm" onClick={props.onReset}>
               <RotateCcw />
               恢复默认
@@ -69,12 +68,12 @@ export function SettingsPanel(props: {
           </div>
         }
       >
-        <div className="space-y-5">
-          <section className="space-y-3">
-            <h3 className="text-sm font-semibold">主题</h3>
+        <div className={styles.page}>
+          <section className={styles.section}>
+            <h3 className={styles.sectionTitle}>主题</h3>
 
-            <div className="space-y-1.5">
-              <span className="text-xs text-muted-foreground">外观</span>
+            <div className={styles.group}>
+              <span className={styles.groupLabel}>外观</span>
               <OptionGroup<ThemeMode>
                 value={props.settings.mode}
                 onChange={(mode) => update({ mode })}
@@ -85,8 +84,8 @@ export function SettingsPanel(props: {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <span className="text-xs text-muted-foreground">字体大小</span>
+            <div className={styles.group}>
+              <span className={styles.groupLabel}>字体大小</span>
               <OptionGroup<FontScale>
                 value={props.settings.fontScale}
                 onChange={(fontScale) => update({ fontScale })}
@@ -96,15 +95,15 @@ export function SettingsPanel(props: {
                 }))}
               />
               <p
-                className="text-muted-foreground"
+                className={styles.previewText}
                 style={{ fontSize: FONT_PREVIEW_PX[props.settings.fontScale] }}
               >
                 Aa 正文预览
               </p>
             </div>
 
-            <div className="space-y-1.5">
-              <span className="text-xs text-muted-foreground">布局</span>
+            <div className={styles.group}>
+              <span className={styles.groupLabel}>布局</span>
               <OptionGroup<Density>
                 value={props.settings.density}
                 onChange={(density) => update({ density })}
@@ -113,32 +112,30 @@ export function SettingsPanel(props: {
                   label: DENSITY_LABELS[value],
                 }))}
               />
-              <p className="text-[11px] text-muted-foreground">
-                紧凑适合数据密集，宽松适合演示与大屏。
-              </p>
+              <p className={styles.hint}>紧凑适合数据密集，宽松适合演示与大屏。</p>
             </div>
 
-            <div className="space-y-2">
-              <span className="text-xs text-muted-foreground">强调色</span>
-              <div className="flex flex-wrap gap-2">
+            <div className={styles.group}>
+              <span className={styles.groupLabel}>强调色</span>
+              <div className={styles.swatches}>
                 {PRESET_COLORS.map((color) => {
                   const selected = props.settings.primaryColor.toLowerCase() === color.toLowerCase()
                   return (
                     <button
                       key={color}
                       type="button"
-                      className="grid size-7 place-items-center rounded-full text-white transition-transform hover:scale-105"
+                      className={styles.swatch}
                       style={{
                         background: color,
                         boxShadow: selected
-                          ? `0 0 0 2px var(--surface), 0 0 0 4px ${color}`
+                          ? `0 0 0 2px var(--c-surface), 0 0 0 4px ${color}`
                           : undefined,
                       }}
                       aria-label={`强调色 ${color}`}
                       aria-pressed={selected}
                       onClick={() => update({ primaryColor: color })}
                     >
-                      {selected && <Check className="size-3.5" />}
+                      {selected && <Check />}
                     </button>
                   )
                 })}
@@ -148,22 +145,22 @@ export function SettingsPanel(props: {
 
           <Separator />
 
-          <section className="space-y-3">
-            <h3 className="text-sm font-semibold">账户</h3>
-            <div className="flex items-center gap-3">
-              <Avatar className="size-10">
+          <section className={styles.section}>
+            <h3 className={styles.sectionTitle}>账户</h3>
+            <div className={styles.accountRow}>
+              <Avatar className={styles.accountAvatar}>
                 <AvatarFallback>
-                  <UserRound className="size-4" />
+                  <UserRound />
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium">{props.accountName}</div>
-                <div className="truncate text-xs text-muted-foreground">{props.accountEmail}</div>
+              <div className={styles.accountText}>
+                <div className={styles.accountName}>{props.accountName}</div>
+                <div className={styles.accountEmail}>{props.accountEmail}</div>
               </div>
             </div>
             <Button
               variant="destructive"
-              className="w-full"
+              className={styles.signOut}
               disabled={props.busy}
               onClick={props.onSignOut}
             >
@@ -183,17 +180,12 @@ function OptionGroup<T extends string>(props: {
   onChange: (value: T) => void
 }): ReactElement {
   return (
-    <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+    <div className={styles.options}>
       {props.options.map((option) => (
         <button
           key={option.value}
           type="button"
-          className={cn(
-            'rounded-md px-2 py-1.5 text-xs transition-colors',
-            props.value === option.value
-              ? 'bg-background font-medium shadow-sm'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
+          className={cx(styles.option, props.value === option.value && styles.optionActive)}
           aria-pressed={props.value === option.value}
           onClick={() => props.onChange(option.value)}
         >

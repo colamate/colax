@@ -8,38 +8,23 @@
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './avatar.module.css'
 
 /** 圆形头像；无图片时显示 `AvatarFallback`。 */
 export function Avatar({ className, ...props }: ComponentProps<typeof BaseAvatar.Root>) {
-  return (
-    <BaseAvatar.Root
-      className={cn('relative flex size-9 shrink-0 overflow-hidden rounded-full', className)}
-      {...props}
-    />
-  )
+  return <BaseAvatar.Root className={cx(styles.avatar, className)} {...props} />
 }
 
+/** 头像图片。 */
 export function AvatarImage({ className, ...props }: ComponentProps<typeof BaseAvatar.Image>) {
-  return (
-    <BaseAvatar.Image
-      className={cn('aspect-square size-full object-cover', className)}
-      {...props}
-    />
-  )
+  return <BaseAvatar.Image className={cx(styles.image, className)} {...props} />
 }
 
+/** 头像占位（文字或图标）。 */
 export function AvatarFallback({
   className,
   ...props
 }: ComponentProps<typeof BaseAvatar.Fallback>) {
-  return (
-    <BaseAvatar.Fallback
-      className={cn(
-        'flex size-full items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <BaseAvatar.Fallback className={cx(styles.fallback, className)} {...props} />
 }

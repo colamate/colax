@@ -7,9 +7,10 @@
 
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './skeleton.module.css'
 
 /** 加载占位块。 */
 export function Skeleton({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('animate-pulse rounded-md bg-muted', className)} {...props} />
+  return <div className={cx(styles.skeleton, className)} {...props} />
 }

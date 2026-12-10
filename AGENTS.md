@@ -62,7 +62,7 @@ pnpm build
 - Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）与
   `apps/hola/src`（Web/桌面共享 React 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
   `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。
-- Manager：`apps/manager`（React 18 + Vite 8 + **shadcn/ui + Tailwind CSS v4**）已实现四个模块：个人中心、
+- Manager：`apps/manager`（React 18 + Vite 8 + **CSS Modules + 设计令牌**）已实现四个模块：个人中心、
   用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
   UI 全部用 `src/widgets/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/common/config/themes.ts`
   （CSS 变量 + `data-manager-*` 属性）。Web 目录已按规范 §3.3 落地：`common/`、
@@ -311,8 +311,10 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   跨组件复用的只有布局原语 `src/common/styles/layout.module.css` 与浮层共用样式 `widgets/ui/overlay.module.css`。
   颜色/圆角/间距/字号一律引用 `src/common/styles/tokens.css` 的变量，禁止在组件里写死色值或像素。
   暗色由 `data-hola-theme` 驱动、密度由 `data-hola-density` 驱动，强调色由偏好写入 `--c-accent`。
-- **Manager 仍使用 shadcn/ui + Tailwind CSS v4**，用 `cn()` 合并类名（`src/widgets/lib/cn.ts`），语义色映射到
-  `--background` / `--foreground` / `--primary`，暗色由 `data-manager-theme` 驱动。
+- **Manager 与 Hola 同一套样式规则**：已移除 Tailwind，改用 CSS Modules + 设计令牌
+  （`apps/manager/src/common/styles/{tokens,base,layout}.module.css`，组件同名 `*.module.css`）。
+  暗色由 `data-manager-theme`、字号由 `data-manager-font`、密度由 `data-manager-density` 驱动，
+  强调色由偏好写入 `--c-accent`；`--primary` 等 Tailwind 语义变量不再使用。
 - **单文件 500 行红线**：单文件有效代码（不含空行与注释）超过 500 行必须拆分——UI 进 `components/`、逻辑与纯函数进 `lib/`、带逻辑模块进 `module/`；目录内同样按「公共 / 业务 / 组件」分离，禁止传输、状态、UI、业务混写在一个文件。
 - **API 层三层分离**：`widgets/api/lib/`（公共：http / auth-session / client）、`widgets/api/endpoints/`（业务：按域接口）、`widgets/api/api.ts`（组件：只聚合导出）。`decode`、`readAuth`、`writeAuth` 等与具体接口无关的能力放 `lib/`，不得留在 `api.ts`。
 - 版本与变更：**需求** bump 受影响包的 `package.json` minor（`1.0.1 → 1.1.0`），**缺陷** bump patch

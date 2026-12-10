@@ -15,7 +15,7 @@ import { Button } from '@/widgets/ui/button'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/widgets/ui/table'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
 import { api } from '../../../widgets/api/api'
 import type { PermissionItem, RoleDraft, RoleItem } from '../../../widgets/api/interface/roles'
 import { describe } from '../../../widgets/lib/describe-error'
@@ -23,6 +23,7 @@ import type { RoleFormValues } from '../interface/types'
 import { EMPTY_ROLE, toRoleDraft, validateRoleForm } from '../lib/role-form'
 import { scopeLabel } from '../lib/scope-label'
 import { RoleFormDialog } from './RoleFormDialog'
+import styles from './RolesPanel.module.css'
 
 /**
  * 角色与权限面板：列表、筛选、新建/编辑、删除。
@@ -147,10 +148,10 @@ export function RolesPanel(props: { token: string }): ReactElement {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={styles.panel}>
+      <div className={styles.toolbar}>
         <Select value={scope} onValueChange={(value: RoleItem['scope'] | 'all') => setScope(value)}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className={styles.scopeSelect}>
             <SelectValue placeholder="全部范围" />
           </SelectTrigger>
           <SelectContent>
@@ -165,7 +166,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
           新建角色
         </Button>
         <Button variant="outline" onClick={refresh} disabled={busy}>
-          <RefreshCw className={cn(busy && 'animate-spin')} />
+          <RefreshCw className={cx(busy && styles.spinning)} />
           刷新
         </Button>
       </div>
@@ -184,13 +185,13 @@ export function RolesPanel(props: { token: string }): ReactElement {
             <TableHead>范围</TableHead>
             <TableHead>权限</TableHead>
             <TableHead>使用量</TableHead>
-            <TableHead className="text-right">操作</TableHead>
+            <TableHead>操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {roles.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+              <TableCell colSpan={6} className={styles.empty}>
                 {busy ? '加载中…' : '还没有角色'}
               </TableCell>
             </TableRow>
@@ -198,26 +199,26 @@ export function RolesPanel(props: { token: string }): ReactElement {
             roles.map((role) => (
               <TableRow key={role.code}>
                 <TableCell>
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs">{role.code}</span>
+                  <div className={styles.codeCell}>
+                    <span className={styles.code}>{role.code}</span>
                     {role.builtIn && <Badge variant="outline">内置</Badge>}
                   </div>
                 </TableCell>
                 <TableCell>
-                  <div className="text-sm">{role.name}</div>
+                  <div className={styles.name}>{role.name}</div>
                   {role.description !== null && (
-                    <div className="text-xs text-muted-foreground">{role.description}</div>
+                    <div className={styles.description}>{role.description}</div>
                   )}
                 </TableCell>
                 <TableCell>
                   <Badge variant="default">{scopeLabel(role.scope)}</Badge>
                 </TableCell>
-                <TableCell className="text-sm">{role.permissions.length} 项</TableCell>
-                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+                <TableCell className={styles.count}>{role.permissions.length} 项</TableCell>
+                <TableCell className={styles.usage}>
                   用户 {role.userCount} · 管理员 {role.managerCount}
                 </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                <TableCell>
+                  <div className={styles.actions}>
                     <Button variant="ghost" size="sm" onClick={() => openEdit(role)}>
                       {role.builtIn ? '查看' : '编辑'}
                     </Button>
@@ -225,7 +226,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-destructive hover:text-destructive"
+                        className={styles.danger}
                         onClick={() => setPendingDelete(role)}
                       >
                         删除

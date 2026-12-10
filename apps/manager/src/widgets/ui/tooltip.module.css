@@ -1,0 +1,25 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.popup {
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: var(--c-tooltip-bg);
+  padding: 6px 10px;
+  font-size: var(--fs-sm);
+  color: var(--c-tooltip-fg);
+  box-shadow: var(--shadow-md);
+  transition:
+    transform var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.98);
+}

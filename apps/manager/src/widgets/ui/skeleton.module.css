@@ -1,0 +1,12 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.skeleton {
+  border-radius: var(--r-sm);
+  background: var(--c-sunken);
+  animation: pulse 1.6s ease-in-out infinite;
+}

@@ -5,32 +5,27 @@
  * Write By: AI
  */
 
-import { cva, type VariantProps } from 'class-variance-authority'
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './badge.module.css'
 
-const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors',
-  {
-    variants: {
-      variant: {
-        default: 'border-transparent bg-primary/12 text-primary',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground',
-        outline: 'border-border text-foreground',
-        success: 'border-transparent bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
-        destructive: 'border-transparent bg-destructive/12 text-destructive',
-      },
-    },
-    defaultVariants: { variant: 'default' },
-  },
-)
+/** 标签视觉变体。 */
+export type BadgeVariant = 'default' | 'secondary' | 'outline' | 'success' | 'destructive'
+
+const VARIANT_CLASS = {
+  default: styles.default,
+  secondary: styles.secondary,
+  outline: styles.outline,
+  success: styles.success,
+  destructive: styles.destructive,
+}
 
 /** 状态 / 分类标签。 */
 export function Badge({
   className,
-  variant,
+  variant = 'default',
   ...props
-}: ComponentProps<'span'> & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ variant }), className)} {...props} />
+}: ComponentProps<'span'> & { variant?: BadgeVariant }) {
+  return <span className={cx(styles.badge, VARIANT_CLASS[variant], className)} {...props} />
 }
