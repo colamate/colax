@@ -22,6 +22,8 @@ import { useSessionMutations } from './module/mutations/useSessionMutations'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { LeftSider } from './components/LeftSider'
 import { SessionHeader } from './components/SessionHeader'
+import { SessionViewTabs, type SessionView } from './components/SessionViewTabs'
+import { TrajectoryPanel } from './components/trajectory/TrajectoryPanel'
 import { Composer, type ModelChoice } from './components/Composer'
 import { MessageThread } from './components/MessageThread'
 import { EmptyStates } from './components/EmptyStates'
@@ -61,6 +63,12 @@ export function Sessions(props: {
   })
   const mutations = useSessionMutations({ data, chat })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
+  const [view, setView] = useState<SessionView>('chat')
+
+  // 新建对话没有会话 id 时不展示轨迹入口，返回对话视图。
+  useEffect(() => {
+    if (data.selectedId === null) setView('chat')
+  }, [data.selectedId])
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 767px)')
@@ -284,32 +292,43 @@ export function Sessions(props: {
           />
         ) : (
           <>
-            <div ref={chat.scrollRef} className={styles.scroll}>
-              {chat.historyLoading && chat.messages.length === 0 ? (
-                <div className={styles.loading}>
-                  <Spinner className={styles.loadingSpinner} />
+            <SessionViewTabs value={view} onChange={setView} />
+            {view === 'trajectory' ? (
+              <TrajectoryPanel
+                sessionId={data.selected.id}
+                revision={chat.messages.length}
+                streaming={chat.streaming}
+              />
+            ) : (
+              <>
+                <div ref={chat.scrollRef} className={styles.scroll}>
+                  {chat.historyLoading && chat.messages.length === 0 ? (
+                    <div className={styles.loading}>
+                      <Spinner className={styles.loadingSpinner} />
+                    </div>
+                  ) : chat.messages.length === 0 ? (
+                    <EmptyStates
+                      mode="selected"
+                      selectedTitle={data.selected?.title}
+                      onUseSuggestion={(text) => chat.setDraft(text)}
+                    />
+                  ) : (
+                    <MessageThread
+                      conversation={conversation}
+                      lastAssistantTextId={lastAssistantTextId}
+                      streaming={chat.streaming}
+                      activity={chat.activity}
+                      onCopyText={(text) => void copyText(text)}
+                      onRegenerate={() => void chat.regenerate()}
+                    />
+                  )}
                 </div>
-              ) : chat.messages.length === 0 ? (
-                <EmptyStates
-                  mode="selected"
-                  selectedTitle={data.selected?.title}
-                  onUseSuggestion={(text) => chat.setDraft(text)}
-                />
-              ) : (
-                <MessageThread
-                  conversation={conversation}
-                  lastAssistantTextId={lastAssistantTextId}
-                  streaming={chat.streaming}
-                  activity={chat.activity}
-                  onCopyText={(text) => void copyText(text)}
-                  onRegenerate={() => void chat.regenerate()}
-                />
-              )}
-            </div>
 
-            <footer className={styles.composerFooter}>
-              <div className={styles.composerInner}>{composer}</div>
-            </footer>
+                <footer className={styles.composerFooter}>
+                  <div className={styles.composerInner}>{composer}</div>
+                </footer>
+              </>
+            )}
           </>
         )}
       </main>

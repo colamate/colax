@@ -1,0 +1,79 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.root {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+
+.body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.ledgerScroll {
+  min-width: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 72px var(--sp-4);
+  text-align: center;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+}
+
+.emptyTitle {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--c-fg);
+}
+
+.emptyHint {
+  max-width: 320px;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--c-fg-2);
+}
+
+.errorWrap {
+  padding: var(--sp-4);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  border-top: 1px solid var(--c-border);
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.statsError {
+  color: var(--c-danger);
+}
+
+.live {
+  margin-left: auto;
+  color: var(--c-accent);
+}
