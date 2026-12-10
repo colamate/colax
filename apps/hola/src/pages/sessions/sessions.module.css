@@ -40,6 +40,13 @@
   padding: var(--sp-3) var(--sp-4) 0;
 }
 
+.scrollWrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
 .scroll {
   flex: 1;
   overflow-y: auto;
@@ -102,4 +109,32 @@
 
 .sheetBodyFlush {
   padding: 0;
+}
+
+.toBottom {
+  position: absolute;
+  right: var(--sp-5);
+  bottom: var(--sp-4);
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: var(--c-bg);
+  box-shadow: var(--shadow-md);
+  color: var(--c-fg-2);
+  transition:
+    color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+
+.toBottom:hover {
+  color: var(--c-fg);
+  transform: translateY(-1px);
+}
+
+.toBottom svg {
+  width: 15px;
+  height: 15px;
 }

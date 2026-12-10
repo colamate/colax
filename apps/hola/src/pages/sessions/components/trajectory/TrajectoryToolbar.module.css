@@ -1,0 +1,97 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-2) var(--sp-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-xs);
+  padding: 5px var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.toggle svg {
+  width: 13px;
+  height: 13px;
+}
+
+.toggle:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.toggle[aria-pressed='true'] {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.spinning {
+  animation: spin 900ms linear infinite;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  width: 200px;
+  max-width: 100%;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 9px;
+  width: 13px;
+  height: 13px;
+  color: var(--c-fg-3);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: var(--c-bg);
+  padding: 5px 10px 5px 27px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg);
+  outline: none;
+}
+
+.searchInput::placeholder {
+  color: var(--c-fg-3);
+}
+
+.searchInput:focus-visible {
+  border-color: var(--c-accent);
+}
+
+@media (max-width: 767px) {
+  .search {
+    width: 100%;
+  }
+}

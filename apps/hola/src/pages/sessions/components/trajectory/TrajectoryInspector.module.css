@@ -1,0 +1,217 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.root {
+  display: flex;
+  width: 400px;
+  max-width: 46%;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-left: 1px solid var(--c-border);
+  background: var(--c-bg);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.kind {
+  flex-shrink: 0;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 10px;
+}
+
+.kindUser {
+  background: var(--c-sunken);
+  color: var(--c-fg-2);
+}
+
+.kindReasoning {
+  background: color-mix(in srgb, var(--c-accent) 10%, transparent);
+  color: color-mix(in srgb, var(--c-accent) 70%, var(--c-fg-2));
+}
+
+.kindAssistant {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.kindTool {
+  background: color-mix(in srgb, var(--c-warn) 12%, transparent);
+  color: var(--c-warn);
+}
+
+.kindStop {
+  background: var(--c-sunken);
+  color: var(--c-fg-3);
+}
+
+.crumb {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.duration {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.tabs {
+  display: flex;
+  gap: var(--sp-1);
+  border-bottom: 1px solid var(--c-border);
+  padding: 0 var(--sp-3);
+}
+
+.tab {
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  padding: 8px var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.tab:hover {
+  color: var(--c-fg);
+}
+
+.tabActive {
+  border-bottom-color: var(--c-accent);
+  color: var(--c-fg);
+}
+
+.body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-3);
+}
+
+.meta {
+  display: grid;
+  align-items: center;
+  gap: 6px var(--sp-3);
+  grid-template-columns: auto 1fr;
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-xs);
+}
+
+.metaLabel {
+  color: var(--c-fg-3);
+}
+
+.metaValue {
+  color: var(--c-fg);
+}
+
+.metaError {
+  color: var(--c-danger);
+}
+
+.metaRunning {
+  color: var(--c-accent);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--sp-4);
+}
+
+.sectionTitle {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.sectionActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.copy {
+  height: 24px;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+.pre {
+  max-height: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-code-bg);
+  padding: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  color: var(--c-code-fg);
+}
+
+.preError {
+  border-color: color-mix(in srgb, var(--c-danger) 40%, var(--c-border));
+  color: var(--c-danger);
+}
+
+.markdown {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.timing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.timingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  border-bottom: 1px dashed var(--c-border);
+  padding-bottom: 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.timingRow span:last-child {
+  font-family: var(--font-mono);
+  color: var(--c-fg);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid var(--c-border);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+@media (max-width: 1023px) {
+  .root {
+    position: absolute;
+    z-index: 5;
+    width: 100%;
+    max-width: none;
+    inset: 0;
+    background: var(--c-bg);
+  }
+}

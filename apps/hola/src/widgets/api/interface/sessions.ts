@@ -39,6 +39,8 @@ export interface ChatTool {
   readonly output?: string
   readonly isError?: boolean
   readonly status: 'running' | 'done' | 'error'
+  /** 结果到达时间；历史来自事件落库时间，流式为客户端收到时间。 */
+  readonly finishedAt?: string
 }
 
 export interface ChatMessage {

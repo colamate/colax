@@ -70,6 +70,7 @@ export async function listChatMessages(
           output: typeof row.payload.output === 'string' ? row.payload.output : '',
           isError: row.payload.isError === true,
           status: row.payload.isError === true ? 'error' : 'done',
+          finishedAt: row.createdAt.toISOString(),
         }
       }
       continue

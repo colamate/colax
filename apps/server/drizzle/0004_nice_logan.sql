@@ -1,0 +1,1 @@
+ALTER TABLE `hola_session_events` MODIFY COLUMN `created_at` timestamp(3) NOT NULL DEFAULT (now());

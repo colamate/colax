@@ -213,7 +213,8 @@ export const holaSessionEvents = mysqlTable(
     seq: int('seq', { unsigned: true }).notNull(),
     type: varchar('type', { length: 64 }).notNull(),
     payload: json('payload').$type<Record<string, unknown>>().notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    // 毫秒精度：轨迹视图用事件时间计算工具耗时，秒级精度会把多数调用压缩成 0。
+    createdAt: timestamp('created_at', { fsp: 3 }).defaultNow().notNull(),
   },
   (table) => [uniqueIndex('hola_session_events_seq_uq').on(table.sessionId, table.seq)],
 )

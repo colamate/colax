@@ -8,7 +8,15 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ChatMessage } from '../api/interface/sessions'
-import { groupConversation, turnText } from './chat-turns'
+import {
+  buildConversation,
+  categorizeTool,
+  lastReplyId,
+  reasoningPreview,
+  toolDurationMs,
+  toolSummary,
+  turnText,
+} from './chat-turns'
 
 function message(
   id: number,
@@ -25,44 +33,147 @@ function message(
   }
 }
 
-describe('groupConversation', () => {
-  it('把思考、工具与结论合并为一轮助手回复', () => {
-    const items = groupConversation([
-      message(1, 'user', '看看目录'),
-      message(2, 'reasoning', '先列目录'),
-      message(3, 'tool', 'bash', {
-        callId: 'c1',
-        name: 'bash',
-        arguments: '{}',
-        output: 'a.txt',
-        status: 'done',
-      }),
-      message(4, 'assistant', '目录里有 **a.txt**'),
-      message(5, 'user', '再看看'),
-    ])
+function toolMessage(
+  id: number,
+  name: string,
+  args: string,
+  extra: Partial<NonNullable<ChatMessage['tool']>> = {},
+): ChatMessage {
+  return message(id, 'tool', name, {
+    callId: `c${id}`,
+    name,
+    arguments: args,
+    status: 'done',
+    ...extra,
+  })
+}
 
-    expect(items.map((item) => item.kind)).toEqual(['user', 'assistant', 'user'])
-    const turn = items[1]
-    if (turn?.kind !== 'assistant') {
-      throw new Error('第二项应为合并后的助手轮次')
-    }
-    expect(turn.turn.reasoning.map((item) => item.text)).toEqual(['先列目录'])
-    expect(turn.turn.tools.map((item) => item.tool?.name)).toEqual(['bash'])
-    expect(turnText(turn.turn)).toBe('目录里有 **a.txt**')
+describe('buildConversation', () => {
+  it('保留模型真实顺序：过程组之后是阶段回复', () => {
+    const items = buildConversation(
+      [
+        message(1, 'user', '看看目录'),
+        message(2, 'reasoning', '先列目录'),
+        toolMessage(3, 'bash', '{"command":"ls"}', { output: 'a.txt' }),
+        message(4, 'assistant', '目录里有 **a.txt**'),
+      ],
+      false,
+    )
+
+    expect(items).toHaveLength(1)
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.parts.map((part) => part.kind)).toEqual(['group', 'reply'])
+    const group = turn.turn.parts[0]
+    if (group?.kind !== 'group') throw new Error('首项应为过程组')
+    expect(group.group.rows.map((row) => row.message.tool?.name ?? row.message.text)).toEqual([
+      '先列目录',
+      'bash',
+    ])
+    expect(group.group.title).toBe('执行了命令')
+    expect(turn.turn.toolCount).toBe(1)
+    expect(turn.turn.stepCount).toBe(2)
+  })
+
+  it('回复会截断过程组，形成多个阶段', () => {
+    const items = buildConversation(
+      [
+        message(1, 'user', '做两步'),
+        toolMessage(2, 'read', '{"file_path":"a.ts"}'),
+        message(3, 'assistant', '第一步完成'),
+        message(4, 'reasoning', '继续'),
+        toolMessage(5, 'edit', '{"file_path":"a.ts"}'),
+        message(6, 'assistant', '全部完成'),
+      ],
+      false,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.parts.map((part) => part.kind)).toEqual([
+      'group',
+      'reply',
+      'group',
+      'reply',
+    ])
+    expect(turnText(turn.turn)).toBe('第一步完成\n\n全部完成')
   })
 
   it('停止标记挂到当前轮次而不是独立气泡', () => {
-    const items = groupConversation([
-      message(1, 'user', '停下'),
-      message(2, 'assistant', '好'),
-      message(3, 'stopped', '已停止生成'),
-    ])
+    const items = buildConversation(
+      [message(1, 'user', '停下'), message(2, 'assistant', '好'), message(3, 'stopped', '已停止生成')],
+      false,
+    )
 
-    expect(items).toHaveLength(2)
-    const turn = items[1]
-    if (turn?.kind !== 'assistant') {
-      throw new Error('停止标记应挂到当前轮次')
-    }
+    expect(items).toHaveLength(1)
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('停止标记应挂到当前轮次')
     expect(turn.turn.stopped?.text).toBe('已停止生成')
+  })
+
+  it('流式期间最后一轮保持未完成', () => {
+    const items = buildConversation(
+      [message(1, 'user', '你好'), message(2, 'assistant', '正在回复')],
+      true,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.completed).toBe(false)
+    expect(turn.turn.durationMs).toBeNull()
+  })
+
+  it('多轮按用户消息切分，最后一条回复 id 可取到', () => {
+    const items = buildConversation(
+      [
+        message(1, 'user', '一'),
+        message(2, 'assistant', '回复一'),
+        message(3, 'user', '二'),
+        message(4, 'assistant', '回复二'),
+      ],
+      false,
+    )
+    expect(items).toHaveLength(2)
+    expect(lastReplyId(items)).toBe(4)
+  })
+})
+
+describe('工具分类与摘要', () => {
+  it('按工具名归类', () => {
+    expect(categorizeTool('web_search').key).toBe('webSearch')
+    expect(categorizeTool('bash').key).toBe('commands')
+    expect(categorizeTool('apply_patch').key).toBe('edit')
+    expect(categorizeTool('unknown-tool').key).toBe('tools')
+  })
+
+  it('摘要优先描述、命令、路径与 URL', () => {
+    expect(toolSummary({ callId: 'c', name: 'bash', arguments: '{"command":"pwd","description":"Print"}', status: 'done' })).toBe(
+      'Print',
+    )
+    expect(toolSummary({ callId: 'c', name: 'read', arguments: '{"file_path":"/a/b.ts"}', status: 'done' })).toBe(
+      '/a/b.ts',
+    )
+    expect(toolSummary({ callId: 'c', name: 'web_fetch', arguments: '{"url":"https://a"}', status: 'done' })).toBe(
+      'https://a',
+    )
+  })
+
+  it('耗时取结果时间与调用时间之差', () => {
+    const call = message(1, 'tool', 'bash', {
+      callId: 'c1',
+      name: 'bash',
+      arguments: '{}',
+      status: 'done',
+      finishedAt: '2026-12-04T10:00:03.500Z',
+    })
+    expect(toolDurationMs(call)).toBe(2_500)
+    expect(
+      toolDurationMs(
+        message(2, 'tool', 'bash', { callId: 'c2', name: 'bash', arguments: '{}', status: 'running' }),
+      ),
+    ).toBeNull()
+  })
+
+  it('推理预览取首个非空行', () => {
+    expect(reasoningPreview(message(1, 'reasoning', '\n 第一行 \n第二行'))).toBe('第一行')
+    expect(reasoningPreview(message(2, 'reasoning', '   '))).toBe('')
   })
 })
