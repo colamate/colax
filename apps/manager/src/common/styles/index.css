@@ -1,0 +1,11 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/** 样式入口：令牌 → 基础层。组件样式各自在 `*.module.css` 中声明。 */
+
+@import './tokens.css';
+@import './base.css';

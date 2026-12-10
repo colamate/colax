@@ -17,6 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/widgets/ui/alert-dialog'
+import { buttonClass } from '@/widgets/ui/button'
 
 /** 受控的二次确认对话框，默认按危险操作处理。 */
 export function ConfirmDialog(props: {
@@ -43,11 +44,7 @@ export function ConfirmDialog(props: {
           <AlertDialogCancel disabled={props.busy}>{props.cancelText ?? '取消'}</AlertDialogCancel>
           <AlertDialogAction
             disabled={props.busy}
-            className={
-              props.destructive === false
-                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                : undefined
-            }
+            className={props.destructive === false ? buttonClass('default') : undefined}
             onClick={(event) => {
               event.preventDefault()
               props.onConfirm()

@@ -1,0 +1,113 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/** 布局原语：只描述排列与截断，不含业务外观；组件按需组合。 */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.rowBetween {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.rowStart {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+}
+
+.colStart {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.gap1 {
+  gap: var(--sp-1);
+}
+
+.gap2 {
+  gap: var(--sp-2);
+}
+
+.gap3 {
+  gap: var(--sp-3);
+}
+
+.gap4 {
+  gap: var(--sp-4);
+}
+
+.gap5 {
+  gap: var(--sp-5);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.shrink0 {
+  flex-shrink: 0;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--c-fg-2);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scrollY {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.icon16 svg {
+  width: 16px;
+  height: 16px;
+}
+
+.textXs {
+  font-size: var(--fs-xs);
+}
+
+.textSm {
+  font-size: var(--fs-sm);
+}
+
+.textBase {
+  font-size: var(--fs-base);
+}

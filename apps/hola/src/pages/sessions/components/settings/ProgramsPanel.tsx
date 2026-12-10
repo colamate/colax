@@ -1,0 +1,42 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { ReactElement } from 'react'
+
+import { Badge } from '@/widgets/ui/badge'
+import { Card, CardContent } from '@/widgets/ui/card'
+import styles from './ProgramsPanel.module.css'
+
+const PROGRAMS = [
+  { name: 'Gmail', description: '读取邮件、生成回复草稿' },
+  { name: '百度搜索', description: '在对话中检索实时网页信息' },
+  { name: '百度网盘', description: '挂载文件与目录作为会话资源' },
+]
+
+/** 程序：第三方服务接入的规划入口。 */
+export function ProgramsPanel(): ReactElement {
+  return (
+    <div className={styles.panel}>
+      <p className={styles.hint}>
+        程序会把第三方服务接入 Hola 的对话能力。以下入口为下一阶段规划，当前版本暂未开放。
+      </p>
+      <div className={styles.stack}>
+        {PROGRAMS.map((item) => (
+          <Card key={item.name} className={styles.card}>
+            <CardContent className={styles.body}>
+              <div className={styles.text}>
+                <div className={styles.name}>{item.name}</div>
+                <div className={styles.description}>{item.description}</div>
+              </div>
+              <Badge variant="outline">敬请期待</Badge>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}

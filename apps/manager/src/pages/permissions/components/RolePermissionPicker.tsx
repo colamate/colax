@@ -9,6 +9,7 @@ import type { ReactElement } from 'react'
 
 import { Checkbox } from '@/widgets/ui/checkbox'
 import type { PermissionItem } from '../../../widgets/api/interface/roles'
+import styles from './RolePermissionPicker.module.css'
 
 /**
  * 权限勾选网格；内置角色只读时整体禁用。
@@ -26,11 +27,11 @@ export function RolePermissionPicker(props: {
   onChange: (next: string[]) => void
 }): ReactElement {
   return (
-    <div className="grid max-h-60 gap-1.5 overflow-y-auto rounded-lg border border-border p-3 sm:grid-cols-2">
+    <div className={styles.grid}>
       {props.permissions.map((permission) => (
-        <label key={permission.code} className="flex items-start gap-2 text-sm">
+        <label key={permission.code} className={styles.row}>
           <Checkbox
-            className="mt-0.5"
+            className={styles.checkbox}
             checked={props.selected.includes(permission.code)}
             disabled={props.disabled}
             onCheckedChange={(value) =>

@@ -1,0 +1,93 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.group {
+  margin-bottom: var(--sp-1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.main {
+  display: flex;
+  height: var(--row-h);
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-md);
+  padding: 0 10px;
+  text-align: left;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.main:hover {
+  background: var(--c-hover);
+}
+
+.folder {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.folderActive {
+  color: var(--c-accent);
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+}
+
+.actions {
+  margin-left: auto;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.actionButton {
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  color: var(--c-fg-2);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: var(--sp-5);
+}
+
+.empty {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--c-fg-2);
+}
+
+.more {
+  width: 100%;
+  padding: 4px 10px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--c-fg-2);
+  transition: color var(--dur) var(--ease);
+}
+
+.more:hover {
+  color: var(--c-fg);
+}

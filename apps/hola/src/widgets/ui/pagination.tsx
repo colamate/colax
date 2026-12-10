@@ -8,6 +8,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
+import styles from './pagination.module.css'
 
 /** 简洁分页器；总页数由 total / pageSize 推导。 */
 export function Pagination(props: {
@@ -18,11 +19,11 @@ export function Pagination(props: {
 }) {
   const pages = Math.max(1, Math.ceil(props.total / props.pageSize))
   return (
-    <div className="flex items-center justify-between gap-3 pt-3 text-xs text-muted-foreground">
+    <div className={styles.pagination}>
       <span>
         共 {props.total} 条 · 第 {props.page} / {pages} 页
       </span>
-      <div className="flex items-center gap-1">
+      <div className={styles.actions}>
         <Button
           variant="outline"
           size="sm"

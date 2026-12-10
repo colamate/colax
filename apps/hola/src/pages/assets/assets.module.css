@@ -1,0 +1,99 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.total {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.grid {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.pluginCard {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.pluginHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.pluginName {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.pluginCategory {
+  margin-left: auto;
+}
+
+.pluginDesc {
+  flex: 1;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--c-fg-2);
+}
+
+.pluginFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tabContent {
+  margin-top: 0;
+}
+
+.dangerAction {
+  border-color: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.dangerAction:hover {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}

@@ -1,0 +1,185 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.headText {
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.empty {
+  padding: 48px 0;
+  text-align: center;
+  font-size: var(--fs-base);
+  color: var(--c-fg-2);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.card {
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.providerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.rowActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.iconButton {
+  width: 30px;
+  height: 30px;
+}
+
+.danger {
+  color: var(--c-danger);
+}
+
+.danger:hover {
+  color: var(--c-danger);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--sp-4);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.baseUrl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-6) 0;
+}
+
+/* 表单 */
+.formContent {
+  max-height: 85vh;
+  max-width: 672px;
+  overflow-y: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.grid2 {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: 1fr;
+}
+
+.grid3 {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .grid2 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .grid3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.switchGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-3);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.switchText {
+  font-size: var(--fs-base);
+}
+
+.switchHint {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.error {
+  font-size: var(--fs-base);
+  color: var(--c-danger);
+}

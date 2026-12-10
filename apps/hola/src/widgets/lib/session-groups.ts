@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import type { SessionView } from '../../common/config/preferences'
+import type { SessionArchiveFilter, SessionView } from '../../common/config/preferences'
 
 /** 分组所需的最小会话字段。 */
 export interface GroupableSession {
@@ -13,6 +13,8 @@ export interface GroupableSession {
   readonly title: string
   readonly projectId: string | null
   readonly updatedAt: string
+  /** 归档状态缺省时按进行中处理，保证旧调用方无需改动。 */
+  readonly status?: 'active' | 'archived'
 }
 
 /** 分组所需的最小项目字段。 */
@@ -39,6 +41,42 @@ function newestFirst<T extends GroupableSession>(sessions: readonly T[]): T[] {
 
 function latest(group: SessionGroup): number {
   return group.sessions[0] === undefined ? 0 : new Date(group.sessions[0].updatedAt).getTime()
+}
+
+/**
+ * 工作区过滤：先按归档筛选，再按标题/项目名模糊匹配。
+ * 归档缺省按进行中处理；空查询返回全部归档筛选结果。
+ *
+ * @param sessions 待过滤的会话（不改变原数组）
+ * @param projects 项目列表，用于按项目名匹配
+ * @param query 搜索关键字，前后空格会被忽略
+ * @param archive 归档筛选：all 显示全部，active 隐藏已归档，archived 仅显示已归档
+ * @returns 过滤后的会话，原顺序保持不变
+ */
+export function filterSessions<T extends GroupableSession>(
+  sessions: readonly T[],
+  projects: readonly GroupableProject[],
+  query: string,
+  archive: SessionArchiveFilter = 'active',
+): T[] {
+  const term = query.trim().toLowerCase()
+  const projectsById = new Map(projects.map((project) => [project.id, project]))
+  return sessions.filter((item) => {
+    const status = item.status ?? 'active'
+    if (archive === 'active' && status !== 'active') {
+      return false
+    }
+    if (archive === 'archived' && status !== 'archived') {
+      return false
+    }
+    if (term === '') {
+      return true
+    }
+    const project = item.projectId === null ? undefined : projectsById.get(item.projectId)
+    return (
+      item.title.toLowerCase().includes(term) || (project?.name ?? '').toLowerCase().includes(term)
+    )
+  })
 }
 
 /**

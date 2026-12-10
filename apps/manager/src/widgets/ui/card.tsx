@@ -7,37 +7,35 @@
 
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './card.module.css'
 
 /** 内容卡片。 */
 export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      className={cn(
-        'rounded-xl border border-border bg-card text-card-foreground shadow-sm',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <div className={cx(styles.card, className)} {...props} />
 }
 
+/** 卡片头部。 */
 export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('flex flex-col gap-1.5 p-5', className)} {...props} />
+  return <div className={cx(styles.header, className)} {...props} />
 }
 
+/** 卡片标题。 */
 export function CardTitle({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('font-semibold leading-none tracking-tight', className)} {...props} />
+  return <div className={cx(styles.title, className)} {...props} />
 }
 
+/** 卡片说明。 */
 export function CardDescription({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('text-sm text-muted-foreground', className)} {...props} />
+  return <div className={cx(styles.description, className)} {...props} />
 }
 
+/** 卡片内容区。 */
 export function CardContent({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('p-5 pt-0', className)} {...props} />
+  return <div className={cx(styles.content, className)} {...props} />
 }
 
+/** 卡片底部。 */
 export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('flex items-center p-5 pt-0', className)} {...props} />
+  return <div className={cx(styles.footer, className)} {...props} />
 }

@@ -16,7 +16,7 @@ import { Input } from '@/widgets/ui/input'
 import { Pagination } from '@/widgets/ui/pagination'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/widgets/ui/table'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
 import { api } from '../../../widgets/api/api'
 import type { ManagerItem } from '../../../widgets/api/interface/managers'
 import type { RoleItem } from '../../../widgets/api/interface/roles'
@@ -26,6 +26,7 @@ import type { ManagerFormValues } from '../interface/types'
 import { EMPTY_MANAGER, toManagerDraft, validateManagerForm } from '../lib/manager-form'
 import { ManagerCreateDialog } from './ManagerCreateDialog'
 import { ManagerRolesDialog } from './ManagerRolesDialog'
+import styles from './ManagersPanel.module.css'
 
 const PAGE_SIZE = 20
 
@@ -157,14 +158,14 @@ export function ManagersPanel(props: { token: string }): ReactElement {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    <div className={styles.panel}>
+      <div className={styles.toolbar}>
+        <div className={styles.searchWrap}>
+          <Search className={styles.searchIcon} />
           <Input
             id="managers-search"
             name="managers-search"
-            className="pl-8"
+            className={styles.searchInput}
             placeholder="搜索邮箱或名称"
             value={input}
             onChange={(event) => {
@@ -180,7 +181,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
             setPage(1)
           }}
         >
-          <SelectTrigger className="w-36">
+          <SelectTrigger className={styles.statusSelect}>
             <SelectValue placeholder="全部状态" />
           </SelectTrigger>
           <SelectContent>
@@ -194,7 +195,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
           新建管理员
         </Button>
         <Button variant="outline" onClick={refresh} disabled={busy}>
-          <RefreshCw className={cn(busy && 'animate-spin')} />
+          <RefreshCw className={cx(busy && styles.spinning)} />
           刷新
         </Button>
       </div>
@@ -213,20 +214,20 @@ export function ManagersPanel(props: { token: string }): ReactElement {
             <TableHead>状态</TableHead>
             <TableHead>角色</TableHead>
             <TableHead>创建时间</TableHead>
-            <TableHead className="text-right">操作</TableHead>
+            <TableHead>操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {managers.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+              <TableCell colSpan={6} className={styles.empty}>
                 {busy ? '加载中…' : '没有匹配的管理员'}
               </TableCell>
             </TableRow>
           ) : (
             managers.map((manager) => (
               <TableRow key={manager.id}>
-                <TableCell className="font-mono text-xs">{manager.email}</TableCell>
+                <TableCell className={styles.email}>{manager.email}</TableCell>
                 <TableCell>{manager.displayName}</TableCell>
                 <TableCell>
                   <Badge variant={manager.status === 'active' ? 'success' : 'destructive'}>
@@ -234,7 +235,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <div className="flex flex-wrap gap-1">
+                  <div className={styles.roles}>
                     {manager.roles.map((role) => (
                       <Badge key={role} variant="secondary">
                         {role}
@@ -242,20 +243,16 @@ export function ManagersPanel(props: { token: string }): ReactElement {
                     ))}
                   </div>
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                  {formatDate(manager.createdAt)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                <TableCell className={styles.time}>{formatDate(manager.createdAt)}</TableCell>
+                <TableCell>
+                  <div className={styles.actions}>
                     <Button variant="ghost" size="sm" onClick={() => openRoles(manager)}>
                       角色
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={cn(
-                        manager.status === 'active' && 'text-destructive hover:text-destructive',
-                      )}
+                      className={cx(manager.status === 'active' && styles.danger)}
                       onClick={() => void toggleStatus(manager)}
                     >
                       {manager.status === 'active' ? '禁用' : '启用'}

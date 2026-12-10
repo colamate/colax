@@ -8,8 +8,10 @@
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { buttonVariants } from '@/widgets/ui/button'
-import { cn } from '@/widgets/lib/cn'
+import { buttonClass } from '@/widgets/ui/button'
+import { cx } from '@/widgets/lib/cx'
+import overlay from './overlay.module.css'
+import styles from './alert-dialog.module.css'
 
 export const AlertDialog = BaseAlertDialog.Root
 
@@ -32,57 +34,52 @@ export function AlertDialogContent({
 }: ComponentProps<typeof BaseAlertDialog.Popup>) {
   return (
     <BaseAlertDialog.Portal>
-      <BaseAlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] transition-opacity duration-150 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0" />
-      <BaseAlertDialog.Popup
-        className={cn(
-          'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-border bg-popover p-6 shadow-xl transition-[scale,opacity] duration-100 ease-out data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0',
-          className,
-        )}
-        {...props}
-      />
+      <BaseAlertDialog.Backdrop className={overlay.backdrop} />
+      <BaseAlertDialog.Popup className={cx(overlay.popup, className)} {...props} />
     </BaseAlertDialog.Portal>
   )
 }
 
+/** 确认框头部。 */
 export function AlertDialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('flex flex-col gap-2 text-left', className)} {...props} />
+  return <div className={cx(styles.header, className)} {...props} />
 }
 
+/** 确认框底部操作区。 */
 export function AlertDialogFooter({ className, ...props }: ComponentProps<'div'>) {
-  return (
-    <div
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-      {...props}
-    />
-  )
+  return <div className={cx(styles.footer, className)} {...props} />
 }
 
+/** 确认框标题。 */
 export function AlertDialogTitle({
   className,
   ...props
 }: ComponentProps<typeof BaseAlertDialog.Title>) {
-  return <BaseAlertDialog.Title className={cn('text-base font-semibold', className)} {...props} />
+  return <BaseAlertDialog.Title className={cx(styles.title, className)} {...props} />
 }
 
+/** 确认框说明。 */
 export function AlertDialogDescription({
   className,
   ...props
 }: ComponentProps<typeof BaseAlertDialog.Description>) {
-  return (
-    <BaseAlertDialog.Description
-      className={cn('text-sm text-muted-foreground', className)}
-      {...props}
-    />
-  )
+  return <BaseAlertDialog.Description className={cx(styles.description, className)} {...props} />
 }
 
+/** 取消按钮。 */
 export function AlertDialogCancel({
   className,
   ...props
 }: ComponentProps<typeof BaseAlertDialog.Close>) {
   return (
     <BaseAlertDialog.Close
-      className={cn(buttonVariants({ variant: 'outline' }), className)}
+      className={(state) =>
+        buttonClass(
+          'outline',
+          'default',
+          typeof className === 'function' ? className(state) : className,
+        )
+      }
       {...props}
     />
   )
@@ -94,10 +91,6 @@ export function AlertDialogCancel({
  */
 export function AlertDialogAction({ className, ...props }: ComponentProps<'button'>) {
   return (
-    <button
-      type="button"
-      className={cn(buttonVariants({ variant: 'destructive' }), className)}
-      {...props}
-    />
+    <button type="button" className={buttonClass('destructive', 'default', className)} {...props} />
   )
 }

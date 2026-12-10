@@ -24,27 +24,15 @@ import {
 } from '@/widgets/ui/dialog'
 import { Input } from '@/widgets/ui/input'
 import { Pagination } from '@/widgets/ui/pagination'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/widgets/ui/select'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/widgets/ui/table'
-import { cn } from '@/widgets/lib/cn'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/widgets/ui/table'
+import { cx } from '@/widgets/lib/cx'
 import { api } from '../../widgets/api/api'
 import type { RoleItem } from '../../widgets/api/interface/roles'
 import type { UserItem } from '../../widgets/api/interface/users'
 import { describe } from '../../widgets/lib/describe-error'
 import { formatDate } from '../../widgets/lib/format-date'
+import styles from './users.module.css'
 
 const PAGE_SIZE = 20
 
@@ -148,14 +136,14 @@ export function Users(props: { token: string }): ReactElement {
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <CardContent className={styles.body}>
+        <div className={styles.toolbar}>
+          <div className={styles.searchWrap}>
+            <Search className={styles.searchIcon} />
             <Input
               id="users-search"
               name="users-search"
-              className="pl-8"
+              className={styles.searchInput}
               placeholder="搜索邮箱或名称"
               value={input}
               onChange={(event) => {
@@ -171,7 +159,7 @@ export function Users(props: { token: string }): ReactElement {
               setPage(1)
             }}
           >
-            <SelectTrigger className="w-36">
+            <SelectTrigger className={styles.statusSelect}>
               <SelectValue placeholder="全部状态" />
             </SelectTrigger>
             <SelectContent>
@@ -181,7 +169,7 @@ export function Users(props: { token: string }): ReactElement {
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={refresh} disabled={busy}>
-            <RefreshCw className={cn(busy && 'animate-spin')} />
+            <RefreshCw className={cx(busy && styles.spinning)} />
             刷新
           </Button>
         </div>
@@ -200,20 +188,20 @@ export function Users(props: { token: string }): ReactElement {
               <TableHead>状态</TableHead>
               <TableHead>角色</TableHead>
               <TableHead>注册时间</TableHead>
-              <TableHead className="text-right">操作</TableHead>
+              <TableHead>操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className={styles.empty}>
                   {busy ? '加载中…' : '没有匹配的用户'}
                 </TableCell>
               </TableRow>
             ) : (
               users.map((user) => (
                 <TableRow key={user.id}>
-                  <TableCell className="font-mono text-xs">{user.email}</TableCell>
+                  <TableCell className={styles.email}>{user.email}</TableCell>
                   <TableCell>{user.displayName}</TableCell>
                   <TableCell>
                     <Badge variant={user.status === 'active' ? 'success' : 'destructive'}>
@@ -222,9 +210,9 @@ export function Users(props: { token: string }): ReactElement {
                   </TableCell>
                   <TableCell>
                     {user.roles.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">无</span>
+                      <span className={styles.muted}>无</span>
                     ) : (
-                      <div className="flex flex-wrap gap-1">
+                      <div className={styles.roles}>
                         {user.roles.map((role) => (
                           <Badge key={role} variant="secondary">
                             {role}
@@ -233,20 +221,16 @@ export function Users(props: { token: string }): ReactElement {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {formatDate(user.createdAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                  <TableCell className={styles.time}>{formatDate(user.createdAt)}</TableCell>
+                  <TableCell>
+                    <div className={styles.actions}>
                       <Button variant="ghost" size="sm" onClick={() => openRoles(user)}>
                         角色
                       </Button>
                       <Button
                         variant="ghost"
                         size="sm"
-                        className={cn(
-                          user.status === 'active' && 'text-destructive hover:text-destructive',
-                        )}
+                        className={cx(user.status === 'active' && styles.danger)}
                         onClick={() => void toggleStatus(user)}
                       >
                         {user.status === 'active' ? '禁用' : '启用'}
@@ -275,14 +259,14 @@ export function Users(props: { token: string }): ReactElement {
             </DialogTitle>
             <DialogDescription>角色权限由「权限管理 → 角色与权限」定义。</DialogDescription>
           </DialogHeader>
-          <div className="grid max-h-72 gap-2 overflow-y-auto rounded-lg border border-border p-3">
+          <div className={styles.roleList}>
             {roles.length === 0 ? (
-              <span className="text-sm text-muted-foreground">暂无可分配角色</span>
+              <span className={styles.muted}>暂无可分配角色</span>
             ) : (
               roles.map((role) => (
-                <label key={role.code} className="flex items-start gap-2 text-sm">
+                <label key={role.code} className={styles.roleRow}>
                   <Checkbox
-                    className="mt-0.5"
+                    className={styles.roleCheckbox}
                     checked={selectedRoles.includes(role.code)}
                     onCheckedChange={(value) =>
                       setSelectedRoles((current) =>

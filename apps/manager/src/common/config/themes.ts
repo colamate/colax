@@ -136,8 +136,8 @@ export function applyDocumentTheme(settings: ThemeSettings): void {
   root.dataset.managerFont = settings.fontScale
   root.dataset.managerDensity = settings.density
   root.style.colorScheme = isDark(settings.mode) ? 'dark' : 'light'
-  // Tailwind / shadcn 的 primary token 跟随用户的强调色。
-  root.style.setProperty('--primary', settings.primaryColor)
+  // 强调色写入全局令牌，组件只读变量。
+  root.style.setProperty('--c-accent', settings.primaryColor)
 }
 
 /** 跟随系统时监听系统明暗变化，实时同步，无需刷新。 */

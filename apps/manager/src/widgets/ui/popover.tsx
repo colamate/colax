@@ -8,7 +8,9 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import overlay from './overlay.module.css'
+import styles from './popover.module.css'
 
 export const Popover = BasePopover.Root
 
@@ -24,6 +26,7 @@ export function PopoverTrigger({
   return <BasePopover.Trigger {...props}>{children}</BasePopover.Trigger>
 }
 
+/** 气泡浮层。 */
 export function PopoverContent({
   className,
   align = 'center',
@@ -36,14 +39,8 @@ export function PopoverContent({
 }) {
   return (
     <BasePopover.Portal>
-      <BasePopover.Positioner sideOffset={sideOffset} align={align} className="z-50">
-        <BasePopover.Popup
-          className={cn(
-            'w-72 rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-lg outline-none transition-[scale,opacity] duration-100 ease-out data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0',
-            className,
-          )}
-          {...props}
-        >
+      <BasePopover.Positioner sideOffset={sideOffset} align={align} className={overlay.positioner}>
+        <BasePopover.Popup className={cx(styles.popup, className)} {...props}>
           {children}
         </BasePopover.Popup>
       </BasePopover.Positioner>

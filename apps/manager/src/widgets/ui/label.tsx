@@ -7,16 +7,13 @@
 
 import { forwardRef, type ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './label.module.css'
 
 /** 表单标签；聚焦语义由原生 label + htmlFor 提供。 */
 export const Label = forwardRef<HTMLLabelElement, ComponentProps<'label'>>(
   ({ className, ...props }, ref) => (
-    <label
-      ref={ref}
-      className={cn('text-sm font-medium leading-none peer-disabled:opacity-70', className)}
-      {...props}
-    />
+    <label ref={ref} className={cx(styles.label, className)} {...props} />
   ),
 )
 Label.displayName = 'Label'

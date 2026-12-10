@@ -1,0 +1,13 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  color: var(--c-fg-2);
+  animation: spin 900ms linear infinite;
+}

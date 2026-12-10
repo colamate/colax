@@ -14,18 +14,12 @@ import { Button } from '@/widgets/ui/button'
 import { Card, CardContent } from '@/widgets/ui/card'
 import { Input } from '@/widgets/ui/input'
 import { Pagination } from '@/widgets/ui/pagination'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/widgets/ui/table'
-import { cn } from '@/widgets/lib/cn'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/widgets/ui/table'
+import { cx } from '@/widgets/lib/cx'
 import { api } from '../../widgets/api/api'
 import type { AuditItem } from '../../widgets/api/interface/audit'
 import { formatDate } from '../../widgets/lib/format-date'
+import styles from './audit.module.css'
 
 const PAGE_SIZE = 20
 
@@ -79,14 +73,14 @@ export function Audit(props: { token: string }): ReactElement {
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-80">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <CardContent className={styles.body}>
+        <div className={styles.toolbar}>
+          <div className={styles.searchWrap}>
+            <Search className={styles.searchIcon} />
             <Input
               id="audit-action"
               name="audit-action"
-              className="pl-8"
+              className={styles.searchInput}
               placeholder="按操作筛选，例如 user.status.update"
               value={input}
               onChange={(event) => {
@@ -100,7 +94,7 @@ export function Audit(props: { token: string }): ReactElement {
             onClick={() => setReloadKey((value) => value + 1)}
             disabled={busy}
           >
-            <RefreshCw className={cn(busy && 'animate-spin')} />
+            <RefreshCw className={cx(busy && styles.spinning)} />
             刷新
           </Button>
         </div>
@@ -125,39 +119,29 @@ export function Audit(props: { token: string }): ReactElement {
           <TableBody>
             {logs.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={6} className={styles.empty}>
                   {busy ? '加载中…' : '没有匹配的审计日志'}
                 </TableCell>
               </TableRow>
             ) : (
               logs.map((log) => (
                 <TableRow key={log.id}>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {formatDate(log.createdAt)}
-                  </TableCell>
+                  <TableCell className={styles.time}>{formatDate(log.createdAt)}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">{log.actorKind}</Badge>
-                    <div className="mt-1 break-all text-xs text-muted-foreground">
-                      {log.actorId ?? '—'}
-                    </div>
+                    <div className={styles.actorId}>{log.actorId ?? '—'}</div>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap font-mono text-xs">
-                    {log.action}
+                  <TableCell className={styles.action}>{log.action}</TableCell>
+                  <TableCell>
+                    <div className={styles.targetKind}>{log.targetKind ?? '—'}</div>
+                    <div className={styles.targetId}>{log.targetId ?? '—'}</div>
                   </TableCell>
                   <TableCell>
-                    <div className="text-sm">{log.targetKind ?? '—'}</div>
-                    <div className="break-all text-xs text-muted-foreground">
-                      {log.targetId ?? '—'}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <code className="block max-w-72 whitespace-pre-wrap break-all rounded bg-muted px-2 py-1 text-[11px]">
+                    <code className={styles.code}>
                       {log.metadata === null ? '—' : JSON.stringify(log.metadata)}
                     </code>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
-                    {log.ip ?? '—'}
-                  </TableCell>
+                  <TableCell className={styles.ip}>{log.ip ?? '—'}</TableCell>
                 </TableRow>
               ))
             )}

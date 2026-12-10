@@ -5,54 +5,45 @@
  * Write By: AI
  */
 
-import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './alert.module.css'
 
-const alertVariants = cva(
-  'relative flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-sm',
-  {
-    variants: {
-      variant: {
-        default: 'border-border bg-card text-card-foreground',
-        destructive: 'border-destructive/30 bg-destructive/8 text-destructive',
-      },
-    },
-    defaultVariants: { variant: 'default' },
-  },
-)
+/** 提示条视觉变体。 */
+export type AlertVariant = 'default' | 'destructive'
 
 /** 页面级提示条；传入 `onClose` 时显示关闭按钮。 */
 export function Alert({
   className,
-  variant,
+  variant = 'default',
   onClose,
   children,
   ...props
-}: ComponentProps<'div'> & VariantProps<typeof alertVariants> & { onClose?: () => void }) {
+}: ComponentProps<'div'> & { variant?: AlertVariant; onClose?: () => void }) {
   return (
-    <div role="alert" className={cn(alertVariants({ variant }), className)} {...props}>
-      <div className="min-w-0 flex-1">{children}</div>
+    <div
+      role="alert"
+      className={cx(styles.alert, variant === 'destructive' && styles.destructive, className)}
+      {...props}
+    >
+      <div className={styles.body}>{children}</div>
       {onClose !== undefined && (
-        <button
-          type="button"
-          className="shrink-0 rounded p-1 opacity-60 transition-opacity hover:opacity-100"
-          aria-label="关闭提示"
-          onClick={onClose}
-        >
-          <X className="size-4" />
+        <button type="button" className={styles.close} aria-label="关闭提示" onClick={onClose}>
+          <X />
         </button>
       )}
     </div>
   )
 }
 
+/** 提示标题。 */
 export function AlertTitle({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('font-medium leading-5', className)} {...props} />
+  return <div className={cx(styles.title, className)} {...props} />
 }
 
+/** 提示正文。 */
 export function AlertDescription({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('text-sm leading-5 opacity-80', className)} {...props} />
+  return <div className={cx(styles.description, className)} {...props} />
 }

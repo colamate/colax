@@ -8,7 +8,9 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import overlay from './overlay.module.css'
+import styles from './tooltip.module.css'
 
 /** Tooltip Provider；`delayDuration` 映射到 Base UI 的 `delay`。 */
 export function TooltipProvider({
@@ -32,6 +34,7 @@ export function TooltipTrigger({
   return <BaseTooltip.Trigger {...props}>{children}</BaseTooltip.Trigger>
 }
 
+/** 提示文本浮层。 */
 export function TooltipContent({
   className,
   side,
@@ -46,14 +49,13 @@ export function TooltipContent({
 }) {
   return (
     <BaseTooltip.Portal>
-      <BaseTooltip.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
-        <BaseTooltip.Popup
-          className={cn(
-            'overflow-hidden rounded-md bg-foreground px-2.5 py-1.5 text-xs text-background shadow-md transition-[scale,opacity] duration-100 data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0',
-            className,
-          )}
-          {...props}
-        >
+      <BaseTooltip.Positioner
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        className={overlay.positioner}
+      >
+        <BaseTooltip.Popup className={cx(styles.popup, className)} {...props}>
           {children}
         </BaseTooltip.Popup>
       </BaseTooltip.Positioner>

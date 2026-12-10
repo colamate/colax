@@ -1,0 +1,89 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+}
+
+.identity {
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+  color: var(--c-fg-2);
+}
+
+.metaCard {
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+
+.metaBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  font-size: var(--fs-base);
+}
+
+.metaRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+
+.metaLabel {
+  width: 80px;
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.metaValue {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.signOut {
+  width: 100%;
+  color: var(--c-danger);
+}
+
+.signOut:hover {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}

@@ -9,6 +9,7 @@ import type { ReactElement } from 'react'
 
 import { Checkbox } from '@/widgets/ui/checkbox'
 import type { RoleItem } from '../../../widgets/api/interface/roles'
+import styles from './RoleChecklist.module.css'
 
 /**
  * 角色勾选清单，供新建管理员与设置角色两处复用。
@@ -26,11 +27,11 @@ export function RoleChecklist(props: {
   showPermissionCount: boolean
 }): ReactElement {
   return (
-    <div className="grid max-h-72 gap-1.5 overflow-y-auto rounded-lg border border-border p-3">
+    <div className={styles.list}>
       {props.roles.map((role) => (
-        <label key={role.code} className="flex items-start gap-2 text-sm">
+        <label key={role.code} className={styles.row}>
           <Checkbox
-            className="mt-0.5"
+            className={styles.checkbox}
             checked={props.selected.includes(role.code)}
             onCheckedChange={(value) =>
               props.onChange(

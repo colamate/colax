@@ -1,0 +1,186 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { ReactElement } from 'react'
+
+import {
+  Archive,
+  Copy,
+  Folder,
+  Plus,
+  RotateCcw,
+  Settings,
+  SlidersHorizontal,
+  Trash2,
+  User,
+} from 'lucide-react'
+
+import { Badge } from '@/widgets/ui/badge'
+import { Button } from '@/widgets/ui/button'
+import { Separator } from '@/widgets/ui/separator'
+import { cx } from '@/widgets/lib/cx'
+import type { AgentItem } from '../../../widgets/api/interface/assets'
+import type { ProjectItem } from '../../../widgets/api/interface/projects'
+import type { SessionDetail, SessionItem } from '../../../widgets/api/interface/sessions'
+import { KIND_LABELS } from '../lib/ui-text'
+import { isManagedWorkspace } from '../lib/workspace'
+import styles from './Inspector.module.css'
+
+/** 会话属性抽屉内容：状态、工作区目录、模型、成员、附件与底部操作。 */
+export function Inspector(props: {
+  session: SessionItem | null
+  detail: SessionDetail | null
+  projects: ProjectItem[]
+  agents: AgentItem[]
+  onConfig: () => void
+  onArchive: () => void
+  onDelete: () => void
+  onCopy: () => void
+  onNewChat: () => void
+}): ReactElement {
+  if (props.session === null) {
+    return (
+      <div className={styles.empty}>
+        <div className={styles.emptyLabel}>会话属性</div>
+        <div className={styles.emptyHint}>选择一个会话查看属性</div>
+        <Button variant="outline" className={styles.emptyAction} onClick={props.onNewChat}>
+          <Plus />
+          新对话
+        </Button>
+      </div>
+    )
+  }
+
+  const session = props.session
+  const project = props.projects.find((item) => item.id === session.projectId)
+  const members = (props.detail?.agentIds ?? [])
+    .map((id) => props.agents.find((agent) => agent.id === id))
+    .filter((agent): agent is AgentItem => agent !== undefined)
+
+  return (
+    <div className={styles.panel}>
+      <div className={styles.top}>
+        <span className={styles.label}>会话属性</span>
+        <Badge variant={session.status === 'active' ? 'success' : 'outline'}>
+          {session.status === 'active' ? '进行中' : '已归档'}
+        </Badge>
+      </div>
+
+      <div>
+        <div className={styles.title}>{session.title}</div>
+        <button type="button" className={styles.copyButton} onClick={props.onCopy}>
+          <Copy />
+          <span>复制会话 ID</span>
+        </button>
+      </div>
+
+      <Separator />
+      <InspectorSection title="工作区与目录" icon={<Folder />}>
+        <InfoRow label="工作区" value={project?.name ?? '默认工作区'} />
+        <InfoRow label="工作区目录" value={project?.path ?? '—'} mono />
+        <InfoRow
+          label="工作目录"
+          value={
+            isManagedWorkspace(session.workspaceDir)
+              ? '服务端托管目录'
+              : (session.workspaceDir ?? '跟随默认目录')
+          }
+          mono
+        />
+      </InspectorSection>
+
+      <InspectorSection title="模型" icon={<SlidersHorizontal />}>
+        <InfoRow label="供应商" value={session.providerKind ?? '跟随默认'} />
+        <InfoRow label="模型" value={session.model ?? '跟随默认'} mono />
+      </InspectorSection>
+
+      <InspectorSection title="成员" icon={<User />}>
+        {members.length === 0 ? (
+          <span className={styles.mutedText}>未指定成员</span>
+        ) : (
+          <div className={styles.members}>
+            {members.map((agent) => (
+              <Badge key={agent.id} variant="secondary">
+                {agent.name}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </InspectorSection>
+
+      <InspectorSection title="附件" icon={<Folder />}>
+        {props.detail === null || props.detail.attachments.length === 0 ? (
+          <span className={styles.mutedText}>暂无附件</span>
+        ) : (
+          <ul className={styles.attachments}>
+            {props.detail.attachments.map((item) => (
+              <li key={item.id} className={styles.attachmentRow}>
+                <span className={styles.attachmentName}>{item.name}</span>
+                <span className={styles.attachmentKind}>{KIND_LABELS[item.kind]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </InspectorSection>
+
+      <div className={styles.footer}>
+        <Button variant="outline" className={styles.footerButton} onClick={props.onConfig}>
+          <Settings />
+          会话配置
+        </Button>
+        <Button variant="outline" className={styles.footerButton} onClick={props.onArchive}>
+          {session.status === 'active' ? <Archive /> : <RotateCcw />}
+          {session.status === 'active' ? '归档会话' : '恢复会话'}
+        </Button>
+        <Button
+          variant="outline"
+          className={cx(styles.footerButton, styles.dangerButton)}
+          onClick={props.onDelete}
+        >
+          <Trash2 />
+          删除会话
+        </Button>
+      </div>
+
+      <div className={styles.meta}>
+        创建于 {new Date(session.createdAt).toLocaleString('zh-CN')}
+        <br />
+        更新于 {new Date(session.updatedAt).toLocaleString('zh-CN')}
+      </div>
+    </div>
+  )
+}
+
+function InspectorSection(props: {
+  title: string
+  icon: ReactElement
+  children: ReactElement | ReactElement[]
+}): ReactElement {
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionTitle}>
+        {props.icon}
+        {props.title}
+      </div>
+      {props.children}
+    </section>
+  )
+}
+
+function InfoRow(props: { label: string; value: string; mono?: boolean }): ReactElement {
+  return (
+    <div className={styles.infoRow}>
+      <span className={styles.infoLabel}>{props.label}</span>
+      <span
+        className={cx(styles.infoValue, props.mono === true && styles.mono)}
+        title={props.value}
+      >
+        {props.value}
+      </span>
+    </div>
+  )
+}

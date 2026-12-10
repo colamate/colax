@@ -23,6 +23,7 @@ import { PasswordInput } from '@/widgets/ui/password-input'
 import type { RoleItem } from '../../../widgets/api/interface/roles'
 import type { ManagerFormValues } from '../interface/types'
 import { RoleChecklist } from './RoleChecklist'
+import styles from './ManagerCreateDialog.module.css'
 
 /**
  * 新建管理员弹窗。
@@ -56,8 +57,8 @@ export function ManagerCreateDialog(props: {
           <DialogTitle>新建管理员</DialogTitle>
           <DialogDescription>管理端账号与 Hola 产品账号不互通。</DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={props.onSubmit}>
-          <div className="space-y-1.5">
+        <form className={styles.form} onSubmit={props.onSubmit}>
+          <div className={styles.field}>
             <Label htmlFor="manager-new-email">邮箱</Label>
             <Input
               id="manager-new-email"
@@ -66,7 +67,7 @@ export function ManagerCreateDialog(props: {
               autoComplete="off"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label htmlFor="manager-new-name">名称</Label>
             <Input
               id="manager-new-name"
@@ -75,7 +76,7 @@ export function ManagerCreateDialog(props: {
               autoComplete="off"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label htmlFor="manager-new-password">初始密码（至少 8 位）</Label>
             <PasswordInput
               id="manager-new-password"
@@ -84,7 +85,7 @@ export function ManagerCreateDialog(props: {
               autoComplete="new-password"
             />
           </div>
-          <div className="space-y-2">
+          <div className={styles.field}>
             <Label>角色</Label>
             <RoleChecklist
               roles={props.roles}

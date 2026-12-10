@@ -16,7 +16,9 @@ import {
   type ReactNode,
 } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import overlay from './overlay.module.css'
+import styles from './select.module.css'
 
 interface SelectOption {
   value: string
@@ -82,16 +84,10 @@ export function SelectTrigger({
   ...props
 }: ComponentProps<typeof BaseSelect.Trigger>) {
   return (
-    <BaseSelect.Trigger
-      className={cn(
-        'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:truncate',
-        className,
-      )}
-      {...props}
-    >
+    <BaseSelect.Trigger className={cx(styles.trigger, className)} {...props}>
       {children}
-      <BaseSelect.Icon>
-        <ChevronDown className="size-4 opacity-50" />
+      <BaseSelect.Icon className={styles.icon}>
+        <ChevronDown />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
   )
@@ -108,29 +104,19 @@ export function SelectContent({
       <BaseSelect.Positioner
         alignItemWithTrigger={false}
         sideOffset={4}
-        className="z-50 select-none outline-none"
+        className={overlay.positioner}
       >
-        <BaseSelect.Popup
-          className={cn(
-            'max-h-72 min-w-[var(--anchor-width)] overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-lg transition-[scale,opacity] duration-100 ease-out data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 data-[ending-style]:scale-[0.98] data-[ending-style]:opacity-0',
-            className,
-          )}
-          {...props}
-        >
-          <BaseSelect.List className="scroll-py-6 overflow-y-auto p-1">{children}</BaseSelect.List>
+        <BaseSelect.Popup className={cx(styles.popup, className)} {...props}>
+          <BaseSelect.List className={styles.list}>{children}</BaseSelect.List>
         </BaseSelect.Popup>
       </BaseSelect.Positioner>
     </BaseSelect.Portal>
   )
 }
 
+/** 选项分组标题。 */
 export function SelectLabel({ className, ...props }: ComponentProps<typeof BaseSelect.GroupLabel>) {
-  return (
-    <BaseSelect.GroupLabel
-      className={cn('px-2 py-1.5 text-xs font-medium text-muted-foreground', className)}
-      {...props}
-    />
-  )
+  return <BaseSelect.GroupLabel className={cx(styles.groupLabel, className)} {...props} />
 }
 
 /** 选项；自动带选中指示器。 */
@@ -140,24 +126,19 @@ export function SelectItem({
   ...props
 }: ComponentProps<typeof BaseSelect.Item>) {
   return (
-    <BaseSelect.Item
-      className={cn(
-        'relative grid cursor-default select-none grid-cols-[1rem_1fr] items-center gap-2 rounded-md py-1.5 pl-2 pr-2 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        className,
-      )}
-      {...props}
-    >
-      <BaseSelect.ItemIndicator className="col-start-1">
-        <Check className="size-4" />
+    <BaseSelect.Item className={cx(styles.item, className)} {...props}>
+      <BaseSelect.ItemIndicator className={styles.itemIndicator}>
+        <Check />
       </BaseSelect.ItemIndicator>
-      <BaseSelect.ItemText className="col-start-2">{children}</BaseSelect.ItemText>
+      <BaseSelect.ItemText className={styles.itemText}>{children}</BaseSelect.ItemText>
     </BaseSelect.Item>
   )
 }
 
+/** 选项分隔线。 */
 export function SelectSeparator({
   className,
   ...props
 }: ComponentProps<typeof BaseSelect.Separator>) {
-  return <BaseSelect.Separator className={cn('-mx-1 my-1 h-px bg-border', className)} {...props} />
+  return <BaseSelect.Separator className={cx(styles.separator, className)} {...props} />
 }

@@ -5,13 +5,12 @@
  * Write By: AI
  */
 
-import type { CSSProperties, ReactElement } from 'react'
+import type { ReactElement } from 'react'
 
-export function Brand(props: { className?: string; color?: string }): ReactElement {
-  const style: CSSProperties = { color: props.color ?? 'currentColor' }
-  return (
-    <span className={props.className} style={style}>
-      <strong style={{ fontSize: 20, letterSpacing: '-0.02em' }}>Hola</strong>
-    </span>
-  )
+import { cx } from '@/widgets/lib/cx'
+import styles from './brand.module.css'
+
+/** Hola 字标；颜色继承父级，尺寸随外部类名覆盖。 */
+export function Brand(props: { className?: string }): ReactElement {
+  return <span className={cx(styles.brand, props.className)}>Hola</span>
 }

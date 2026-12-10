@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 0 var(--sp-4) var(--sp-10);
+}
+
+.welcomeInner {
+  width: 100%;
+  max-width: 720px;
+  animation: fade-in var(--dur-slow) var(--ease) both;
+}
+
+.intro {
+  margin-bottom: var(--sp-10);
+  text-align: center;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto var(--sp-5);
+  border-radius: var(--r-lg);
+  background: var(--c-fg);
+  color: var(--c-bg);
+  font-size: var(--fs-chat);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.markSmall {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-lg);
+  font-size: 13px;
+}
+
+.title {
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.hint {
+  margin: var(--sp-3) auto 0;
+  max-width: 520px;
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  color: var(--c-fg-2);
+  text-wrap: balance;
+}
+
+.suggestions {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+
+@media (min-width: 640px) {
+  .suggestions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  padding: var(--sp-3) var(--sp-4);
+  text-align: left;
+  font-size: 13px;
+  color: var(--c-fg);
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+
+.suggestion:hover {
+  border-color: var(--c-border-strong);
+  transform: translateY(-1px);
+}
+
+.suggestionText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestionIcon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+  transition: transform var(--dur) var(--ease);
+}
+
+.suggestion:hover .suggestionIcon {
+  transform: translate(2px, -2px);
+}
+
+.selected {
+  max-width: 512px;
+  margin: 10vh auto 0;
+  text-align: center;
+  animation: fade-in var(--dur-slow) var(--ease) both;
+}
+
+.selectedTitle {
+  margin-top: var(--sp-4);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.selectedHint {
+  margin-top: var(--sp-2);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--c-fg-2);
+}
+
+.selectedSuggestions {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
+  text-align: left;
+}
+
+@media (min-width: 640px) {
+  .selectedSuggestions {
+    grid-template-columns: 1fr 1fr;
+  }
+}

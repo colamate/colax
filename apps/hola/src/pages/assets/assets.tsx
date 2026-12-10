@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Plus, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
@@ -13,33 +13,16 @@ import { Alert } from '@/widgets/ui/alert'
 import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
 import { Card, CardContent } from '@/widgets/ui/card'
-import { Checkbox } from '@/widgets/ui/checkbox'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/widgets/ui/select'
-import { Switch } from '@/widgets/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
-import { Textarea } from '@/widgets/ui/textarea'
-import { cn } from '@/widgets/lib/cn'
 import { api } from '../../widgets/api/api'
 import type { AgentItem, McpServerItem, SkillItem } from '../../widgets/api/interface/assets'
 import type { AssetFormValues, AssetKind, AssetTab, MarketPlugin } from './interface/types'
 import { describe } from '../../widgets/lib/describe-error'
+import { parseConfig } from './lib/asset-config'
+import { AssetFormDialog } from './components/AssetFormDialog'
+import { AssetGrid } from './components/AssetGrid'
+import styles from './assets.module.css'
 
 /** 内置插件目录；真实 registry 接口就绪前先用静态列表。 */
 const PLUGIN_CATALOG: MarketPlugin[] = [
@@ -278,10 +261,10 @@ export function Assets(): ReactElement {
           : PLUGIN_CATALOG.length
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-muted-foreground">共 {total} 项</div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className={styles.page}>
+      <div className={styles.toolbar}>
+        <div className={styles.total}>共 {total} 项</div>
+        <div className={styles.actions}>
           <Tabs value={tab} onValueChange={(value) => setTab(value as AssetTab)}>
             <TabsList>
               <TabsTrigger value="agents">Agents</TabsTrigger>
@@ -291,7 +274,7 @@ export function Assets(): ReactElement {
             </TabsList>
           </Tabs>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={cn(loading && 'animate-spin')} />
+            <RefreshCw />
             刷新
           </Button>
           {tab !== 'plugins' && (
@@ -315,7 +298,7 @@ export function Assets(): ReactElement {
       )}
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as AssetTab)}>
-        <TabsContent value="agents" className="mt-0">
+        <TabsContent value="agents" className={styles.tabContent}>
           <AssetGrid
             items={agents.map((item) => ({
               id: item.id,
@@ -337,7 +320,7 @@ export function Assets(): ReactElement {
             }}
           />
         </TabsContent>
-        <TabsContent value="skills" className="mt-0">
+        <TabsContent value="skills" className={styles.tabContent}>
           <AssetGrid
             items={skills.map((item) => ({
               id: item.id,
@@ -358,7 +341,7 @@ export function Assets(): ReactElement {
             }}
           />
         </TabsContent>
-        <TabsContent value="mcps" className="mt-0">
+        <TabsContent value="mcps" className={styles.tabContent}>
           <AssetGrid
             items={mcps.map((item) => ({
               id: item.id,
@@ -379,23 +362,21 @@ export function Assets(): ReactElement {
             }}
           />
         </TabsContent>
-        <TabsContent value="plugins" className="mt-0">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <TabsContent value="plugins" className={styles.tabContent}>
+          <div className={styles.grid}>
             {PLUGIN_CATALOG.map((plugin) => {
               const installed = installedPlugins.get(plugin.id)
               return (
                 <Card key={plugin.id}>
-                  <CardContent className="flex h-full flex-col gap-3 p-4">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">{plugin.name}</span>
-                      <Badge variant="secondary" className="ml-auto">
+                  <CardContent className={styles.pluginCard}>
+                    <div className={styles.pluginHead}>
+                      <span className={styles.pluginName}>{plugin.name}</span>
+                      <Badge variant="secondary" className={styles.pluginCategory}>
                         {plugin.category}
                       </Badge>
                     </div>
-                    <p className="flex-1 text-xs leading-5 text-muted-foreground">
-                      {plugin.description}
-                    </p>
-                    <div className="flex items-center justify-between">
+                    <p className={styles.pluginDesc}>{plugin.description}</p>
+                    <div className={styles.pluginFoot}>
                       <Badge variant={installed === undefined ? 'outline' : 'success'}>
                         {installed === undefined ? '未安装' : '已安装'}
                       </Badge>
@@ -407,7 +388,7 @@ export function Assets(): ReactElement {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-destructive hover:text-destructive"
+                          className={styles.dangerAction}
                           onClick={() => setPendingPlugin(plugin)}
                         >
                           卸载
@@ -422,107 +403,14 @@ export function Assets(): ReactElement {
         </TabsContent>
       </Tabs>
 
-      <Dialog
-        open={editing !== null}
-        onOpenChange={(open) => {
-          if (!open) setEditing(null)
-        }}
-      >
-        <DialogContent className="max-h-[85vh] max-w-xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editing?.id === undefined ? '新建资产' : '编辑资产'}</DialogTitle>
-            <DialogDescription>
-              Agents 是角色，Skills 是技能，MCP 是外部工具服务。
-            </DialogDescription>
-          </DialogHeader>
-          <form className="space-y-4" onSubmit={(event) => void submit(event)}>
-            <div className="space-y-1.5">
-              <Label htmlFor="asset-name">名称</Label>
-              <Input
-                id="asset-name"
-                value={form.name}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
-                maxLength={128}
-              />
-            </div>
-            {editing?.kind === 'skill' && (
-              <div className="space-y-1.5">
-                <Label>来源</Label>
-                <Select
-                  value={form.source}
-                  onValueChange={(source: SkillItem['source']) => setForm({ ...form, source })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="local">本地</SelectItem>
-                    <SelectItem value="builtin">内置</SelectItem>
-                    <SelectItem value="registry">仓库</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {editing?.kind === 'mcp' && (
-              <div className="space-y-1.5">
-                <Label>传输方式</Label>
-                <Select
-                  value={form.transport}
-                  onValueChange={(transport: McpServerItem['transport']) =>
-                    setForm({ ...form, transport })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="stdio">stdio</SelectItem>
-                    <SelectItem value="http">HTTP</SelectItem>
-                    <SelectItem value="sse">SSE</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {editing?.kind === 'agent' && (
-              <div className="space-y-1.5">
-                <Label htmlFor="asset-description">说明</Label>
-                <Input
-                  id="asset-description"
-                  value={form.description}
-                  onChange={(event) => setForm({ ...form, description: event.target.value })}
-                  placeholder="一句话描述这个成员"
-                  maxLength={255}
-                />
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <Label htmlFor="asset-config">配置（JSON）</Label>
-              <Textarea
-                id="asset-config"
-                rows={5}
-                value={form.configText}
-                onChange={(event) => setForm({ ...form, configText: event.target.value })}
-                placeholder={'{\n  "command": "npx",\n  "args": ["-y", "server"]\n}'}
-                className="font-mono text-xs"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                checked={form.enabled}
-                onCheckedChange={(checked) => setForm({ ...form, enabled: checked === true })}
-              />
-              启用
-            </label>
-            {error !== null && <div className="text-sm text-destructive">{error}</div>}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditing(null)}>
-                取消
-              </Button>
-              <Button type="submit">保存</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <AssetFormDialog
+        editing={editing === null ? null : { kind: editing.kind, id: editing.id }}
+        form={form}
+        error={error}
+        onFormChange={setForm}
+        onClose={() => setEditing(null)}
+        onSubmit={(event) => void submit(event)}
+      />
 
       <ConfirmDialog
         open={pendingDelete !== null}
@@ -547,84 +435,4 @@ export function Assets(): ReactElement {
       />
     </div>
   )
-}
-
-function AssetGrid(props: {
-  items: Array<{
-    id: string
-    name: string
-    meta: string
-    description: string
-    enabled: boolean
-  }>
-  emptyText: string
-  onEdit: (id: string) => void
-  onDelete: (id: string) => void
-  onToggle: (id: string, enabled: boolean) => void
-}): ReactElement {
-  if (props.items.length === 0) {
-    return (
-      <div className="rounded-xl border border-dashed border-border py-16 text-center text-sm text-muted-foreground">
-        {props.emptyText}
-      </div>
-    )
-  }
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {props.items.map((item) => (
-        <Card key={item.id}>
-          <CardContent className="flex h-full flex-col gap-3 p-4">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-semibold">{item.name}</span>
-              <Badge variant="secondary" className="ml-auto">
-                {item.meta}
-              </Badge>
-            </div>
-            <p className="line-clamp-3 flex-1 break-all text-xs leading-5 text-muted-foreground">
-              {item.description === '' ? '无配置' : item.description}
-            </p>
-            <div className="flex items-center justify-between">
-              <Switch
-                checked={item.enabled}
-                onCheckedChange={(checked) => props.onToggle(item.id, checked)}
-                aria-label="启用"
-              />
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8"
-                  aria-label="编辑"
-                  onClick={() => props.onEdit(item.id)}
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 text-destructive hover:text-destructive"
-                  aria-label="删除"
-                  onClick={() => props.onDelete(item.id)}
-                >
-                  <Trash2 />
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  )
-}
-
-function parseConfig(text: string): Record<string, unknown> | undefined {
-  if (text.trim() === '') {
-    return undefined
-  }
-  const parsed: unknown = JSON.parse(text)
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error('配置必须是 JSON 对象')
-  }
-  return parsed as Record<string, unknown>
 }

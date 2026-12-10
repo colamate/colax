@@ -11,6 +11,7 @@ import { Card, CardContent } from '@/widgets/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
 import { ManagersPanel } from './components/ManagersPanel'
 import { RolesPanel } from './components/RolesPanel'
+import styles from './permissions.module.css'
 
 /**
  * 权限管理页：角色与管理员账号两个页签。
@@ -21,7 +22,7 @@ import { RolesPanel } from './components/RolesPanel'
 export function Permissions(props: { token: string }): ReactElement {
   return (
     <Card>
-      <CardContent className="p-5">
+      <CardContent className={styles.body}>
         <Tabs defaultValue="roles">
           <TabsList>
             <TabsTrigger value="roles">角色与权限</TabsTrigger>

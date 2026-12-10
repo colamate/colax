@@ -1,0 +1,14 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.label {
+  display: inline-block;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-fg);
+}

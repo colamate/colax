@@ -7,9 +7,10 @@
 
 import { Loader2 } from 'lucide-react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './spinner.module.css'
 
 /** 行内加载指示器。 */
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn('size-4 animate-spin text-muted-foreground', className)} />
+  return <Loader2 className={cx(styles.spinner, className)} />
 }

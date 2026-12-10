@@ -1,0 +1,24 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.inset {
+  padding-left: 32px;
+}
+
+.checkboxItem {
+  padding-left: 32px;
+}
+
+.checkSlot {
+  position: absolute;
+  left: var(--sp-2);
+  display: flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+}

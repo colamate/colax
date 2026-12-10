@@ -5,48 +5,57 @@
  * Write By: AI
  */
 
-import { cva, type VariantProps } from 'class-variance-authority'
 import { forwardRef, type ComponentProps } from 'react'
 
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
+import styles from './button.module.css'
 
-const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
-  {
-    variants: {
-      variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        destructive: 'bg-destructive text-white hover:bg-destructive/90',
-        outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
-      },
-      size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 rounded-md px-3 text-xs',
-        lg: 'h-10 rounded-md px-8',
-        icon: 'h-9 w-9',
-      },
-    },
-    defaultVariants: { variant: 'default', size: 'default' },
-  },
-)
+/** 按钮视觉变体；与设计令牌一一对应。 */
+export type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'
+/** 按钮尺寸。 */
+export type ButtonSize = 'default' | 'sm' | 'lg' | 'icon' | 'iconSm'
 
-export interface ButtonProps
-  extends ComponentProps<'button'>, VariantProps<typeof buttonVariants> {}
+const VARIANT_CLASS = {
+  default: styles.default,
+  destructive: styles.destructive,
+  outline: styles.outline,
+  secondary: styles.secondary,
+  ghost: styles.ghost,
+  link: styles.link,
+}
+
+const SIZE_CLASS = {
+  default: styles.defaultSize,
+  sm: styles.sm,
+  lg: styles.lg,
+  icon: styles.icon,
+  iconSm: styles.iconSm,
+}
+
+/**
+ * 生成按钮类名，供非 button 元素（如对话框操作）复用。
+ *
+ * @param variant 视觉变体，默认 default
+ * @param size 尺寸，默认 default
+ * @param extra 额外类名
+ */
+export function buttonClass(
+  variant: ButtonVariant = 'default',
+  size: ButtonSize = 'default',
+  extra?: string,
+): string {
+  return cx(styles.button, VARIANT_CLASS[variant], SIZE_CLASS[size], extra)
+}
+
+export interface ButtonProps extends ComponentProps<'button'> {
+  variant?: ButtonVariant
+  size?: ButtonSize
+}
 
 /** 项目按钮；Base UI 触发器通过 `render={<Button />}` 复用它。 */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, type = 'button', ...props }, ref) => (
-    <button
-      ref={ref}
-      type={type}
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
+  ({ className, variant = 'default', size = 'default', type = 'button', ...props }, ref) => (
+    <button ref={ref} type={type} className={buttonClass(variant, size, className)} {...props} />
   ),
 )
 Button.displayName = 'Button'
-
-export { buttonVariants }

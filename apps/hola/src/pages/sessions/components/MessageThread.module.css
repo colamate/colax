@@ -1,0 +1,267 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.thread {
+  display: flex;
+  width: 100%;
+  max-width: var(--content-w);
+  margin: 0 auto;
+  flex-direction: column;
+  gap: 28px;
+  padding: var(--sp-4) 0;
+}
+
+.userRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.userLine {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.userBubble {
+  max-width: min(100%, 680px);
+  border-radius: var(--r-xl);
+  border-bottom-right-radius: 6px;
+  background: var(--c-sunken);
+  padding: 10px var(--sp-4);
+  font-size: var(--fs-chat);
+  line-height: 1.72;
+  letter-spacing: -0.006em;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: var(--c-fg);
+}
+
+.userMeta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-right: 4px;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.notice svg {
+  width: 12px;
+  height: 12px;
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.turnBody {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: var(--c-fg);
+  color: var(--c-bg);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.turnContent {
+  min-width: 0;
+  max-width: min(100%, 680px);
+  flex: 1;
+}
+
+.reasoning {
+  margin-bottom: var(--sp-2);
+}
+
+.reasoningSummary {
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.reasoningSummary:hover {
+  color: var(--c-fg);
+}
+
+.reasoningText {
+  margin-top: var(--sp-2);
+  border-left: 1px solid var(--c-border);
+  padding-left: var(--sp-3);
+  font-size: 13px;
+  color: var(--c-fg-2);
+}
+
+.toolCard {
+  margin-bottom: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-sunken);
+  padding: 10px 14px;
+}
+
+.toolHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.toolHead svg {
+  width: 14px;
+  height: 14px;
+  color: var(--c-fg-2);
+}
+
+.toolName {
+  font-weight: 500;
+}
+
+.toolDetails {
+  margin-top: 6px;
+}
+
+.toolSummary {
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.toolSummary:hover {
+  color: var(--c-fg);
+}
+
+.toolPre {
+  margin-top: var(--sp-2);
+  max-height: 240px;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  padding: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.toolPreError {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.conclusion {
+  font-size: var(--fs-chat);
+  line-height: 1.72;
+  letter-spacing: -0.006em;
+  overflow-wrap: break-word;
+}
+
+.stopped {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.stopped svg {
+  width: 12px;
+  height: 12px;
+}
+
+.turnMeta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-left: 36px;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+@media (min-width: 640px) {
+  .turnMeta,
+  .userMeta {
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease);
+  }
+
+  .turn:hover .turnMeta,
+  .turn:focus-within .turnMeta,
+  .userRow:hover .userMeta,
+  .userRow:focus-within .userMeta {
+    opacity: 1;
+  }
+}
+
+.metaButton {
+  height: 20px;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--c-fg-2);
+}
+
+.metaButton:hover {
+  color: var(--c-fg);
+}
+
+.metaButton svg {
+  width: 12px;
+  height: 12px;
+}
+
+.streaming {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.streamingText {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.streamingSpinner {
+  width: 14px;
+  height: 14px;
+}

@@ -23,6 +23,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { PermissionItem, RoleItem } from '../../../widgets/api/interface/roles'
 import type { RoleFormValues } from '../interface/types'
 import { RolePermissionPicker } from './RolePermissionPicker'
+import styles from './RoleFormDialog.module.css'
 
 /**
  * 角色新建/编辑弹窗。
@@ -60,16 +61,16 @@ export function RoleFormDialog(props: {
         if (!open) props.onClose()
       }}
     >
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+      <DialogContent className={styles.content}>
         <DialogHeader>
           <DialogTitle>
             {props.creating ? '新建角色' : `编辑角色 · ${props.editing?.code ?? ''}`}
           </DialogTitle>
           <DialogDescription>内置角色只读；自定义角色可修改名称与权限。</DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={props.onSubmit}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+        <form className={styles.form} onSubmit={props.onSubmit}>
+          <div className={styles.grid2}>
+            <div className={styles.field}>
               <Label htmlFor="role-code">标识</Label>
               <Input
                 id="role-code"
@@ -80,7 +81,7 @@ export function RoleFormDialog(props: {
                 autoComplete="off"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className={styles.field}>
               <Label htmlFor="role-name">名称</Label>
               <Input
                 id="role-name"
@@ -90,7 +91,7 @@ export function RoleFormDialog(props: {
               />
             </div>
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label htmlFor="role-description">说明</Label>
             <Input
               id="role-description"
@@ -99,7 +100,7 @@ export function RoleFormDialog(props: {
               autoComplete="off"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className={styles.field}>
             <Label>范围</Label>
             <Select
               value={form.scope}
@@ -115,7 +116,7 @@ export function RoleFormDialog(props: {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
+          <div className={styles.field}>
             <Label>权限</Label>
             <RolePermissionPicker
               permissions={props.permissions}

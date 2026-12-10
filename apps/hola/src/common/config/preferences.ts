@@ -16,6 +16,10 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 export type Density = 'compact' | 'standard' | 'relaxed'
 /** 会话列表展示方式。 */
 export type SessionView = 'flat' | 'project'
+/** 工作区会话筛选：全部（含已归档）/ 仅进行中 / 仅已归档。 */
+export type SessionArchiveFilter = 'all' | 'active' | 'archived'
+/** 工作区归档筛选的存储键。 */
+export const SESSION_ARCHIVE_FILTER_KEY = 'colax.hola.session-archive-filter.v1'
 
 /** 浏览器本地保存的外观与会话列表偏好。 */
 export interface Preferences {
@@ -28,8 +32,14 @@ export interface Preferences {
 export const DEFAULT_PREFERENCES: Preferences = {
   themeMode: 'system',
   density: 'standard',
-  primaryColor: '#1677ff',
+  primaryColor: '#4176e6',
 }
+
+/**
+ * 历史默认强调色：v0.10.0 起对齐 Harness 的 #4176e6。
+ * 旧值属于"未自定义"，读取时迁移到新默认，避免老用户停留在旧蓝。
+ */
+const LEGACY_PRIMARY_COLORS = new Set(['#1677ff'])
 
 const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system']
 const DENSITIES: readonly Density[] = ['compact', 'standard', 'relaxed']
@@ -52,10 +62,12 @@ export function parsePreferences(raw: string | null | undefined): Preferences {
     return {
       themeMode: isThemeMode(parsed.themeMode) ? parsed.themeMode : DEFAULT_PREFERENCES.themeMode,
       density: isDensity(parsed.density) ? parsed.density : DEFAULT_PREFERENCES.density,
-      // 只接受 6 位十六进制色值，防止任意字符串进入 Ant Design token。
+      // 只接受 6 位十六进制色值；历史默认色迁移到当前默认，避免老用户停留在旧蓝。
       primaryColor:
         typeof parsed.primaryColor === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.primaryColor)
-          ? parsed.primaryColor
+          ? LEGACY_PRIMARY_COLORS.has(parsed.primaryColor.toLowerCase())
+            ? DEFAULT_PREFERENCES.primaryColor
+            : parsed.primaryColor
           : DEFAULT_PREFERENCES.primaryColor,
     }
   } catch {
@@ -138,6 +150,34 @@ export function writeSessionView(
   }
 }
 
+/** 校验归档筛选值；未知值回退为隐藏已归档。 */
+export function parseSessionArchiveFilter(raw: string | null | undefined): SessionArchiveFilter {
+  return raw === 'all' || raw === 'archived' ? raw : 'active'
+}
+
+/** 读取工作区归档筛选；存储不可用时默认隐藏已归档。 */
+export function readSessionArchiveFilter(
+  storage: Pick<Storage, 'getItem'> | undefined = safeStorage(),
+): SessionArchiveFilter {
+  try {
+    return parseSessionArchiveFilter(storage?.getItem(SESSION_ARCHIVE_FILTER_KEY))
+  } catch {
+    return 'active'
+  }
+}
+
+/** 保存工作区归档筛选，失败时仅影响下次打开。 */
+export function writeSessionArchiveFilter(
+  filter: SessionArchiveFilter,
+  storage: Pick<Storage, 'setItem'> | undefined = safeStorage(),
+): void {
+  try {
+    storage?.setItem(SESSION_ARCHIVE_FILTER_KEY, filter)
+  } catch {
+    // 存储失败不影响当前标签页，选择仍保留在内存状态中。
+  }
+}
+
 function safeStorage(): Storage | undefined {
   try {
     return typeof window === 'undefined' ? undefined : window.localStorage
@@ -148,6 +188,9 @@ function safeStorage(): Storage | undefined {
 
 /** 左侧栏收起状态的存储键。 */
 export const SIDEBAR_COLLAPSED_KEY = 'colax.hola.sidebar-collapsed.v1'
+
+/** 最近打开会话的存储键：登录过期后回到原会话。 */
+export const LAST_SESSION_KEY = 'colax.hola.active-session.v1'
 
 /** 读取左侧栏是否收起；存储不可用时默认展开。 */
 export function readSidebarCollapsed(
@@ -169,5 +212,36 @@ export function writeSidebarCollapsed(
     storage?.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? '1' : '0')
   } catch {
     // 存储失败只影响下次打开。
+  }
+}
+
+/**
+ * 读取最近打开的会话 id；存储不可用或无记录时返回 null。
+ *
+ * @param storage 可注入的存储实现，默认使用 `window.localStorage`
+ */
+export function readLastSessionId(
+  storage: Pick<Storage, 'getItem'> | undefined = safeStorage(),
+): string | null {
+  try {
+    return storage?.getItem(LAST_SESSION_KEY) ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 记录最近打开的会话；传入 null 表示清除。
+ * 存储不可用时不阻断会话切换。
+ */
+export function rememberSessionId(
+  id: string | null,
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage(),
+): void {
+  try {
+    if (id === null) storage?.removeItem(LAST_SESSION_KEY)
+    else storage?.setItem(LAST_SESSION_KEY, id)
+  } catch {
+    // 存储不可用时不阻断会话切换。
   }
 }

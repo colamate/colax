@@ -1,0 +1,175 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/**
+ * 设计令牌：全站唯一的颜色、圆角、间距、字体与动效来源。
+ * 组件只引用变量，不写死色值与尺寸；明暗与密度在 <html data-hola-*> 上切换。
+ */
+
+:root {
+  /* 画布与表面 */
+  --c-bg: #ffffff;
+  --c-surface: #ffffff;
+  --c-sider: #f9fafb;
+  --c-elevated: #ffffff;
+  --c-sunken: #f4f5f7;
+
+  /* 文字 */
+  --c-fg: #0f1115;
+  --c-fg-2: #81858c;
+  --c-fg-3: #9aa0a6;
+
+  /* 边框与交互底色 */
+  --c-border: rgba(15, 17, 21, 0.08);
+  --c-border-strong: rgba(15, 17, 21, 0.16);
+  --c-hover: rgba(38, 49, 72, 0.04);
+  --c-active: rgba(38, 49, 72, 0.06);
+  --c-selected: rgba(38, 49, 72, 0.06);
+
+  /* 语义色 */
+  --c-accent: #4176e6;
+  --c-accent-soft: rgba(65, 118, 230, 0.1);
+  --c-accent-fg: #ffffff;
+  --c-danger: #e5484d;
+  --c-danger-soft: rgba(229, 72, 77, 0.08);
+  --c-success: #0d9f6e;
+  --c-success-soft: rgba(13, 159, 110, 0.1);
+  --c-warn: #d97706;
+  --c-overlay: rgba(0, 0, 0, 0.4);
+
+  /* 浮层与代码 */
+  --c-popover: #ffffff;
+  --c-tooltip-bg: #0f1115;
+  --c-tooltip-fg: #ffffff;
+  --c-code-bg: #f6f7f9;
+  --c-code-fg: #0f1115;
+
+  /* 圆角阶梯（对齐 Harness：4/8/12/16/20/28） */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-panel: 28px;
+  --r-full: 999px;
+
+  /* 尺寸 */
+  --row-h: 32px;
+  --ctrl-h: 36px;
+  --ctrl-h-sm: 32px;
+  --icon-btn: 28px;
+  --sidebar-w: 280px;
+  --sidebar-w-collapsed: 64px;
+  --content-w: 760px;
+
+  /* 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* 字体 */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-base: 14px;
+  --fs-chat: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 30px;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.06);
+  --shadow-md: 0 4px 16px rgba(15, 17, 21, 0.08);
+  --shadow-lg: 0 12px 32px rgba(15, 17, 21, 0.12);
+  --shadow-composer: 0 1px 2px rgba(15, 17, 21, 0.03), 0 16px 40px -24px rgba(15, 17, 21, 0.18);
+
+  /* 动效 */
+  --dur-fast: 100ms;
+  --dur: 160ms;
+  --dur-slow: 220ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 层级 */
+  --z-overlay: 50;
+  --z-toast: 60;
+
+  color-scheme: light;
+}
+
+html[data-hola-theme='dark'] {
+  --c-bg: #151517;
+  --c-surface: #1b1b1c;
+  --c-sider: #1b1b1c;
+  --c-elevated: #43454a;
+  --c-sunken: #212124;
+
+  --c-fg: #f9fafb;
+  --c-fg-2: #adb2b8;
+  --c-fg-3: #8b9097;
+
+  --c-border: rgba(255, 255, 255, 0.12);
+  --c-border-strong: rgba(255, 255, 255, 0.2);
+  --c-hover: rgba(255, 255, 255, 0.05);
+  --c-active: rgba(255, 255, 255, 0.08);
+  --c-selected: rgba(255, 255, 255, 0.08);
+
+  --c-accent: #6b96ea;
+  --c-accent-soft: rgba(107, 150, 234, 0.16);
+  --c-accent-fg: #0f1115;
+  --c-danger: #ff6369;
+  --c-danger-soft: rgba(255, 99, 105, 0.14);
+  --c-success: #3ddc97;
+  --c-success-soft: rgba(61, 220, 151, 0.14);
+  --c-warn: #fbbf24;
+  --c-overlay: rgba(0, 0, 0, 0.6);
+
+  --c-popover: #1b1b1c;
+  --c-tooltip-bg: #f4f5f7;
+  --c-tooltip-fg: #151517;
+  --c-code-bg: #212124;
+  --c-code-fg: #f4f5f7;
+
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-composer: 0 1px 0 rgba(255, 255, 255, 0.03);
+
+  color-scheme: dark;
+}
+
+/* 密度：只缩放行高、控件与间距，不改变字号层级。 */
+html[data-hola-density='compact'] {
+  --row-h: 28px;
+  --ctrl-h: 32px;
+  --ctrl-h-sm: 28px;
+  --icon-btn: 26px;
+  --sp-2: 6px;
+  --sp-3: 10px;
+  --sp-4: 13px;
+  --sp-5: 16px;
+  --sp-6: 20px;
+}
+
+html[data-hola-density='relaxed'] {
+  --row-h: 36px;
+  --ctrl-h: 40px;
+  --ctrl-h-sm: 36px;
+  --icon-btn: 32px;
+  --sp-2: 10px;
+  --sp-3: 14px;
+  --sp-4: 18px;
+  --sp-5: 24px;
+  --sp-6: 28px;
+}

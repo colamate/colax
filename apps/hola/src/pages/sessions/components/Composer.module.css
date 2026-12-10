@@ -1,0 +1,209 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.wrapper {
+  width: 100%;
+}
+
+.composer {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-panel);
+  background: var(--c-surface);
+  padding: 10px var(--sp-3) var(--sp-2);
+  box-shadow: var(--shadow-composer);
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+
+.composer:focus-within {
+  border-color: color-mix(in srgb, var(--c-fg) 22%, transparent);
+  box-shadow:
+    0 1px 2px rgba(15, 17, 21, 0.04),
+    0 20px 48px -24px rgba(15, 17, 21, 0.24);
+}
+
+.attachments {
+  margin-bottom: var(--sp-2);
+  padding: 0 4px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  padding: 2px 6px;
+  font-size: var(--fs-xs);
+}
+
+.chip svg {
+  width: 12px;
+  height: 12px;
+  color: var(--c-fg-2);
+}
+
+.chipName {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chipRemove {
+  border-radius: var(--r-full);
+  padding: 2px;
+  color: var(--c-fg-2);
+}
+
+.chipRemove:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.chipNote {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+.fileInput {
+  display: none;
+}
+
+.textarea {
+  min-height: 52px;
+  max-height: 208px;
+  border: 0;
+  background: transparent;
+  padding: 8px 4px;
+  font-size: var(--fs-chat);
+  line-height: 1.6;
+  box-shadow: none;
+  resize: none;
+}
+
+.textarea:focus-visible {
+  border: 0;
+  box-shadow: none;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 2px;
+}
+
+.toolIcon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  color: var(--c-fg-2);
+}
+
+.modelStatic {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-full);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.modelTrigger {
+  height: 32px;
+  gap: 6px;
+  border-radius: var(--r-full);
+  padding: 0 10px;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--c-fg-2);
+}
+
+.modelTrigger:hover {
+  color: var(--c-fg);
+}
+
+.right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.shortcut {
+  display: none;
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
+@media (min-width: 640px) {
+  .shortcut {
+    display: inline;
+  }
+}
+
+.send {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  box-shadow: none;
+}
+
+.send:disabled {
+  background: var(--c-sunken);
+  color: var(--c-fg-2);
+}
+
+.stop {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.spinner {
+  width: 12px;
+  height: 12px;
+}
+
+.checkIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.modelMenu {
+  max-height: 288px;
+  overflow-y: auto;
+}
+
+.checkHidden {
+  opacity: 0;
+}

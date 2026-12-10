@@ -15,6 +15,7 @@ import { Label } from '@/widgets/ui/label'
 import { PasswordInput } from '@/widgets/ui/password-input'
 import { apiBase } from '../../common/config/api'
 import { Brand } from '../../widgets/module/brand/brand'
+import styles from './login.module.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -45,19 +46,17 @@ export function Login(props: {
   const message = localError ?? props.error
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
-      <Card className="w-full max-w-[420px] shadow-lg">
-        <CardContent className="space-y-5 p-8">
+    <div className={styles.page}>
+      <Card className={styles.card}>
+        <CardContent className={styles.body}>
           <Brand />
-          <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">管理员登录</h1>
-            <p className="text-sm text-muted-foreground">
-              使用管理端账号登录（与 Hola 产品账号不互通）。
-            </p>
+          <div className={styles.intro}>
+            <h1 className={styles.title}>管理员登录</h1>
+            <p className={styles.subtitle}>使用管理端账号登录（与 Hola 产品账号不互通）。</p>
           </div>
 
-          <form className="space-y-4" onSubmit={submit} noValidate>
-            <div className="space-y-1.5">
+          <form className={styles.form} onSubmit={submit} noValidate>
+            <div className={styles.field}>
               <Label htmlFor="manager-email">邮箱</Label>
               <Input
                 id="manager-email"
@@ -67,7 +66,7 @@ export function Login(props: {
                 onChange={(event) => setEmail(event.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className={styles.field}>
               <Label htmlFor="manager-password">密码</Label>
               <PasswordInput
                 id="manager-password"
@@ -78,12 +77,12 @@ export function Login(props: {
               />
             </div>
             {message !== null && <Alert variant="destructive">{message}</Alert>}
-            <Button type="submit" className="w-full" disabled={props.busy}>
+            <Button type="submit" className={styles.submit} disabled={props.busy}>
               {props.busy ? '请稍候…' : '登录'}
             </Button>
           </form>
 
-          <p className="text-[11px] text-muted-foreground">API：{apiBase}</p>
+          <p className={styles.apiBase}>API：{apiBase}</p>
         </CardContent>
       </Card>
     </div>

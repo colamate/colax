@@ -1,0 +1,116 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.button:disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.button svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* 变体 */
+.default {
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
+}
+
+.default:hover {
+  opacity: 0.9;
+}
+
+.destructive {
+  background: var(--c-danger);
+  color: #fff;
+}
+
+.destructive:hover {
+  opacity: 0.9;
+}
+
+.outline {
+  border: 1px solid var(--c-border);
+  background: var(--c-bg);
+  color: var(--c-fg);
+}
+
+.outline:hover {
+  background: var(--c-hover);
+}
+
+.secondary {
+  background: var(--c-sunken);
+  color: var(--c-fg);
+}
+
+.secondary:hover {
+  background: var(--c-active);
+}
+
+.ghost {
+  color: inherit;
+}
+
+.ghost:hover {
+  background: var(--c-hover);
+}
+
+.link {
+  color: var(--c-accent);
+  text-underline-offset: 4px;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* 尺寸 */
+.defaultSize {
+  height: var(--ctrl-h);
+  padding: 0 var(--sp-4);
+}
+
+.sm {
+  height: var(--ctrl-h-sm);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+
+.lg {
+  height: 40px;
+  padding: 0 var(--sp-8);
+}
+
+.icon {
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
+}
+
+.iconSm {
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+}

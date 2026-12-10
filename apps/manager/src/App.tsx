@@ -13,13 +13,14 @@ import { Alert } from '@/widgets/ui/alert'
 import { Avatar, AvatarFallback, AvatarImage } from '@/widgets/ui/avatar'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { TooltipProvider } from '@/widgets/ui/tooltip'
-import { cn } from '@/widgets/lib/cn'
+import { cx } from '@/widgets/lib/cx'
 import { api } from './widgets/api/api'
 import { apiBase } from './common/config/api'
 import type { AuthTokens, MeResponse } from './widgets/api/interface/auth'
 import { Brand } from './widgets/module/brand/brand'
 import { SettingsPanel } from './widgets/module/settingsPanel/settingsPanel'
 import { describe } from './widgets/lib/describe-error'
+import styles from './App.module.css'
 import { SESSION_KEY } from './common/config/session'
 import { Audit } from './pages/audit/audit'
 import { Login } from './pages/login/login'
@@ -201,29 +202,26 @@ function ManagerApp(props: {
   const accountButton = (compact: boolean): ReactElement => (
     <button
       type="button"
-      className={cn(
-        'flex w-full items-center gap-2 rounded-lg p-1.5 text-left transition-colors hover:bg-accent',
-        compact && 'w-auto',
-      )}
+      className={cx(styles.accountButton, compact && styles.accountCompact)}
       aria-label="账户与设置"
       aria-expanded={settingsOpen}
       onClick={() => setSettingsOpen(true)}
     >
-      <Avatar className="size-8">
+      <Avatar className={styles.accountAvatar}>
         {me?.manager.avatarUrl !== null && me?.manager.avatarUrl !== undefined ? (
           <AvatarImage src={me.manager.avatarUrl} alt="" />
         ) : null}
         <AvatarFallback>
-          <UserRound className="size-4" />
+          <UserRound />
         </AvatarFallback>
       </Avatar>
       {!compact && (
-        <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="truncate text-sm font-semibold">{accountName}</span>
-          <span className="truncate text-[11px] text-muted-foreground">{accountEmail}</span>
+        <span className={styles.accountText}>
+          <span className={styles.accountName}>{accountName}</span>
+          <span className={styles.accountEmail}>{accountEmail}</span>
         </span>
       )}
-      <Settings className="size-4 shrink-0 text-muted-foreground" />
+      <Settings className={styles.accountIcon} />
     </button>
   )
 
@@ -249,17 +247,12 @@ function ManagerApp(props: {
   )
 
   const nav = (mobile: boolean): ReactElement => (
-    <nav className={cn('flex gap-1', mobile ? 'overflow-x-auto px-2 py-1' : 'flex-col px-2')}>
+    <nav className={cx(styles.nav, mobile ? styles.navMobile : styles.navDesktop)}>
       {MENU_ITEMS.map((item) => (
         <button
           key={item.key}
           type="button"
-          className={cn(
-            'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors [&_svg]:size-4',
-            tab === item.key
-              ? 'bg-accent font-medium text-foreground'
-              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
+          className={cx(styles.navItem, tab === item.key && styles.navItemActive)}
           onClick={() => {
             setTab(item.key)
             setSettingsOpen(false)
@@ -275,7 +268,7 @@ function ManagerApp(props: {
   const content = (
     <>
       {error !== null && (
-        <Alert variant="destructive" onClose={() => setError(null)} className="mb-4">
+        <Alert variant="destructive" onClose={() => setError(null)} className={styles.banner}>
           {error}
         </Alert>
       )}
@@ -288,14 +281,14 @@ function ManagerApp(props: {
 
   if (isMobile) {
     return (
-      <div className="min-h-dvh bg-background text-foreground">
-        <div className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-card/70 px-4 backdrop-blur-xl">
+      <div className={styles.mobileShell}>
+        <div className={styles.mobileTop}>
           <Brand />
           {accountButton(true)}
         </div>
-        <div className="border-b border-border">{nav(true)}</div>
-        <div className="mx-auto max-w-[1440px] p-4">
-          <h1 className="mb-3 text-2xl font-bold tracking-tight">{currentTitle}</h1>
+        <div className={styles.mobileNav}>{nav(true)}</div>
+        <div className={styles.mobileBody}>
+          <h1 className={styles.mobileTitle}>{currentTitle}</h1>
           {content}
         </div>
         {settingsPanel}
@@ -312,30 +305,28 @@ function ManagerApp(props: {
   }
 
   return (
-    <div className="flex min-h-dvh bg-background text-foreground">
-      <aside className="sticky top-0 flex h-dvh w-60 shrink-0 flex-col overflow-hidden border-r border-border bg-card/70 backdrop-blur-xl">
-        <div className="px-4 pb-2 pt-4">
+    <div className={styles.shell}>
+      <aside className={styles.sidebar}>
+        <div className={styles.brandRow}>
           <Brand />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">{nav(false)}</div>
-        <div className="border-t border-border p-3">{accountButton(false)}</div>
+        <div className={styles.navScroll}>{nav(false)}</div>
+        <div className={styles.accountRow}>{accountButton(false)}</div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/70 px-6 backdrop-blur-xl">
-          <div className="min-w-0">
-            <div className="text-[17px] font-semibold tracking-tight">{currentTitle}</div>
-            <div className="truncate text-xs text-muted-foreground">{PAGE_SUBTITLE[tab]}</div>
+      <div className={styles.contentCol}>
+        <header className={styles.topbar}>
+          <div className={styles.topbarText}>
+            <div className={styles.pageTitle}>{currentTitle}</div>
+            <div className={styles.pageSubtitle}>{PAGE_SUBTITLE[tab]}</div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-            <span
-              className={cn('size-1.5 rounded-full', booting ? 'bg-amber-500' : 'bg-emerald-500')}
-            />
+          <span className={styles.connection}>
+            <span className={cx(styles.dot, booting ? styles.dotBooting : styles.dotReady)} />
             {booting ? '加载中' : '已连接'}
           </span>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-6">{content}</main>
+        <main className={styles.main}>{content}</main>
       </div>
 
       {settingsPanel}
