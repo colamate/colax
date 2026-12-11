@@ -260,12 +260,6 @@ export function ProviderEditor(props: ProviderEditorProps): ReactElement {
 
               <div className={styles.switchGroup}>
                 <SwitchRow
-                  label="设为默认"
-                  hint="同一时间只会有一个默认供应商。"
-                  checked={form.isDefault}
-                  onChange={(isDefault) => set({ isDefault })}
-                />
-                <SwitchRow
                   label="启用"
                   checked={form.enabled}
                   onChange={(enabled) => set({ enabled })}

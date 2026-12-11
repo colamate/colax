@@ -24,7 +24,7 @@ import type {
   VendorEntry,
 } from '../../../../widgets/api/interface/providers'
 import type { ProviderFormValues, ProviderModelFormItem } from '../../interface/types'
-import { kindMetaOf, wireLabel } from '../../lib/provider-kind'
+import { kindMetaOf } from '../../lib/provider-kind'
 import {
   collectNewModelIds,
   describeDetectResult,
@@ -48,7 +48,6 @@ const EMPTY_PROVIDER: ProviderFormValues = {
   compatText: '',
   models: [],
   vendorId: null,
-  isDefault: false,
   enabled: true,
 }
 
@@ -98,7 +97,7 @@ export function ProviderPanel(): ReactElement {
     setClearKey(false)
     setForm(
       provider === null
-        ? { ...EMPTY_PROVIDER, isDefault: providers.length === 0 }
+        ? { ...EMPTY_PROVIDER }
         : {
             kind: provider.kind,
             label: provider.label,
@@ -117,7 +116,6 @@ export function ProviderPanel(): ReactElement {
               modalities: [...item.modalities],
             })),
             vendorId: provider.vendorId,
-            isDefault: provider.isDefault,
             enabled: provider.enabled,
           },
     )
@@ -144,7 +142,6 @@ export function ProviderPanel(): ReactElement {
       compat: parsed.compat,
       vendorId: form.vendorId,
       models: form.models,
-      isDefault: form.isDefault,
       enabled: form.enabled,
     }
     setSaving(true)
@@ -277,15 +274,6 @@ export function ProviderPanel(): ReactElement {
     }
   }
 
-  const makeDefault = async (provider: ProviderItem): Promise<void> => {
-    try {
-      await api.updateProvider(provider.id, { isDefault: true, enabled: true })
-      await load()
-    } catch (caught) {
-      toast.error(describe(caught))
-    }
-  }
-
   const remove = async (provider: ProviderItem): Promise<void> => {
     try {
       await api.deleteProvider(provider.id)
@@ -347,7 +335,8 @@ export function ProviderPanel(): ReactElement {
         <div className={styles.headText}>
           <div className={styles.title}>模型供应商</div>
           <div className={styles.hint}>
-            对接 OpenAI 兼容网关与 Anthropic 原生接口；密钥只写不读，默认供应商会用于新会话。
+            对接 OpenAI 兼容网关与 Anthropic
+            原生接口；密钥只写不读，模型目录中的第一个模型为默认模型。
           </div>
         </div>
         <Button onClick={() => openEditor(null)}>
@@ -360,90 +349,76 @@ export function ProviderPanel(): ReactElement {
         <div className={styles.empty}>还没有供应商，默认使用 Server 环境变量中的模型路由。</div>
       ) : (
         <div className={styles.stack}>
-          {providers.map((provider) => (
-            <Card key={provider.id} className={styles.card}>
-              <CardContent className={styles.cardBody}>
-                <div className={styles.row}>
-                  <span className={styles.providerName}>{provider.label}</span>
-                  <Badge variant="secondary">{kindMetaOf(kinds, provider.kind).label}</Badge>
-                  <Badge variant="outline">
-                    {wireLabel(kindMetaOf(kinds, provider.kind).wire)}
-                  </Badge>
-                  {provider.isDefault && <Badge>默认</Badge>}
-                  {!provider.enabled && <Badge variant="outline">已停用</Badge>}
-                  <div className={styles.rowActions}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={styles.defaultButton}
-                      disabled={provider.isDefault}
-                      title={provider.isDefault ? '当前默认供应商' : '设为默认供应商'}
-                      onClick={() => void makeDefault(provider)}
-                    >
-                      {provider.isDefault ? '已默认' : '设为默认'}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={styles.iconButton}
-                      aria-label="编辑供应商"
-                      onClick={() => openEditor(provider)}
-                    >
-                      <Pencil />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`${styles.iconButton} ${styles.danger}`}
-                      aria-label="删除供应商"
-                      onClick={() => setPendingDelete(provider)}
-                    >
-                      <Trash2 />
-                    </Button>
-                    <Switch
-                      checked={provider.enabled}
-                      onCheckedChange={(checked) => void toggle(provider, checked)}
-                      aria-label="启用供应商"
-                    />
+          {providers.map((provider) => {
+            const meta = kindMetaOf(kinds, provider.kind)
+            const address = provider.baseUrl ?? meta.defaultBaseUrl ?? '默认地址'
+            const state = probe[provider.id]
+            return (
+              <Card key={provider.id} className={styles.card}>
+                <CardContent className={styles.cardBody}>
+                  <div className={styles.row}>
+                    <span className={styles.providerName}>{provider.label}</span>
+                    <Badge variant="secondary" className={styles.kindBadge}>
+                      {meta.label}
+                    </Badge>
+                    <div className={styles.rowActions}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={styles.probeButton}
+                        disabled={state?.status === 'testing'}
+                        onClick={() => void probeProvider(provider)}
+                      >
+                        <Radar />
+                        检测
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={styles.iconButton}
+                        aria-label="编辑供应商"
+                        onClick={() => openEditor(provider)}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className={`${styles.iconButton} ${styles.danger}`}
+                        aria-label="删除供应商"
+                        onClick={() => setPendingDelete(provider)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                <div className={styles.meta}>
-                  <span>
-                    模型：
-                    {provider.models.length === 0 ? '未建' : `${String(provider.models.length)} 个`}
-                  </span>
-                  <span>密钥：{provider.hasApiKey ? '已保存' : '未设置'}</span>
-                </div>
-                {provider.baseUrl !== null && (
-                  <div className={styles.baseUrl}>{provider.baseUrl}</div>
-                )}
-                <div className={styles.probeRow}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={styles.probeButton}
-                    disabled={probe[provider.id]?.status === 'testing'}
-                    onClick={() => void probeProvider(provider)}
-                  >
-                    <Radar />
-                    {probe[provider.id]?.status === 'testing' ? '检测中…' : '检测'}
-                  </Button>
-                  {probe[provider.id] !== undefined && (
-                    <span
-                      className={
-                        probe[provider.id]?.status === 'error'
-                          ? styles.probeError
-                          : styles.probeResult
-                      }
-                      title={probe[provider.id]?.text}
-                    >
-                      {probe[provider.id]?.text}
+                  <div className={styles.secondaryRow}>
+                    <span className={styles.baseUrl} title={address}>
+                      {address}
                     </span>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                    {state !== undefined && (
+                      <span
+                        className={
+                          state.status === 'error' ? styles.probeError : styles.probeResult
+                        }
+                        title={state.text}
+                      >
+                        {state.text}
+                      </span>
+                    )}
+                    <span className={styles.enableState}>
+                      {provider.enabled ? '已开启' : '已停用'}
+                      <Switch
+                        checked={provider.enabled}
+                        onCheckedChange={(checked) => void toggle(provider, checked)}
+                        aria-label="启用供应商"
+                      />
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
       )}
 

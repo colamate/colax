@@ -66,6 +66,5 @@ export interface ProviderFormValues {
   models: ProviderModelFormItem[]
   /** 建档来源的厂商 id；手动填写为 null。 */
   vendorId: string | null
-  isDefault: boolean
   enabled: boolean
 }
