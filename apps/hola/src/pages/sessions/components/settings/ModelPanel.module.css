@@ -90,12 +90,12 @@
   font-weight: 600;
 }
 
-.probeText {
+.probeError {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-xs);
-  color: var(--c-fg-2);
+  color: var(--c-danger);
 }
 
 .providerMeta {
@@ -116,44 +116,65 @@
   border-radius: var(--r-sm);
 }
 
-/* 每个模型一行：左侧名称与属性，右侧启停与操作；窄屏自动换行。 */
+/* 每个模型两行：首行名称与开关，次行属性与配置入口。 */
 .tableRow {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2) var(--sp-4);
-  padding: var(--sp-2) var(--sp-3);
+  flex-direction: column;
+  gap: var(--sp-1-5);
+  padding: var(--sp-2-5) var(--sp-3);
 }
 
 .tableRow + .tableRow {
   border-top: 1px solid var(--c-border);
 }
 
-.modelCell {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 260px;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.modelTitle {
+.modelHead {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: var(--sp-1-5);
+  gap: var(--sp-3);
 }
 
 .modelName {
   overflow: hidden;
+  flex: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+.modelControls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+/* 标签与开关成对：行尾两个开关按固定间距横向排列。 */
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+
+.toggleLabel {
   font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.modelFoot {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--sp-3);
 }
 
 .modelMeta {
   display: flex;
+  min-width: 0;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1) var(--sp-3);
@@ -162,30 +183,7 @@
   color: var(--c-fg-2);
 }
 
-.rowControls {
-  display: flex;
-  flex-shrink: 0;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-1);
-}
-
-/* 每个控件占固定宽度：默认态与普通态切换时不会左右跳动。 */
-.switchSlot {
-  display: flex;
-  width: 40px;
-  flex-shrink: 0;
-  justify-content: center;
-}
-
-.defaultAction {
-  width: 104px;
-  flex-shrink: 0;
-}
-
-.editAction {
-  width: 84px;
+.configAction {
   flex-shrink: 0;
 }
 

@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { ChevronDown, Settings2, Star } from 'lucide-react'
+import { ChevronDown, Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
@@ -25,7 +25,6 @@ import { describe } from '../../../../widgets/lib/describe-error'
 import { useProviders } from '../../module/data/provider-store'
 import {
   collectNewModelIds,
-  describeDetectResult,
   formatContextWindow,
   formatModelPrice,
   modalityLabel,
@@ -40,13 +39,13 @@ interface EditTarget {
 
 /**
  * 模型管理：打开即拉取全部供应商，并逐个探测补全模型目录。
- * 供应商分组可收起/展开；每个模型可独立启停与配置属性。
+ * 供应商分组可收起/展开；每个模型两行展示（名称与开关 / 属性与配置入口），可独立启停与配置属性。
  */
 export function ModelPanel(): ReactElement {
   const { providers, refresh } = useProviders()
   const [loading, setLoading] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
-  const [probes, setProbes] = useState<Record<string, string>>({})
+  const [probeErrors, setProbeErrors] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<EditTarget | null>(null)
 
   /**
@@ -64,27 +63,25 @@ export function ModelPanel(): ReactElement {
             if (!result.reachable) {
               return {
                 provider,
-                discovered: 0,
                 added: [] as string[],
                 error: result.error ?? '网关不可达',
               }
             }
             return {
               provider,
-              discovered: result.models.length,
               added: collectNewModelIds(provider.models, result.models),
               error: null,
             }
           } catch (caught) {
-            return { provider, discovered: 0, added: [] as string[], error: describe(caught) }
+            return { provider, added: [] as string[], error: describe(caught) }
           }
         }),
       )
-      const nextProbes: Record<string, string> = {}
+      const nextErrors: Record<string, string> = {}
       let changed = false
       for (const outcome of outcomes) {
         if (outcome.error !== null) {
-          nextProbes[outcome.provider.id] = `检测失败：${outcome.error}`
+          nextErrors[outcome.provider.id] = `检测失败：${outcome.error}`
           continue
         }
         if (outcome.added.length > 0) {
@@ -96,12 +93,8 @@ export function ModelPanel(): ReactElement {
           })
           changed = true
         }
-        nextProbes[outcome.provider.id] = describeDetectResult(
-          outcome.discovered,
-          outcome.added.length,
-        )
       }
-      setProbes(nextProbes)
+      setProbeErrors(nextErrors)
       if (changed) {
         await refresh()
       }
@@ -209,7 +202,6 @@ export function ModelPanel(): ReactElement {
                       />
                       <span className={styles.providerName}>{provider.label}</span>
                     </button>
-                    {provider.isDefault && <Badge>默认供应商</Badge>}
                     {!provider.enabled && <Badge variant="outline">已停用</Badge>}
                     <span className={styles.providerMeta}>
                       {provider.models.length === 0
@@ -217,14 +209,12 @@ export function ModelPanel(): ReactElement {
                         : `${String(provider.models.length)} 个模型`}
                     </span>
                   </div>
-                  {probes[provider.id] !== undefined && (
-                    <div className={styles.probeText} title={probes[provider.id]}>
-                      {probes[provider.id]}
+                  {probeErrors[provider.id] !== undefined && (
+                    <div className={styles.probeError} title={probeErrors[provider.id]}>
+                      {probeErrors[provider.id]}
                     </div>
                   )}
-                  {isCollapsed ? (
-                    <div className={styles.muted}>已收起，展开后管理该供应商的模型。</div>
-                  ) : provider.models.length === 0 ? (
+                  {isCollapsed ? null : provider.models.length === 0 ? (
                     <div className={styles.muted}>
                       该供应商没有模型目录，可在“供应商”中检测模型后自动写入。
                     </div>
@@ -238,11 +228,36 @@ export function ModelPanel(): ReactElement {
                         const maxOutput = formatContextWindow(model.maxOutput ?? provider.maxOutput)
                         return (
                           <div key={model.id} className={styles.tableRow}>
-                            <div className={styles.modelCell}>
-                              <div className={styles.modelTitle}>
-                                <span className={styles.modelName}>{model.model}</span>
-                                {isDefault && <Badge variant="secondary">默认</Badge>}
+                            <div className={styles.modelHead}>
+                              <span className={styles.modelName} title={model.model}>
+                                {model.model}
+                              </span>
+                              <div className={styles.modelControls}>
+                                <span className={styles.toggle}>
+                                  <span className={styles.toggleLabel}>默认</span>
+                                  <Switch
+                                    checked={isDefault}
+                                    aria-label={`将 ${model.model} 设为默认模型`}
+                                    title={isDefault ? '当前默认模型' : '设为默认模型'}
+                                    onCheckedChange={(next) => {
+                                      // 默认模型必须保留一个：关闭当前默认不做处理，开启其它模型即完成切换。
+                                      if (next) void setDefault(provider, model)
+                                    }}
+                                  />
+                                </span>
+                                <span className={styles.toggle}>
+                                  <span className={styles.toggleLabel}>启用</span>
+                                  <Switch
+                                    checked={model.enabled}
+                                    aria-label={`${model.enabled ? '停用' : '启用'} ${model.model}`}
+                                    onCheckedChange={(enabled) =>
+                                      void toggleEnabled(provider, model, enabled)
+                                    }
+                                  />
+                                </span>
                               </div>
+                            </div>
+                            <div className={styles.modelFoot}>
                               <div className={styles.modelMeta}>
                                 <span>上下文 {context === '' ? '继承' : context}</span>
                                 <span>输出 {maxOutput === '' ? '继承' : maxOutput}</span>
@@ -256,37 +271,15 @@ export function ModelPanel(): ReactElement {
                                   ))}
                                 </span>
                               </div>
-                            </div>
-                            <div className={styles.rowControls}>
-                              <span className={styles.switchSlot}>
-                                <Switch
-                                  checked={model.enabled}
-                                  aria-label={`${model.enabled ? '停用' : '启用'} ${model.model}`}
-                                  onCheckedChange={(enabled) =>
-                                    void toggleEnabled(provider, model, enabled)
-                                  }
-                                />
-                              </span>
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className={styles.defaultAction}
-                                disabled={isDefault}
-                                title={isDefault ? '当前默认模型' : '设为默认模型'}
-                                onClick={() => void setDefault(provider, model)}
-                              >
-                                <Star />
-                                {isDefault ? '已默认' : '设为默认'}
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className={styles.editAction}
-                                aria-label={`编辑 ${model.model}`}
+                                className={styles.configAction}
+                                aria-label={`配置 ${model.model}`}
                                 onClick={() => setEditing({ provider, model })}
                               >
                                 <Settings2 />
-                                属性
+                                配置
                               </Button>
                             </div>
                           </div>
