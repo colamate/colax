@@ -385,7 +385,7 @@ Hola 与 Manager 共用同一套视觉语言：**安静、扁平、层级靠留�
 
 - **按钮**：`--fs-base`、`font-weight: 500`、`--r-sm`；`default` 用 `--c-accent` 实底 + `--c-accent-fg` 文字，
   `outline` 用描边 + `--c-bg`，`ghost` 透明 + `--c-hover`，`link` 用 `--c-accent`。禁用态统一 `opacity: .5`。
-  hover 只改背景/颜色，禁止放大、发光或加阴影。
+  hover 只改背景/颜色，禁止放大、发光或加阴影；按下统一使用 `base.css` 的 `button-tap` 轻触回弹。
 - **表单**：输入/文本域/选择器同一高度、`--r-sm`、`background: var(--c-bg)`、`1px var(--c-border)`；
   聚焦统一 `border-color: var(--c-accent)` + `0 0 0 3px var(--c-accent-soft)`；标签 `--fs-base/500`；
   错误文案 `--fs-base` + `--c-danger`，紧贴字段下方 `--sp-1`。

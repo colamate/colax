@@ -128,6 +128,14 @@ describe('UI 令牌守卫', () => {
     expect(holaCss).not.toContain('data-manager-theme')
   })
 
+  it('按钮具备统一按下动画', () => {
+    for (const app of ['hola', 'manager']) {
+      const base = readFileSync(join(APPS_ROOT, `${app}/src/common/styles/base.css`), 'utf8')
+      expect(base).toContain('@keyframes button-tap')
+      expect(base).toMatch(/button:active:not\(:disabled\)\s*\{[^}]*animation:\s*button-tap/s)
+    }
+  })
+
   it('外观档位与设置画布不退化为纯白同色', () => {
     const holaTokens = readFileSync(join(APPS_ROOT, 'hola/src/common/styles/tokens.css'), 'utf8')
     // 字号与圆角档位只覆盖令牌值，组件仍只引用变量。

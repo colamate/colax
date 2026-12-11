@@ -52,6 +52,15 @@ button {
   background: none;
   border: 0;
   cursor: pointer;
+  /* 所有按钮统一背景过渡；按下动画由下面的 keyframes 提供，避免被组件 transition 覆盖。 */
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+button:active:not(:disabled) {
+  animation: button-tap var(--dur) var(--ease);
 }
 
 a {
@@ -109,6 +118,19 @@ svg {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* 按钮按下的轻触反馈：一次性回弹，不改变最终布局。 */
+@keyframes button-tap {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
