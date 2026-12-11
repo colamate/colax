@@ -18,6 +18,7 @@ import type { ModelSelection } from '../interface/types'
 import {
   contextOptions,
   filterModelChoices,
+  formatPriceLabel,
   outputOptions,
   reasoningOptions,
 } from '../lib/model-menu'
@@ -42,9 +43,15 @@ function parseSelectionValue(value: string): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }
 
+/** 从 `供应商 · 模型` 的完整表达里取供应商名用于列表右列。 */
+function providerOf(choice: ModelChoice): string {
+  const suffix = ` · ${choice.model}`
+  return choice.label.endsWith(suffix) ? choice.label.slice(0, -suffix.length) : choice.label
+}
+
 /**
- * 输入区的模型选择器：向上展开的浮层，左侧搜索并选择模型，右侧配置会话级参数。
- * 所有参数都用选择器，避免用户输入非法 token 数。
+ * 输入区的模型选择器：向上展开，右侧选模型，左侧看属性并配置会话参数。
+ * 列表单行固定为「模型名 / 运营商 / 勾选位」，悬停即预览属性。
  */
 export function ModelMenu(props: {
   className?: string
@@ -59,12 +66,20 @@ export function ModelMenu(props: {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState(DEFAULT_KEY)
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [effort, setEffort] = useState('')
   const [context, setContext] = useState('')
   const [output, setOutput] = useState('')
 
   const filtered = useMemo(() => filterModelChoices(props.choices, query), [props.choices, query])
   const selectedChoice = props.choices.find((choice) => choice.id === selectedId) ?? null
+  // 属性区跟随悬停；没悬停时回落到已选模型，默认项展示默认说明。
+  const previewChoice =
+    hoveredId === null || hoveredId === DEFAULT_KEY
+      ? selectedChoice
+      : (props.choices.find((choice) => choice.id === hoveredId) ?? selectedChoice)
+  const previewIsDefault =
+    hoveredId === DEFAULT_KEY || (hoveredId === null && selectedChoice === null)
 
   // 每次打开按会话当前值回填；关闭后丢弃草稿，避免残留上次选择。
   useEffect(() => {
@@ -72,6 +87,7 @@ export function ModelMenu(props: {
       return
     }
     setQuery('')
+    setHoveredId(null)
     const matched = props.choices.find(
       (choice) =>
         choice.kind === props.current.providerKind && choice.model === props.current.model,
@@ -132,6 +148,112 @@ export function ModelMenu(props: {
       </PopoverTrigger>
       <PopoverContent side="top" align="end" sideOffset={8} className={styles.content}>
         <div className={styles.layout}>
+          <aside className={styles.sidePane}>
+            <div className={styles.attrs}>
+              {previewChoice === null || previewIsDefault ? (
+                <>
+                  <div className={styles.attrName}>跟随默认</div>
+                  <div className={styles.attrProvider}>{props.defaultModelLabel}</div>
+                  <p className={styles.attrHint}>
+                    使用默认供应商的默认模型；选择具体模型后可在这里覆盖会话参数。
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className={styles.attrName} title={previewChoice.model}>
+                    {previewChoice.model}
+                  </div>
+                  <div className={styles.attrProvider} title={providerOf(previewChoice)}>
+                    {providerOf(previewChoice)}
+                  </div>
+                  <div className={styles.attrGroup}>
+                    <span className={styles.attrLabel}>支持类型</span>
+                    <span className={styles.attrTags}>
+                      {previewChoice.modalities.map((modality: ModelModality) => (
+                        <span key={modality} className={styles.tag}>
+                          {MODALITY_LABELS[modality] ?? modality}
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                  <div className={styles.attrGroup}>
+                    <span className={styles.attrLabel}>输入价格</span>
+                    <span className={styles.attrValue}>
+                      {formatPriceLabel(previewChoice.inputPrice)}
+                    </span>
+                    <span className={styles.attrLabel}>输出价格</span>
+                    <span className={styles.attrValue}>
+                      {formatPriceLabel(previewChoice.outputPrice)}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className={styles.config}>
+              {isDefault ? (
+                <p className={styles.configHint}>选择具体模型后可配置会话参数。</p>
+              ) : (
+                <>
+                  <label className={styles.field}>
+                    <span className={styles.label}>推理强度</span>
+                    <Select value={effort} onValueChange={(value: string) => setEffort(value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {effortOptions.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <label className={styles.field}>
+                    <span className={styles.label}>上下文窗口</span>
+                    <Select value={context} onValueChange={(value: string) => setContext(value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {contextOptionList.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                  <label className={styles.field}>
+                    <span className={styles.label}>最大输出</span>
+                    <Select value={output} onValueChange={(value: string) => setOutput(value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {outputOptionList.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </label>
+                </>
+              )}
+            </div>
+
+            <div className={styles.footer}>
+              <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
+                取消
+              </Button>
+              <Button size="sm" onClick={apply}>
+                应用
+              </Button>
+            </div>
+          </aside>
+
           <div className={styles.listPane}>
             <div className={styles.searchRow}>
               <Search className={styles.searchIcon} />
@@ -144,19 +266,26 @@ export function ModelMenu(props: {
                 className={styles.searchInput}
               />
             </div>
-            <div className={styles.list} role="listbox" aria-label="模型列表">
+            <div
+              className={styles.list}
+              role="listbox"
+              aria-label="模型列表"
+              onMouseLeave={() => setHoveredId(null)}
+            >
               <button
                 type="button"
                 role="option"
                 aria-selected={isDefault}
                 className={cx(styles.item, isDefault && styles.itemActive)}
+                onMouseEnter={() => setHoveredId(DEFAULT_KEY)}
+                onFocus={() => setHoveredId(DEFAULT_KEY)}
                 onClick={() => choose(null)}
               >
-                <span className={styles.itemMain}>
-                  <span className={styles.itemName}>跟随默认</span>
-                  <span className={styles.itemMeta}>{props.defaultModelLabel}</span>
+                <span className={styles.itemName}>跟随默认</span>
+                <span className={styles.itemProvider}>{props.defaultModelLabel}</span>
+                <span className={styles.itemCheck}>
+                  {isDefault && <Check className={styles.check} />}
                 </span>
-                {isDefault && <Check className={styles.check} />}
               </button>
               {filtered.map((choice) => {
                 const active = choice.id === selectedId
@@ -167,20 +296,19 @@ export function ModelMenu(props: {
                     role="option"
                     aria-selected={active}
                     className={cx(styles.item, active && styles.itemActive)}
+                    onMouseEnter={() => setHoveredId(choice.id)}
+                    onFocus={() => setHoveredId(choice.id)}
                     onClick={() => choose(choice)}
                   >
-                    <span className={styles.itemMain}>
-                      <span className={styles.itemName}>{choice.model}</span>
-                      <span className={styles.itemMeta}>{choice.label}</span>
+                    <span className={styles.itemName} title={choice.model}>
+                      {choice.model}
                     </span>
-                    <span className={styles.itemTags}>
-                      {choice.modalities.map((modality: ModelModality) => (
-                        <span key={modality} className={styles.tag}>
-                          {MODALITY_LABELS[modality] ?? modality}
-                        </span>
-                      ))}
+                    <span className={styles.itemProvider} title={providerOf(choice)}>
+                      {providerOf(choice)}
                     </span>
-                    {active && <Check className={styles.check} />}
+                    <span className={styles.itemCheck}>
+                      {active && <Check className={styles.check} />}
+                    </span>
                   </button>
                 )
               })}
@@ -189,82 +317,6 @@ export function ModelMenu(props: {
               )}
             </div>
           </div>
-
-          <div className={styles.configPane}>
-            {isDefault ? (
-              <div className={styles.configEmpty}>
-                <div className={styles.configTitle}>跟随默认</div>
-                <p className={styles.configHint}>
-                  使用默认供应商的默认模型；选择具体模型后可在这里覆盖会话参数。
-                </p>
-              </div>
-            ) : (
-              <>
-                <div className={styles.configHead}>
-                  <div className={styles.configTitle}>{selectedChoice.model}</div>
-                  <div className={styles.configSub}>{selectedChoice.label}</div>
-                </div>
-                <label className={styles.field}>
-                  <span className={styles.label}>上下文大小</span>
-                  <Select value={context} onValueChange={(value: string) => setContext(value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {contextOptionList.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <label className={styles.field}>
-                  <span className={styles.label}>最大输出</span>
-                  <Select value={output} onValueChange={(value: string) => setOutput(value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {outputOptionList.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <label className={styles.field}>
-                  <span className={styles.label}>推理等级</span>
-                  <Select value={effort} onValueChange={(value: string) => setEffort(value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {effortOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <p className={styles.configHint}>参数仅作用于当前会话，不修改供应商配置。</p>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.footer}>
-          <span className={styles.footerHint}>
-            {selectedChoice === null ? '未选择具体模型' : selectedChoice.model}
-          </span>
-          <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
-            取消
-          </Button>
-          <Button size="sm" onClick={apply}>
-            应用
-          </Button>
         </div>
       </PopoverContent>
     </Popover>

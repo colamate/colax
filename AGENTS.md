@@ -87,7 +87,8 @@ pnpm build
   `input_price` / `output_price`）；目录价缺失时回填 `vendors.catalog.ts` 的静态报价，用户编辑后以库内值为准。
   「关于」页集中展示版本、部署形态（web / docker / desktop）与 `/healthz` 服务器连接状态及地址，
   顶栏不再保留连接圆点。
-- 输入区的模型选择器是向上展开的浮层：左侧按模型名/供应商搜索，右侧用选择器覆盖当前会话的
+- 输入区的模型选择器是向上展开的浮层（总宽 450px）：右侧模型列表按模型名/供应商搜索，左侧展示悬停模型的
+  名称、供应商、支持类型与输入/输出价格（未知显示“未知”），下方用选择器覆盖当前会话的
   `model` / `reasoningEffort` / `contextWindow` / `maxOutput`（落库于 `hola_sessions` 同名列），
   不再使用弹窗或手输 token；会话级参数优先于模型目录与供应商默认值，并参与 `chatRouteKey`，变化时重建运行时。
 - 供应商目录只有一个数据出口 `pages/sessions/module/data/provider-store.ts`：会话输入区、设置的供应商与

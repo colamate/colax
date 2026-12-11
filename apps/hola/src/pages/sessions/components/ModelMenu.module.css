@@ -5,23 +5,23 @@
  * Write By: AI
  */
 
-/* 向上展开的模型浮层：左侧列表、右侧参数，整体宽度受视口约束。 */
+/* 向上展开的模型浮层：总宽 450，左 150 属性/配置，右 300 模型列表。 */
 .content {
-  width: min(760px, calc(100vw - var(--sp-8)));
+  width: min(450px, calc(100vw - var(--sp-8)));
   padding: 0;
   overflow: hidden;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(280px, 1fr);
+  grid-template-columns: 150px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
-  max-height: min(440px, 70vh);
+  max-height: min(460px, 70vh);
   overflow: hidden;
 }
 
-.listPane {
+.sidePane {
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -29,9 +29,121 @@
   border-right: 1px solid var(--c-border);
 }
 
+.attrs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-3);
+}
+
+.attrName {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-fg);
+}
+
+.attrProvider {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.attrHint {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  line-height: var(--lh-body);
+}
+
+.attrGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.attrLabel {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.attrTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.tag {
+  border-radius: var(--r-full);
+  background: var(--c-hover);
+  padding: var(--sp-0) var(--sp-1-5);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.attrValue {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg);
+}
+
+.config {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow-y: auto;
+  padding: var(--sp-3);
+}
+
+.configHint {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  line-height: var(--lh-body);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.label {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--c-fg-2);
+}
+
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--sp-1-5);
+  border-top: 1px solid var(--c-border);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.footer button {
+  min-width: 0;
+  flex: 1;
+  padding: 0 var(--sp-2);
+}
+
+.listPane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+
 .searchRow {
   position: relative;
-  padding: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border-bottom: 1px solid var(--c-border);
 }
 
@@ -54,17 +166,19 @@
   min-height: 0;
   flex: 1;
   overflow-y: auto;
-  padding: var(--sp-2);
+  padding: var(--sp-1-5);
 }
 
+/* 单行固定三列：模型名 / 运营商 / 勾选位；勾选位始终占位。 */
 .item {
-  display: flex;
+  display: grid;
   width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 96px) 16px;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1-5);
   border-radius: var(--r-sm);
   background: transparent;
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-1-5) var(--sp-2);
   text-align: left;
   cursor: pointer;
 }
@@ -77,14 +191,6 @@
   background: var(--c-accent-soft);
 }
 
-.itemMain {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--sp-0);
-}
-
 .itemName {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -94,31 +200,23 @@
   color: var(--c-fg);
 }
 
-.itemMeta {
+.itemProvider {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: right;
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
 
-.itemTags {
-  display: flex;
-  flex-shrink: 0;
-  gap: var(--sp-1);
-}
-
-.tag {
-  border-radius: var(--r-full);
-  background: var(--c-hover);
-  padding: var(--sp-0) var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-  white-space: nowrap;
+.itemCheck {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
 }
 
 .check {
-  flex-shrink: 0;
   width: var(--icon-md);
   height: var(--icon-md);
   color: var(--c-accent);
@@ -131,83 +229,7 @@
   color: var(--c-fg-2);
 }
 
-.configPane {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--sp-3);
-  overflow-y: auto;
-  padding: var(--sp-4);
-}
-
-.configHead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0);
-}
-
-.configTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--fs-base);
-  font-weight: 600;
-  color: var(--c-fg);
-}
-
-.configSub {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.configEmpty {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.configHint {
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-  line-height: var(--lh-body);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1-5);
-}
-
-.label {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--c-fg-2);
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  border-top: 1px solid var(--c-border);
-  background: var(--c-popover);
-  padding: var(--sp-2) var(--sp-3);
-}
-
-.footerHint {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
 .trigger {
-  /* 由使用方追加 trigger 外观，这里只固定图标尺寸。 */
+  /* 由使用方追加 trigger 外观，这里只固定不换行。 */
   white-space: nowrap;
 }
