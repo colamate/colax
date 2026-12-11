@@ -16,10 +16,10 @@
 .tab {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin-bottom: -1px;
+  gap: var(--sp-1-5);
+  margin-bottom: -var(--sp-0);
   border-bottom: 2px solid transparent;
-  padding: 8px 1px 7px;
+  padding: var(--sp-2) var(--sp-0) var(--sp-2);
   font-size: var(--fs-sm);
   color: var(--c-fg-2);
   transition: color var(--dur) var(--ease);

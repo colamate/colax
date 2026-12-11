@@ -12,11 +12,11 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
   background: var(--c-bg);
-  padding: 8px var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   font-size: var(--fs-base);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--c-fg);
-  box-shadow: var(--shadow-sm);
+  /* 扁平控件无常驻阴影，只有聚焦环 */
   resize: vertical;
   transition:
     border-color var(--dur) var(--ease),

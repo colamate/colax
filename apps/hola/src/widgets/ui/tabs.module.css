@@ -12,7 +12,7 @@
   justify-content: center;
   border-radius: var(--r-sm);
   background: var(--c-sunken);
-  padding: 3px;
+  padding: var(--sp-0);
   color: var(--c-fg-2);
 }
 
@@ -21,8 +21,8 @@
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  border-radius: 6px;
-  padding: 4px var(--sp-3);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1) var(--sp-3);
   font-size: var(--fs-base);
   font-weight: 500;
   transition:
@@ -36,9 +36,8 @@
 }
 
 .trigger[data-active] {
-  background: var(--c-bg);
+  background: var(--c-control-selected);
   color: var(--c-fg);
-  box-shadow: var(--shadow-sm);
 }
 
 .content {

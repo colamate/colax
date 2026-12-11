@@ -8,7 +8,7 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-1-5);
   border-bottom: 1px solid var(--c-border);
   background: var(--c-sunken);
   padding: var(--sp-2) var(--sp-4);
@@ -34,7 +34,7 @@
 .lanes {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--sp-0);
 }
 
 .laneRow {
@@ -46,7 +46,7 @@
 .laneLabel {
   width: 26px;
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--c-fg-3);
   text-align: right;
 }

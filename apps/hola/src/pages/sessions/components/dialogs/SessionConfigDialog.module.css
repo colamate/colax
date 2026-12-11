@@ -20,13 +20,13 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-1-5);
 }
 
 .agentsList {
   display: grid;
   max-height: 144px;
-  gap: 4px;
+  gap: var(--sp-1);
   overflow-y: auto;
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
@@ -54,7 +54,7 @@
 .attachmentRow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-1-5);
 }
 
 .attachmentName {

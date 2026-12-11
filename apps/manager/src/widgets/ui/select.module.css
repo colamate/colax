@@ -14,11 +14,11 @@
   gap: var(--sp-2);
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
-  background: var(--c-bg);
+  background: var(--c-surface);
   padding: 0 var(--sp-3);
   font-size: var(--fs-base);
   color: var(--c-fg);
-  box-shadow: var(--shadow-sm);
+  /* 扁平控件无常驻阴影，只有聚焦环 */
   outline: none;
   transition:
     border-color var(--dur) var(--ease),
@@ -74,12 +74,12 @@
 
 .list {
   overflow-y: auto;
-  padding: 4px;
-  scroll-padding-block: 24px;
+  padding: var(--sp-1);
+  scroll-padding-block: var(--sp-6);
 }
 
 .groupLabel {
-  padding: 6px var(--sp-2);
+  padding: var(--sp-1-5) var(--sp-2);
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-fg-2);
@@ -92,7 +92,7 @@
   align-items: center;
   gap: var(--sp-2);
   border-radius: var(--r-xs);
-  padding: 6px var(--sp-2);
+  padding: var(--sp-1-5) var(--sp-2);
   font-size: var(--fs-base);
   cursor: default;
   user-select: none;
@@ -127,6 +127,6 @@
 
 .separator {
   height: 1px;
-  margin: 4px -4px;
+  margin: var(--sp-1) -var(--sp-1);
   background: var(--c-border);
 }

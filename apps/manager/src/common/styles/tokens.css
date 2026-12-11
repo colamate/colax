@@ -16,6 +16,7 @@
   --c-surface: #ffffff;
   --c-surface-2: #fbfbfd;
   --c-sunken: #eef0f3;
+  --c-control-selected: #ffffff;
   --c-elevated: #ffffff;
 
   /* 文字 */
@@ -33,6 +34,10 @@
   --c-accent: #0071e3;
   --c-accent-soft: rgba(0, 113, 227, 0.1);
   --c-accent-fg: #ffffff;
+  /* 强调色/危险色实底上的反白文字 */
+  --c-invert-fg: #ffffff;
+  /* 开关关闭态轨道（中性灰，不随强调色走） */
+  --c-switch-off: #d4d4d8;
   --c-danger: #ff3b30;
   --c-danger-soft: rgba(255, 59, 48, 0.1);
   --c-success: #1a9f5b;
@@ -56,25 +61,40 @@
   --row-h: 40px;
   --ctrl-h: 36px;
   --ctrl-h-sm: 32px;
+  --ctrl-h-lg: 40px;
   --icon-btn: 32px;
 
   /* 间距（密度维度覆盖） */
+  --sp-0: 2px;
   --sp-1: 4px;
+  --sp-1-5: 6px;
   --sp-2: 8px;
+  --sp-2-5: 10px;
   --sp-3: 12px;
   --sp-4: 16px;
   --sp-5: 20px;
   --sp-6: 24px;
   --sp-8: 32px;
   --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
 
-  /* 字号（字号维度覆盖） */
+  /* 字号（字号维度覆盖；组件禁止写死 px 字号） */
   --fs-xs: 12px;
   --fs-sm: 14px;
+  --fs-md: 13px;
   --fs-base: 14px;
+  --fs-title: 17px;
   --fs-lg: 17px;
   --fs-xl: 20px;
   --fs-2xl: 24px;
+  /* 行高阶梯（唯一合法来源，正文禁止写死小数行高） */
+  --lh-none: 1;
+  --lh-tight: 1.3;
+  --lh-snug: 1.45;
+  --lh-normal: 1.55;
+  --lh-body: 1.62;
+  --lh-loose: 1.72;
 
   /* 字体 */
   --font-sans:
@@ -105,6 +125,7 @@
   --c-surface: #1c1c1e;
   --c-surface-2: #232325;
   --c-sunken: #2c2c2e;
+  --c-control-selected: #3a3a3c;
   --c-elevated: #2c2c2e;
 
   --c-fg: #f5f5f7;
@@ -127,6 +148,7 @@
   --c-popover: #1c1c1e;
   --c-tooltip-bg: #f5f5f7;
   --c-tooltip-fg: #1c1c1e;
+  --c-switch-off: #52525b;
 
   --shadow-sm: none;
   --shadow-md: none;
@@ -139,7 +161,9 @@
 [data-manager-font='small'] {
   --fs-xs: 11px;
   --fs-sm: 12px;
+  --fs-md: 12px;
   --fs-base: 13px;
+  --fs-title: 16px;
   --fs-lg: 15px;
   --fs-xl: 17px;
   --fs-2xl: 20px;
@@ -148,7 +172,9 @@
 [data-manager-font='standard'] {
   --fs-xs: 12px;
   --fs-sm: 14px;
+  --fs-md: 14px;
   --fs-base: 14px;
+  --fs-title: 17px;
   --fs-lg: 16px;
   --fs-xl: 18px;
   --fs-2xl: 22px;
@@ -157,7 +183,9 @@
 [data-manager-font='large'] {
   --fs-xs: 13px;
   --fs-sm: 16px;
+  --fs-md: 15px;
   --fs-base: 16px;
+  --fs-title: 19px;
   --fs-lg: 19px;
   --fs-xl: 21px;
   --fs-2xl: 26px;
@@ -165,7 +193,9 @@
 
 /* 密度：紧凑 / 标准 / 宽松。 */
 [data-manager-density='compact'] {
+  --sp-0: 2px;
   --sp-1: 3px;
+  --sp-1-5: 5px;
   --sp-2: 6px;
   --sp-3: 10px;
   --sp-4: 13px;
@@ -180,7 +210,9 @@
 }
 
 [data-manager-density='relaxed'] {
+  --sp-0: 2px;
   --sp-1: 5px;
+  --sp-1-5: 8px;
   --sp-2: 10px;
   --sp-3: 15px;
   --sp-4: 20px;

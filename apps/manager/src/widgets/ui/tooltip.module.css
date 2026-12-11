@@ -9,7 +9,7 @@
   overflow: hidden;
   border-radius: var(--r-xs);
   background: var(--c-tooltip-bg);
-  padding: 6px 10px;
+  padding: var(--sp-1-5) var(--sp-2-5);
   font-size: var(--fs-sm);
   color: var(--c-tooltip-fg);
   box-shadow: var(--shadow-md);

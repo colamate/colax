@@ -1,0 +1,130 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { readFileSync, readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+/**
+ * UI 令牌守卫：扫描 Hola 与 Manager 的 CSS Modules，确保视觉规范不被回退。
+ *
+ * 本用例对应 v0.19.1 缺陷（输入框常驻灰影、字号/圆角游离值、开关开态反转），
+ * 修复前必然失败，修复后通过；新增组件必须继续满足这些规则。
+ */
+const HERE = dirname(fileURLToPath(import.meta.url))
+const APPS_ROOT = join(HERE, '../../..')
+
+/** 递归收集指定目录下所有 CSS Modules。 */
+function collectModuleCss(root: string): string[] {
+  const found: string[] = []
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const full = join(root, entry.name)
+    if (entry.isDirectory()) found.push(...collectModuleCss(full))
+    else if (entry.name.endsWith('.module.css')) found.push(full)
+  }
+  return found
+}
+
+const targets = [
+  { app: 'hola', root: join(APPS_ROOT, 'hola/src') },
+  { app: 'manager', root: join(APPS_ROOT, 'manager/src') },
+]
+
+const files = targets.flatMap((t) => collectModuleCss(t.root).map((path) => ({ app: t.app, path })))
+
+describe('UI 令牌守卫', () => {
+  it('组件 CSS 不出现裸 px 字号与圆角', () => {
+    const offenders: string[] = []
+    for (const { path } of files) {
+      const css = readFileSync(path, 'utf8')
+      const lines = css.split('\n')
+      lines.forEach((line, index) => {
+        if (/font-size:\s*\d+px/.test(line) || /border-radius:\s*\d+px/.test(line)) {
+          offenders.push(`${path}:${index + 1} ${line.trim()}`)
+        }
+      })
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('行高只使用 --lh-* 令牌', () => {
+    const offenders: string[] = []
+    for (const { path } of files) {
+      const css = readFileSync(path, 'utf8')
+      const lines = css.split('\n')
+      lines.forEach((line, index) => {
+        if (/line-height:\s*[0-9]/.test(line)) {
+          offenders.push(`${path}:${index + 1} ${line.trim()}`)
+        }
+      })
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('间距只用 --sp-* 令牌（图标对齐的 calc 例外）', () => {
+    const offenders: string[] = []
+    const spacing =
+      /^(gap|row-gap|column-gap|padding|padding-top|padding-right|padding-bottom|padding-left|padding-block|padding-inline|margin|margin-top|margin-right|margin-bottom|margin-left|margin-block|margin-inline):\s*([^;]*);/
+    for (const { path } of files) {
+      const lines = readFileSync(path, 'utf8').split('\n')
+      lines.forEach((line, index) => {
+        const match = spacing.exec(line.trim())
+        if (!match) return
+        const value = match[2] ?? ''
+        if (value.includes('px') && !value.includes('calc(var(--icon-')) {
+          offenders.push(`${path}:${index + 1} ${line.trim()}`)
+        }
+      })
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('扁平表面不使用常驻阴影', () => {
+    const offenders: string[] = []
+    for (const { path } of files) {
+      const css = readFileSync(path, 'utf8')
+      if (/box-shadow:\s*var\(--shadow-sm\)/.test(css)) offenders.push(path)
+    }
+    expect(offenders).toEqual([])
+  })
+
+  it('开关：关态中性轨道、开态强调色、滑块常白', () => {
+    for (const app of ['hola', 'manager']) {
+      const css = readFileSync(join(APPS_ROOT, `${app}/src/widgets/ui/switch.module.css`), 'utf8')
+      expect(css).toContain('background: var(--c-switch-off)')
+      expect(css).toContain('.switch[data-checked] {')
+      expect(css).toMatch(/\.switch\[data-checked\]\s*\{\s*background:\s*var\(--c-accent\)/s)
+      expect(css).toContain('background: var(--c-invert-fg)')
+      expect(css).not.toContain('data-hola-theme')
+      expect(css).not.toContain('data-manager-theme')
+    }
+  })
+
+  it('两端主题属性不串用，设计令牌齐全', () => {
+    const holaTokens = readFileSync(join(APPS_ROOT, 'hola/src/common/styles/tokens.css'), 'utf8')
+    const managerTokens = readFileSync(
+      join(APPS_ROOT, 'manager/src/common/styles/tokens.css'),
+      'utf8',
+    )
+    for (const token of ['--fs-title', '--lh-body', '--c-switch-off', '--c-control-selected']) {
+      expect(holaTokens).toContain(token)
+      expect(managerTokens).toContain(token)
+    }
+    const managerCss = files
+      .filter((f) => f.app === 'manager')
+      .map((f) => readFileSync(f.path, 'utf8'))
+      .join('\n')
+    const holaCss = files
+      .filter((f) => f.app === 'hola')
+      .map((f) => readFileSync(f.path, 'utf8'))
+      .join('\n')
+    expect(managerCss).not.toContain('data-hola-theme')
+    expect(holaCss).not.toContain('data-manager-theme')
+  })
+})

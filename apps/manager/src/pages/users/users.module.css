@@ -42,7 +42,7 @@
 }
 
 .searchInput {
-  padding-left: 32px;
+  padding-left: var(--sp-8);
 }
 
 .statusSelect {
@@ -67,7 +67,7 @@
 .roles {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .muted {
@@ -84,7 +84,7 @@
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .danger {
@@ -113,5 +113,5 @@
 }
 
 .roleCheckbox {
-  margin-top: 2px;
+  margin-top: var(--sp-0);
 }

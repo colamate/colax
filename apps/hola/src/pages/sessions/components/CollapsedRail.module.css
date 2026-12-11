@@ -20,11 +20,11 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  margin-bottom: 4px;
-  border-radius: 10px;
+  margin-bottom: var(--sp-1);
+  border-radius: var(--r-md);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 14px;
+  font-size: var(--fs-base);
   font-weight: 700;
 }
 

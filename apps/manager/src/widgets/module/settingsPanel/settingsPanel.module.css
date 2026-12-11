@@ -26,7 +26,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
 
@@ -50,7 +50,7 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-1-5);
 }
 
 .groupLabel {
@@ -63,7 +63,7 @@
 }
 
 .hint {
-  font-size: 11px;
+  font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
 
@@ -79,7 +79,7 @@
   width: 28px;
   height: 28px;
   border-radius: var(--r-full);
-  color: #fff;
+  color: var(--c-invert-fg);
   transition: transform var(--dur) var(--ease);
 }
 
@@ -130,15 +130,15 @@
 .options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--sp-1);
   border-radius: var(--r-sm);
   background: var(--c-sunken);
-  padding: 4px;
+  padding: var(--sp-1);
 }
 
 .option {
-  border-radius: 6px;
-  padding: 6px var(--sp-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1-5) var(--sp-2);
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
   transition:
@@ -151,8 +151,7 @@
 }
 
 .optionActive {
-  background: var(--c-bg);
+  background: var(--c-control-selected);
   color: var(--c-fg);
   font-weight: 500;
-  box-shadow: var(--shadow-sm);
 }

@@ -8,7 +8,7 @@
 .empty {
   border: 1px dashed var(--c-border);
   border-radius: var(--r-md);
-  padding: 64px var(--sp-4);
+  padding: var(--sp-16) var(--sp-4);
   text-align: center;
   font-size: var(--fs-base);
   color: var(--c-fg-2);
@@ -65,7 +65,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: var(--fs-sm);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--c-fg-2);
 }
 

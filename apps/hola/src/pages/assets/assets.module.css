@@ -74,7 +74,7 @@
 .pluginDesc {
   flex: 1;
   font-size: var(--fs-sm);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--c-fg-2);
 }
 

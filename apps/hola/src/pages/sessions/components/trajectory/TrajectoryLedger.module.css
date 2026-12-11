@@ -14,7 +14,7 @@
 .turn {
   display: flex;
   gap: var(--sp-2);
-  padding: 2px var(--sp-4) 0;
+  padding: var(--sp-0) var(--sp-4) 0;
 }
 
 .rail {
@@ -22,8 +22,8 @@
   width: 62px;
   flex-shrink: 0;
   align-items: flex-start;
-  gap: 2px;
-  padding-top: 5px;
+  gap: var(--sp-0);
+  padding-top: var(--sp-1-5);
 }
 
 .turnToggle {
@@ -48,8 +48,8 @@
 }
 
 .turnLabel {
-  padding-top: 1px;
-  font-size: 10px;
+  padding-top: var(--sp-0);
+  font-size: var(--fs-xs);
   color: var(--c-fg-3);
   white-space: nowrap;
 }
@@ -59,7 +59,7 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--sp-0);
   border-left: 1px solid var(--c-border);
   padding: 0 0 var(--sp-3) var(--sp-2);
 }
@@ -68,9 +68,9 @@
   display: flex;
   width: 100%;
   align-items: center;
-  gap: 7px;
-  border-radius: 6px;
-  padding: 4px 7px;
+  gap: var(--sp-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1) var(--sp-2);
   text-align: left;
   transition: background-color var(--dur-fast) var(--ease);
 }
@@ -94,9 +94,9 @@
 .kind {
   width: 32px;
   flex-shrink: 0;
-  border-radius: 4px;
-  padding: 1px 0;
-  font-size: 10px;
+  border-radius: var(--r-xs);
+  padding: var(--sp-0) 0;
+  font-size: var(--fs-xs);
   text-align: center;
 }
 
@@ -143,7 +143,7 @@
   min-width: 0;
   flex: 1;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-1-5);
   overflow: hidden;
   white-space: nowrap;
   font-size: var(--fs-sm);
@@ -184,18 +184,18 @@
   flex-shrink: 0;
   border-radius: var(--r-full);
   background: var(--c-accent-soft);
-  padding: 0 6px;
-  font-size: 10px;
+  padding: 0 var(--sp-1-5);
+  font-size: var(--fs-xs);
   color: var(--c-accent);
 }
 
 .collapsedTools {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1-5);
   align-self: flex-start;
   border-radius: var(--r-xs);
-  padding: 3px 8px;
+  padding: var(--sp-0) var(--sp-2);
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
@@ -211,7 +211,7 @@
 }
 
 .collapsedHint {
-  padding: 2px 8px;
+  padding: var(--sp-0) var(--sp-2);
   font-size: var(--fs-xs);
   color: var(--c-fg-3);
 }

@@ -79,7 +79,7 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
   background: var(--c-popover);
-  padding: 4px;
+  padding: var(--sp-1);
   color: var(--c-fg);
   box-shadow: var(--shadow-lg);
   transition:
@@ -99,7 +99,7 @@
   align-items: center;
   gap: var(--sp-2);
   border-radius: var(--r-xs);
-  padding: 6px var(--sp-2);
+  padding: var(--sp-1-5) var(--sp-2);
   font-size: var(--fs-base);
   cursor: default;
   user-select: none;
@@ -123,7 +123,7 @@
 
 .menuSeparator {
   height: 1px;
-  margin: 4px -4px;
+  margin: var(--sp-1) -var(--sp-1);
   background: var(--c-border);
 }
 

@@ -9,6 +9,6 @@
   display: inline-block;
   font-size: var(--fs-base);
   font-weight: 500;
-  line-height: 1;
+  line-height: var(--lh-none);
   color: var(--c-fg);
 }

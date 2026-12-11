@@ -15,7 +15,7 @@
   padding: 0 var(--sp-3);
   font-size: var(--fs-base);
   color: var(--c-fg);
-  box-shadow: var(--shadow-sm);
+  /* 扁平控件无常驻阴影，只有聚焦环 */
   transition:
     border-color var(--dur) var(--ease),
     box-shadow var(--dur) var(--ease);

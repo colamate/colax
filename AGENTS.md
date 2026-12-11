@@ -325,6 +325,75 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - 标识符用英文；注释用简体中文（专有名词、API 名称保持英文）；产品文案与文档/PRD 用中文。
 - 生成物（`dist/`、各包 `lib/`、`.dsh/`、`.env`）不要提交。
 
+## UI 视觉规范（Apple 风格，MUST）
+
+Hola 与 Manager 共用同一套视觉语言：**安静、扁平、层级靠留白与描边，而不是靠阴影**。所有值必须来自各端
+`src/common/styles/tokens.css`；组件 CSS 中禁止出现裸 `px` 字号、行高、圆角、色值与常驻阴影。
+
+### 1. 字体与文字层级
+
+| 角色        | 令牌         | 典型用途                          |
+| ----------- | ------------ | --------------------------------- |
+| 极细则/徽标 | `--fs-xs`    | 时间戳、计数、快捷键提示、角标    |
+| 辅助说明    | `--fs-sm`    | 次要元信息、表格副标题            |
+| 紧凑正文    | `--fs-md`    | 列表副行、轨迹元数据              |
+| 正文        | `--fs-base`  | 表单、按钮、表格、说明文字        |
+| 对话正文    | `--fs-chat`  | 用户/助手消息（仅 Hola）          |
+| 弹层标题    | `--fs-title` | Dialog / Sheet / AlertDialog 标题 |
+| 区块标题    | `--fs-lg`    | 卡片标题、大号按钮文字            |
+| 二级标题    | `--fs-xl`    | 面板/分组标题                     |
+| 页面主标题  | `--fs-2xl`   | 登录页、空状态主标题              |
+
+- 行高只用 `--lh-none`(1) / `--lh-tight`(1.3) / `--lh-snug`(1.45) / `--lh-normal`(1.55) /
+  `--lh-body`(1.62) / `--lh-loose`(1.72)。单行标题与图标用 `--lh-none`，正文用 `--lh-body`，长文用 `--lh-loose`。
+- 字重语义固定：`400` 正文、`500` 控件与标签、`600` 标题与强调、`700` 仅品牌字标。禁止再用其它字重。
+- 颜色只允许 `--c-fg`（主）/`--c-fg-2`（次）/`--c-fg-3`（弱），实底上的反白文字用 `--c-invert-fg`。
+- 字号档位（小/标准/大）只通过 `data-*-font` 覆盖令牌实现，组件不得自行缩放。
+
+### 2. 间距、尺寸与圆角
+
+- 间距只用 `--sp-0/1/1-5/2/2-5/3/4/5/6/8/10/12/16`（2/4/6/8/10/12/16/20/24/32/40/48/64）。
+  禁止 `3px`、`13px` 之类游离值；图标对齐的光学补偿写成 `calc(var(--icon-md) + 1px)` 并注释来源。
+- 控件高度：`--ctrl-h-lg`（40px，大按钮）/`--ctrl-h`（36px，默认输入与按钮）/
+  `--ctrl-h-sm`（32px，小按钮与小输入）/`--icon-btn`（28px，图标按钮）。同一行的控件必须同高。
+- 圆角只用 `--r-xs`(4) / `--r-sm`(8) / `--r-md`(12) / `--r-lg`(16) / `--r-xl`(20) /
+  `--r-panel`(28，对话框与 Composer) / `--r-full`（胶囊）。禁止 6px、10px 等非阶梯值。
+- 边框统一 `1px solid var(--c-border)`；强调态用 `--c-border-strong`；选中下划线等结构性线条可用 `2px`；
+  0.5px 仅用于 Retina 分隔线，不得用于浮层描边。
+
+### 3. 阴影与层级
+
+- **常驻阴影是禁止项**：`input`、`textarea`、`select`、`card`、静态按钮一律不加 `box-shadow`，只用描边；
+  对比度不足时调整 `--c-border` / `--c-surface`，不要堆阴影。
+- 阴影只允许出现在真正浮起的层：下拉/选择器弹层、Dialog/Sheet、Tooltip、Toast、浮动回底按钮，
+  以及 Composer 聚焦态（`--shadow-composer-focus`）。开关滑块可用 `0 1px 2px rgba(0,0,0,.2)` 的物理投影。
+- 层级：遮罩 `--z-overlay`、Toast `--z-toast`；组件禁止自造 `z-index` 数字。
+
+### 4. 组件统一基线
+
+- **按钮**：`--fs-base`、`font-weight: 500`、`--r-sm`；`default` 用 `--c-fg` 实底 + `--c-bg` 文字，
+  `outline` 用描边 + `--c-bg`，`ghost` 透明 + `--c-hover`，`link` 用 `--c-accent`。禁用态统一 `opacity: .5`。
+  hover 只改背景/颜色，禁止放大、发光或加阴影。
+- **表单**：输入/文本域/选择器同一高度、`--r-sm`、`background: var(--c-bg)`、`1px var(--c-border)`；
+  聚焦统一 `border-color: var(--c-accent)` + `0 0 0 3px var(--c-accent-soft)`；标签 `--fs-base/500`；
+  错误文案 `--fs-base` + `--c-danger`，紧贴字段下方 `--sp-1`。
+- **弹层**：标题 `--fs-title/600/--lh-none`，描述 `--fs-base` + `--c-fg-2`，面板 `--r-panel`/`--r-md` +
+  `1px var(--c-border)` + `--shadow-lg`；操作区右对齐，主操作在右。
+- **表格**：表头 `--fs-sm/600` + `--c-fg-2`，行高 `--row-h`，单元格 `--sp-3`，分隔线仅横向
+  `1px var(--c-border)`，hover 用 `--c-hover`，禁止斑马纹与竖线。
+- **标题/副标题**：主标题 `--fs-2xl/600`，副标题 `--fs-base` + `--c-fg-2`；层级差靠字号与颜色，不靠字重堆叠。
+- **异常提示**：就地展示（字段下或区块内）用 `--c-danger` 文本；阻断式用 `Alert`（`--c-danger-soft` 底 +
+  `--c-danger` 描边/文字）；禁止使用纯红大色块与感叹号图标墙。
+- **开关**：关闭态 `--c-switch-off` 中性灰轨道，开启态 `--c-accent` 强调色轨道，滑块恒为 `--c-invert-fg`；
+  生命周期内只动 `background-color` 与 `transform`。禁止出现“开=白底、关=灰底”的反向表达。
+
+### 5. 验收口径
+
+- 新增/修改 UI 必须逐项对照本规范自查：字号、行高、字重、色值、圆角、边框、间距、阴影是否全部走令牌。
+- 组件 CSS 里出现裸 `font-size: <n>px`、`line-height: <小数>`、`border-radius: <n>px`、
+  `box-shadow`（除上述白名单）即视为不合格。
+- Manager 的暗色/字号/密度只能通过 `data-manager-*` 生效；Hola 通过 `data-hola-*`。禁止跨端复用另一端的属性名。
+
 ## 代码注释与文件头规范（MUST）
 
 ### 文件头

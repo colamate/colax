@@ -37,20 +37,19 @@
   color: var(--c-bg);
   font-size: var(--fs-chat);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
 }
 
 .markSmall {
   width: 40px;
   height: 40px;
   border-radius: var(--r-lg);
-  font-size: 13px;
+  font-size: var(--fs-md);
 }
 
 .title {
   font-size: var(--fs-2xl);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: var(--lh-tight);
   letter-spacing: -0.04em;
 }
 
@@ -58,7 +57,7 @@
   margin: var(--sp-3) auto 0;
   max-width: 520px;
   font-size: var(--fs-base);
-  line-height: 1.7;
+  line-height: var(--lh-loose);
   color: var(--c-fg-2);
   text-wrap: balance;
 }
@@ -85,7 +84,7 @@
   background: var(--c-surface);
   padding: var(--sp-3) var(--sp-4);
   text-align: left;
-  font-size: 13px;
+  font-size: var(--fs-md);
   color: var(--c-fg);
   transition:
     background-color var(--dur) var(--ease),
@@ -132,8 +131,8 @@
 
 .selectedHint {
   margin-top: var(--sp-2);
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: var(--fs-md);
+  line-height: var(--lh-loose);
   color: var(--c-fg-2);
 }
 

@@ -10,19 +10,19 @@
   border-radius: var(--r-md);
   background: var(--c-surface);
   color: var(--c-fg);
-  box-shadow: var(--shadow-sm);
+  /* 卡片靠 1px 描边分区，无常驻阴影 */
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-1-5);
   padding: var(--sp-5);
 }
 
 .title {
   font-weight: 600;
-  line-height: 1;
+  line-height: var(--lh-none);
   letter-spacing: -0.01em;
 }
 

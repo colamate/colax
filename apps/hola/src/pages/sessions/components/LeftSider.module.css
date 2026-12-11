@@ -31,7 +31,7 @@
   border-radius: var(--r-sm);
   background: var(--c-accent-soft);
   color: var(--c-accent);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -52,20 +52,19 @@
 
 /* 新会话 */
 .newChatRow {
-  padding: 4px 4px var(--sp-2);
+  padding: var(--sp-1) var(--sp-1) var(--sp-2);
 }
 
 .newChat {
   display: flex;
-  height: 38px;
+  height: var(--ctrl-h);
   width: 100%;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  gap: var(--sp-1-5);
+  border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
   background: var(--c-surface);
-  box-shadow: var(--shadow-sm);
   font-size: var(--fs-base);
   color: var(--c-fg);
   transition:
@@ -83,11 +82,6 @@
   color: var(--c-fg-2);
 }
 
-html[data-hola-theme='dark'] .newChat {
-  border-color: rgba(255, 255, 255, 0.16);
-  background: var(--c-elevated);
-}
-
 /* 数据资产 */
 .assets {
   padding-bottom: var(--sp-2);
@@ -97,7 +91,7 @@ html[data-hola-theme='dark'] .newChat {
   display: flex;
   height: 20px;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 var(--sp-2-5);
   font-size: var(--fs-base);
   color: var(--c-fg-2);
 }
@@ -107,9 +101,9 @@ html[data-hola-theme='dark'] .newChat {
   height: var(--row-h);
   width: 100%;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-1-5);
   border-radius: var(--r-md);
-  padding: 0 10px;
+  padding: 0 var(--sp-2-5);
   font-size: var(--fs-base);
   color: var(--c-fg);
   transition: background-color var(--dur) var(--ease);
@@ -144,8 +138,8 @@ html[data-hola-theme='dark'] .newChat {
   display: flex;
   height: 36px;
   align-items: center;
-  gap: 4px;
-  padding: 0 10px;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-2-5);
 }
 
 .headerLabel {
@@ -154,7 +148,7 @@ html[data-hola-theme='dark'] .newChat {
 }
 
 .headerCount {
-  margin-left: 6px;
+  margin-left: var(--sp-1-5);
 }
 
 .headerActions {
@@ -193,7 +187,7 @@ html[data-hola-theme='dark'] .newChat {
   border: 1px solid transparent;
   border-radius: var(--r-md);
   background: var(--c-sunken);
-  padding: 0 10px 0 30px;
+  padding: 0 var(--sp-2-5) 0 var(--sp-8);
   font-size: var(--fs-base);
   color: var(--c-fg);
   outline: none;
@@ -240,7 +234,7 @@ html[data-hola-theme='dark'] .newChat {
 .flatGroup {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-0);
   margin-bottom: var(--sp-1);
 }
 
@@ -253,21 +247,21 @@ html[data-hola-theme='dark'] .newChat {
   margin-bottom: var(--sp-2);
   border-radius: var(--r-sm);
   background: var(--c-sunken);
-  padding: 6px var(--sp-2);
+  padding: var(--sp-1-5) var(--sp-2);
   font-size: var(--fs-sm);
 }
 
 .selectInfo {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   color: var(--c-fg-2);
 }
 
 .selectActions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 /* 底部账户 */
@@ -275,10 +269,10 @@ html[data-hola-theme='dark'] .newChat {
   display: flex;
   height: 44px;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
   border-top: 1px solid var(--c-border);
-  padding: 4px 2px 0;
+  padding: var(--sp-1) var(--sp-0) 0;
 }
 
 .accountButton {
@@ -288,7 +282,7 @@ html[data-hola-theme='dark'] .newChat {
   align-items: center;
   gap: var(--sp-2);
   border-radius: var(--r-sm);
-  padding: 4px 6px;
+  padding: var(--sp-1) var(--sp-1-5);
   text-align: left;
   transition: background-color var(--dur) var(--ease);
 }
@@ -301,7 +295,7 @@ html[data-hola-theme='dark'] .newChat {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  line-height: 1.25;
+  line-height: var(--lh-tight);
 }
 
 .accountName {

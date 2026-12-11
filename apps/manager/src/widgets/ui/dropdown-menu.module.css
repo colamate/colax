@@ -6,11 +6,11 @@
  */
 
 .inset {
-  padding-left: 32px;
+  padding-left: var(--sp-8);
 }
 
 .checkboxItem {
-  padding-left: 32px;
+  padding-left: var(--sp-8);
 }
 
 .checkSlot {

@@ -33,7 +33,7 @@
 .close {
   flex-shrink: 0;
   border-radius: var(--r-xs);
-  padding: 2px;
+  padding: var(--sp-0);
   opacity: 0.6;
   color: inherit;
   transition: opacity var(--dur) var(--ease);
@@ -50,11 +50,11 @@
 
 .title {
   font-weight: 500;
-  line-height: 1.4;
+  line-height: var(--lh-snug);
 }
 
 .description {
   font-size: var(--fs-base);
-  line-height: 1.4;
+  line-height: var(--lh-snug);
   opacity: 0.8;
 }

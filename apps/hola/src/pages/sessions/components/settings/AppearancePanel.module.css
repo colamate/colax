@@ -30,15 +30,15 @@
 .options {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--sp-1);
   border-radius: var(--r-sm);
   background: var(--c-sunken);
-  padding: 4px;
+  padding: var(--sp-1);
 }
 
 .option {
-  border-radius: 6px;
-  padding: 6px var(--sp-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1-5) var(--sp-2);
   font-size: var(--fs-sm);
   color: var(--c-fg-2);
   transition:
@@ -51,10 +51,9 @@
 }
 
 .optionActive {
-  background: var(--c-bg);
+  background: var(--c-control-selected);
   color: var(--c-fg);
   font-weight: 500;
-  box-shadow: var(--shadow-sm);
 }
 
 .preview {
@@ -67,8 +66,8 @@
 .previewHead {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 10px;
+  gap: var(--sp-1-5);
+  font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
 
@@ -77,10 +76,10 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   background: var(--c-fg);
   color: var(--c-bg);
-  font-size: 9px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -90,7 +89,7 @@
   background: var(--c-sunken);
   padding: var(--sp-2) var(--sp-3);
   font-size: var(--fs-xs);
-  line-height: 1.6;
+  line-height: var(--lh-body);
 }
 
 .previewUser {
@@ -103,7 +102,7 @@
   background: var(--c-sunken);
   padding: var(--sp-2) var(--sp-3);
   font-size: var(--fs-xs);
-  line-height: 1.6;
+  line-height: var(--lh-body);
 }
 
 .previewComposer {
@@ -115,7 +114,7 @@
   border-radius: var(--r-lg);
   background: var(--c-surface);
   padding: var(--sp-2) var(--sp-3);
-  font-size: 10px;
+  font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
 

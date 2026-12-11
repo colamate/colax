@@ -62,7 +62,7 @@
 .loading {
   display: flex;
   justify-content: center;
-  padding: 64px 0;
+  padding: var(--sp-16) 0;
 }
 
 .loadingSpinner {
@@ -104,7 +104,7 @@
 .assetsLoading {
   width: 24px;
   height: 24px;
-  margin: 80px auto 0;
+  margin: calc(var(--sp-16) + var(--sp-4)) auto 0;
 }
 
 .sheetBodyFlush {

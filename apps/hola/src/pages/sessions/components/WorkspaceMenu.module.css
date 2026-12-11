@@ -15,7 +15,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-1-5);
 }
 
 .label {
@@ -26,10 +26,10 @@
 
 .segment {
   display: grid;
-  gap: 4px;
+  gap: var(--sp-1);
   border-radius: var(--r-sm);
   background: var(--c-sunken);
-  padding: 4px;
+  padding: var(--sp-1);
 }
 
 .segmentTwo {
@@ -41,8 +41,8 @@
 }
 
 .option {
-  border-radius: 6px;
-  padding: 6px var(--sp-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1-5) var(--sp-2);
   text-align: left;
   font-size: var(--fs-sm);
   color: var(--c-fg-2);
@@ -56,10 +56,9 @@
 }
 
 .optionActive {
-  background: var(--c-bg);
+  background: var(--c-control-selected);
   color: var(--c-fg);
   font-weight: 500;
-  box-shadow: var(--shadow-sm);
 }
 
 .divider {

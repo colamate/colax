@@ -35,7 +35,7 @@
 .codeCell {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-1-5);
 }
 
 .code {
@@ -65,7 +65,7 @@
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .danger {

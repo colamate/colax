@@ -32,7 +32,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--sp-1);
-  padding: 72px var(--sp-4);
+  padding: calc(var(--sp-16) + var(--sp-2)) var(--sp-4);
   text-align: center;
 }
 
@@ -50,7 +50,7 @@
 .emptyHint {
   max-width: 320px;
   font-size: var(--fs-sm);
-  line-height: 1.6;
+  line-height: var(--lh-body);
   color: var(--c-fg-2);
 }
 
