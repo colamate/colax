@@ -6,10 +6,28 @@
  */
 
 import type { ModelChoice } from '../components/Composer'
-import type { ProviderItem } from '../../../widgets/api/interface/providers'
+import type { ModelModality, ProviderItem } from '../../../widgets/api/interface/providers'
 
 /** 允许写入 patch 的 compat 开关，与服务端 `ProviderCompatSchema` 对齐。 */
 export const COMPAT_KEYS = ['maxTokensField', 'supportsDeveloperRole', 'thinkingFormat'] as const
+
+/** 可配置的模型输入类型；文本是所有模型的基础能力。 */
+export const MODALITY_OPTIONS: ReadonlyArray<{ value: ModelModality; label: string }> = [
+  { value: 'text', label: '文本' },
+  { value: 'image', label: '图片' },
+  { value: 'video', label: '视频' },
+  { value: 'audio', label: '音频' },
+]
+
+/**
+ * 输入类型的中文标签；未知值原样展示，避免静默丢失。
+ *
+ * @param value 输入类型标识
+ * @returns 展示用标签
+ */
+export function modalityLabel(value: string): string {
+  return MODALITY_OPTIONS.find((option) => option.value === value)?.label ?? value
+}
 
 /**
  * 上下文窗口的人类可读缩写：131072 → `128K`，1048576 → `1M`。
@@ -108,6 +126,33 @@ export function expandModelChoices(providers: readonly ProviderItem[]): ModelCho
     }
   }
   return choices
+}
+
+/**
+ * 收集探测结果中尚未收录的模型 id，保持探测返回顺序。
+ *
+ * @param existing 已有目录（至少含 `model`）
+ * @param detected 探测返回的模型 id 列表
+ * @returns 需要新增的模型 id
+ */
+export function collectNewModelIds(
+  existing: readonly { model: string }[],
+  detected: readonly string[],
+): string[] {
+  const known = new Set(existing.map((item) => item.model))
+  return detected.filter((id) => !known.has(id))
+}
+
+/**
+ * 连通性检测成功的文案：统一“发现 N 个模型，新增 M 个”的表达。
+ *
+ * @param discovered 探测返回的模型数
+ * @param added 本次新增到目录的模型数
+ * @returns 展示文案
+ */
+export function describeDetectResult(discovered: number, added: number): string {
+  const suffix = added > 0 ? `，新增 ${String(added)} 个` : '，目录已是最新'
+  return `检测成功：发现 ${String(discovered)} 个模型${suffix}`
 }
 
 /**

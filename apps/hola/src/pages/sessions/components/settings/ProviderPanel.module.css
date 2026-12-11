@@ -108,6 +108,34 @@
   color: var(--c-fg-2);
 }
 
+/* 列表页检测：按钮与结果同一行，结果过长时截断并保留 title。 */
+.probeRow {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.probeButton {
+  flex-shrink: 0;
+}
+
+.probeResult {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-success);
+}
+
+.probeError {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-danger);
+}
+
 .loading {
   display: flex;
   justify-content: center;
@@ -178,13 +206,34 @@
   padding: var(--sp-3) var(--sp-6);
 }
 
-.detectButton {
+/* 检测按钮与结果同处页脚左侧，操作按钮固定在右侧。 */
+.footerLead {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
   margin-right: auto;
 }
 
+.detectButton {
+  flex-shrink: 0;
+}
+
+.detectOk,
+.detectError {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+}
+
 .detectOk {
-  font-size: var(--fs-sm);
   color: var(--c-success);
+}
+
+.detectError {
+  color: var(--c-danger);
 }
 
 .modeTabs {

@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Radar, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
@@ -25,10 +25,17 @@ import type {
 } from '../../../../widgets/api/interface/providers'
 import type { ProviderFormValues, ProviderModelFormItem } from '../../interface/types'
 import { kindMetaOf, wireLabel } from '../../lib/provider-kind'
-import { parseCompatJson } from '../../lib/provider-models'
+import {
+  collectNewModelIds,
+  describeDetectResult,
+  parseCompatJson,
+} from '../../lib/provider-models'
 import { describe } from '../../../../widgets/lib/describe-error'
 import styles from './ProviderPanel.module.css'
 import { ProviderEditor } from './ProviderEditor'
+
+/** 列表页单个供应商的探测状态，键为供应商 id。 */
+type ProbeState = { status: 'testing' | 'ok' | 'error'; text: string }
 
 const EMPTY_PROVIDER: ProviderFormValues = {
   kind: 'openai',
@@ -59,6 +66,7 @@ export function ProviderPanel(): ReactElement {
   const [detectError, setDetectError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ProviderItem | null>(null)
+  const [probe, setProbe] = useState<Record<string, ProbeState>>({})
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -176,24 +184,87 @@ export function ProviderPanel(): ReactElement {
         setDetectError(result.error ?? '网关不可达，请检查地址与密钥')
         return
       }
-      const before = form.models.length
-      const merged = mergeDetectedModels(form.models, result.models)
+      const fresh = collectNewModelIds(form.models, result.models)
       setForm((current) => ({
         ...current,
-        models: merged,
+        models: [
+          ...current.models,
+          ...fresh.map((model): ProviderModelFormItem => ({
+            model,
+            contextWindow: null,
+            maxOutput: null,
+            inputPrice: null,
+            outputPrice: null,
+            enabled: true,
+            modalities: ['text'],
+          })),
+        ],
         model:
           current.model.trim() === '' && result.models.length > 0
             ? (result.models[0] ?? current.model)
             : current.model,
       }))
-      const added = merged.length - before
-      setDetectMessage(
-        `检测成功：发现 ${String(result.models.length)} 个模型${added > 0 ? `，新增 ${String(added)} 个` : '，目录已是最新'}`,
-      )
+      setDetectMessage(describeDetectResult(result.models.length, fresh.length))
     } catch (caught) {
       setDetectError(describe(caught))
     } finally {
       setDetecting(false)
+    }
+  }
+
+  /**
+   * 列表页探测：调用已保存的连接信息检测可用模型，并把新模型补进目录。
+   * 结果就地显示在检测按钮旁，失败的供应商不会阻塞其他项。
+   */
+  const probeProvider = async (provider: ProviderItem): Promise<void> => {
+    setProbe((current) => ({ ...current, [provider.id]: { status: 'testing', text: '检测中…' } }))
+    try {
+      const result = await api.testProvider({ providerId: provider.id })
+      if (!result.reachable) {
+        setProbe((current) => ({
+          ...current,
+          [provider.id]: { status: 'error', text: result.error ?? '网关不可达' },
+        }))
+        return
+      }
+      const fresh = collectNewModelIds(provider.models, result.models)
+      if (fresh.length > 0) {
+        await api.updateProvider(provider.id, {
+          models: [
+            ...provider.models.map((item) => ({
+              model: item.model,
+              contextWindow: item.contextWindow,
+              maxOutput: item.maxOutput,
+              inputPrice: item.inputPrice,
+              outputPrice: item.outputPrice,
+              enabled: item.enabled,
+              modalities: [...item.modalities],
+            })),
+            ...fresh.map((model) => ({
+              model,
+              contextWindow: null,
+              maxOutput: null,
+              inputPrice: null,
+              outputPrice: null,
+              enabled: true,
+              modalities: ['text'] as const,
+            })),
+          ],
+        })
+        await load()
+      }
+      setProbe((current) => ({
+        ...current,
+        [provider.id]: {
+          status: 'ok',
+          text: describeDetectResult(result.models.length, fresh.length),
+        },
+      }))
+    } catch (caught) {
+      setProbe((current) => ({
+        ...current,
+        [provider.id]: { status: 'error', text: describe(caught) },
+      }))
     }
   }
 
@@ -332,7 +403,6 @@ export function ProviderPanel(): ReactElement {
                   </div>
                 </div>
                 <div className={styles.meta}>
-                  <span>默认模型：{provider.model ?? '跟随环境默认'}</span>
                   <span>
                     模型：
                     {provider.models.length === 0 ? '未建' : `${String(provider.models.length)} 个`}
@@ -342,6 +412,30 @@ export function ProviderPanel(): ReactElement {
                 {provider.baseUrl !== null && (
                   <div className={styles.baseUrl}>{provider.baseUrl}</div>
                 )}
+                <div className={styles.probeRow}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={styles.probeButton}
+                    disabled={probe[provider.id]?.status === 'testing'}
+                    onClick={() => void probeProvider(provider)}
+                  >
+                    <Radar />
+                    {probe[provider.id]?.status === 'testing' ? '检测中…' : '检测'}
+                  </Button>
+                  {probe[provider.id] !== undefined && (
+                    <span
+                      className={
+                        probe[provider.id]?.status === 'error'
+                          ? styles.probeError
+                          : styles.probeResult
+                      }
+                      title={probe[provider.id]?.text}
+                    >
+                      {probe[provider.id]?.text}
+                    </span>
+                  )}
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -394,32 +488,4 @@ export function ProviderPanel(): ReactElement {
       />
     </div>
   )
-}
-
-/**
- * 合并探测到的模型：已存在的条目保持原配置，新模型按启用与纯文本初始化。
- *
- * @param existing 当前表单中的模型目录
- * @param detected 探测返回的模型 id 列表
- * @returns 保序合并后的目录
- */
-function mergeDetectedModels(
-  existing: readonly ProviderModelFormItem[],
-  detected: readonly string[],
-): ProviderModelFormItem[] {
-  const merged = new Map(existing.map((item) => [item.model, item]))
-  for (const id of detected) {
-    if (!merged.has(id)) {
-      merged.set(id, {
-        model: id,
-        contextWindow: null,
-        maxOutput: null,
-        inputPrice: null,
-        outputPrice: null,
-        enabled: true,
-        modalities: ['text'],
-      })
-    }
-  }
-  return [...merged.values()]
 }

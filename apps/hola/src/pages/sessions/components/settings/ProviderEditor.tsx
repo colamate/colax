@@ -232,27 +232,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactElement {
           <fieldset className={styles.fence}>
             <legend className={styles.legend}>选填</legend>
             <div className={styles.fenceBody}>
-              <div className={styles.grid2}>
-                <div className={styles.field}>
-                  <Label htmlFor="provider-model">默认模型</Label>
-                  <Input
-                    id="provider-model"
-                    value={form.model}
-                    onChange={(event) => set({ model: event.target.value })}
-                    placeholder={formMeta.defaultModel ?? '检测模型后自动取首个'}
-                    maxLength={128}
-                  />
-                </div>
-                <div className={styles.field}>
-                  <Label htmlFor="provider-env">环境变量（无密钥时后备）</Label>
-                  <Input
-                    id="provider-env"
-                    value={form.apiKeyEnv}
-                    onChange={(event) => set({ apiKeyEnv: event.target.value })}
-                    placeholder="OPENAI_API_KEY"
-                    maxLength={128}
-                  />
-                </div>
+              <div className={styles.field}>
+                <Label htmlFor="provider-env">环境变量（无密钥时后备）</Label>
+                <Input
+                  id="provider-env"
+                  value={form.apiKeyEnv}
+                  onChange={(event) => set({ apiKeyEnv: event.target.value })}
+                  placeholder="OPENAI_API_KEY"
+                  maxLength={128}
+                />
               </div>
 
               <div className={styles.field}>
@@ -286,23 +274,31 @@ export function ProviderEditor(props: ProviderEditorProps): ReactElement {
             </div>
           </fieldset>
 
-          {props.detectMessage !== null && (
-            <div className={styles.detectOk}>{props.detectMessage}</div>
-          )}
-          {props.detectError !== null && <div className={styles.error}>{props.detectError}</div>}
           {props.error !== null && <div className={styles.error}>{props.error}</div>}
         </div>
 
         <DialogFooter className={styles.formFooter}>
-          <Button
-            type="button"
-            variant="outline"
-            className={styles.detectButton}
-            disabled={props.detecting || props.saving}
-            onClick={props.onDetect}
-          >
-            {props.detecting ? '检测中…' : '检测模型'}
-          </Button>
+          <div className={styles.footerLead}>
+            <Button
+              type="button"
+              variant="outline"
+              className={styles.detectButton}
+              disabled={props.detecting || props.saving}
+              onClick={props.onDetect}
+            >
+              {props.detecting ? '检测中…' : '检测模型'}
+            </Button>
+            {props.detectMessage !== null && (
+              <span className={styles.detectOk} title={props.detectMessage}>
+                {props.detectMessage}
+              </span>
+            )}
+            {props.detectError !== null && (
+              <span className={styles.detectError} title={props.detectError}>
+                {props.detectError}
+              </span>
+            )}
+          </div>
           <Button type="button" variant="outline" onClick={props.onCancel}>
             取消
           </Button>

@@ -1,0 +1,89 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.dialogContent {
+  max-width: 560px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.grid2 {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .grid2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.modalityPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.modalityOption {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: transparent;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.modalityOption:hover {
+  color: var(--c-fg);
+  border-color: var(--c-border-strong);
+}
+
+.modalityOptionActive {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-fg);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2-5) var(--sp-3);
+}
+
+.switchText {
+  font-size: var(--fs-base);
+}
+
+.error {
+  font-size: var(--fs-base);
+  color: var(--c-danger);
+}

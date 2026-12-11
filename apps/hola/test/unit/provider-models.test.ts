@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { ProviderItem } from '@/widgets/api/interface/providers'
 import {
+  collectNewModelIds,
+  describeDetectResult,
   describeModelChoice,
   expandModelChoices,
   formatContextWindow,
@@ -183,6 +185,19 @@ describe('parseCompatJson', () => {
 describe('normalizeModelList', () => {
   it('按行切分去空去重保序', () => {
     expect(normalizeModelList('m1\n\n m2 \nm1\n')).toEqual(['m1', 'm2'])
+  })
+})
+
+describe('模型探测结果', () => {
+  it('只返回目录中不存在的模型并保持顺序', () => {
+    expect(
+      collectNewModelIds([{ model: 'm1' }, { model: 'm2' }], ['m2', 'm3', 'm1', 'm4']),
+    ).toEqual(['m3', 'm4'])
+  })
+
+  it('检测文案区分新增与已是最新', () => {
+    expect(describeDetectResult(37, 34)).toBe('检测成功：发现 37 个模型，新增 34 个')
+    expect(describeDetectResult(5, 0)).toBe('检测成功：发现 5 个模型，目录已是最新')
   })
 })
 
