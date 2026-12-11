@@ -128,3 +128,18 @@
   flex-shrink: 0;
   font-size: var(--fs-xs);
 }
+
+/* 操作区出现时隐藏「已归档」徽标：悬停/键盘聚焦只保留「取消归档」。 */
+@media (hover: hover) {
+  .row:hover .archivedBadge,
+  .row:has(button:focus-visible) .archivedBadge {
+    display: none;
+  }
+}
+
+/* 触屏设备操作区常显，徽标同样让位，避免与「取消归档」重叠。 */
+@media (hover: none) {
+  .archivedBadge {
+    display: none;
+  }
+}
