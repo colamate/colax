@@ -95,9 +95,10 @@
   color: var(--c-fg);
 }
 
-.optionActive {
-  background: var(--c-control-selected);
-  color: var(--c-fg);
+.optionActive,
+.optionActive:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-weight: 500;
 }
 
@@ -122,8 +123,8 @@
   width: 20px;
   height: 20px;
   border-radius: var(--r-sm);
-  background: var(--c-fg);
-  color: var(--c-bg);
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
   font-size: var(--fs-xs);
   font-weight: 600;
 }
@@ -169,6 +170,6 @@
   width: 20px;
   height: 20px;
   border-radius: var(--r-full);
-  background: var(--c-fg);
-  color: var(--c-bg);
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
 }

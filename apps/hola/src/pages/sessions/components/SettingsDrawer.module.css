@@ -79,9 +79,10 @@
   color: var(--c-fg);
 }
 
-.navItemActive {
-  background: var(--c-active);
-  color: var(--c-fg);
+.navItemActive,
+.navItemActive:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-weight: 500;
 }
 

@@ -36,8 +36,8 @@
 }
 
 .trigger[data-active] {
-  background: var(--c-control-selected);
-  color: var(--c-fg);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
 }
 
 .content {

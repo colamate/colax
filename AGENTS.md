@@ -319,11 +319,11 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   跨组件复用的只有布局原语 `src/common/styles/layout.module.css` 与浮层共用样式 `widgets/ui/overlay.module.css`。
   颜色/圆角/间距/字号一律引用 `src/common/styles/tokens.css` 的变量，禁止在组件里写死色值或像素。
   暗色由 `data-hola-theme` 驱动、密度由 `data-hola-density` 驱动、字号与圆角分别由 `data-hola-font` /
-  `data-hola-radius` 覆盖令牌，强调色由偏好写入 `--c-accent`。
+  `data-hola-radius` 覆盖令牌，强调色由偏好写入 `--c-accent`，并派生 `--c-accent-soft` / `--c-accent-fg`。
 - **Manager 与 Hola 同一套样式规则**：已移除 Tailwind，改用 CSS Modules + 设计令牌
   （`apps/manager/src/common/styles/{tokens,base,layout}.module.css`，组件同名 `*.module.css`）。
   暗色由 `data-manager-theme`、字号由 `data-manager-font`、密度由 `data-manager-density` 驱动，
-  强调色由偏好写入 `--c-accent`；`--primary` 等 Tailwind 语义变量不再使用。
+  强调色由偏好写入 `--c-accent` 并派生柔光底与反白文字；`--primary` 等 Tailwind 语义变量不再使用。
 - **单文件 500 行红线**：单文件有效代码（不含空行与注释）超过 500 行必须拆分——UI 进 `components/`、逻辑与纯函数进 `lib/`、带逻辑模块进 `module/`；目录内同样按「公共 / 业务 / 组件」分离，禁止传输、状态、UI、业务混写在一个文件。
 - **API 层三层分离**：`widgets/api/lib/`（公共：http / auth-session / client）、`widgets/api/endpoints/`（业务：按域接口）、`widgets/api/api.ts`（组件：只聚合导出）。`decode`、`readAuth`、`writeAuth` 等与具体接口无关的能力放 `lib/`，不得留在 `api.ts`。
 - 版本与变更：全仓单一版本号，根 `package.json` 为唯一事实源。`apps/*`（server/manager/hola）、`packages/config`、`apps/hola/harness-plugins/*` 的 `package.json`，以及 `src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 必须与根版本完全一致，禁止各包独立递增。**需求** bump minor（如 `0.13.0 → 0.14.0`），**缺陷** bump patch
@@ -382,7 +382,7 @@ Hola 与 Manager 共用同一套视觉语言：**安静、扁平、层级靠留�
 
 ### 4. 组件统一基线
 
-- **按钮**：`--fs-base`、`font-weight: 500`、`--r-sm`；`default` 用 `--c-fg` 实底 + `--c-bg` 文字，
+- **按钮**：`--fs-base`、`font-weight: 500`、`--r-sm`；`default` 用 `--c-accent` 实底 + `--c-accent-fg` 文字，
   `outline` 用描边 + `--c-bg`，`ghost` 透明 + `--c-hover`，`link` 用 `--c-accent`。禁用态统一 `opacity: .5`。
   hover 只改背景/颜色，禁止放大、发光或加阴影。
 - **表单**：输入/文本域/选择器同一高度、`--r-sm`、`background: var(--c-bg)`、`1px var(--c-border)`；

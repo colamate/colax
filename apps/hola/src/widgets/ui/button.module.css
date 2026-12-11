@@ -34,8 +34,8 @@
 
 /* 变体 */
 .default {
-  background: var(--c-fg);
-  color: var(--c-bg);
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
 }
 
 .default:hover {

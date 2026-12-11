@@ -164,10 +164,29 @@
 
 .rowControls {
   display: flex;
-  flex-wrap: wrap;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-1);
+}
+
+/* 每个控件占固定宽度：默认态与普通态切换时不会左右跳动。 */
+.switchSlot {
+  display: flex;
+  width: 40px;
+  flex-shrink: 0;
+  justify-content: center;
+}
+
+.defaultAction {
+  width: 104px;
+  flex-shrink: 0;
+}
+
+.editAction {
+  width: 84px;
+  flex-shrink: 0;
 }
 
 .modalities {
@@ -183,14 +202,6 @@
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
   white-space: nowrap;
-}
-
-.danger {
-  color: var(--c-danger);
-}
-
-.danger:hover {
-  color: var(--c-danger);
 }
 
 .loading {

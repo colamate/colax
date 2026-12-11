@@ -55,9 +55,10 @@
   color: var(--c-fg);
 }
 
-.optionActive {
-  background: var(--c-control-selected);
-  color: var(--c-fg);
+.optionActive,
+.optionActive:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
   font-weight: 500;
 }
 

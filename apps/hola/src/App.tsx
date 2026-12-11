@@ -21,6 +21,7 @@ import {
   writePreferences,
   type Preferences,
 } from './common/config/preferences'
+import { accentTokens } from './common/config/accent'
 import { describe } from './widgets/lib/describe-error'
 
 function systemPrefersDark(): boolean {
@@ -52,8 +53,11 @@ export function App(): ReactElement {
     document.documentElement.dataset.holaFont = preferences.fontSize
     document.documentElement.dataset.holaRadius = preferences.radius
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-    // 强调色由偏好驱动，写入全局令牌，组件只读变量。
-    document.documentElement.style.setProperty('--c-accent', preferences.primaryColor)
+    // 强调色由偏好驱动，同时派生柔光底与反白文字，避免只换主色导致选中态仍是旧蓝。
+    const accent = accentTokens(preferences.primaryColor, dark)
+    document.documentElement.style.setProperty('--c-accent', accent.accent)
+    document.documentElement.style.setProperty('--c-accent-soft', accent.soft)
+    document.documentElement.style.setProperty('--c-accent-fg', accent.fg)
   }, [
     dark,
     preferences.density,

@@ -74,8 +74,16 @@
 .rowActions {
   margin-left: auto;
   display: flex;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--sp-1);
+}
+
+/* 默认按钮固定宽度，默认/非默认切换时编辑与删除图标不会移位。 */
+.defaultButton {
+  width: 96px;
+  flex-shrink: 0;
 }
 
 .iconButton {
@@ -260,9 +268,10 @@
   color: var(--c-fg);
 }
 
-.modeTabActive {
-  background: var(--c-control-selected);
-  color: var(--c-fg);
+.modeTabActive,
+.modeTabActive:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
 }
 
 .form {

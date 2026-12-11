@@ -1,6 +1,6 @@
 {
   "name": "colax",
-  "version": "0.20.2",
+  "version": "0.20.3",
   "private": true,
   "type": "module",
   "description": "CodeX: an integrated AI scenario platform. Hola (product) + Manager (admin).",

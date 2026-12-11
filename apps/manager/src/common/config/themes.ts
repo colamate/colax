@@ -5,6 +5,8 @@
  * Write By: AI
  */
 
+import { accentTokens } from './accent'
+
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type FontScale = 'small' | 'standard' | 'large'
 export type Density = 'compact' | 'standard' | 'relaxed'
@@ -136,8 +138,11 @@ export function applyDocumentTheme(settings: ThemeSettings): void {
   root.dataset.managerFont = settings.fontScale
   root.dataset.managerDensity = settings.density
   root.style.colorScheme = isDark(settings.mode) ? 'dark' : 'light'
-  // 强调色写入全局令牌，组件只读变量。
-  root.style.setProperty('--c-accent', settings.primaryColor)
+  // 强调色写入全局令牌，并同步派生柔光底与反白文字，保证按钮与选中态一起变化。
+  const accent = accentTokens(settings.primaryColor, isDark(settings.mode))
+  root.style.setProperty('--c-accent', accent.accent)
+  root.style.setProperty('--c-accent-soft', accent.soft)
+  root.style.setProperty('--c-accent-fg', accent.fg)
 }
 
 /** 跟随系统时监听系统明暗变化，实时同步，无需刷新。 */

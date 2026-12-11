@@ -372,11 +372,16 @@ export function ProviderPanel(): ReactElement {
                   {provider.isDefault && <Badge>默认</Badge>}
                   {!provider.enabled && <Badge variant="outline">已停用</Badge>}
                   <div className={styles.rowActions}>
-                    {!provider.isDefault && (
-                      <Button variant="ghost" size="sm" onClick={() => void makeDefault(provider)}>
-                        设为默认
-                      </Button>
-                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={styles.defaultButton}
+                      disabled={provider.isDefault}
+                      title={provider.isDefault ? '当前默认供应商' : '设为默认供应商'}
+                      onClick={() => void makeDefault(provider)}
+                    >
+                      {provider.isDefault ? '已默认' : '设为默认'}
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"

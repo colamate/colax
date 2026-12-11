@@ -5,14 +5,13 @@
  * Write By: AI
  */
 
-import { ChevronDown, Settings2, Star, Trash2 } from 'lucide-react'
+import { ChevronDown, Settings2, Star } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
 import { Card, CardContent } from '@/widgets/ui/card'
-import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Spinner } from '@/widgets/ui/spinner'
 import { Switch } from '@/widgets/ui/switch'
 import { cx } from '@/widgets/lib/cx'
@@ -39,11 +38,6 @@ interface EditTarget {
   model: ProviderModelItem
 }
 
-interface RemoveTarget {
-  provider: ProviderItem
-  model: ProviderModelItem
-}
-
 /**
  * 模型管理：打开即拉取全部供应商，并逐个探测补全模型目录。
  * 供应商分组可收起/展开；每个模型可独立启停与配置属性。
@@ -54,7 +48,6 @@ export function ModelPanel(): ReactElement {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [probes, setProbes] = useState<Record<string, string>>({})
   const [editing, setEditing] = useState<EditTarget | null>(null)
-  const [pendingRemove, setPendingRemove] = useState<RemoveTarget | null>(null)
 
   /**
    * 拉取全部供应商并逐个探测上游模型；新模型自动并入目录后回读。
@@ -182,26 +175,6 @@ export function ModelPanel(): ReactElement {
     setCollapsed((current) => ({ ...current, [providerId]: !current[providerId] }))
   }
 
-  const remove = async (target: RemoveTarget): Promise<void> => {
-    if (target.provider.model === target.model.model) {
-      setPendingRemove(null)
-      return
-    }
-    try {
-      await patchModels(
-        target.provider,
-        target.provider.models
-          .filter((item) => item.model !== target.model.model)
-          .map((item) => buildDraft(item)),
-      )
-      toast.success('模型已从目录移除')
-    } catch (caught) {
-      toast.error(describe(caught))
-    } finally {
-      setPendingRemove(null)
-    }
-  }
-
   return (
     <div className={styles.panel}>
       <div className={styles.head}>
@@ -285,41 +258,35 @@ export function ModelPanel(): ReactElement {
                               </div>
                             </div>
                             <div className={styles.rowControls}>
-                              <Switch
-                                checked={model.enabled}
-                                aria-label={`${model.enabled ? '停用' : '启用'} ${model.model}`}
-                                onCheckedChange={(enabled) =>
-                                  void toggleEnabled(provider, model, enabled)
-                                }
-                              />
-                              {!isDefault && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => void setDefault(provider, model)}
-                                >
-                                  <Star />
-                                  设为默认
-                                </Button>
-                              )}
+                              <span className={styles.switchSlot}>
+                                <Switch
+                                  checked={model.enabled}
+                                  aria-label={`${model.enabled ? '停用' : '启用'} ${model.model}`}
+                                  onCheckedChange={(enabled) =>
+                                    void toggleEnabled(provider, model, enabled)
+                                  }
+                                />
+                              </span>
                               <Button
                                 variant="ghost"
                                 size="sm"
+                                className={styles.defaultAction}
+                                disabled={isDefault}
+                                title={isDefault ? '当前默认模型' : '设为默认模型'}
+                                onClick={() => void setDefault(provider, model)}
+                              >
+                                <Star />
+                                {isDefault ? '已默认' : '设为默认'}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className={styles.editAction}
                                 aria-label={`编辑 ${model.model}`}
                                 onClick={() => setEditing({ provider, model })}
                               >
                                 <Settings2 />
                                 属性
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className={styles.danger}
-                                aria-label={`移除 ${model.model}`}
-                                disabled={isDefault}
-                                onClick={() => setPendingRemove({ provider, model })}
-                              >
-                                <Trash2 />
                               </Button>
                             </div>
                           </div>
@@ -352,18 +319,7 @@ export function ModelPanel(): ReactElement {
         }}
       />
 
-      <ConfirmDialog
-        open={pendingRemove !== null}
-        title="从目录移除该模型？"
-        description="只从供应商目录移除，不影响其他供应商或已保存会话。"
-        confirmText="移除"
-        onOpenChange={(open) => {
-          if (!open) setPendingRemove(null)
-        }}
-        onConfirm={() => {
-          if (pendingRemove !== null) void remove(pendingRemove)
-        }}
-      />
+      {/* 移除操作已下线：模型只启停与改属性，避免默认模型被误删导致会话回退。 */}
     </div>
   )
 }
