@@ -1,0 +1,119 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.cards {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.card {
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+  padding: var(--sp-4);
+}
+
+.label {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.value {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.note {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.statusRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+}
+
+.dot[data-state='online'] {
+  background: var(--c-success);
+}
+
+.dot[data-state='offline'] {
+  background: var(--c-danger);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+}
+
+.address {
+  margin-top: var(--sp-1);
+  overflow-wrap: anywhere;
+  border-radius: var(--r-sm);
+  background: var(--c-hover);
+  padding: var(--sp-1-5) var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.retry {
+  align-self: flex-start;
+  margin-top: var(--sp-1);
+  border-radius: var(--r-sm);
+  background: transparent;
+  padding: var(--sp-0) 0;
+  font-size: var(--fs-sm);
+  color: var(--c-accent);
+  cursor: pointer;
+}
+
+.retry:hover {
+  text-decoration: underline;
+}

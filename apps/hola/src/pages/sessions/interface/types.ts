@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import type { ProviderItem } from '../../../widgets/api/interface/providers'
+import type { ModelModality, ProviderItem } from '../../../widgets/api/interface/providers'
 
 /** 会话页私有类型：附件草稿、项目表单、确认框与设置抽屉共享类型。 */
 
@@ -13,6 +13,15 @@ export interface AttachmentDraft {
   name: string
   path: string
   kind: 'file' | 'image' | 'link'
+}
+
+/** 会话模型参数：模型 + 推理等级 + 上下文 + 输出上限。 */
+export interface ModelSelection {
+  providerKind: 'openai' | 'anthropic' | 'deepseek' | 'custom' | null
+  model: string | null
+  reasoningEffort: 'off' | 'low' | 'medium' | 'high' | 'max' | null
+  contextWindow: number | null
+  maxOutput: number | null
 }
 
 export interface ProjectValues {
@@ -28,14 +37,19 @@ export interface PendingConfirm {
   onConfirm: () => Promise<void> | void
 }
 
-/** 设置抽屉的五个分区。 */
-export type SettingsTab = 'account' | 'appearance' | 'providers' | 'extensions' | 'programs'
+/** 设置抽屉的六个分区。 */
+export type SettingsTab =
+  'account' | 'appearance' | 'providers' | 'models' | 'extensions' | 'programs' | 'about'
 
-/** 表单中的模型目录条目：名称 + 单模型容量覆盖（null 表示继承供应商级）。 */
+/** 表单中的模型目录条目：名称 + 容量、价格、启停与输入类型（null 表示继承/未设置）。 */
 export interface ProviderModelFormItem {
   model: string
   contextWindow: number | null
   maxOutput: number | null
+  inputPrice: number | null
+  outputPrice: number | null
+  enabled: boolean
+  modalities: ModelModality[]
 }
 
 export interface ProviderFormValues {
@@ -48,14 +62,10 @@ export interface ProviderFormValues {
   apiKeyEnv: string
   /** 兼容开关 JSON 文本；空表示未配置，提交时解析校验。 */
   compatText: string
-  /** 模型目录（草稿，带容量）；新建时可空，服务端用默认模型种子。 */
+  /** 模型目录（草稿，带容量/价格/启停/输入类型）；新建时可空。 */
   models: ProviderModelFormItem[]
   /** 建档来源的厂商 id；手动填写为 null。 */
   vendorId: string | null
-  contextWindow: string
-  maxOutput: string
-  reasoning: boolean
-  priority: string
   isDefault: boolean
   enabled: boolean
 }

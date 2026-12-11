@@ -23,7 +23,7 @@ import type {
   ProviderKindMeta,
   VendorEntry,
 } from '../../../../widgets/api/interface/providers'
-import type { ProviderFormValues } from '../../interface/types'
+import type { ProviderFormValues, ProviderModelFormItem } from '../../interface/types'
 import { kindMetaOf, wireLabel } from '../../lib/provider-kind'
 import { parseCompatJson } from '../../lib/provider-models'
 import { describe } from '../../../../widgets/lib/describe-error'
@@ -40,10 +40,6 @@ const EMPTY_PROVIDER: ProviderFormValues = {
   compatText: '',
   models: [],
   vendorId: null,
-  contextWindow: '131072',
-  maxOutput: '8192',
-  reasoning: false,
-  priority: '0',
   isDefault: false,
   enabled: true,
 }
@@ -58,6 +54,9 @@ export function ProviderPanel(): ReactElement {
   const [form, setForm] = useState<ProviderFormValues>(EMPTY_PROVIDER)
   const [clearKey, setClearKey] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [detecting, setDetecting] = useState(false)
+  const [detectMessage, setDetectMessage] = useState<string | null>(null)
+  const [detectError, setDetectError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<ProviderItem | null>(null)
 
@@ -86,6 +85,8 @@ export function ProviderPanel(): ReactElement {
   const openEditor = (provider: ProviderItem | null): void => {
     setEditing(provider)
     setError(null)
+    setDetectMessage(null)
+    setDetectError(null)
     setClearKey(false)
     setForm(
       provider === null
@@ -102,12 +103,12 @@ export function ProviderPanel(): ReactElement {
               model: item.model,
               contextWindow: item.contextWindow,
               maxOutput: item.maxOutput,
+              inputPrice: item.inputPrice,
+              outputPrice: item.outputPrice,
+              enabled: item.enabled,
+              modalities: [...item.modalities],
             })),
             vendorId: provider.vendorId,
-            contextWindow: provider.contextWindow === null ? '' : String(provider.contextWindow),
-            maxOutput: provider.maxOutput === null ? '' : String(provider.maxOutput),
-            reasoning: provider.reasoning,
-            priority: String(provider.priority),
             isDefault: provider.isDefault,
             enabled: provider.enabled,
           },
@@ -135,10 +136,6 @@ export function ProviderPanel(): ReactElement {
       compat: parsed.compat,
       vendorId: form.vendorId,
       models: form.models,
-      contextWindow: parseOptionalNumber(form.contextWindow),
-      maxOutput: parseOptionalNumber(form.maxOutput),
-      reasoning: form.reasoning,
-      priority: Number.parseInt(form.priority, 10) || 0,
       isDefault: form.isDefault,
       enabled: form.enabled,
     }
@@ -157,6 +154,46 @@ export function ProviderPanel(): ReactElement {
       setError(describe(caught))
     } finally {
       setSaving(false)
+    }
+  }
+
+  /**
+   * 用当前表单连接信息探测可用模型，并合并进供应商目录。
+   * 已存在的模型保留容量/价格/启停配置，新模型按启用与纯文本初始化。
+   */
+  const detectModels = async (): Promise<void> => {
+    setDetecting(true)
+    setDetectError(null)
+    setDetectMessage(null)
+    try {
+      const result = await api.testProvider({
+        kind: form.kind,
+        baseUrl: form.baseUrl.trim() === '' ? null : form.baseUrl.trim(),
+        apiKey: form.apiKey === '' ? undefined : form.apiKey,
+        providerId: editing === null || editing === undefined ? null : editing.id,
+      })
+      if (!result.reachable) {
+        setDetectError(result.error ?? '网关不可达，请检查地址与密钥')
+        return
+      }
+      const before = form.models.length
+      const merged = mergeDetectedModels(form.models, result.models)
+      setForm((current) => ({
+        ...current,
+        models: merged,
+        model:
+          current.model.trim() === '' && result.models.length > 0
+            ? (result.models[0] ?? current.model)
+            : current.model,
+      }))
+      const added = merged.length - before
+      setDetectMessage(
+        `检测成功：发现 ${String(result.models.length)} 个模型${added > 0 ? `，新增 ${String(added)} 个` : '，目录已是最新'}`,
+      )
+    } catch (caught) {
+      setDetectError(describe(caught))
+    } finally {
+      setDetecting(false)
     }
   }
 
@@ -224,6 +261,10 @@ export function ProviderPanel(): ReactElement {
               model: item.id,
               contextWindow: item.contextWindow,
               maxOutput: item.maxOutput,
+              inputPrice: item.inputPrice ?? null,
+              outputPrice: item.outputPrice ?? null,
+              enabled: true,
+              modalities: ['text'] as const,
             }))
           : current.models,
     }))
@@ -291,15 +332,11 @@ export function ProviderPanel(): ReactElement {
                   </div>
                 </div>
                 <div className={styles.meta}>
-                  <span>模型：{provider.model ?? '跟随环境默认'}</span>
+                  <span>默认模型：{provider.model ?? '跟随环境默认'}</span>
                   <span>
-                    目录：
+                    模型：
                     {provider.models.length === 0 ? '未建' : `${String(provider.models.length)} 个`}
                   </span>
-                  <span>上下文：{provider.contextWindow ?? '继承'}</span>
-                  <span>最大输出：{provider.maxOutput ?? '继承'}</span>
-                  <span>推理：{provider.reasoning ? '已开启' : '关闭'}</span>
-                  <span>优先级：{provider.priority}</span>
                   <span>密钥：{provider.hasApiKey ? '已保存' : '未设置'}</span>
                 </div>
                 {provider.baseUrl !== null && (
@@ -332,6 +369,10 @@ export function ProviderPanel(): ReactElement {
           clearKey={clearKey}
           onClearKeyChange={setClearKey}
           onVendorChange={applyVendor}
+          detecting={detecting}
+          detectMessage={detectMessage}
+          detectError={detectError}
+          onDetect={() => void detectModels()}
           saving={saving}
           error={error}
           onSubmit={(event) => void submit(event)}
@@ -355,10 +396,30 @@ export function ProviderPanel(): ReactElement {
   )
 }
 
-function parseOptionalNumber(value: string): number | null {
-  if (value.trim() === '') {
-    return null
+/**
+ * 合并探测到的模型：已存在的条目保持原配置，新模型按启用与纯文本初始化。
+ *
+ * @param existing 当前表单中的模型目录
+ * @param detected 探测返回的模型 id 列表
+ * @returns 保序合并后的目录
+ */
+function mergeDetectedModels(
+  existing: readonly ProviderModelFormItem[],
+  detected: readonly string[],
+): ProviderModelFormItem[] {
+  const merged = new Map(existing.map((item) => [item.model, item]))
+  for (const id of detected) {
+    if (!merged.has(id)) {
+      merged.set(id, {
+        model: id,
+        contextWindow: null,
+        maxOutput: null,
+        inputPrice: null,
+        outputPrice: null,
+        enabled: true,
+        modalities: ['text'],
+      })
+    }
   }
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : null
+  return [...merged.values()]
 }

@@ -127,4 +127,30 @@ describe('UI 令牌守卫', () => {
     expect(managerCss).not.toContain('data-hola-theme')
     expect(holaCss).not.toContain('data-manager-theme')
   })
+
+  it('外观档位与设置画布不退化为纯白同色', () => {
+    const holaTokens = readFileSync(join(APPS_ROOT, 'hola/src/common/styles/tokens.css'), 'utf8')
+    // 字号与圆角档位只覆盖令牌值，组件仍只引用变量。
+    expect(holaTokens).toContain("html[data-hola-font='small']")
+    expect(holaTokens).toContain("html[data-hola-font='large']")
+    expect(holaTokens).toContain("html[data-hola-radius='small']")
+    expect(holaTokens).toContain("html[data-hola-radius='large']")
+
+    // 设置内容区用浅灰画布，白色卡片才能与底色区分。
+    const settingsBody = readFileSync(
+      join(APPS_ROOT, 'hola/src/pages/sessions/components/SettingsDrawer.module.css'),
+      'utf8',
+    )
+    expect(settingsBody).toMatch(/\.body\s*\{[^}]*background:\s*var\(--c-sunken\)/s)
+
+    // 选择器弹层要能滚动：高度受可用空间约束，列表自身滚动。
+    for (const app of ['hola', 'manager']) {
+      const select = readFileSync(
+        join(APPS_ROOT, `${app}/src/widgets/ui/select.module.css`),
+        'utf8',
+      )
+      expect(select).toContain('var(--available-height, 288px)')
+      expect(select).toMatch(/\.list\s*\{[^}]*overflow-y:\s*auto/s)
+    }
+  })
 })

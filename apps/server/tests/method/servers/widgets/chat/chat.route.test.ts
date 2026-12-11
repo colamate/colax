@@ -21,6 +21,7 @@ function route(overrides: Partial<ChatRoute> = {}): ChatRoute {
     contextWindow: 131_072,
     maxOutput: null,
     reasoning: false,
+    reasoningEffort: null,
     kind: 'custom',
     ...overrides,
   }
@@ -38,6 +39,12 @@ describe('chatRouteKey', () => {
     const right = chatRouteKey(
       route({ models: [{ id: 'm2', contextWindow: null, maxOutput: null }] }),
     )
+    expect(left).not.toBe(right)
+  })
+
+  it('推理等级变化时指纹变化', () => {
+    const left = chatRouteKey(route({ reasoningEffort: null }))
+    const right = chatRouteKey(route({ reasoningEffort: 'high' }))
     expect(left).not.toBe(right)
   })
 

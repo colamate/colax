@@ -1,0 +1,241 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.empty {
+  padding: var(--sp-12) 0;
+  text-align: center;
+  font-size: var(--fs-base);
+  color: var(--c-fg-2);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.card {
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.providerHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1-5);
+}
+
+.providerName {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.providerMeta {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.muted {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.table {
+  overflow-x: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+}
+
+.tableHead {
+  display: grid;
+  min-width: 860px;
+  grid-template-columns: minmax(150px, 1.8fr) 66px 74px 92px 92px 148px 56px 124px;
+  align-items: center;
+  gap: var(--sp-2);
+  background: var(--c-hover);
+  padding: var(--sp-1-5) var(--sp-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.tableRow {
+  display: grid;
+  min-width: 860px;
+  grid-template-columns: minmax(150px, 1.8fr) 66px 74px 92px 92px 148px 56px 124px;
+  align-items: center;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--c-border);
+  padding: var(--sp-1-5) var(--sp-3);
+}
+
+.modelName {
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  gap: var(--sp-1-5);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cell {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-0);
+}
+
+.modalities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.modalityTag {
+  border-radius: var(--r-full);
+  background: var(--c-hover);
+  padding: var(--sp-0) var(--sp-1-5);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.modalityPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.modalityOption {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: transparent;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.modalityOption:hover {
+  color: var(--c-fg);
+  border-color: var(--c-border-strong);
+}
+
+.modalityOptionActive {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-fg);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2-5) var(--sp-3);
+}
+
+.switchText {
+  font-size: var(--fs-base);
+}
+
+.danger {
+  color: var(--c-danger);
+}
+
+.danger:hover {
+  color: var(--c-danger);
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-6) 0;
+}
+
+/* 编辑弹窗 */
+.dialogContent {
+  max-width: 560px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.grid2 {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .grid2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+}
+
+.error {
+  font-size: var(--fs-base);
+  color: var(--c-danger);
+}

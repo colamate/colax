@@ -20,6 +20,7 @@ const apiBase = (
 
 export const desktopPlatform: PlatformAdapter = {
   name: 'desktop',
+  deployType: 'desktop',
   apiBase,
   authCookieDomain: () => undefined,
   openUrl: (url) => {

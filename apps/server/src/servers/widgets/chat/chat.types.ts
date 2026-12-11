@@ -43,6 +43,11 @@ export interface SessionLike {
   workspaceDir: string | null
   providerKind: string | null
   model: string | null
+  /** 会话级推理等级；null 表示跟随模型默认值。 */
+  reasoningEffort: string | null
+  /** 会话级上下文窗口与输出上限；null 表示跟随模型目录或供应商默认。 */
+  contextWindow: number | null
+  maxOutput: number | null
 }
 
 /** Harness SDK 的 JSON-RPC 帧。 */

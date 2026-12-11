@@ -23,6 +23,8 @@ const apiBase = (
 
 export const webPlatform: PlatformAdapter = {
   name: 'web',
+  // 容器化部署由构建期 VITE_DEPLOY_TYPE=docker 标识，普通 Web 产物保持默认。
+  deployType: import.meta.env.VITE_DEPLOY_TYPE === 'docker' ? 'docker' : 'web',
   apiBase,
   authCookieDomain: () => (isLoopback(hostname) ? undefined : hostname),
   openUrl: (url) => {

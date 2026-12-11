@@ -73,12 +73,15 @@ export function expandModelChoices(providers: readonly ProviderItem[]): ModelCho
     }
     const entries =
       provider.models.length > 0
-        ? provider.models.map((item) => ({
-            name: item.model,
-            contextWindow: item.contextWindow ?? provider.contextWindow,
-            maxOutput: item.maxOutput ?? provider.maxOutput,
-            efforts: item.reasoningEfforts,
-          }))
+        ? provider.models
+            .filter((item) => item.enabled)
+            .map((item) => ({
+              name: item.model,
+              contextWindow: item.contextWindow ?? provider.contextWindow,
+              maxOutput: item.maxOutput ?? provider.maxOutput,
+              efforts: item.reasoningEfforts,
+              modalities: item.modalities,
+            }))
         : provider.model === null
           ? []
           : [
@@ -87,6 +90,7 @@ export function expandModelChoices(providers: readonly ProviderItem[]): ModelCho
                 contextWindow: provider.contextWindow,
                 maxOutput: provider.maxOutput,
                 efforts: null as readonly string[] | null,
+                modalities: ['text'] as const,
               },
             ]
     for (const entry of entries) {
@@ -99,6 +103,7 @@ export function expandModelChoices(providers: readonly ProviderItem[]): ModelCho
         maxOutput: entry.maxOutput,
         reasoningEfforts: entry.efforts,
         reasoning: provider.reasoning,
+        modalities: entry.modalities,
       })
     }
   }
@@ -181,4 +186,36 @@ export function parseOptionalInt(value: string): number | null {
   }
   const parsed = Number(value)
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null
+}
+
+/**
+ * 格式化模型单价（USD / 百万 tokens）。
+ *
+ * @param value 单价；null/undefined 表示目录未收录
+ * @returns `未设置`、`免费` 或带 `$` 的金额文本
+ */
+export function formatModelPrice(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return '未设置'
+  }
+  if (value === 0) {
+    return '免费'
+  }
+  const text =
+    value >= 1 ? value.toFixed(2) : value.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
+  return `$${text}`
+}
+
+/**
+ * 解析可选价格输入：空视为未设置；必须是非负有限数。
+ *
+ * @param value 文本框原始输入
+ * @returns 价格或 null
+ */
+export function parseOptionalPrice(value: string): number | null {
+  if (value.trim() === '') {
+    return null
+  }
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
 }

@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { AppWindow, Blocks, Plug, Puzzle, UserRound } from 'lucide-react'
+import { AppWindow, Blocks, Boxes, Info, Plug, Puzzle, UserRound } from 'lucide-react'
 import type { ReactElement } from 'react'
 
 import {
@@ -20,23 +20,27 @@ import { APP_VERSION } from '../../../common/config/app-meta'
 import type { Account } from '../../../widgets/api/interface/auth'
 import type { SettingsTab } from '../interface/types'
 import type { Preferences } from '../../../common/config/preferences'
+import { AboutPanel } from './settings/AboutPanel'
 import { AccountPanel } from './settings/AccountPanel'
 import { AppearancePanel } from './settings/AppearancePanel'
 import { ExtensionsPanel } from './settings/ExtensionsPanel'
+import { ModelPanel } from './settings/ModelPanel'
 import { ProgramsPanel } from './settings/ProgramsPanel'
 import { ProviderPanel } from './settings/ProviderPanel'
 import styles from './SettingsDrawer.module.css'
 
 const TABS: Array<{ key: SettingsTab; label: string; icon: ReactElement }> = [
   { key: 'account', label: '用户中心', icon: <UserRound /> },
-  { key: 'appearance', label: '外观和主题', icon: <AppWindow /> },
+  { key: 'appearance', label: '外观主题', icon: <AppWindow /> },
   { key: 'providers', label: '供应商', icon: <Plug /> },
+  { key: 'models', label: '模型管理', icon: <Boxes /> },
   { key: 'extensions', label: '扩展', icon: <Blocks /> },
   { key: 'programs', label: '程序', icon: <Puzzle /> },
+  { key: 'about', label: '关于', icon: <Info /> },
 ]
 
 /**
- * 应用设置弹窗：用户中心、外观、供应商、扩展入口与预留程序。
+ * 应用设置弹窗：用户中心、外观主题、供应商、模型管理、扩展入口与预留程序。
  * 页脚常驻当前部署版本，不随标签页切换。
  */
 export function SettingsDrawer(props: {
@@ -56,7 +60,7 @@ export function SettingsDrawer(props: {
       <DialogContent className={styles.content}>
         <DialogHeader className={styles.header}>
           <DialogTitle>设置</DialogTitle>
-          <DialogDescription>管理账户、外观、模型供应商与扩展。</DialogDescription>
+          <DialogDescription>管理账户、外观主题、模型供应商与扩展。</DialogDescription>
         </DialogHeader>
         <div className={styles.layout}>
           <nav className={styles.nav}>
@@ -64,7 +68,11 @@ export function SettingsDrawer(props: {
               <button
                 key={tab.key}
                 type="button"
-                className={cx(styles.navItem, props.tab === tab.key && styles.navItemActive)}
+                className={cx(
+                  styles.navItem,
+                  tab.key === 'about' && styles.navAbout,
+                  props.tab === tab.key && styles.navItemActive,
+                )}
                 onClick={() => props.onTabChange(tab.key)}
               >
                 {tab.icon}
@@ -87,8 +95,10 @@ export function SettingsDrawer(props: {
               />
             )}
             {props.tab === 'providers' && <ProviderPanel />}
+            {props.tab === 'models' && <ModelPanel />}
             {props.tab === 'extensions' && <ExtensionsPanel onOpenAssets={props.onOpenAssets} />}
             {props.tab === 'programs' && <ProgramsPanel />}
+            {props.tab === 'about' && <AboutPanel />}
           </div>
         </div>
         <div className={styles.footer}>

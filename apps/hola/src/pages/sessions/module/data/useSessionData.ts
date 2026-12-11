@@ -17,6 +17,7 @@ import type { AgentItem } from '../../../../widgets/api/interface/assets'
 import type { ProjectItem } from '../../../../widgets/api/interface/projects'
 import type { ProviderItem } from '../../../../widgets/api/interface/providers'
 import type { SessionDetail, SessionItem } from '../../../../widgets/api/interface/sessions'
+import type { ModelSelection } from '../../interface/types'
 import {
   readLastSessionId,
   readSessionArchiveFilter,
@@ -74,7 +75,7 @@ export function useSessionData(): {
   toggleSessionExpanded: (key: string) => void
   removeProjectCollapse: (key: string) => void
   toggleCheck: (id: string, on?: boolean) => void
-  chooseModel: (kind: string | null, model: string | null) => Promise<void>
+  chooseModel: (next: ModelSelection) => Promise<void>
 } {
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [projects, setProjects] = useState<ProjectItem[]>([])
@@ -343,21 +344,25 @@ export function useSessionData(): {
     })
   }
 
-  const chooseModel = async (kind: string | null, model: string | null): Promise<void> => {
+  const chooseModel = async (next: ModelSelection): Promise<void> => {
     if (selectedId === null) {
       return
     }
     try {
       await api.updateSession(selectedId, {
-        providerKind:
-          kind === null ? null : (kind as 'openai' | 'anthropic' | 'deepseek' | 'custom'),
-        model,
+        providerKind: next.providerKind,
+        model: next.model,
+        reasoningEffort: next.reasoningEffort,
+        contextWindow: next.contextWindow,
+        maxOutput: next.maxOutput,
       })
       await load()
       const result = await api.getSession(selectedId)
       setDetail(result.session)
       toast.success(
-        kind === null && model === null ? '已跟随默认模型' : `已切换为 ${modelLabel(kind, model)}`,
+        next.providerKind === null && next.model === null
+          ? '已跟随默认模型'
+          : `已切换为 ${modelLabel(next.providerKind, next.model)}`,
       )
     } catch (caught) {
       setError(describe(caught))

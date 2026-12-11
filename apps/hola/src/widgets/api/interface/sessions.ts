@@ -13,6 +13,9 @@ export interface SessionItem {
   readonly status: 'active' | 'archived'
   readonly providerKind: string | null
   readonly model: string | null
+  readonly reasoningEffort: string | null
+  readonly contextWindow: number | null
+  readonly maxOutput: number | null
   readonly projectId: string | null
   readonly workspaceDir: string | null
   readonly createdAt: string
@@ -74,6 +77,9 @@ export interface SessionDraft {
   readonly title: string
   readonly providerKind?: 'openai' | 'anthropic' | 'deepseek' | 'custom' | null
   readonly model?: string | null
+  readonly reasoningEffort?: 'off' | 'low' | 'medium' | 'high' | 'max' | null
+  readonly contextWindow?: number | null
+  readonly maxOutput?: number | null
   readonly projectId?: string | null
   readonly workspaceDir?: string | null
   readonly agentIds?: string[]

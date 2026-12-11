@@ -53,8 +53,10 @@
 
 .popup {
   z-index: var(--z-overlay);
-  max-height: 288px;
+  display: flex;
+  max-height: min(288px, var(--available-height, 288px));
   min-width: var(--anchor-width);
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
@@ -73,6 +75,8 @@
 }
 
 .list {
+  min-height: 0;
+  flex: 1 1 auto;
   overflow-y: auto;
   padding: var(--sp-1);
   scroll-padding-block: var(--sp-6);

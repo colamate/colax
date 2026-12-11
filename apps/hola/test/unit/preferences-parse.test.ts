@@ -17,6 +17,8 @@ describe('偏好解析', () => {
 
   it('默认强调色对齐 Harness 蓝', () => {
     expect(DEFAULT_PREFERENCES.primaryColor).toBe('#4176e6')
+    expect(DEFAULT_PREFERENCES.fontSize).toBe('standard')
+    expect(DEFAULT_PREFERENCES.radius).toBe('standard')
   })
 
   it('历史默认色迁移到当前默认', () => {
@@ -37,5 +39,20 @@ describe('偏好解析', () => {
     const parsed = parsePreferences(JSON.stringify({ themeMode: 'x', density: 'y' }))
     expect(parsed.themeMode).toBe(DEFAULT_PREFERENCES.themeMode)
     expect(parsed.density).toBe(DEFAULT_PREFERENCES.density)
+    expect(parsed.fontSize).toBe(DEFAULT_PREFERENCES.fontSize)
+    expect(parsed.radius).toBe(DEFAULT_PREFERENCES.radius)
+  })
+
+  it('字号与圆角档位可读写，未知值逐字段回退', () => {
+    const parsed = parsePreferences(
+      JSON.stringify({ fontSize: 'large', radius: 'small', density: 'compact' }),
+    )
+    expect(parsed.fontSize).toBe('large')
+    expect(parsed.radius).toBe('small')
+    expect(parsed.density).toBe('compact')
+
+    const repaired = parsePreferences(JSON.stringify({ fontSize: 'x', radius: 'huge' }))
+    expect(repaired.fontSize).toBe('standard')
+    expect(repaired.radius).toBe('standard')
   })
 })

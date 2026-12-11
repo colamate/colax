@@ -10,6 +10,7 @@ import {
   bigint,
   boolean,
   char,
+  decimal,
   index,
   int,
   json,
@@ -184,6 +185,12 @@ export const holaSessions = mysqlTable(
     title: varchar('title', { length: 255 }).notNull(),
     providerKind: varchar('provider_kind', { length: 32 }),
     model: varchar('model', { length: 128 }),
+    /** 会话级推理等级；null 表示跟随模型默认值。 */
+    reasoningEffort: varchar('reasoning_effort', { length: 16 }),
+    /** 会话级上下文窗口覆盖；null 表示跟随模型目录或供应商默认。 */
+    contextWindow: int('context_window', { unsigned: true }),
+    /** 会话级最大输出覆盖；null 表示跟随模型目录或供应商默认。 */
+    maxOutput: int('max_output', { unsigned: true }),
     projectId: varchar('project_id', { length: 36 }).references(() => openbotProjects.id, {
       onDelete: 'set null',
     }),
@@ -283,6 +290,14 @@ export const providerModels = mysqlTable(
     contextWindow: int('context_window', { unsigned: true }),
     /** 单模型最大输出覆盖；null 时用供应商级 `max_output`。 */
     maxOutput: int('max_output', { unsigned: true }),
+    /** 单模型输入价格（USD / 百万 tokens）；null 表示未设置。 */
+    inputPrice: decimal('input_price', { precision: 10, scale: 4, mode: 'number' }),
+    /** 单模型输出价格（USD / 百万 tokens）；null 表示未设置。 */
+    outputPrice: decimal('output_price', { precision: 10, scale: 4, mode: 'number' }),
+    /** 模型是否可被会话选择；默认启用，停用后不会出现在选择器。 */
+    enabled: boolean('enabled').notNull().default(true),
+    /** 模型支持的输入类型（文本/图片/视频/音频）；null 视为仅文本。 */
+    modalities: json('modalities').$type<string[]>(),
     ...timestamps,
   },
   (table) => [

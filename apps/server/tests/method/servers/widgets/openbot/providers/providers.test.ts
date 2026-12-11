@@ -398,6 +398,9 @@ describe('/openbot/providers', () => {
       workspaceDir: null,
       providerKind: 'anthropic',
       model: null,
+      reasoningEffort: null,
+      contextWindow: null,
+      maxOutput: null,
     })
     expect(route.patch).toBeDefined()
     const patch = await readFile(route.patch as string, 'utf8')
@@ -446,9 +449,112 @@ describe('/openbot/providers', () => {
       workspaceDir: null,
       providerKind: 'custom',
       model: 'kimi-k2.6',
+      reasoningEffort: null,
+      contextWindow: null,
+      maxOutput: null,
     })
     const patch = await readFile(route.patch as string, 'utf8')
     expect(patch).toContain('contextWindow: 262144')
     expect(patch).toContain('maxTokens: 16384')
+  })
+
+  it('persists per-model enablement and input modalities', async () => {
+    const token = await register('provider-modalities')
+    const created = await createProvider(token, {
+      kind: 'custom',
+      label: '多模态网关',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      models: [
+        { model: 'vision', enabled: false, modalities: ['text', 'image'] },
+        { model: 'plain' },
+      ],
+    })
+    expect(created.statusCode).toBe(201)
+    const models = created.json().provider.models as Array<{
+      model: string
+      enabled: boolean
+      modalities: string[]
+    }>
+    expect(models.find((item) => item.model === 'vision')).toMatchObject({
+      enabled: false,
+      modalities: ['text', 'image'],
+    })
+    expect(models.find((item) => item.model === 'plain')).toMatchObject({
+      enabled: true,
+      modalities: ['text'],
+    })
+
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: `/openbot/providers/${created.json().provider.id as string}`,
+      headers: bearer(token),
+      payload: {
+        models: [
+          { model: 'vision', enabled: true, modalities: ['text'] },
+          { model: 'plain', enabled: false },
+        ],
+      },
+    })
+    expect(updated.statusCode).toBe(200)
+    const next = updated.json().provider.models as Array<{
+      model: string
+      enabled: boolean
+      modalities: string[]
+    }>
+    expect(next.find((item) => item.model === 'vision')).toMatchObject({
+      enabled: true,
+      modalities: ['text'],
+    })
+    expect(next.find((item) => item.model === 'plain')).toMatchObject({ enabled: false })
+  })
+
+  it('persists model prices and fills missing prices from the vendor catalog', async () => {
+    const token = await register('provider-prices')
+
+    const created = await createProvider(token, {
+      kind: 'openai',
+      label: 'OpenAI 报价',
+      vendorId: 'openai',
+      models: [
+        {
+          model: 'gpt-4o',
+          contextWindow: 131072,
+          maxOutput: 16384,
+          inputPrice: 0.5,
+          outputPrice: 1.25,
+        },
+      ],
+    })
+    expect(created.statusCode).toBe(201)
+    const priced = (
+      created.json().provider.models as Array<{
+        model: string
+        inputPrice: number | null
+        outputPrice: number | null
+      }>
+    ).find((item) => item.model === 'gpt-4o')
+    expect(priced).toMatchObject({ model: 'gpt-4o', inputPrice: 0.5, outputPrice: 1.25 })
+
+    const catalogBacked = await createProvider(token, {
+      kind: 'openai',
+      label: 'OpenAI 目录价',
+      vendorId: 'openai',
+      model: 'gpt-4o-mini',
+    })
+    expect(catalogBacked.statusCode).toBe(201)
+    const fallback = catalogBacked.json().provider.models[0] as {
+      inputPrice: number | null
+      outputPrice: number | null
+    }
+    expect(fallback.inputPrice).toBe(0.15)
+    expect(fallback.outputPrice).toBe(0.6)
+
+    const negative = await createProvider(token, {
+      kind: 'custom',
+      label: '坏价格',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      models: [{ model: 'm1', inputPrice: -1 }],
+    })
+    expect(negative.statusCode).toBe(400)
   })
 })

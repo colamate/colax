@@ -205,6 +205,56 @@ describe('/sessions soft delete', () => {
     expect(cleared.json().session.model).toBeNull()
   })
 
+  it('persists per-session reasoning effort, context and output overrides', async () => {
+    const token = await register('session-params')
+    const created = await app.inject({
+      method: 'POST',
+      url: '/sessions',
+      headers: bearer(token),
+      payload: { title: '参数会话' },
+    })
+    expect(created.statusCode).toBe(201)
+    const sessionId = created.json().session.id as string
+
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(token),
+      payload: {
+        reasoningEffort: 'high',
+        contextWindow: 65536,
+        maxOutput: 4096,
+      },
+    })
+    expect(patched.statusCode).toBe(200)
+    expect(patched.json().session).toMatchObject({
+      reasoningEffort: 'high',
+      contextWindow: 65536,
+      maxOutput: 4096,
+    })
+
+    const cleared = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(token),
+      payload: { reasoningEffort: null, contextWindow: null, maxOutput: null },
+    })
+    expect(cleared.statusCode).toBe(200)
+    expect(cleared.json().session).toMatchObject({
+      reasoningEffort: null,
+      contextWindow: null,
+      maxOutput: null,
+    })
+
+    const invalid = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(token),
+      payload: { reasoningEffort: 'extreme' },
+    })
+    expect(invalid.statusCode).toBe(400)
+  })
+
   it('soft deletes through DELETE without touching a user-provided directory', async () => {
     const token = await register('soft-delete-single')
     const created = await app.inject({

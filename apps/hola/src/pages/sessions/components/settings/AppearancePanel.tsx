@@ -9,15 +9,36 @@ import type { ReactElement } from 'react'
 
 import { Separator } from '@/widgets/ui/separator'
 import { cx } from '@/widgets/lib/cx'
-import type { Density, Preferences, ThemeMode } from '../../../../common/config/preferences'
+import type {
+  Density,
+  FontSize,
+  Preferences,
+  RadiusScale,
+  ThemeMode,
+} from '../../../../common/config/preferences'
 import styles from './AppearancePanel.module.css'
 
-/** 外观：主题、密度与实时预览。 */
+/** 主题色预设：覆盖常用语义色，避免只能依赖取色器。 */
+const COLOR_SWATCHES: readonly string[] = [
+  '#4176e6',
+  '#0d9f6e',
+  '#e5484d',
+  '#d97706',
+  '#8b5cf6',
+  '#0f1115',
+]
+
+/**
+ * 外观主题：明暗、主题色、字号、圆角、密度与实时预览。
+ * 所有改动即时写入偏好并驱动根节点 `data-hola-*` 属性。
+ */
 export function AppearancePanel(props: {
   preferences: Preferences
   onChange(next: Preferences): void
 }): ReactElement {
   const { preferences } = props
+  const patch = (next: Partial<Preferences>): void => props.onChange({ ...preferences, ...next })
+
   return (
     <div className={styles.panel}>
       <section className={styles.section}>
@@ -25,7 +46,7 @@ export function AppearancePanel(props: {
         <p className={styles.hint}>跟随系统会随操作系统自动切换明暗。</p>
         <OptionGroup<ThemeMode>
           value={preferences.themeMode}
-          onChange={(themeMode) => props.onChange({ ...preferences, themeMode })}
+          onChange={(themeMode) => patch({ themeMode })}
           options={[
             { value: 'light', label: '明亮模式' },
             { value: 'dark', label: '暗黑模式' },
@@ -37,11 +58,74 @@ export function AppearancePanel(props: {
       <Separator />
 
       <section className={styles.section}>
+        <div className={styles.title}>主题色</div>
+        <p className={styles.hint}>用于按钮、选中态与聚焦描边，可任选预设或自定义色值。</p>
+        <div className={styles.swatches}>
+          {COLOR_SWATCHES.map((color) => (
+            <button
+              key={color}
+              type="button"
+              className={cx(
+                styles.swatch,
+                preferences.primaryColor.toLowerCase() === color.toLowerCase() &&
+                  styles.swatchActive,
+              )}
+              style={{ backgroundColor: color }}
+              aria-label={`主题色 ${color}`}
+              aria-pressed={preferences.primaryColor.toLowerCase() === color.toLowerCase()}
+              onClick={() => patch({ primaryColor: color })}
+            />
+          ))}
+          <label className={styles.colorPicker}>
+            <input
+              type="color"
+              value={preferences.primaryColor}
+              aria-label="自定义主题色"
+              onChange={(event) => patch({ primaryColor: event.target.value })}
+            />
+            <span className={styles.colorPickerText}>自定义</span>
+          </label>
+        </div>
+      </section>
+
+      <Separator />
+
+      <section className={styles.section}>
+        <div className={styles.title}>字体大小</div>
+        <p className={styles.hint}>只缩放文字层级，不改变控件高度与布局间距。</p>
+        <OptionGroup<FontSize>
+          value={preferences.fontSize}
+          onChange={(fontSize) => patch({ fontSize })}
+          options={[
+            { value: 'small', label: '小' },
+            { value: 'standard', label: '标准' },
+            { value: 'large', label: '大' },
+          ]}
+        />
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.title}>圆角</div>
+        <p className={styles.hint}>统一调整控件、卡片与弹层的圆角阶梯。</p>
+        <OptionGroup<RadiusScale>
+          value={preferences.radius}
+          onChange={(radius) => patch({ radius })}
+          options={[
+            { value: 'small', label: '小' },
+            { value: 'standard', label: '标准' },
+            { value: 'large', label: '大' },
+          ]}
+        />
+      </section>
+
+      <Separator />
+
+      <section className={styles.section}>
         <div className={styles.title}>布局</div>
         <p className={styles.hint}>调整控件高度与留白，长列表更适合紧凑布局。</p>
         <OptionGroup<Density>
           value={preferences.density}
-          onChange={(density) => props.onChange({ ...preferences, density })}
+          onChange={(density) => patch({ density })}
           options={[
             { value: 'compact', label: '紧凑' },
             { value: 'standard', label: '标准' },

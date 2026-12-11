@@ -5,23 +5,17 @@
  * Write By: AI
  */
 
-import { useRef, type KeyboardEvent, type ReactElement } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
-import { ArrowUp, Check, ChevronDown, Cpu, Image, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, ChevronDown, Cpu, Image, Paperclip, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/widgets/ui/dropdown-menu'
 import { Spinner } from '@/widgets/ui/spinner'
 import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { cx } from '@/widgets/lib/cx'
-import { describeModelChoice } from '../lib/provider-models'
 import type { AttachmentDraft } from '../interface/types'
+import type { ModelModality } from '../../../widgets/api/interface/providers'
+import { ModelPickerDialog, type ModelSelection } from './ModelPickerDialog'
 import styles from './Composer.module.css'
 
 /** 输入区可选的模型供应商组合：主行 + 完整表达所需的元数据行。 */
@@ -37,6 +31,8 @@ export interface ModelChoice {
   reasoningEfforts: readonly string[] | null
   /** 供应商是否开启推理（档位未知时的兜底表达）。 */
   reasoning: boolean
+  /** 支持的输入类型；用于选择器提示与附件能力。 */
+  modalities: readonly ModelModality[]
 }
 
 /**
@@ -52,17 +48,17 @@ export function Composer(props: {
   hasSelection: boolean
   currentModelLabel: string
   defaultModelLabel: string
-  isDefaultModel: boolean
   modelChoices: ModelChoice[]
-  isChoiceActive: (kind: string, model: string) => boolean
+  modelSelection: ModelSelection
   pendingAttachments: AttachmentDraft[]
   onRemoveAttachment: (index: number) => void
   onAddFiles: (files: FileList | null) => void
-  onChooseModel: (kind: string | null, model: string | null) => void
+  onChooseModel: (next: ModelSelection) => void
   onSend: () => void
   onStop: () => void
 }): ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   return (
     <div
@@ -138,53 +134,18 @@ export function Composer(props: {
             <TooltipContent>添加附件（仅索引，不上传）</TooltipContent>
           </Tooltip>
 
-          {!props.hasSelection ? (
-            <span className={styles.modelStatic}>
-              <Cpu />
-              {props.defaultModelLabel}
-            </span>
-          ) : (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className={styles.modelTrigger}>
-                  <Cpu />
-                  {props.currentModelLabel}
-                  <ChevronDown />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className={styles.modelMenu}>
-                <DropdownMenuItem onSelect={() => props.onChooseModel(null, null)}>
-                  <Check
-                    className={cx(styles.checkIcon, !props.isDefaultModel && styles.checkHidden)}
-                  />
-                  跟随默认 · {props.defaultModelLabel}
-                </DropdownMenuItem>
-                {props.modelChoices.map((choice) => {
-                  const meta = describeModelChoice(choice)
-                  return (
-                    <DropdownMenuItem
-                      key={choice.id}
-                      onSelect={() => props.onChooseModel(choice.kind, choice.model)}
-                    >
-                      <Check
-                        className={cx(
-                          styles.checkIcon,
-                          !props.isChoiceActive(choice.kind, choice.model) && styles.checkHidden,
-                        )}
-                      />
-                      <span className={styles.choiceText}>
-                        <span>{choice.label}</span>
-                        {meta !== null && <span className={styles.choiceMeta}>{meta}</span>}
-                      </span>
-                    </DropdownMenuItem>
-                  )
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-
           <div className={styles.right}>
-            <span className={styles.shortcut}>Enter 发送 · Shift+Enter 换行</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={styles.modelTrigger}
+              aria-label="模型与参数"
+              onClick={() => setPickerOpen(true)}
+            >
+              <Cpu />
+              {props.hasSelection ? props.currentModelLabel : props.defaultModelLabel}
+              <ChevronDown />
+            </Button>
             {props.streaming ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -214,6 +175,18 @@ export function Composer(props: {
           </div>
         </div>
       </div>
+
+      <ModelPickerDialog
+        open={pickerOpen}
+        current={props.modelSelection}
+        choices={props.modelChoices}
+        defaultModelLabel={props.defaultModelLabel}
+        onOpenChange={setPickerOpen}
+        onApply={(next) => {
+          props.onChooseModel(next)
+          setPickerOpen(false)
+        }}
+      />
 
       {(props.streaming || props.stopped) && (
         <div className={styles.status}>

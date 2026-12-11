@@ -29,6 +29,14 @@ export interface ProviderModelItem {
   position: number
   contextWindow: number | null
   maxOutput: number | null
+  /** 输入价格（USD / 百万 tokens）；null 表示未设置。 */
+  inputPrice: number | null
+  /** 输出价格（USD / 百万 tokens）；null 表示未设置。 */
+  outputPrice: number | null
+  /** 是否允许会话选择该模型。 */
+  enabled: boolean
+  /** 支持的输入类型；服务端把 null 归一化为仅文本。 */
+  modalities: readonly string[]
   /** 厂商目录回填的推理档位；未知时为 null，仅用于展示。 */
   reasoningEfforts: readonly string[] | null
 }
@@ -180,11 +188,16 @@ export async function testProviderConnection(
 function toPublic(row: ProviderRow, models: ProviderModelItem[]): PublicProvider {
   const defaults = providerDefaults(row.kind)
   const vendor = row.vendorId === null ? undefined : getVendor(row.vendorId)
-  const withEfforts = models.map((item) => ({
-    ...item,
-    reasoningEfforts:
-      vendor?.models.find((entry) => entry.id === item.model)?.reasoningEfforts ?? null,
-  }))
+  const withEfforts = models.map((item) => {
+    const catalog = vendor?.models.find((entry) => entry.id === item.model)
+    return {
+      ...item,
+      // 已存价格优先，其次回填厂商目录（不落库），用户编辑后覆盖目录值。
+      inputPrice: item.inputPrice ?? catalog?.inputPrice ?? null,
+      outputPrice: item.outputPrice ?? catalog?.outputPrice ?? null,
+      reasoningEfforts: catalog?.reasoningEfforts ?? null,
+    }
+  })
   return {
     id: row.id,
     kind: row.kind,
@@ -216,6 +229,10 @@ async function loadModels(providerId: string): Promise<ProviderModelItem[]> {
       position: providerModels.position,
       contextWindow: providerModels.contextWindow,
       maxOutput: providerModels.maxOutput,
+      inputPrice: providerModels.inputPrice,
+      outputPrice: providerModels.outputPrice,
+      enabled: providerModels.enabled,
+      modalities: providerModels.modalities,
     })
     .from(providerModels)
     .where(eq(providerModels.providerId, providerId))
@@ -226,16 +243,24 @@ async function loadModels(providerId: string): Promise<ProviderModelItem[]> {
     position: row.position,
     contextWindow: row.contextWindow,
     maxOutput: row.maxOutput,
+    inputPrice: row.inputPrice,
+    outputPrice: row.outputPrice,
+    enabled: row.enabled,
+    modalities: row.modalities ?? ['text'],
     // 推理档位由 toPublic 按 vendorId 回填，这里先占位。
     reasoningEfforts: null,
   }))
 }
 
-/** 目录条目的归一化形态：字符串只带 id，对象可带单模型容量覆盖。 */
+/** 目录条目的归一化形态：字符串只带 id，对象可带单模型容量与价格覆盖。 */
 export interface NormalizedModelEntry {
   model: string
   contextWindow: number | null
   maxOutput: number | null
+  inputPrice: number | null
+  outputPrice: number | null
+  enabled: boolean
+  modalities: string[]
 }
 
 /**
@@ -259,19 +284,32 @@ async function saveModels(
       position: index,
       contextWindow: item.contextWindow,
       maxOutput: item.maxOutput,
+      inputPrice: item.inputPrice,
+      outputPrice: item.outputPrice,
+      enabled: item.enabled,
+      modalities: [...item.modalities],
     })),
   )
 }
 
 /**
- * 去重并保序，供创建/更新入口共用；同名条目以后出现的补齐缺失容量。
+ * 去重并保序，供创建/更新入口共用；同名条目以后出现的补齐缺失容量与价格。
  *
- * @param models 字符串或带容量的对象数组
+ * @param models 字符串或带容量/价格的对象数组
  * @returns 去重后的条目，顺序即首次出现顺序
  */
 function normalizeModelEntries(
   models: readonly (
-    string | { model: string; contextWindow?: number | null; maxOutput?: number | null }
+    | string
+    | {
+        model: string
+        contextWindow?: number | null
+        maxOutput?: number | null
+        inputPrice?: number | null
+        outputPrice?: number | null
+        enabled?: boolean
+        modalities?: readonly string[]
+      }
   )[],
 ): NormalizedModelEntry[] {
   const merged = new Map<string, NormalizedModelEntry>()
@@ -289,6 +327,18 @@ function normalizeModelEntries(
         if (existing.maxOutput === null && entry.maxOutput != null) {
           existing.maxOutput = entry.maxOutput
         }
+        if (existing.inputPrice === null && entry.inputPrice != null) {
+          existing.inputPrice = entry.inputPrice
+        }
+        if (existing.outputPrice === null && entry.outputPrice != null) {
+          existing.outputPrice = entry.outputPrice
+        }
+        if (entry.enabled === true) {
+          existing.enabled = true
+        }
+        if (entry.modalities !== undefined && entry.modalities.length > 0) {
+          existing.modalities = [...new Set([...existing.modalities, ...entry.modalities])]
+        }
       }
       continue
     }
@@ -296,6 +346,10 @@ function normalizeModelEntries(
       model: name,
       contextWindow: typeof entry === 'string' ? null : (entry.contextWindow ?? null),
       maxOutput: typeof entry === 'string' ? null : (entry.maxOutput ?? null),
+      inputPrice: typeof entry === 'string' ? null : (entry.inputPrice ?? null),
+      outputPrice: typeof entry === 'string' ? null : (entry.outputPrice ?? null),
+      enabled: typeof entry === 'string' ? true : (entry.enabled ?? true),
+      modalities: typeof entry === 'string' ? ['text'] : [...new Set(entry.modalities ?? ['text'])],
     })
   }
   return [...merged.values()]
@@ -336,6 +390,10 @@ export async function listProviders(ownerId: string): Promise<PublicProvider[]> 
       position: providerModels.position,
       contextWindow: providerModels.contextWindow,
       maxOutput: providerModels.maxOutput,
+      inputPrice: providerModels.inputPrice,
+      outputPrice: providerModels.outputPrice,
+      enabled: providerModels.enabled,
+      modalities: providerModels.modalities,
     })
     .from(providerModels)
     .where(
@@ -354,6 +412,10 @@ export async function listProviders(ownerId: string): Promise<PublicProvider[]> 
       position: item.position,
       contextWindow: item.contextWindow,
       maxOutput: item.maxOutput,
+      inputPrice: item.inputPrice,
+      outputPrice: item.outputPrice,
+      enabled: item.enabled,
+      modalities: item.modalities ?? ['text'],
       // 推理档位由 toPublic 按 vendorId 回填，这里先占位。
       reasoningEfforts: null,
     })
@@ -401,7 +463,15 @@ export async function createProvider(ownerId: string, input: CreateInput): Promi
   const seeds = input.models ?? (defaultModel === null ? [] : [defaultModel])
   const directory = normalizeModelEntries(seeds)
   if (defaultModel !== null && !directory.some((item) => item.model === defaultModel)) {
-    directory.unshift({ model: defaultModel, contextWindow: null, maxOutput: null })
+    directory.unshift({
+      model: defaultModel,
+      contextWindow: null,
+      maxOutput: null,
+      inputPrice: null,
+      outputPrice: null,
+      enabled: true,
+      modalities: ['text'],
+    })
   }
   const effectiveModel = defaultModel ?? directory[0]?.model ?? null
   await db.transaction(async (tx) => {
@@ -512,14 +582,30 @@ export async function updateProvider(
         model !== null &&
         !directory.some((item) => item.model === model)
       ) {
-        directory.unshift({ model, contextWindow: null, maxOutput: null })
+        directory.unshift({
+          model,
+          contextWindow: null,
+          maxOutput: null,
+          inputPrice: null,
+          outputPrice: null,
+          enabled: true,
+          modalities: ['text'],
+        })
       }
       await saveModels(tx, id, directory)
     } else if (model !== undefined && model !== null) {
       if (!existingEntries.some((item) => item.model === model)) {
         await saveModels(tx, id, [
-          { model, contextWindow: null, maxOutput: null },
-          ...existingEntries,
+          {
+            model,
+            contextWindow: null,
+            maxOutput: null,
+            inputPrice: null,
+            outputPrice: null,
+            enabled: true,
+            modalities: ['text'],
+          },
+          ...existingEntries.map((item) => ({ ...item, modalities: [...item.modalities] })),
         ])
       }
     }

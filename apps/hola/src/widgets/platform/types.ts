@@ -15,6 +15,8 @@
 export interface PlatformAdapter {
   /** Build-time target name, used for diagnostics only. */
   readonly name: 'web' | 'desktop'
+  /** 部署形态：Web、Docker 容器或桌面外壳。 */
+  readonly deployType: 'web' | 'docker' | 'desktop'
   /** Base URL of the Hola Server API. */
   readonly apiBase: string
   /** Domain attribute for the shared `colax.auth.v1` cookie, if any. */

@@ -113,17 +113,6 @@
   color: var(--c-fg-2);
 }
 
-.modelStatic {
-  display: flex;
-  height: 32px;
-  align-items: center;
-  gap: var(--sp-1-5);
-  border-radius: var(--r-full);
-  padding: 0 var(--sp-2);
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
 .modelTrigger {
   height: 32px;
   gap: var(--sp-1-5);
@@ -143,18 +132,6 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
-}
-
-.shortcut {
-  display: none;
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-@media (min-width: 640px) {
-  .shortcut {
-    display: inline;
-  }
 }
 
 .send {

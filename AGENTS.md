@@ -80,8 +80,16 @@ pnpm build
   `*.module.css` 声明，禁止再写工具类。Manager 已按同一规则迁移（见下方样式规则）。
 - Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/sessions/*`）：264px 可折叠侧栏（品牌、新对话、
   会话搜索、项目分组、账户），正文限宽居中；输入区是一体化圆角卡片，附件/模型/发送/停止都在卡内；
-  助手消息直接铺在画布上，右侧属性改为按需抽屉。主题（明亮/暗黑/跟随系统）、密度、供应商与扩展在设置抽屉；
-  偏好存 `colax.hola.preferences.v1`，会话展示存 `colax.hola.session-view.v1`。
+  助手消息直接铺在画布上，右侧属性改为按需抽屉。设置抽屉含用户中心、外观主题（明暗 / 主题色 / 字号 /
+  圆角 / 密度）、供应商、模型管理、扩展、程序与关于；偏好存 `colax.hola.preferences.v1`，
+  会话展示存 `colax.hola.session-view.v1`。模型管理按供应商分组统管启停、输入类型
+  （`provider_models.enabled` / `modalities`）、容量与单价（USD / 1M tokens，落库于
+  `input_price` / `output_price`）；目录价缺失时回填 `vendors.catalog.ts` 的静态报价，用户编辑后以库内值为准。
+  「关于」页集中展示版本、部署形态（web / docker / desktop）与 `/healthz` 服务器连接状态及地址，
+  顶栏不再保留连接圆点。
+- 输入区的模型选择器打开「模型与参数」弹窗，可覆盖当前会话的 `model` / `reasoningEffort` /
+  `contextWindow` / `maxOutput`（落库于 `hola_sessions` 同名列）；会话级参数优先于模型目录与供应商默认值，
+  并参与 `chatRouteKey`，变化时重建运行时。
 - **会话页内置 AI 对话**（不跳转 Harness Web）：Server 在 `servers/widgets/chat/*` 为会话按需拉起
   `dsh --profile sdk`，经 JSON-RPC 驱动并用 SSE 流式转到 Hola，聊天记录写 `hola_session_events`
   （`chat/user` / `chat/assistant` / `chat/reasoning` / `chat/tool-call` / `chat/tool-result` / `chat/stop`）。
@@ -308,7 +316,8 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 - **Hola 不使用 Tailwind**：样式写在组件同名 `*.module.css` 中（语义类名 + 文件头），通过 `styles.xxx` 引用；
   跨组件复用的只有布局原语 `src/common/styles/layout.module.css` 与浮层共用样式 `widgets/ui/overlay.module.css`。
   颜色/圆角/间距/字号一律引用 `src/common/styles/tokens.css` 的变量，禁止在组件里写死色值或像素。
-  暗色由 `data-hola-theme` 驱动、密度由 `data-hola-density` 驱动，强调色由偏好写入 `--c-accent`。
+  暗色由 `data-hola-theme` 驱动、密度由 `data-hola-density` 驱动、字号与圆角分别由 `data-hola-font` /
+  `data-hola-radius` 覆盖令牌，强调色由偏好写入 `--c-accent`。
 - **Manager 与 Hola 同一套样式规则**：已移除 Tailwind，改用 CSS Modules + 设计令牌
   （`apps/manager/src/common/styles/{tokens,base,layout}.module.css`，组件同名 `*.module.css`）。
   暗色由 `data-manager-theme`、字号由 `data-manager-font`、密度由 `data-manager-density` 驱动，

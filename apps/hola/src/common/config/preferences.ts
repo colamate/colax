@@ -14,6 +14,10 @@ export const SESSION_VIEW_KEY = 'colax.hola.session-view.v1'
 export type ThemeMode = 'light' | 'dark' | 'system'
 /** UI 密度，影响控件高度与留白。 */
 export type Density = 'compact' | 'standard' | 'relaxed'
+/** 字号档位：只缩放字阶，不改变控件尺寸。 */
+export type FontSize = 'small' | 'standard' | 'large'
+/** 圆角档位：覆盖圆角令牌阶梯。 */
+export type RadiusScale = 'small' | 'standard' | 'large'
 /** 会话列表展示方式。 */
 export type SessionView = 'flat' | 'project'
 /** 工作区会话筛选：全部（含已归档）/ 仅进行中 / 仅已归档。 */
@@ -26,6 +30,8 @@ export interface Preferences {
   themeMode: ThemeMode
   density: Density
   primaryColor: string
+  fontSize: FontSize
+  radius: RadiusScale
 }
 
 /** 首次访问或存储损坏时使用的默认偏好。 */
@@ -33,6 +39,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   themeMode: 'system',
   density: 'standard',
   primaryColor: '#4176e6',
+  fontSize: 'standard',
+  radius: 'standard',
 }
 
 /**
@@ -43,6 +51,8 @@ const LEGACY_PRIMARY_COLORS = new Set(['#1677ff'])
 
 const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system']
 const DENSITIES: readonly Density[] = ['compact', 'standard', 'relaxed']
+const FONT_SIZES: readonly FontSize[] = ['small', 'standard', 'large']
+const RADIUS_SCALES: readonly RadiusScale[] = ['small', 'standard', 'large']
 
 function isThemeMode(value: unknown): value is ThemeMode {
   return typeof value === 'string' && THEME_MODES.includes(value as ThemeMode)
@@ -50,6 +60,14 @@ function isThemeMode(value: unknown): value is ThemeMode {
 
 function isDensity(value: unknown): value is Density {
   return typeof value === 'string' && DENSITIES.includes(value as Density)
+}
+
+function isFontSize(value: unknown): value is FontSize {
+  return typeof value === 'string' && FONT_SIZES.includes(value as FontSize)
+}
+
+function isRadiusScale(value: unknown): value is RadiusScale {
+  return typeof value === 'string' && RADIUS_SCALES.includes(value as RadiusScale)
 }
 
 /** 逐字段解析存储值，旧版本只缺某个字段时仍保留其余偏好。 */
@@ -69,6 +87,8 @@ export function parsePreferences(raw: string | null | undefined): Preferences {
             ? DEFAULT_PREFERENCES.primaryColor
             : parsed.primaryColor
           : DEFAULT_PREFERENCES.primaryColor,
+      fontSize: isFontSize(parsed.fontSize) ? parsed.fontSize : DEFAULT_PREFERENCES.fontSize,
+      radius: isRadiusScale(parsed.radius) ? parsed.radius : DEFAULT_PREFERENCES.radius,
     }
   } catch {
     return DEFAULT_PREFERENCES

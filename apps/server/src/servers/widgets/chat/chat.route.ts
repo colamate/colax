@@ -36,6 +36,8 @@ export interface ChatRoute {
   contextWindow: number
   maxOutput: number | null
   reasoning: boolean
+  /** 会话级推理等级；null 表示交给模型默认值。 */
+  reasoningEffort: string | null
   /** 供应商类型，决定写入 patch 的接线协议；变化时必须重启运行时。 */
   kind: ProviderKind
   /** 由 profile 自带路由时为 `undefined`，否则指向临时 patch 文件。 */
@@ -74,6 +76,7 @@ export async function resolveChatRoute(
       contextWindow: 131_072,
       maxOutput: null,
       reasoning: false,
+      reasoningEffort: session.reasoningEffort,
       kind: 'custom',
     }
     if (fallback.provider === 'deepseek-official') {
@@ -84,14 +87,32 @@ export async function resolveChatRoute(
   }
 
   const provider = configured.provider
-  const directory = provider.models.map((item) => ({
-    id: item.model,
-    contextWindow: item.contextWindow,
-    maxOutput: item.maxOutput,
-  }))
   const selected = session.model ?? provider.model ?? env.OPENBOT_CHAT_MODEL
+  const selectedEntry = provider.models.find((item) => item.model === selected)
+  const directory = provider.models
+    .filter((item) => item.enabled)
+    .map((item) => ({
+      id: item.model,
+      contextWindow: item.contextWindow,
+      maxOutput: item.maxOutput,
+    }))
   if (!directory.some((item) => item.id === selected)) {
-    directory.push({ id: selected, contextWindow: null, maxOutput: null })
+    directory.push({
+      id: selected,
+      contextWindow: selectedEntry?.contextWindow ?? null,
+      maxOutput: selectedEntry?.maxOutput ?? null,
+    })
+  }
+  // 会话级参数优先：它们覆盖模型目录与供应商默认值，并写入 patch 的对应条目。
+  const contextWindow =
+    session.contextWindow ?? selectedEntry?.contextWindow ?? provider.contextWindow ?? 131_072
+  const maxOutput = session.maxOutput ?? selectedEntry?.maxOutput ?? provider.maxOutput
+  if (session.contextWindow !== null || session.maxOutput !== null) {
+    const target = directory.find((item) => item.id === selected)
+    if (target !== undefined) {
+      target.contextWindow = session.contextWindow ?? target.contextWindow
+      target.maxOutput = session.maxOutput ?? target.maxOutput
+    }
   }
   const route: ChatRoute = {
     provider: 'colax-user',
@@ -105,9 +126,10 @@ export async function resolveChatRoute(
     apiKeyEnv: provider.apiKeyEnv ?? 'COLAX_PROVIDER_KEY',
     apiKey: configured.apiKey ?? process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? '',
     compat: provider.compat,
-    contextWindow: provider.contextWindow ?? 131_072,
-    maxOutput: provider.maxOutput,
-    reasoning: provider.reasoning,
+    contextWindow,
+    maxOutput,
+    reasoning: provider.reasoning || session.reasoningEffort !== null,
+    reasoningEffort: session.reasoningEffort,
     kind: provider.kind,
   }
   route.patch = await writeChatPatch(home, route, provider.label, provider.kind)
@@ -121,7 +143,7 @@ export async function resolveChatRoute(
  * @returns 稳定的路由键
  */
 export function chatRouteKey(route: ChatRoute): string {
-  return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}|${wireForKind(route.kind)}|${JSON.stringify(route.models)}`
+  return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}|${String(route.reasoningEffort)}|${wireForKind(route.kind)}|${JSON.stringify(route.models)}`
 }
 
 async function writeChatPatch(

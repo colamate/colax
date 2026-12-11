@@ -192,6 +192,9 @@ export async function createSession(ownerId: string, input: CreateInput) {
       title: input.title ?? DEFAULT_SESSION_TITLE,
       providerKind: input.providerKind,
       model: input.model,
+      reasoningEffort: input.reasoningEffort ?? null,
+      contextWindow: input.contextWindow ?? null,
+      maxOutput: input.maxOutput ?? null,
       projectId: input.projectId,
       workspaceDir,
     })
@@ -215,6 +218,9 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
     ...(input.status !== undefined ? { status: input.status } : {}),
     ...(input.providerKind !== undefined ? { providerKind: input.providerKind } : {}),
     ...(input.model !== undefined ? { model: input.model } : {}),
+    ...(input.reasoningEffort !== undefined ? { reasoningEffort: input.reasoningEffort } : {}),
+    ...(input.contextWindow !== undefined ? { contextWindow: input.contextWindow } : {}),
+    ...(input.maxOutput !== undefined ? { maxOutput: input.maxOutput } : {}),
     ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
     ...(input.workspaceDir !== undefined ? { workspaceDir: input.workspaceDir } : {}),
   }

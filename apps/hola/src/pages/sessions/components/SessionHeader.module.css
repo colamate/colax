@@ -78,31 +78,6 @@
   gap: var(--sp-1);
 }
 
-.status {
-  display: none;
-  align-items: center;
-}
-
-@media (min-width: 640px) {
-  .status {
-    display: flex;
-  }
-}
-
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: var(--r-full);
-}
-
-.dotBooting {
-  background: var(--c-warn);
-}
-
-.dotReady {
-  background: var(--c-success);
-}
-
 .iconButton {
   color: var(--c-fg-2);
 }

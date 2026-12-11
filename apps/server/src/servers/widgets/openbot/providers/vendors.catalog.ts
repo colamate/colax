@@ -23,6 +23,10 @@ export interface VendorModelEntry {
   readonly maxOutput: number | null
   /** 可选的推理档位；null 表示未知或由网关默认决定 */
   readonly reasoningEfforts: readonly string[] | null
+  /** 输入价格（USD / 百万 tokens）；undefined 表示目录未收录 */
+  readonly inputPrice?: number
+  /** 输出价格（USD / 百万 tokens）；undefined 表示目录未收录 */
+  readonly outputPrice?: number
 }
 
 /** 一个厂商预设：接线、默认端点、密钥环境变量名与旗舰模型。 */
@@ -37,7 +41,7 @@ export interface VendorEntry {
   readonly hint: string
 }
 
-const VENDORS: readonly VendorEntry[] = [
+const BASE_VENDORS: readonly VendorEntry[] = [
   {
     id: 'openai',
     label: 'OpenAI',
@@ -240,6 +244,42 @@ const VENDORS: readonly VendorEntry[] = [
     hint: '自建网关/vLLM/其他中转：手动填写 OpenAI 兼容地址',
   },
 ]
+
+/**
+ * 目录模型的公开报价（USD / 百万 tokens），来源 models.dev。
+ * 只收录能按“厂商 + 模型 id”精确匹配的条目；不参与路由，仅用于模型管理展示。
+ */
+const VENDOR_PRICES: Readonly<Record<string, { input: number; output: number }>> = {
+  'openai/gpt-4o': { input: 2.5, output: 10 },
+  'openai/gpt-4o-mini': { input: 0.15, output: 0.6 },
+  'openai/gpt-5.5': { input: 5, output: 30 },
+  'anthropic/claude-haiku-4-5': { input: 1, output: 5 },
+  'deepseek/deepseek-chat': { input: 0.32, output: 0.89 },
+  'google/gemini-2.5-flash': { input: 0.3, output: 2.5 },
+  'google/gemini-2.5-pro': { input: 0.75, output: 3.75 },
+  'moonshotai/kimi-k2.6': { input: 0.95, output: 4 },
+  'moonshotai/kimi-k2.5': { input: 0.5, output: 2.5 },
+  'zhipuai/glm-4.5': { input: 0.6, output: 2.2 },
+  'zhipuai/glm-4.5-air': { input: 0.12, output: 0.9 },
+  'zhipuai/glm-4.5-flash': { input: 0, output: 0 },
+  'mistral/mistral-large-latest': { input: 0.7, output: 2.1 },
+  'mistral/mistral-small-latest': { input: 0.15, output: 0.6 },
+  'groq/llama-3.3-70b-versatile': { input: 0.59, output: 0.79 },
+}
+
+/**
+ * 把静态报价合并进目录模型；目录自身仍只维护能力位与容量。
+ * 引用同一对象的列表与详情因此拿到一致的价格。
+ */
+const VENDORS: readonly VendorEntry[] = BASE_VENDORS.map((vendor) => ({
+  ...vendor,
+  models: vendor.models.map((model) => {
+    const price = VENDOR_PRICES[`${vendor.id}/${model.id}`]
+    return price === undefined
+      ? model
+      : { ...model, inputPrice: price.input, outputPrice: price.output }
+  }),
+}))
 
 /**
  * 列出全部厂商预设（静态只读，可直接序列化返回）。

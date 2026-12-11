@@ -114,17 +114,114 @@
   padding: var(--sp-6) 0;
 }
 
-/* 表单 */
+/* 表单：弹窗比设置抽屉更小，避免盖住设置上下文。 */
 .formContent {
-  max-height: 85vh;
-  max-width: 672px;
+  display: flex;
+  max-height: min(600px, 82vh);
+  max-width: 640px;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+/* 标题常驻顶部，滚动只发生在表单区。 */
+.formHeader {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-popover);
+  padding: var(--sp-5) var(--sp-6) var(--sp-4);
+}
+
+.formScroll {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
   overflow-y: auto;
+  padding: var(--sp-5) var(--sp-6);
+}
+
+.fence {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+}
+
+.legend {
+  padding: 0 var(--sp-1-5);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.fenceBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.required {
+  margin-left: var(--sp-0);
+  color: var(--c-danger);
+}
+
+.formFooter {
+  flex-shrink: 0;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-popover);
+  padding: var(--sp-3) var(--sp-6);
+}
+
+.detectButton {
+  margin-right: auto;
+}
+
+.detectOk {
+  font-size: var(--fs-sm);
+  color: var(--c-success);
+}
+
+.modeTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--c-hover);
+  padding: var(--sp-1);
+}
+
+.modeTab {
+  border-radius: var(--r-sm);
+  padding: var(--sp-1-5) var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.modeTab:hover {
+  color: var(--c-fg);
+}
+
+.modeTabActive {
+  background: var(--c-control-selected);
+  color: var(--c-fg);
 }
 
 .form {
   display: flex;
+  min-height: 0;
+  flex: 1;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: 0;
 }
 
 .grid2 {
@@ -133,19 +230,9 @@
   grid-template-columns: 1fr;
 }
 
-.grid3 {
-  display: grid;
-  gap: var(--sp-4);
-  grid-template-columns: 1fr;
-}
-
 @media (min-width: 640px) {
   .grid2 {
     grid-template-columns: 1fr 1fr;
-  }
-
-  .grid3 {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -182,99 +269,6 @@
 .error {
   font-size: var(--fs-base);
   color: var(--c-danger);
-}
-
-/* 连通性测试 */
-.testBlock {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.testOk {
-  flex-basis: 100%;
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
-.modelChip {
-  margin: var(--sp-0) var(--sp-1) var(--sp-0) 0;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-full);
-  background: transparent;
-  color: var(--c-fg);
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  padding: var(--sp-0) var(--sp-2-5);
-}
-
-.modelChip:hover {
-  border-color: var(--c-accent);
-  color: var(--c-accent);
-}
-
-/* 模型目录 */
-.directoryList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.directoryRow {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-0);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  padding: var(--sp-0) var(--sp-1) var(--sp-0) var(--sp-2-5);
-}
-
-.directoryName {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-}
-
-.directoryMeta {
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.miniButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--c-fg-2);
-  cursor: pointer;
-}
-
-.miniButton:hover {
-  color: var(--c-fg);
-}
-
-.miniButton svg {
-  width: 14px;
-  height: 14px;
-}
-
-.modelCheck {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-  margin: var(--sp-0) var(--sp-1) var(--sp-0) 0;
-  cursor: pointer;
 }
 
 .linkButton {

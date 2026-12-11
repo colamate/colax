@@ -5,14 +5,24 @@
  * Write By: AI
  */
 
-/** 供应商目录中的一个模型条目：含单模型容量覆盖。 */
-/** 供应商目录中的一个模型条目：含单模型容量覆盖与推理档位回填。 */
+/** 模型支持的输入类型；与 Server `ModelModalitySchema` 对齐。 */
+export type ModelModality = 'text' | 'image' | 'video' | 'audio'
+
+/** 供应商目录中的一个模型条目：含单模型容量覆盖、价格与推理档位回填。 */
 export interface ProviderModelItem {
   readonly id: string
   readonly model: string
   readonly position: number
   readonly contextWindow: number | null
   readonly maxOutput: number | null
+  /** 输入价格（USD / 百万 tokens）；null 表示未设置。 */
+  readonly inputPrice: number | null
+  /** 输出价格（USD / 百万 tokens）；null 表示未设置。 */
+  readonly outputPrice: number | null
+  /** 是否允许会话选择该模型。 */
+  readonly enabled: boolean
+  /** 支持的输入类型；服务端保证至少包含 text。 */
+  readonly modalities: readonly ModelModality[]
   readonly reasoningEfforts: readonly string[] | null
 }
 
@@ -69,19 +79,25 @@ export interface ProviderTestDraft {
   readonly providerId?: string | null
 }
 
-/** 目录条目：字符串只带 id，对象可带单模型容量覆盖。 */
+/** 目录条目：字符串只带 id，对象可带单模型容量、价格、启停与输入类型。 */
 export interface ProviderModelDraft {
   readonly model: string
   readonly contextWindow?: number | null
   readonly maxOutput?: number | null
+  readonly inputPrice?: number | null
+  readonly outputPrice?: number | null
+  readonly enabled?: boolean
+  readonly modalities?: readonly ModelModality[]
 }
 
-/** 厂商目录中的一个模型：请求 id + 上下文/输出 + 推理档位。 */
+/** 厂商目录中的一个模型：请求 id + 上下文/输出 + 推理档位与公开报价。 */
 export interface VendorModelEntry {
   readonly id: string
   readonly contextWindow: number | null
   readonly maxOutput: number | null
   readonly reasoningEfforts: readonly string[] | null
+  readonly inputPrice?: number
+  readonly outputPrice?: number
 }
 
 /** 厂商预设：接线协议、默认端点、密钥环境变量名与旗舰模型。 */

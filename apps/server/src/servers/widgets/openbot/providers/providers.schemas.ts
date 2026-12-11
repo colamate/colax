@@ -47,11 +47,22 @@ export const ProviderCompatSchema = z
     message: 'compat must name at least one switch',
   })
 
+/** 模型支持的输入类型；会话选择器据此过滤附件能力。 */
+export const ModelModalitySchema = z.enum(['text', 'image', 'video', 'audio'])
+
 /** 单模型容量覆盖；字符串形式只带 id（兼容旧客户端）。 */
 export const ProviderModelEntrySchema = z.object({
   model: z.string().trim().min(1).max(128),
   contextWindow: z.number().int().positive().max(10_000_000).nullable().optional(),
   maxOutput: z.number().int().positive().max(10_000_000).nullable().optional(),
+  /** 输入价格（USD / 百万 tokens）；0 表示免费，null 表示未设置。 */
+  inputPrice: z.number().min(0).max(10_000).nullable().optional(),
+  /** 输出价格（USD / 百万 tokens）；0 表示免费，null 表示未设置。 */
+  outputPrice: z.number().min(0).max(10_000).nullable().optional(),
+  /** 是否允许会话选择该模型；默认 true。 */
+  enabled: z.boolean().optional(),
+  /** 支持的输入类型；省略时按文本处理。 */
+  modalities: z.array(ModelModalitySchema).max(4).optional(),
 })
 
 /** 模型目录：去重保序在服务层做，这里只做形状与上限校验。 */

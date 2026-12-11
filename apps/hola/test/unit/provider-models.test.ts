@@ -12,8 +12,10 @@ import {
   describeModelChoice,
   expandModelChoices,
   formatContextWindow,
+  formatModelPrice,
   normalizeModelList,
   parseCompatJson,
+  parseOptionalPrice,
 } from '@/pages/sessions/lib/provider-models'
 
 function provider(overrides: Partial<ProviderItem> = {}): ProviderItem {
@@ -55,6 +57,10 @@ describe('expandModelChoices', () => {
             position: 0,
             contextWindow: 262144,
             maxOutput: null,
+            inputPrice: 2.5,
+            outputPrice: 10,
+            enabled: true,
+            modalities: ['text', 'image'],
             reasoningEfforts: ['low', 'high'],
           },
           {
@@ -63,6 +69,10 @@ describe('expandModelChoices', () => {
             position: 1,
             contextWindow: null,
             maxOutput: null,
+            inputPrice: null,
+            outputPrice: null,
+            enabled: true,
+            modalities: ['text'],
             reasoningEfforts: null,
           },
         ],
@@ -79,6 +89,7 @@ describe('expandModelChoices', () => {
         maxOutput: null,
         reasoningEfforts: ['low', 'high'],
         reasoning: false,
+        modalities: ['text', 'image'],
       },
       {
         id: 'p1:m2',
@@ -89,6 +100,7 @@ describe('expandModelChoices', () => {
         maxOutput: null,
         reasoningEfforts: null,
         reasoning: false,
+        modalities: ['text'],
       },
     ])
     expect(describeModelChoice(choices[0]!)).toBe('推理 low/high · 上下文 256K')
@@ -106,8 +118,30 @@ describe('expandModelChoices', () => {
         maxOutput: null,
         reasoningEfforts: null,
         reasoning: false,
+        modalities: ['text'],
       },
     ])
+  })
+
+  it('停用模型不进入选择器，输入类型随选项透出', () => {
+    const base = {
+      position: 0,
+      contextWindow: null,
+      maxOutput: null,
+      inputPrice: null,
+      outputPrice: null,
+      reasoningEfforts: null,
+    }
+    const choices = expandModelChoices([
+      provider({
+        models: [
+          { ...base, id: 'a', model: 'on', enabled: true, modalities: ['text', 'image'] },
+          { ...base, id: 'b', model: 'off', enabled: false, modalities: ['text'] },
+        ],
+      }),
+    ])
+    expect(choices).toHaveLength(1)
+    expect(choices[0]).toMatchObject({ model: 'on', modalities: ['text', 'image'] })
   })
 
   it('无可展示元数据时返回 null', () => {
@@ -149,5 +183,24 @@ describe('parseCompatJson', () => {
 describe('normalizeModelList', () => {
   it('按行切分去空去重保序', () => {
     expect(normalizeModelList('m1\n\n m2 \nm1\n')).toEqual(['m1', 'm2'])
+  })
+})
+
+describe('模型价格', () => {
+  it('格式化未设置、免费与小数金额', () => {
+    expect(formatModelPrice(null)).toBe('未设置')
+    expect(formatModelPrice(undefined)).toBe('未设置')
+    expect(formatModelPrice(0)).toBe('免费')
+    expect(formatModelPrice(2.5)).toBe('$2.50')
+    expect(formatModelPrice(0.15)).toBe('$0.15')
+    expect(formatModelPrice(0.1195)).toBe('$0.1195')
+  })
+
+  it('空输入返回 null，负数与非法值被拒绝', () => {
+    expect(parseOptionalPrice('')).toBeNull()
+    expect(parseOptionalPrice(' 0 ')).toBe(0)
+    expect(parseOptionalPrice('1.25')).toBe(1.25)
+    expect(parseOptionalPrice('-1')).toBeNull()
+    expect(parseOptionalPrice('abc')).toBeNull()
   })
 })

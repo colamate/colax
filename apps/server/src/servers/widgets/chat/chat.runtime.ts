@@ -87,6 +87,8 @@ class SdkRuntime {
           provider: route.provider,
           model: route.model,
           approvalRequests: true,
+          ...(route.reasoningEffort === null ? {} : { reasoningEffort: route.reasoningEffort }),
+          ...(route.maxOutput === null ? {} : { maxTokens: route.maxOutput }),
         },
         60_000,
       )

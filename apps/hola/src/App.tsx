@@ -49,10 +49,18 @@ export function App(): ReactElement {
   useEffect(() => {
     document.documentElement.dataset.holaTheme = dark ? 'dark' : 'light'
     document.documentElement.dataset.holaDensity = preferences.density
+    document.documentElement.dataset.holaFont = preferences.fontSize
+    document.documentElement.dataset.holaRadius = preferences.radius
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
     // 强调色由偏好驱动，写入全局令牌，组件只读变量。
     document.documentElement.style.setProperty('--c-accent', preferences.primaryColor)
-  }, [dark, preferences.density])
+  }, [
+    dark,
+    preferences.density,
+    preferences.fontSize,
+    preferences.radius,
+    preferences.primaryColor,
+  ])
 
   useEffect(() => {
     const expired = (): void => {

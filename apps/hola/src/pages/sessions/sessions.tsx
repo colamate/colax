@@ -26,6 +26,7 @@ import { SessionHeader } from './components/SessionHeader'
 import { SessionViewTabs, type SessionView } from './components/SessionViewTabs'
 import { TrajectoryPanel } from './components/trajectory/TrajectoryPanel'
 import { Composer, type ModelChoice } from './components/Composer'
+import type { ModelSelection } from './interface/types'
 import { expandModelChoices } from './lib/provider-models'
 import { MessageThread } from './components/MessageThread'
 import { EmptyStates } from './components/EmptyStates'
@@ -110,9 +111,18 @@ export function Sessions(props: {
     [data.providers, data.selected],
   )
 
-  /** 输入区当前选中项高亮：供应商与模型同时命中。 */
-  const isChoiceActive = (kind: string, model: string): boolean =>
-    data.selected?.providerKind === kind && data.selected?.model === model
+  /** 当前会话的模型参数，供 Composer 的模型选择器回填。 */
+  const modelSelection = useMemo<ModelSelection>(
+    () => ({
+      providerKind: (data.selected?.providerKind ?? null) as ModelSelection['providerKind'],
+      model: data.selected?.model ?? null,
+      reasoningEffort: (data.selected?.reasoningEffort ??
+        null) as ModelSelection['reasoningEffort'],
+      contextWindow: data.selected?.contextWindow ?? null,
+      maxOutput: data.selected?.maxOutput ?? null,
+    }),
+    [data.selected],
+  )
 
   const sidebar = (
     <LeftSider
@@ -216,18 +226,13 @@ export function Sessions(props: {
       hasSelection={data.selected !== null}
       currentModelLabel={data.selected === null ? '' : currentModelLabel}
       defaultModelLabel={defaultModelLabel}
-      isDefaultModel={
-        data.selected !== null &&
-        data.selected.providerKind === null &&
-        data.selected.model === null
-      }
       modelChoices={modelChoices}
-      isChoiceActive={isChoiceActive}
+      modelSelection={modelSelection}
       pendingAttachments={chat.pendingAttachments}
       onRemoveAttachment={(index) => chat.removeAttachment(index)}
 
       onAddFiles={(files) => chat.addFiles(files)}
-      onChooseModel={(kind, model) => void data.chooseModel(kind, model)}
+      onChooseModel={(next) => void data.chooseModel(next)}
       onSend={() => void chat.send()}
       onStop={() => void chat.stopGeneration()}
     />
@@ -267,7 +272,6 @@ export function Sessions(props: {
           }
           selectable={data.selected !== null}
           archived={data.selected?.status === 'archived'}
-          booting={props.booting}
           onOpenSidebar={() => data.setSidebarOpen(true)}
           onRename={() => mutations.openRename()}
           onOpenConfig={() => mutations.setConfigOpen(true)}
