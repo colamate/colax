@@ -27,10 +27,6 @@ export interface ModelChoice {
   /** 单模型上下文覆盖，无则回退供应商级，全无则为 null。 */
   contextWindow: number | null
   maxOutput: number | null
-  /** 输入价格（USD / 百万 tokens）；null 表示未知。 */
-  inputPrice: number | null
-  /** 输出价格（USD / 百万 tokens）；null 表示未知。 */
-  outputPrice: number | null
   /** 厂商目录回填的推理档位；未知为 null。 */
   reasoningEfforts: readonly string[] | null
   /** 供应商是否开启推理（档位未知时的兜底表达）。 */

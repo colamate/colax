@@ -18,7 +18,6 @@ import type { ModelSelection } from '../interface/types'
 import {
   contextOptions,
   filterModelChoices,
-  formatPriceLabel,
   outputOptions,
   reasoningOptions,
 } from '../lib/model-menu'
@@ -152,7 +151,9 @@ export function ModelMenu(props: {
             <div className={styles.attrs}>
               {previewChoice === null || previewIsDefault ? (
                 <>
-                  <div className={styles.attrName}>跟随默认</div>
+                  <div className={styles.attrName}>
+                    <span className={styles.attrNameText}>跟随默认</span>
+                  </div>
                   <div className={styles.attrProvider}>{props.defaultModelLabel}</div>
                   <p className={styles.attrHint}>
                     使用默认供应商的默认模型；选择具体模型后可在这里覆盖会话参数。
@@ -161,7 +162,7 @@ export function ModelMenu(props: {
               ) : (
                 <>
                   <div className={styles.attrName} title={previewChoice.model}>
-                    {previewChoice.model}
+                    <span className={styles.attrNameText}>{previewChoice.model}</span>
                   </div>
                   <div className={styles.attrProvider} title={providerOf(previewChoice)}>
                     {providerOf(previewChoice)}
@@ -174,16 +175,6 @@ export function ModelMenu(props: {
                           {MODALITY_LABELS[modality] ?? modality}
                         </span>
                       ))}
-                    </span>
-                  </div>
-                  <div className={styles.attrGroup}>
-                    <span className={styles.attrLabel}>输入价格</span>
-                    <span className={styles.attrValue}>
-                      {formatPriceLabel(previewChoice.inputPrice)}
-                    </span>
-                    <span className={styles.attrLabel}>输出价格</span>
-                    <span className={styles.attrValue}>
-                      {formatPriceLabel(previewChoice.outputPrice)}
                     </span>
                   </div>
                 </>

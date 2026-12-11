@@ -11,7 +11,6 @@ import type { ModelChoice } from '@/pages/sessions/components/Composer'
 import {
   contextOptions,
   filterModelChoices,
-  formatPriceLabel,
   outputOptions,
   reasoningOptions,
 } from '@/pages/sessions/lib/model-menu'
@@ -24,8 +23,6 @@ function choice(overrides: Partial<ModelChoice> = {}): ModelChoice {
     model: 'gpt-4o',
     contextWindow: 131_072,
     maxOutput: 16_384,
-    inputPrice: 2.5,
-    outputPrice: 10,
     reasoningEfforts: null,
     reasoning: false,
     modalities: ['text'],
@@ -75,18 +72,6 @@ describe('token 选项', () => {
     const options = outputOptions(choice({ maxOutput: 4096 }), null)
     expect(options.map((option) => option.value)).not.toContain('8192')
     expect(options.map((option) => option.value)).toContain('4096')
-  })
-})
-
-describe('formatPriceLabel', () => {
-  it('未知价格显示“未知”，零显示免费', () => {
-    expect(formatPriceLabel(null)).toBe('未知')
-    expect(formatPriceLabel(0)).toBe('免费')
-  })
-
-  it('按美元展示并保留必要精度', () => {
-    expect(formatPriceLabel(2.5)).toBe('$2.50')
-    expect(formatPriceLabel(0.15)).toBe('$0.15')
   })
 })
 

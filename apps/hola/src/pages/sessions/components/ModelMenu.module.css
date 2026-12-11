@@ -16,8 +16,8 @@
   display: grid;
   grid-template-columns: 150px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  min-height: 0;
-  max-height: min(460px, 70vh);
+  /* 固定浮层高度：模型数量、悬停属性与选中态变化都不会改变面板尺寸。 */
+  height: min(460px, 70vh);
   overflow: hidden;
 }
 
@@ -30,7 +30,10 @@
 }
 
 .attrs {
+  /* 固定属性区高度：悬停不同模型时下方配置区不跳动。 */
   display: flex;
+  height: calc(var(--sp-16) * 2 + var(--sp-6));
+  flex-shrink: 0;
   flex-direction: column;
   gap: var(--sp-2);
   overflow-y: auto;
@@ -39,7 +42,16 @@
 }
 
 .attrName {
-  overflow-wrap: anywhere;
+  display: flex;
+  height: var(--sp-6);
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.attrNameText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
   font-weight: 600;
@@ -47,6 +59,10 @@
 }
 
 .attrProvider {
+  display: flex;
+  height: var(--sp-5);
+  flex-shrink: 0;
+  align-items: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -84,12 +100,6 @@
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
   white-space: nowrap;
-}
-
-.attrValue {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--c-fg);
 }
 
 .config {

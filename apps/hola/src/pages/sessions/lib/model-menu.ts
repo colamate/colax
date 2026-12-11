@@ -32,23 +32,6 @@ export interface MenuOption {
 }
 
 /**
- * 模型价格的展示文案：未知显式显示“未知”，0 视为免费。
- *
- * @param value 单价（USD / 百万 tokens）
- * @returns 展示文案
- */
-export function formatPriceLabel(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) {
-    return '未知'
-  }
-  if (value === 0) {
-    return '免费'
-  }
-  const text = value >= 1 ? value.toFixed(2) : value.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')
-  return `$${text}`
-}
-
-/**
  * 按关键字过滤模型：同时匹配模型名与供应商名称，忽略大小写。
  *
  * @param choices 全部模型选项
