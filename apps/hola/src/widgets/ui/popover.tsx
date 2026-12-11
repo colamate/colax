@@ -30,16 +30,23 @@ export function PopoverTrigger({
 export function PopoverContent({
   className,
   align = 'center',
+  side = 'bottom',
   sideOffset = 6,
   children,
   ...props
 }: ComponentProps<typeof BasePopover.Popup> & {
   align?: 'start' | 'center' | 'end'
+  side?: 'top' | 'bottom' | 'left' | 'right'
   sideOffset?: number
 }) {
   return (
     <BasePopover.Portal>
-      <BasePopover.Positioner sideOffset={sideOffset} align={align} className={overlay.positioner}>
+      <BasePopover.Positioner
+        side={side}
+        sideOffset={sideOffset}
+        align={align}
+        className={overlay.positioner}
+      >
         <BasePopover.Popup className={cx(styles.popup, className)} {...props}>
           {children}
         </BasePopover.Popup>

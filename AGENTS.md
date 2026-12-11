@@ -87,9 +87,11 @@ pnpm build
   `input_price` / `output_price`）；目录价缺失时回填 `vendors.catalog.ts` 的静态报价，用户编辑后以库内值为准。
   「关于」页集中展示版本、部署形态（web / docker / desktop）与 `/healthz` 服务器连接状态及地址，
   顶栏不再保留连接圆点。
-- 输入区的模型选择器打开「模型与参数」弹窗，可覆盖当前会话的 `model` / `reasoningEffort` /
-  `contextWindow` / `maxOutput`（落库于 `hola_sessions` 同名列）；会话级参数优先于模型目录与供应商默认值，
-  并参与 `chatRouteKey`，变化时重建运行时。
+- 输入区的模型选择器是向上展开的浮层：左侧按模型名/供应商搜索，右侧用选择器覆盖当前会话的
+  `model` / `reasoningEffort` / `contextWindow` / `maxOutput`（落库于 `hola_sessions` 同名列），
+  不再使用弹窗或手输 token；会话级参数优先于模型目录与供应商默认值，并参与 `chatRouteKey`，变化时重建运行时。
+- 供应商目录只有一个数据出口 `pages/sessions/module/data/provider-store.ts`：会话输入区、设置的供应商与
+  模型管理都订阅同一份 store，探测/保存/删除后统一 `refreshProviders()`，避免模型数量不一致。
 - **会话页内置 AI 对话**（不跳转 Harness Web）：Server 在 `servers/widgets/chat/*` 为会话按需拉起
   `dsh --profile sdk`，经 JSON-RPC 驱动并用 SSE 流式转到 Hola，聊天记录写 `hola_session_events`
   （`chat/user` / `chat/assistant` / `chat/reasoning` / `chat/tool-call` / `chat/tool-result` / `chat/stop`）。

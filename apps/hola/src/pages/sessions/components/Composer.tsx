@@ -5,17 +5,17 @@
  * Write By: AI
  */
 
-import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useRef, type KeyboardEvent, type ReactElement } from 'react'
 
-import { ArrowUp, ChevronDown, Cpu, Image, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, Image, Paperclip, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import { Spinner } from '@/widgets/ui/spinner'
 import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import type { AttachmentDraft } from '../interface/types'
+import type { AttachmentDraft, ModelSelection } from '../interface/types'
 import type { ModelModality } from '../../../widgets/api/interface/providers'
-import { ModelPickerDialog, type ModelSelection } from './ModelPickerDialog'
+import { ModelMenu } from './ModelMenu'
 import styles from './Composer.module.css'
 
 /** 输入区可选的模型供应商组合：主行 + 完整表达所需的元数据行。 */
@@ -58,7 +58,6 @@ export function Composer(props: {
   onStop: () => void
 }): ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [pickerOpen, setPickerOpen] = useState(false)
 
   return (
     <div
@@ -135,17 +134,16 @@ export function Composer(props: {
           </Tooltip>
 
           <div className={styles.right}>
-            <Button
-              variant="ghost"
-              size="sm"
+            <ModelMenu
               className={styles.modelTrigger}
-              aria-label="模型与参数"
-              onClick={() => setPickerOpen(true)}
-            >
-              <Cpu />
-              {props.hasSelection ? props.currentModelLabel : props.defaultModelLabel}
-              <ChevronDown />
-            </Button>
+              currentLabel={props.currentModelLabel}
+              hasSelection={props.hasSelection}
+              current={props.modelSelection}
+              choices={props.modelChoices}
+              defaultModelLabel={props.defaultModelLabel}
+              disabled={props.streaming}
+              onApply={props.onChooseModel}
+            />
             {props.streaming ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -175,18 +173,6 @@ export function Composer(props: {
           </div>
         </div>
       </div>
-
-      <ModelPickerDialog
-        open={pickerOpen}
-        current={props.modelSelection}
-        choices={props.modelChoices}
-        defaultModelLabel={props.defaultModelLabel}
-        onOpenChange={setPickerOpen}
-        onApply={(next) => {
-          props.onChooseModel(next)
-          setPickerOpen(false)
-        }}
-      />
 
       {(props.streaming || props.stopped) && (
         <div className={styles.status}>

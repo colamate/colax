@@ -23,6 +23,7 @@ import type {
   ProviderModelItem,
 } from '../../../../widgets/api/interface/providers'
 import { describe } from '../../../../widgets/lib/describe-error'
+import { useProviders } from '../../module/data/provider-store'
 import {
   collectNewModelIds,
   describeDetectResult,
@@ -48,7 +49,7 @@ interface RemoveTarget {
  * 供应商分组可收起/展开；每个模型可独立启停与配置属性。
  */
 export function ModelPanel(): ReactElement {
-  const [providers, setProviders] = useState<ProviderItem[]>([])
+  const { providers, refresh } = useProviders()
   const [loading, setLoading] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const [probes, setProbes] = useState<Record<string, string>>({})
@@ -62,7 +63,7 @@ export function ModelPanel(): ReactElement {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      let list = (await api.listProviders()).providers
+      const list = await refresh()
       const outcomes = await Promise.all(
         list.map(async (provider) => {
           try {
@@ -109,15 +110,14 @@ export function ModelPanel(): ReactElement {
       }
       setProbes(nextProbes)
       if (changed) {
-        list = (await api.listProviders()).providers
+        await refresh()
       }
-      setProviders(list)
     } catch (caught) {
       toast.error(describe(caught))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [refresh])
 
   useEffect(() => {
     void load()

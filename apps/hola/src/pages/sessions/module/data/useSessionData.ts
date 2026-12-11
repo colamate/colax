@@ -18,6 +18,7 @@ import type { ProjectItem } from '../../../../widgets/api/interface/projects'
 import type { ProviderItem } from '../../../../widgets/api/interface/providers'
 import type { SessionDetail, SessionItem } from '../../../../widgets/api/interface/sessions'
 import type { ModelSelection } from '../../interface/types'
+import { refreshProviders, useProviders } from './provider-store'
 import {
   readLastSessionId,
   readSessionArchiveFilter,
@@ -80,7 +81,8 @@ export function useSessionData(): {
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [projects, setProjects] = useState<ProjectItem[]>([])
   const [agents, setAgents] = useState<AgentItem[]>([])
-  const [providers, setProviders] = useState<ProviderItem[]>([])
+  // 供应商目录走共享 store，设置中的探测结果会立即反映到输入区模型选择器。
+  const { providers } = useProviders()
   const [view, setView] = useState<SessionView>(() => readSessionView())
   const [archiveFilter, setArchiveFilter] = useState<SessionArchiveFilter>(() =>
     readSessionArchiveFilter(),
@@ -109,16 +111,15 @@ export function useSessionData(): {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [sessionResult, projectResult, agentResult, providerResult] = await Promise.all([
+      const [sessionResult, projectResult, agentResult] = await Promise.all([
         api.listSessions(),
         api.listProjects(),
         api.listAgents(),
-        api.listProviders(),
+        refreshProviders(),
       ])
       setSessions(sessionResult.sessions)
       setProjects(projectResult.projects)
       setAgents(agentResult.agents)
-      setProviders(providerResult.providers)
       setSelectedId((current) => {
         if (
           current !== null &&

@@ -1,0 +1,213 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 向上展开的模型浮层：左侧列表、右侧参数，整体宽度受视口约束。 */
+.content {
+  width: min(760px, calc(100vw - var(--sp-8)));
+  padding: 0;
+  overflow: hidden;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(280px, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  max-height: min(440px, 70vh);
+  overflow: hidden;
+}
+
+.listPane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--c-border);
+}
+
+.searchRow {
+  position: relative;
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--sp-3) + var(--sp-2));
+  width: var(--icon-md);
+  height: var(--icon-md);
+  transform: translateY(-50%);
+  color: var(--c-fg-3);
+  pointer-events: none;
+}
+
+.searchInput {
+  padding-left: calc(var(--sp-3) + var(--icon-md) + var(--sp-2));
+}
+
+.list {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sp-2);
+}
+
+.item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--sp-2);
+  border-radius: var(--r-sm);
+  background: transparent;
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: var(--c-hover);
+}
+
+.itemActive {
+  background: var(--c-accent-soft);
+}
+
+.itemMain {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.itemName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--c-fg);
+}
+
+.itemMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.itemTags {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--sp-1);
+}
+
+.tag {
+  border-radius: var(--r-full);
+  background: var(--c-hover);
+  padding: var(--sp-0) var(--sp-1-5);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.check {
+  flex-shrink: 0;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--c-accent);
+}
+
+.empty {
+  padding: var(--sp-6) var(--sp-3);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.configPane {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow-y: auto;
+  padding: var(--sp-4);
+}
+
+.configHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.configTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--c-fg);
+}
+
+.configSub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.configEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.configHint {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+  line-height: var(--lh-body);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+}
+
+.label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-fg-2);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--c-border);
+  background: var(--c-popover);
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.footerHint {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.trigger {
+  /* 由使用方追加 trigger 外观，这里只固定图标尺寸。 */
+  white-space: nowrap;
+}

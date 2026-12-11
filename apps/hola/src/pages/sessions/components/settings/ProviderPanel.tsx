@@ -31,6 +31,7 @@ import {
   parseCompatJson,
 } from '../../lib/provider-models'
 import { describe } from '../../../../widgets/lib/describe-error'
+import { useProviders } from '../../module/data/provider-store'
 import styles from './ProviderPanel.module.css'
 import { ProviderEditor } from './ProviderEditor'
 
@@ -53,7 +54,7 @@ const EMPTY_PROVIDER: ProviderFormValues = {
 
 /** 模型供应商：列表、启停、默认与编辑弹窗。 */
 export function ProviderPanel(): ReactElement {
-  const [providers, setProviders] = useState<ProviderItem[]>([])
+  const { providers, refresh } = useProviders()
   const [kinds, setKinds] = useState<ProviderKindMeta[] | null>(null)
   const [vendors, setVendors] = useState<VendorEntry[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -71,12 +72,11 @@ export function ProviderPanel(): ReactElement {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [providerResult, kindResult, vendorResult] = await Promise.all([
-        api.listProviders(),
+      const [, kindResult, vendorResult] = await Promise.all([
+        refresh(),
         api.listKinds().catch(() => null),
         api.listVendors().catch(() => null),
       ])
-      setProviders(providerResult.providers)
       if (kindResult !== null) setKinds(kindResult.kinds)
       if (vendorResult !== null) setVendors(vendorResult.vendors)
     } catch (caught) {
@@ -84,7 +84,7 @@ export function ProviderPanel(): ReactElement {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [refresh])
 
   useEffect(() => {
     void load()
