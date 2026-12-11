@@ -36,6 +36,13 @@
       "when": 1796895922730,
       "tag": "0004_nice_logan",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1796961355791,
+      "tag": "0005_boring_brood",
+      "breakpoints": true
     }
   ]
 }

@@ -407,4 +407,48 @@ describe('/openbot/providers', () => {
     expect(patch).toContain('compat:')
     expect(patch).toContain('maxTokensField')
   })
+
+  it('persists per-model caps and vendor id, and writes per-model context into the patch', async () => {
+    const token = await register('provider-caps')
+    const me = await app.inject({ method: 'GET', url: '/me', headers: bearer(token) })
+    const userId = me.json().user.id as string
+
+    const created = await createProvider(token, {
+      kind: 'custom',
+      label: '网关',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      vendorId: 'moonshotai',
+      models: [
+        { model: 'kimi-k2.6', contextWindow: 262144 },
+        { model: 'kimi-k2.5', contextWindow: 262144, maxOutput: 16384 },
+      ],
+    })
+    expect(created.statusCode).toBe(201)
+    expect(created.json().provider.vendorId).toBe('moonshotai')
+    const models = created.json().provider.models as Array<{
+      model: string
+      contextWindow: number | null
+      maxOutput: number | null
+    }>
+    expect(models).toEqual([
+      expect.objectContaining({ model: 'kimi-k2.6', contextWindow: 262144, maxOutput: null }),
+      expect.objectContaining({ model: 'kimi-k2.5', contextWindow: 262144, maxOutput: 16384 }),
+    ])
+
+    const { mkdtemp, readFile } = await import('node:fs/promises')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const home = await mkdtemp(join(tmpdir(), 'colax-patch-caps-'))
+    const { resolveChatRoute } =
+      await import('../../../../../../src/servers/widgets/chat/chat.route.js')
+    const route = await resolveChatRoute(userId, home, {
+      id: 'patch-caps-session',
+      workspaceDir: null,
+      providerKind: 'custom',
+      model: 'kimi-k2.6',
+    })
+    const patch = await readFile(route.patch as string, 'utf8')
+    expect(patch).toContain('contextWindow: 262144')
+    expect(patch).toContain('maxTokens: 16384')
+  })
 })

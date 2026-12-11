@@ -68,6 +68,36 @@ describe('GET /openbot/providers/kinds', () => {
   })
 })
 
+describe('GET /openbot/providers/vendors', () => {
+  it('返回厂商目录：接线、端点与模型上下文', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/openbot/providers/vendors',
+      headers: bearer(),
+    })
+    expect(response.statusCode).toBe(200)
+    const vendors = response.json().vendors as Array<{
+      id: string
+      kind: string
+      baseURL: string | null
+      models: Array<{ id: string; contextWindow: number | null }>
+    }>
+    const ids = vendors.map((item) => item.id)
+    for (const expected of ['openai', 'anthropic', 'deepseek', 'moonshotai', 'custom']) {
+      expect(ids).toContain(expected)
+    }
+    const moonshot = vendors.find((item) => item.id === 'moonshotai')
+    expect(moonshot?.baseURL).toBe('https://api.moonshot.cn/v1')
+    expect(moonshot?.models.find((model) => model.id === 'kimi-k2.6')?.contextWindow).toBe(262144)
+  })
+
+  it('未登录返回 401', async () => {
+    expect(
+      (await app.inject({ method: 'GET', url: '/openbot/providers/vendors' })).statusCode,
+    ).toBe(401)
+  })
+})
+
 describe('POST /openbot/providers/test', () => {
   it('不可达地址返回 reachable:false 而不是 500', async () => {
     const response = await app.inject({

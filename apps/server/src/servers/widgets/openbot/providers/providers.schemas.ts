@@ -47,8 +47,21 @@ export const ProviderCompatSchema = z
     message: 'compat must name at least one switch',
   })
 
+/** 单模型容量覆盖；字符串形式只带 id（兼容旧客户端）。 */
+export const ProviderModelEntrySchema = z.object({
+  model: z.string().trim().min(1).max(128),
+  contextWindow: z.number().int().positive().max(10_000_000).nullable().optional(),
+  maxOutput: z.number().int().positive().max(10_000_000).nullable().optional(),
+})
+
 /** 模型目录：去重保序在服务层做，这里只做形状与上限校验。 */
-export const ProviderModelsSchema = z.array(z.string().trim().min(1).max(128)).max(50).optional()
+export const ProviderModelsSchema = z
+  .array(z.union([z.string().trim().min(1).max(128), ProviderModelEntrySchema]))
+  .max(50)
+  .optional()
+
+/** 建档来源的厂商目录 id；手动填写为 null，只用于展示回填。 */
+export const ProviderVendorIdSchema = z.string().trim().min(1).max(64).nullable().optional()
 
 /** 供应商创建入参；`baseUrl` 允许空值，非空时必须是 HTTP(S) 地址。 */
 export const CreateProviderSchema = z.object({
@@ -61,6 +74,8 @@ export const CreateProviderSchema = z.object({
   apiKeyEnv: ProviderApiKeyEnvSchema,
   /** 路由级接线兼容开关，写入 SDK patch 的 `compat` 段。 */
   compat: ProviderCompatSchema,
+  /** 建档来源的厂商目录 id；手动填写为 null。 */
+  vendorId: ProviderVendorIdSchema,
   model: z.string().trim().max(128).nullable().optional(),
   /** 模型目录；缺省时用默认模型种子一条，默认模型恒在首位。 */
   models: ProviderModelsSchema,

@@ -22,10 +22,13 @@ import {
   testProviderConnection,
   updateProvider,
 } from '../../../widgets/openbot/providers/providers.service.js'
+import { listVendors } from '../../../widgets/openbot/providers/vendors.catalog.js'
 
 /** 供应商 CRUD 路由；凭据只写不读，所有查询按 owner 隔离。 */
 export async function providerRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
+
+  app.get('/vendors', async () => ({ vendors: listVendors() }))
 
   app.get('/kinds', async () => ({ kinds: listProviderKinds() }))
 

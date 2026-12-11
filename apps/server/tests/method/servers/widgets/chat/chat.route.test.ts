@@ -13,7 +13,7 @@ function route(overrides: Partial<ChatRoute> = {}): ChatRoute {
   return {
     provider: 'colax-user',
     model: 'm',
-    models: ['m'],
+    models: [{ id: 'm', contextWindow: null, maxOutput: null }],
     baseUrl: 'https://gateway.example/v1',
     apiKeyEnv: 'COLAX_PROVIDER_KEY',
     apiKey: 'k',
@@ -28,9 +28,17 @@ function route(overrides: Partial<ChatRoute> = {}): ChatRoute {
 
 describe('chatRouteKey', () => {
   it('接线协议变化时指纹变化，运行时才会重建', () => {
-    expect(chatRouteKey(route({ kind: 'custom' }))).not.toBe(
-      chatRouteKey(route({ kind: 'anthropic' })),
+    const left = chatRouteKey(route({ kind: 'custom' }))
+    const right = chatRouteKey(route({ kind: 'anthropic' }))
+    expect(left).not.toBe(right)
+  })
+
+  it('目录变化时指纹变化，运行时才会重建', () => {
+    const left = chatRouteKey(route())
+    const right = chatRouteKey(
+      route({ models: [{ id: 'm2', contextWindow: null, maxOutput: null }] }),
     )
+    expect(left).not.toBe(right)
   })
 
   it('同类型同参数指纹稳定', () => {

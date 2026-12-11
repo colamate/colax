@@ -14,6 +14,7 @@ import { db } from '../../../common/database/client.js'
 import { aiProviders, providerModels } from '../../../common/database/schema.js'
 import { badRequest, notFound } from '../../../common/libs/app-error.js'
 import { decryptSecret, encryptSecret } from '../../../common/libs/provider-cipher.js'
+import { getVendor } from './vendors.catalog.js'
 import { probeEndpoint, wireForKind, type ProviderKind } from './probe.service.js'
 import type { CreateProviderSchema, UpdateProviderSchema } from './providers.schemas.js'
 
@@ -21,11 +22,15 @@ type CreateInput = z.infer<typeof CreateProviderSchema>
 type UpdateInput = z.infer<typeof UpdateProviderSchema>
 type ProviderRow = typeof aiProviders.$inferSelect
 
-/** 供应商目录中的一个模型条目：请求 id 与选择器顺序。 */
+/** 供应商目录中的一个模型条目：请求 id、选择器顺序与单模型容量覆盖。 */
 export interface ProviderModelItem {
   id: string
   model: string
   position: number
+  contextWindow: number | null
+  maxOutput: number | null
+  /** 厂商目录回填的推理档位；未知时为 null，仅用于展示。 */
+  reasoningEfforts: readonly string[] | null
 }
 
 /** 可安全返回给浏览器的供应商投影，不包含任何密文。 */
@@ -39,6 +44,8 @@ export interface PublicProvider {
   maxOutput: number | null
   reasoning: boolean
   apiKeyEnv: string | null
+  /** 建档来源的厂商目录 id；手动填写为 null，只用于展示回填。 */
+  vendorId: string | null
   compat: Record<string, unknown> | null
   models: ProviderModelItem[]
   priority: number
@@ -172,6 +179,12 @@ export async function testProviderConnection(
 /** API 返回前剥离密文，只暴露 `hasApiKey`；空字段按类型补默认值。 */
 function toPublic(row: ProviderRow, models: ProviderModelItem[]): PublicProvider {
   const defaults = providerDefaults(row.kind)
+  const vendor = row.vendorId === null ? undefined : getVendor(row.vendorId)
+  const withEfforts = models.map((item) => ({
+    ...item,
+    reasoningEfforts:
+      vendor?.models.find((entry) => entry.id === item.model)?.reasoningEfforts ?? null,
+  }))
   return {
     id: row.id,
     kind: row.kind,
@@ -182,8 +195,9 @@ function toPublic(row: ProviderRow, models: ProviderModelItem[]): PublicProvider
     maxOutput: row.maxOutput,
     reasoning: row.reasoning,
     apiKeyEnv: row.apiKeyEnv,
+    vendorId: row.vendorId,
     compat: row.compat,
-    models,
+    models: withEfforts,
     priority: row.priority,
     isDefault: row.isDefault,
     enabled: row.enabled,
@@ -200,11 +214,28 @@ async function loadModels(providerId: string): Promise<ProviderModelItem[]> {
       id: providerModels.id,
       model: providerModels.model,
       position: providerModels.position,
+      contextWindow: providerModels.contextWindow,
+      maxOutput: providerModels.maxOutput,
     })
     .from(providerModels)
     .where(eq(providerModels.providerId, providerId))
     .orderBy(asc(providerModels.position), asc(providerModels.model))
-  return rows
+  return rows.map((row) => ({
+    id: row.id,
+    model: row.model,
+    position: row.position,
+    contextWindow: row.contextWindow,
+    maxOutput: row.maxOutput,
+    // 推理档位由 toPublic 按 vendorId 回填，这里先占位。
+    reasoningEfforts: null,
+  }))
+}
+
+/** 目录条目的归一化形态：字符串只带 id，对象可带单模型容量覆盖。 */
+export interface NormalizedModelEntry {
+  model: string
+  contextWindow: number | null
+  maxOutput: number | null
 }
 
 /**
@@ -214,22 +245,60 @@ async function loadModels(providerId: string): Promise<ProviderModelItem[]> {
 async function saveModels(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   providerId: string,
-  models: readonly string[],
+  models: readonly NormalizedModelEntry[],
 ): Promise<void> {
   await tx.delete(providerModels).where(eq(providerModels.providerId, providerId))
   if (models.length === 0) {
     return
   }
-  await tx
-    .insert(providerModels)
-    .values(
-      models.map((model, index) => ({ id: randomUUID(), providerId, model, position: index })),
-    )
+  await tx.insert(providerModels).values(
+    models.map((item, index) => ({
+      id: randomUUID(),
+      providerId,
+      model: item.model,
+      position: index,
+      contextWindow: item.contextWindow,
+      maxOutput: item.maxOutput,
+    })),
+  )
 }
 
-/** 去重并保序，供创建/更新入口共用。 */
-function normalizeModels(models: readonly string[]): string[] {
-  return [...new Set(models.map((model) => model.trim()).filter((model) => model !== ''))]
+/**
+ * 去重并保序，供创建/更新入口共用；同名条目以后出现的补齐缺失容量。
+ *
+ * @param models 字符串或带容量的对象数组
+ * @returns 去重后的条目，顺序即首次出现顺序
+ */
+function normalizeModelEntries(
+  models: readonly (
+    string | { model: string; contextWindow?: number | null; maxOutput?: number | null }
+  )[],
+): NormalizedModelEntry[] {
+  const merged = new Map<string, NormalizedModelEntry>()
+  for (const entry of models) {
+    const name = (typeof entry === 'string' ? entry : entry.model).trim()
+    if (name === '') {
+      continue
+    }
+    const existing = merged.get(name)
+    if (existing !== undefined) {
+      if (typeof entry !== 'string') {
+        if (existing.contextWindow === null && entry.contextWindow != null) {
+          existing.contextWindow = entry.contextWindow
+        }
+        if (existing.maxOutput === null && entry.maxOutput != null) {
+          existing.maxOutput = entry.maxOutput
+        }
+      }
+      continue
+    }
+    merged.set(name, {
+      model: name,
+      contextWindow: typeof entry === 'string' ? null : (entry.contextWindow ?? null),
+      maxOutput: typeof entry === 'string' ? null : (entry.maxOutput ?? null),
+    })
+  }
+  return [...merged.values()]
 }
 
 async function ownedProvider(ownerId: string, id: string): Promise<ProviderRow> {
@@ -265,6 +334,8 @@ export async function listProviders(ownerId: string): Promise<PublicProvider[]> 
       id: providerModels.id,
       model: providerModels.model,
       position: providerModels.position,
+      contextWindow: providerModels.contextWindow,
+      maxOutput: providerModels.maxOutput,
     })
     .from(providerModels)
     .where(
@@ -277,7 +348,15 @@ export async function listProviders(ownerId: string): Promise<PublicProvider[]> 
   const byProvider = new Map<string, ProviderModelItem[]>()
   for (const item of modelRows) {
     const list = byProvider.get(item.providerId) ?? []
-    list.push({ id: item.id, model: item.model, position: item.position })
+    list.push({
+      id: item.id,
+      model: item.model,
+      position: item.position,
+      contextWindow: item.contextWindow,
+      maxOutput: item.maxOutput,
+      // 推理档位由 toPublic 按 vendorId 回填，这里先占位。
+      reasoningEfforts: null,
+    })
     byProvider.set(item.providerId, list)
   }
   return rows.map((row) => toPublic(row, byProvider.get(row.id) ?? []))
@@ -319,11 +398,12 @@ export async function createProvider(ownerId: string, input: CreateInput): Promi
   const id = randomUUID()
   const defaults = providerDefaults(input.kind)
   const defaultModel = input.model ?? defaults.model
-  const directory = normalizeModels(input.models ?? (defaultModel === null ? [] : [defaultModel]))
-  if (defaultModel !== null && !directory.includes(defaultModel)) {
-    directory.unshift(defaultModel)
+  const seeds = input.models ?? (defaultModel === null ? [] : [defaultModel])
+  const directory = normalizeModelEntries(seeds)
+  if (defaultModel !== null && !directory.some((item) => item.model === defaultModel)) {
+    directory.unshift({ model: defaultModel, contextWindow: null, maxOutput: null })
   }
-  const effectiveModel = defaultModel ?? directory[0] ?? null
+  const effectiveModel = defaultModel ?? directory[0]?.model ?? null
   await db.transaction(async (tx) => {
     if (input.isDefault === true) {
       await tx
@@ -343,6 +423,7 @@ export async function createProvider(ownerId: string, input: CreateInput): Promi
       maxOutput: input.maxOutput ?? null,
       reasoning: input.reasoning ?? false,
       apiKeyEnv: input.apiKeyEnv ?? null,
+      vendorId: input.vendorId === '' ? null : (input.vendorId ?? null),
       compat: input.compat ?? null,
       priority: input.priority ?? 0,
       isDefault: input.isDefault ?? false,
@@ -385,11 +466,15 @@ export async function updateProvider(
       : input.apiKeyEnv === null || input.apiKeyEnv === ''
         ? null
         : input.apiKeyEnv
+  const vendorId =
+    input.vendorId === undefined
+      ? undefined
+      : input.vendorId === null || input.vendorId === ''
+        ? null
+        : input.vendorId
   // 默认模型改名时先读出现有目录，事务内只写，避免目录与默认模型脱节。
-  const existingNames =
-    input.models === undefined && model !== undefined && model !== null
-      ? (await loadModels(id)).map((item) => item.model)
-      : []
+  const existingEntries =
+    input.models === undefined && model !== undefined && model !== null ? await loadModels(id) : []
   // 只有 `models` 的 PATCH 没有标量列可写；空 `.set({})` 会让 drizzle 抛错并变成 500。
   const columnPatch = {
     ...(input.kind !== undefined ? { kind: input.kind } : {}),
@@ -401,6 +486,7 @@ export async function updateProvider(
     ...(input.maxOutput !== undefined ? { maxOutput: input.maxOutput } : {}),
     ...(input.reasoning !== undefined ? { reasoning: input.reasoning } : {}),
     ...(apiKeyEnv !== undefined ? { apiKeyEnv } : {}),
+    ...(vendorId !== undefined ? { vendorId } : {}),
     ...(input.compat !== undefined ? { compat: input.compat } : {}),
     ...(input.priority !== undefined ? { priority: input.priority } : {}),
     ...(input.isDefault !== undefined ? { isDefault: input.isDefault } : {}),
@@ -420,14 +506,21 @@ export async function updateProvider(
         .where(and(eq(aiProviders.id, id), eq(aiProviders.ownerId, ownerId)))
     }
     if (input.models !== undefined) {
-      const directory = normalizeModels(input.models)
-      if (model !== undefined && model !== null && !directory.includes(model)) {
-        directory.unshift(model)
+      const directory = normalizeModelEntries(input.models)
+      if (
+        model !== undefined &&
+        model !== null &&
+        !directory.some((item) => item.model === model)
+      ) {
+        directory.unshift({ model, contextWindow: null, maxOutput: null })
       }
       await saveModels(tx, id, directory)
     } else if (model !== undefined && model !== null) {
-      if (!existingNames.includes(model)) {
-        await saveModels(tx, id, [model, ...existingNames])
+      if (!existingEntries.some((item) => item.model === model)) {
+        await saveModels(tx, id, [
+          { model, contextWindow: null, maxOutput: null },
+          ...existingEntries,
+        ])
       }
     }
   })

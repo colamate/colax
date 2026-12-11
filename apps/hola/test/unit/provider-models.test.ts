@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { ProviderItem } from '@/widgets/api/interface/providers'
 import {
+  describeModelChoice,
   expandModelChoices,
+  formatContextWindow,
   normalizeModelList,
   parseCompatJson,
 } from '@/pages/sessions/lib/provider-models'
@@ -25,6 +27,7 @@ function provider(overrides: Partial<ProviderItem> = {}): ProviderItem {
     maxOutput: null,
     reasoning: false,
     apiKeyEnv: null,
+    vendorId: null,
     compat: null,
     models: [],
     priority: 0,
@@ -44,23 +47,83 @@ describe('expandModelChoices', () => {
         id: 'p1',
         label: '网关',
         kind: 'custom',
+        contextWindow: 131072,
         models: [
-          { id: 'a', model: 'm1', position: 0 },
-          { id: 'b', model: 'm2', position: 1 },
+          {
+            id: 'a',
+            model: 'm1',
+            position: 0,
+            contextWindow: 262144,
+            maxOutput: null,
+            reasoningEfforts: ['low', 'high'],
+          },
+          {
+            id: 'b',
+            model: 'm2',
+            position: 1,
+            contextWindow: null,
+            maxOutput: null,
+            reasoningEfforts: null,
+          },
         ],
       }),
       provider({ id: 'p2', label: '旧', enabled: false, models: [] }),
     ])
     expect(choices).toEqual([
-      { id: 'p1:m1', label: '网关 · m1', kind: 'custom', model: 'm1' },
-      { id: 'p1:m2', label: '网关 · m2', kind: 'custom', model: 'm2' },
+      {
+        id: 'p1:m1',
+        label: '网关 · m1',
+        kind: 'custom',
+        model: 'm1',
+        contextWindow: 262144,
+        maxOutput: null,
+        reasoningEfforts: ['low', 'high'],
+        reasoning: false,
+      },
+      {
+        id: 'p1:m2',
+        label: '网关 · m2',
+        kind: 'custom',
+        model: 'm2',
+        contextWindow: 131072,
+        maxOutput: null,
+        reasoningEfforts: null,
+        reasoning: false,
+      },
     ])
+    expect(describeModelChoice(choices[0]!)).toBe('推理 low/high · 上下文 256K')
+    expect(describeModelChoice(choices[1]!)).toBe('上下文 128K')
   })
 
   it('目录为空回退单模型，避免老数据消失', () => {
     expect(expandModelChoices([provider({ id: 'p1', label: '旧', model: 'm0' })])).toEqual([
-      { id: 'p1:m0', label: '旧 · m0', kind: 'custom', model: 'm0' },
+      {
+        id: 'p1:m0',
+        label: '旧 · m0',
+        kind: 'custom',
+        model: 'm0',
+        contextWindow: null,
+        maxOutput: null,
+        reasoningEfforts: null,
+        reasoning: false,
+      },
     ])
+  })
+
+  it('无可展示元数据时返回 null', () => {
+    expect(
+      describeModelChoice({ contextWindow: null, reasoningEfforts: null, reasoning: false }),
+    ).toBeNull()
+  })
+})
+
+describe('formatContextWindow', () => {
+  it('缩写大数字，无效值返回空', () => {
+    expect(formatContextWindow(131072)).toBe('128K')
+    expect(formatContextWindow(1048576)).toBe('1M')
+    expect(formatContextWindow(2000000)).toBe('1953K')
+    expect(formatContextWindow(null)).toBe('')
+    expect(formatContextWindow(-1)).toBe('')
   })
 })
 

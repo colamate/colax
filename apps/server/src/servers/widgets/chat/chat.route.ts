@@ -17,11 +17,17 @@ import type { SessionLike } from './chat.types.js'
  * 单个聊天运行时使用的模型路由。
  * Hola 设置里的供应商优先；没有配置时回退到部署级 `OPENBOT_CHAT_*`。
  */
+export interface ChatRouteModel {
+  id: string
+  contextWindow: number | null
+  maxOutput: number | null
+}
+
 export interface ChatRoute {
   provider: string
   model: string
   /** 该路由声明的完整模型目录；会话 model 不在其中时自动追加，避免误报。 */
-  models: readonly string[]
+  models: readonly ChatRouteModel[]
   baseUrl: string
   apiKeyEnv: string
   apiKey: string
@@ -78,10 +84,14 @@ export async function resolveChatRoute(
   }
 
   const provider = configured.provider
-  const directory = provider.models.map((item) => item.model)
+  const directory = provider.models.map((item) => ({
+    id: item.model,
+    contextWindow: item.contextWindow,
+    maxOutput: item.maxOutput,
+  }))
   const selected = session.model ?? provider.model ?? env.OPENBOT_CHAT_MODEL
-  if (!directory.includes(selected)) {
-    directory.push(selected)
+  if (!directory.some((item) => item.id === selected)) {
+    directory.push({ id: selected, contextWindow: null, maxOutput: null })
   }
   const route: ChatRoute = {
     provider: 'colax-user',
@@ -111,7 +121,7 @@ export async function resolveChatRoute(
  * @returns 稳定的路由键
  */
 export function chatRouteKey(route: ChatRoute): string {
-  return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}|${wireForKind(route.kind)}`
+  return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}|${wireForKind(route.kind)}|${JSON.stringify(route.models)}`
 }
 
 async function writeChatPatch(
@@ -121,17 +131,18 @@ async function writeChatPatch(
   kind: ProviderKind = 'custom',
 ): Promise<string> {
   const path = join(home, 'sdk-chat.patch.yml')
-  const maxTokens =
-    route.maxOutput === null ? '' : `\n            maxTokens: ${String(route.maxOutput)}`
   const reasoning = route.reasoning
     ? '{ off: null, low: "low", medium: "medium", high: "high" }'
     : 'false'
-  const models = route.models.map(
-    (model) => `          - id: ${JSON.stringify(model)}
-            name: ${JSON.stringify(model)}
-            contextWindow: ${String(route.contextWindow)}${maxTokens}
-            reasoningEfforts: ${reasoning}`,
-  )
+  const models = route.models.map((entry) => {
+    const contextWindow = entry.contextWindow ?? route.contextWindow
+    const maxOutput = entry.maxOutput ?? route.maxOutput
+    const maxTokens = maxOutput === null ? '' : `\n            maxTokens: ${String(maxOutput)}`
+    return `          - id: ${JSON.stringify(entry.id)}
+            name: ${JSON.stringify(entry.id)}
+            contextWindow: ${String(contextWindow)}${maxTokens}
+            reasoningEfforts: ${reasoning}`
+  })
   const compat =
     route.compat === null
       ? ''

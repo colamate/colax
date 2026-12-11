@@ -204,6 +204,19 @@
   overflow-y: auto;
 }
 
+.choiceText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.choiceMeta {
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
 .checkHidden {
   opacity: 0;
 }

@@ -245,6 +245,11 @@ export const aiProviders = mysqlTable(
      */
     apiKeyEnv: varchar('api_key_env', { length: 128 }),
     /**
+     * 建档来源的厂商目录 id（如 `moonshotai`）；手动填写为 null。
+     * 仅用于回填展示（推理档位/上下文），不参与路由。
+     */
+    vendorId: varchar('vendor_id', { length: 64 }),
+    /**
      * 路由级接线兼容开关（JSON）：只允许 `PiAiCompatProfile` 子集，
      * 写入 `sdk-chat.patch.yml` 的 `compat` 段，解决“地址密钥都对但网关拒收”。
      */
@@ -274,6 +279,10 @@ export const providerModels = mysqlTable(
       .references(() => aiProviders.id, { onDelete: 'cascade' }),
     model: varchar('model', { length: 128 }).notNull(),
     position: int('position').notNull().default(0),
+    /** 单模型上下文覆盖；null 时用供应商级 `context_window`。 */
+    contextWindow: int('context_window', { unsigned: true }),
+    /** 单模型最大输出覆盖；null 时用供应商级 `max_output`。 */
+    maxOutput: int('max_output', { unsigned: true }),
     ...timestamps,
   },
   (table) => [

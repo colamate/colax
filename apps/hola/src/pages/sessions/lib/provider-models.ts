@@ -12,8 +12,55 @@ import type { ProviderItem } from '../../../widgets/api/interface/providers'
 export const COMPAT_KEYS = ['maxTokensField', 'supportsDeveloperRole', 'thinkingFormat'] as const
 
 /**
+ * 上下文窗口的人类可读缩写：131072 → `128K`，1048576 → `1M`。
+ *
+ * @param value 上下文 token 数；null/非法时返回空字符串
+ * @returns 缩写或空字符串
+ */
+export function formatContextWindow(value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return ''
+  }
+  if (value >= 1048576 && value % 1048576 === 0) {
+    return `${String(value / 1048576)}M`
+  }
+  if (value >= 1024) {
+    const rounded = Math.round(value / 1024)
+    return `${String(rounded)}K`
+  }
+  return String(value)
+}
+
+/**
+ * 模型选项的完整表达：`推理档位 · 上下文`，缺失项自动省略。
+ * 推理档位优先用厂商目录回填值，否则用供应商“开启推理”开关兜底。
+ *
+ * @param choice 模型选项的元数据
+ * @returns 元数据文案，无可展示项时返回 null
+ */
+export function describeModelChoice(choice: {
+  contextWindow: number | null
+  reasoningEfforts: readonly string[] | null
+  reasoning: boolean
+}): string | null {
+  const parts: string[] = []
+  if (choice.reasoningEfforts !== null && choice.reasoningEfforts.length > 0) {
+    parts.push(`推理 ${choice.reasoningEfforts.join('/')}`)
+  } else if (choice.reasoning) {
+    parts.push('推理')
+  }
+  const context = formatContextWindow(choice.contextWindow)
+  if (context !== '') {
+    parts.push(`上下文 ${context}`)
+  }
+  return parts.length === 0 ? null : parts.join(' · ')
+}
+
+/**
  * 把供应商列表展开为 composer 模型选项：一个供应商一行变为一模型一行。
  * 目录为空时回退单模型的旧行为，避免老数据在选择器里消失。
+ * 每个选项携带完整表达所需的元数据：推理档位、上下文与输出上限
+ *（单模型覆盖优先，其次供应商级）。
  *
  * @param providers 已启用的供应商列表（调用方负责过滤）
  * @returns 扁平的模型选项
@@ -24,14 +71,34 @@ export function expandModelChoices(providers: readonly ProviderItem[]): ModelCho
     if (!provider.enabled) {
       continue
     }
-    const models = provider.models.length > 0 ? provider.models.map((item) => item.model) : []
-    const names = models.length > 0 ? models : provider.model === null ? [] : [provider.model]
-    for (const model of names) {
+    const entries =
+      provider.models.length > 0
+        ? provider.models.map((item) => ({
+            name: item.model,
+            contextWindow: item.contextWindow ?? provider.contextWindow,
+            maxOutput: item.maxOutput ?? provider.maxOutput,
+            efforts: item.reasoningEfforts,
+          }))
+        : provider.model === null
+          ? []
+          : [
+              {
+                name: provider.model,
+                contextWindow: provider.contextWindow,
+                maxOutput: provider.maxOutput,
+                efforts: null as readonly string[] | null,
+              },
+            ]
+    for (const entry of entries) {
       choices.push({
-        id: `${provider.id}:${model}`,
-        label: `${provider.label} · ${model}`,
+        id: `${provider.id}:${entry.name}`,
+        label: `${provider.label} · ${entry.name}`,
         kind: provider.kind,
-        model,
+        model: entry.name,
+        contextWindow: entry.contextWindow,
+        maxOutput: entry.maxOutput,
+        reasoningEfforts: entry.efforts,
+        reasoning: provider.reasoning,
       })
     }
   }
@@ -100,4 +167,18 @@ export function normalizeModelList(text: string): string[] {
     }
   }
   return [...seen]
+}
+
+/**
+ * 解析可选的整数输入：空视为未配置，非数字返回 null。
+ *
+ * @param value 文本框原始输入
+ * @returns 正整数或 null
+ */
+export function parseOptionalInt(value: string): number | null {
+  if (value.trim() === '') {
+    return null
+  }
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }

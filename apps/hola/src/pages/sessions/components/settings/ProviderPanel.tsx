@@ -21,6 +21,7 @@ import type {
   ProviderDraft,
   ProviderItem,
   ProviderKindMeta,
+  VendorEntry,
 } from '../../../../widgets/api/interface/providers'
 import type { ProviderFormValues } from '../../interface/types'
 import { kindMetaOf, wireLabel } from '../../lib/provider-kind'
@@ -38,6 +39,7 @@ const EMPTY_PROVIDER: ProviderFormValues = {
   apiKeyEnv: '',
   compatText: '',
   models: [],
+  vendorId: null,
   contextWindow: '131072',
   maxOutput: '8192',
   reasoning: false,
@@ -50,6 +52,7 @@ const EMPTY_PROVIDER: ProviderFormValues = {
 export function ProviderPanel(): ReactElement {
   const [providers, setProviders] = useState<ProviderItem[]>([])
   const [kinds, setKinds] = useState<ProviderKindMeta[] | null>(null)
+  const [vendors, setVendors] = useState<VendorEntry[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [editing, setEditing] = useState<ProviderItem | null | undefined>(undefined)
   const [form, setForm] = useState<ProviderFormValues>(EMPTY_PROVIDER)
@@ -61,12 +64,14 @@ export function ProviderPanel(): ReactElement {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [providerResult, kindResult] = await Promise.all([
+      const [providerResult, kindResult, vendorResult] = await Promise.all([
         api.listProviders(),
         api.listKinds().catch(() => null),
+        api.listVendors().catch(() => null),
       ])
       setProviders(providerResult.providers)
       if (kindResult !== null) setKinds(kindResult.kinds)
+      if (vendorResult !== null) setVendors(vendorResult.vendors)
     } catch (caught) {
       toast.error(describe(caught))
     } finally {
@@ -93,7 +98,12 @@ export function ProviderPanel(): ReactElement {
             apiKey: '',
             apiKeyEnv: provider.apiKeyEnv ?? '',
             compatText: provider.compat === null ? '' : JSON.stringify(provider.compat, null, 2),
-            models: provider.models.map((item) => item.model),
+            models: provider.models.map((item) => ({
+              model: item.model,
+              contextWindow: item.contextWindow,
+              maxOutput: item.maxOutput,
+            })),
+            vendorId: provider.vendorId,
             contextWindow: provider.contextWindow === null ? '' : String(provider.contextWindow),
             maxOutput: provider.maxOutput === null ? '' : String(provider.maxOutput),
             reasoning: provider.reasoning,
@@ -123,6 +133,7 @@ export function ProviderPanel(): ReactElement {
       apiKey: clearKey ? null : form.apiKey === '' ? undefined : form.apiKey,
       apiKeyEnv: form.apiKeyEnv.trim() === '' ? null : form.apiKeyEnv.trim(),
       compat: parsed.compat,
+      vendorId: form.vendorId,
       models: form.models,
       contextWindow: parseOptionalNumber(form.contextWindow),
       maxOutput: parseOptionalNumber(form.maxOutput),
@@ -177,6 +188,45 @@ export function ProviderPanel(): ReactElement {
     } finally {
       setPendingDelete(null)
     }
+  }
+
+  /**
+   * 应用厂商预设：一键填入类型、地址、模型目录（含容量）与环境变量提示。
+   * 名称与密钥保留用户输入；已填内容不覆盖，只补空位。
+   */
+  const applyVendor = (vendorId: string | null): void => {
+    if (vendorId === null) {
+      setForm((current) => ({ ...current, vendorId: null }))
+      return
+    }
+    const vendor = vendors?.find((item) => item.id === vendorId)
+    if (vendor === undefined) {
+      return
+    }
+    setForm((current) => ({
+      ...current,
+      kind: vendor.kind,
+      vendorId: vendor.id,
+      baseUrl:
+        current.baseUrl.trim() === '' && vendor.baseURL !== null ? vendor.baseURL : current.baseUrl,
+      apiKeyEnv:
+        current.apiKeyEnv.trim() === '' && vendor.keyEnvHint !== null
+          ? vendor.keyEnvHint
+          : current.apiKeyEnv,
+      label: current.label.trim() === '' ? vendor.label : current.label,
+      model:
+        current.model.trim() === '' && vendor.models.length > 0 && vendor.models[0] !== undefined
+          ? vendor.models[0].id
+          : current.model,
+      models:
+        current.models.length === 0
+          ? vendor.models.map((item) => ({
+              model: item.id,
+              contextWindow: item.contextWindow,
+              maxOutput: item.maxOutput,
+            }))
+          : current.models,
+    }))
   }
 
   return (
@@ -277,9 +327,11 @@ export function ProviderPanel(): ReactElement {
           form={form}
           onForm={setForm}
           kinds={kinds}
+          vendors={vendors}
           editing={editing === undefined ? null : editing}
           clearKey={clearKey}
           onClearKeyChange={setClearKey}
+          onVendorChange={applyVendor}
           saving={saving}
           error={error}
           onSubmit={(event) => void submit(event)}

@@ -7,16 +7,7 @@
 
 import { useRef, type KeyboardEvent, type ReactElement } from 'react'
 
-import {
-  ArrowUp,
-  Check,
-  ChevronDown,
-  Cpu,
-  Image,
-  Paperclip,
-  Square,
-  X,
-} from 'lucide-react'
+import { ArrowUp, Check, ChevronDown, Cpu, Image, Paperclip, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import {
@@ -29,15 +20,23 @@ import { Spinner } from '@/widgets/ui/spinner'
 import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { cx } from '@/widgets/lib/cx'
+import { describeModelChoice } from '../lib/provider-models'
 import type { AttachmentDraft } from '../interface/types'
 import styles from './Composer.module.css'
 
-/** 输入区可选的模型供应商组合。 */
+/** 输入区可选的模型供应商组合：主行 + 完整表达所需的元数据行。 */
 export interface ModelChoice {
   id: string
   label: string
   kind: 'openai' | 'anthropic' | 'deepseek' | 'custom'
   model: string
+  /** 单模型上下文覆盖，无则回退供应商级，全无则为 null。 */
+  contextWindow: number | null
+  maxOutput: number | null
+  /** 厂商目录回填的推理档位；未知为 null。 */
+  reasoningEfforts: readonly string[] | null
+  /** 供应商是否开启推理（档位未知时的兜底表达）。 */
+  reasoning: boolean
 }
 
 /**
@@ -160,20 +159,26 @@ export function Composer(props: {
                   />
                   跟随默认 · {props.defaultModelLabel}
                 </DropdownMenuItem>
-                {props.modelChoices.map((choice) => (
-                  <DropdownMenuItem
-                    key={choice.id}
-                    onSelect={() => props.onChooseModel(choice.kind, choice.model)}
-                  >
-                    <Check
-                      className={cx(
-                        styles.checkIcon,
-                        !props.isChoiceActive(choice.kind, choice.model) && styles.checkHidden,
-                      )}
-                    />
-                    {choice.label}
-                  </DropdownMenuItem>
-                ))}
+                {props.modelChoices.map((choice) => {
+                  const meta = describeModelChoice(choice)
+                  return (
+                    <DropdownMenuItem
+                      key={choice.id}
+                      onSelect={() => props.onChooseModel(choice.kind, choice.model)}
+                    >
+                      <Check
+                        className={cx(
+                          styles.checkIcon,
+                          !props.isChoiceActive(choice.kind, choice.model) && styles.checkHidden,
+                        )}
+                      />
+                      <span className={styles.choiceText}>
+                        <span>{choice.label}</span>
+                        {meta !== null && <span className={styles.choiceMeta}>{meta}</span>}
+                      </span>
+                    </DropdownMenuItem>
+                  )
+                })}
               </DropdownMenuContent>
             </DropdownMenu>
           )}

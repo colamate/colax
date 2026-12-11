@@ -20,9 +20,14 @@ import { Label } from '@/widgets/ui/label'
 import { PasswordInput } from '@/widgets/ui/password-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
 import { Switch } from '@/widgets/ui/switch'
-import type { ProviderItem, ProviderKindMeta } from '../../../../widgets/api/interface/providers'
+import type {
+  ProviderItem,
+  ProviderKindMeta,
+  VendorEntry,
+} from '../../../../widgets/api/interface/providers'
 import type { ProviderFormValues } from '../../interface/types'
 import { kindMetaOf, FALLBACK_KINDS } from '../../lib/provider-kind'
+import { parseOptionalInt } from '../../lib/provider-models'
 import styles from './ProviderPanel.module.css'
 import { ProviderModelDirectory } from './ProviderModelDirectory'
 
@@ -30,10 +35,12 @@ interface ProviderEditorProps {
   form: ProviderFormValues
   onForm: React.Dispatch<React.SetStateAction<ProviderFormValues>>
   kinds: ProviderKindMeta[] | null
+  vendors: VendorEntry[] | null
   /** null 表示新建，非 null 表示编辑已有供应商。 */
   editing: ProviderItem | null
   clearKey: boolean
   onClearKeyChange: (value: boolean) => void
+  onVendorChange: (vendorId: string | null) => void
   saving: boolean
   error: string | null
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
@@ -57,6 +64,35 @@ export function ProviderEditor(props: ProviderEditorProps): ReactElement {
         <DialogDescription>密钥只写存储，保存后不会再显示。</DialogDescription>
       </DialogHeader>
       <form className={styles.form} onSubmit={props.onSubmit}>
+        {props.vendors !== null && props.vendors.length > 0 && (
+          <div className={styles.field}>
+            <Label>厂商预设</Label>
+            <Select
+              value={form.vendorId ?? 'manual'}
+              onValueChange={(value: string) =>
+                props.onVendorChange(value === 'manual' ? null : value)
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="manual">手动填写（第三方 / 自建网关）</SelectItem>
+                {props.vendors.map((vendor) => (
+                  <SelectItem key={vendor.id} value={vendor.id}>
+                    {vendor.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className={styles.hint}>
+              {form.vendorId === null || form.vendorId === undefined
+                ? '按 OpenAI 兼容接口手动填写，下方可用探测拉取模型。'
+                : (props.vendors.find((item) => item.id === form.vendorId)?.hint ??
+                  '厂商预设会自动填入类型、地址与旗舰模型。')}
+            </div>
+          </div>
+        )}
         <div className={styles.grid2}>
           <div className={styles.field}>
             <Label htmlFor="provider-label">名称</Label>
@@ -179,6 +215,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactElement {
             providerId={props.editing === null ? null : props.editing.id}
             models={form.models}
             onChange={(models) => set({ models })}
+            fallbackContext={parseOptionalInt(form.contextWindow)}
           />
         </div>
 

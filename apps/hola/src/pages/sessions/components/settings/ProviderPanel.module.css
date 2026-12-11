@@ -240,6 +240,13 @@
   font-size: 12px;
 }
 
+.directoryMeta {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--c-fg-2);
+}
+
 .miniButton {
   display: inline-flex;
   align-items: center;

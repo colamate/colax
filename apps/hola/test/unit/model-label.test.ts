@@ -26,6 +26,7 @@ function provider(overrides: Partial<ProviderItem> = {}): ProviderItem {
     maxOutput: null,
     reasoning: false,
     apiKeyEnv: null,
+    vendorId: null,
     compat: null,
     models: [],
     priority: 0,
