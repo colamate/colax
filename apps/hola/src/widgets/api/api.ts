@@ -16,6 +16,7 @@ import { providersApi } from './endpoints/providers'
 import { resourcesApi } from './endpoints/resources'
 import { sessionsApi } from './endpoints/sessions'
 import { tasksApi } from './endpoints/tasks'
+import { workspaceApi } from './endpoints/workspace'
 
 /**
  * 对外统一 API 入口。
@@ -30,6 +31,7 @@ export const api = {
   ...providersApi,
   ...assetsApi,
   ...tasksApi,
+  ...workspaceApi,
   ...resourcesApi,
   ...harnessApi,
   ...healthApi,

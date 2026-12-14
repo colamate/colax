@@ -26,6 +26,7 @@ import { useSessionMutations } from './module/mutations/useSessionMutations'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { LeftSider } from './components/LeftSider'
 import { SessionHeader } from './components/SessionHeader'
+import { RightSidebar } from './components/RightSidebar'
 import { SessionViewTabs, type SessionView } from './components/SessionViewTabs'
 import { TrajectoryPanel } from './components/trajectory/TrajectoryPanel'
 import { Composer, type ModelChoice } from './components/Composer'
@@ -72,6 +73,21 @@ export function Sessions(props: {
   const mutations = useSessionMutations({ data, chat })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   const [view, setView] = useState<SessionView>('chat')
+  const [rightbarOpen, setRightbarOpen] = useState(() => {
+    try {
+      return localStorage.getItem('colax.hola.rightbar.v1') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('colax.hola.rightbar.v1', rightbarOpen ? '1' : '0')
+    } catch {
+      // 存储不可用时仅保留本次会话状态。
+    }
+  }, [rightbarOpen])
 
   // 新建对话没有会话 id 时不展示轨迹入口，返回对话视图。
   useEffect(() => {
@@ -309,6 +325,8 @@ export function Sessions(props: {
           onRename={() => mutations.openRename()}
           onOpenConfig={() => mutations.setConfigOpen(true)}
           onConfigureModel={() => mutations.openSettings('providers')}
+          rightbarOpen={rightbarOpen}
+          onToggleRightbar={() => setRightbarOpen((open) => !open)}
           onOpenInspector={() => mutations.setInspectorOpen(true)}
           onOpenSettings={() => mutations.openSettings('account')}
           onArchive={() => void mutations.toggleArchive()}
@@ -408,6 +426,12 @@ export function Sessions(props: {
           </>
         )}
       </main>
+
+      <RightSidebar
+        open={rightbarOpen}
+        sessionId={data.selectedId}
+        onClose={() => setRightbarOpen(false)}
+      />
 
       <Sheet open={mutations.inspectorOpen} onOpenChange={mutations.setInspectorOpen}>
         <SheetContent

@@ -93,6 +93,21 @@ Authorization: Bearer <accessToken>
 - 未传 `workspaceDir` 的会话会在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）
   下获得一个专属目录；删除时只清理这个托管目录，用户自选的项目目录不会被删除。
 
+### 会话工作区文件（右侧栏）
+
+浏览与预览当前会话 `workspaceDir` 内的文件；路径经 `realpath` 解析后必须仍在工作区内。
+
+| 方法 | 路径                                 | 说明                                                                     |
+| ---- | ------------------------------------ | ------------------------------------------------------------------------ |
+| GET  | `/sessions/:id/workspace?path=`      | 列出一层目录；`path` 省略时为根；最多 1000 条，目录优先、隐藏文件标记    |
+| GET  | `/sessions/:id/workspace/file?path=` | 读取文本预览；≤512KB 且非二进制才返回 `content`，否则 `binary/truncated` |
+
+- owner 取自 JWT；越界返回 `403 WORKSPACE_PATH_OUTSIDE`；不存在 `404 WORKSPACE_PATH_NOT_FOUND`；
+  不是目录/文件分别 `400 WORKSPACE_NOT_DIRECTORY` / `400 WORKSPACE_NOT_FILE`；
+  会话无目录 `400 SESSION_WORKSPACE_MISSING`。
+- 路径支持工作区相对路径或绝对路径，但解析后必须落在根内；符号链接按真实路径校验。
+- 二进制与超限只返回元信息，不返回内容；预览不写入磁盘。
+
 ## Harness 用户 Host
 
 Harness 上游是单用户进程，因此每个登录用户由 Server 拉起独立的 `dsh web`（独立 `DSH_HOME` +
