@@ -101,6 +101,10 @@ pnpm build
   `hola_session_events.created_at` 为 `timestamp(3)`，工具耗时按毫秒计算。
   对话侧由 `widgets/lib/chat-turns.ts` 投影为「过程组 + 阶段回复」：保留模型真实顺序，过程组按工具类别
   汇总并默认收起，回复始终可见；`ChatTool.finishedAt` 由 `listChatMessages` 从结果事件补齐，用于工具耗时。
+  会话状态/模型/时间/副标题只从 `pages/sessions/lib/session-content.ts` 取，列表、页头、属性抽屉与设置
+  不得各自格式化；模型标签优先使用供应商的用户命名（如 `OpenCode · gpt-4o-mini`）。
+  首条用户消息后由 `servers/widgets/chat/title.service.ts` 用 AI SDK `generateText` 异步生成标题，
+  `HOLA_AUTO_TITLE=false` 可关闭；仅覆盖首句自动标题，不覆盖手动重命名。
   用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
   `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；

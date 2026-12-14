@@ -1,6 +1,6 @@
 {
   "name": "@colax/manager",
-  "version": "0.20.10",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
   "license": "MIT",

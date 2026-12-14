@@ -15,6 +15,10 @@ export interface GroupableSession {
   readonly updatedAt: string
   /** 归档状态缺省时按进行中处理，保证旧调用方无需改动。 */
   readonly status?: 'active' | 'archived'
+  /** 会话绑定的供应商类型；缺省表示跟随默认。 */
+  readonly providerKind?: string | null
+  /** 会话绑定的模型；缺省表示跟随供应商默认。 */
+  readonly model?: string | null
 }
 
 /** 分组所需的最小项目字段。 */

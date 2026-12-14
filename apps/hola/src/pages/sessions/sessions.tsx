@@ -17,6 +17,7 @@ import type { AuthState, MeResponse } from '../../widgets/api/interface/auth'
 import type { Preferences } from '../../common/config/preferences'
 import { buildConversation, lastReplyId } from '../../widgets/lib/chat-turns'
 import { resolveModelLabel } from '../../widgets/lib/model-label'
+import { sessionModelView, sessionSubtitle } from './lib/session-content'
 import { useSessionData } from './module/data/useSessionData'
 import { useSessionChat } from './module/chat/useSessionChat'
 import { useSessionMutations } from './module/mutations/useSessionMutations'
@@ -102,12 +103,7 @@ export function Sessions(props: {
     [data.providers],
   )
   const currentModelLabel = useMemo(
-    () =>
-      resolveModelLabel(
-        data.providers,
-        data.selected?.providerKind ?? null,
-        data.selected?.model ?? null,
-      ),
+    () => (data.selected === null ? '' : sessionModelView(data.selected, data.providers).combined),
     [data.providers, data.selected],
   )
 
@@ -224,7 +220,7 @@ export function Sessions(props: {
       stopped={chat.stopped}
       activity={chat.activity}
       hasSelection={data.selected !== null}
-      currentModelLabel={data.selected === null ? '' : currentModelLabel}
+      currentModelLabel={currentModelLabel}
       defaultModelLabel={defaultModelLabel}
       modelChoices={modelChoices}
       modelSelection={modelSelection}
@@ -268,7 +264,7 @@ export function Sessions(props: {
               ? chat.pendingChat === null
                 ? '选择左侧历史，或直接输入开始新对话'
                 : '发送第一条消息后创建会话'
-              : `${data.selectedProject?.name ?? '默认工作区'} · ${currentModelLabel}`
+              : sessionSubtitle(data.selected, data.providers, data.selectedProject?.name ?? null)
           }
           selectable={data.selected !== null}
           archived={data.selected?.status === 'archived'}

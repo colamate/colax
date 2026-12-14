@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
 import {
   Archive,
@@ -29,6 +29,8 @@ import { cx } from '@/widgets/lib/cx'
 import type { AgentItem } from '../../../widgets/api/interface/assets'
 import type { ProjectItem } from '../../../widgets/api/interface/projects'
 import type { SessionDetail, SessionItem } from '../../../widgets/api/interface/sessions'
+import { useProviders } from '../module/data/provider-store'
+import { sessionModelView, sessionStatusView } from '../lib/session-content'
 import { KIND_LABELS } from '../lib/ui-text'
 import { isManagedWorkspace } from '../lib/workspace'
 import styles from './Inspector.module.css'
@@ -59,6 +61,9 @@ export function Inspector(props: {
   }
 
   const session = props.session
+  const { providers } = useProviders()
+  const status = sessionStatusView(session.status)
+  const model = sessionModelView(session, providers)
   const project = props.projects.find((item) => item.id === session.projectId)
   const members = (props.detail?.agentIds ?? [])
     .map((id) => props.agents.find((agent) => agent.id === id))
@@ -68,9 +73,7 @@ export function Inspector(props: {
     <div className={styles.panel}>
       <div className={styles.top}>
         <span className={styles.label}>会话属性</span>
-        <Badge variant={session.status === 'active' ? 'success' : 'outline'}>
-          {session.status === 'active' ? '进行中' : '已归档'}
-        </Badge>
+        <Badge variant={status.variant}>{status.label}</Badge>
       </div>
 
       <div>
@@ -97,8 +100,11 @@ export function Inspector(props: {
       </InspectorSection>
 
       <InspectorSection title="模型" icon={<SlidersHorizontal />}>
-        <InfoRow label="供应商" value={session.providerKind ?? '跟随默认'} />
-        <InfoRow label="模型" value={session.model ?? '跟随默认'} mono />
+        <InfoRow label="供应商" value={model.providerLabel} />
+        <InfoRow label="模型" value={model.modelLabel} mono />
+        {model.isDefault && (
+          <span className={styles.mutedText}>跟随默认供应商与模型；可在会话配置中覆盖。</span>
+        )}
       </InspectorSection>
 
       <InspectorSection title="成员" icon={<User />}>
@@ -176,7 +182,7 @@ export function Inspector(props: {
 function InspectorSection(props: {
   title: string
   icon: ReactElement
-  children: ReactElement | ReactElement[]
+  children: ReactNode
 }): ReactElement {
   return (
     <section className={styles.section}>

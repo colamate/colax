@@ -21,6 +21,7 @@ import {
   Trash2,
 } from 'lucide-react'
 
+import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
 import {
   DropdownMenu,
@@ -66,18 +67,21 @@ export function SessionHeader(props: {
           </Button>
         )}
         <div className={styles.titleBlock}>
-          <button
-            type="button"
-            className={styles.titleButton}
-            onDoubleClick={props.onRename}
-            onClick={() => {
-              if (props.selectable) props.onRename()
-            }}
-            title={props.selectable ? '双击重命名' : undefined}
-          >
-            <span className={styles.title}>{props.title}</span>
-            {props.selectable && <Pencil className={styles.titlePencil} />}
-          </button>
+          <div className={styles.titleRow}>
+            <button
+              type="button"
+              className={styles.titleButton}
+              onDoubleClick={props.onRename}
+              onClick={() => {
+                if (props.selectable) props.onRename()
+              }}
+              title={props.selectable ? '双击重命名' : undefined}
+            >
+              <span className={styles.title}>{props.title}</span>
+              {props.selectable && <Pencil className={styles.titlePencil} />}
+            </button>
+            {props.archived && <Badge variant="outline">已归档</Badge>}
+          </div>
           <div className={styles.subtitle}>{props.subtitle}</div>
         </div>
       </div>

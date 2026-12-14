@@ -22,6 +22,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { cx } from '@/widgets/lib/cx'
 import type { GroupableSession } from '../../../widgets/lib/session-groups'
+import { useProviders } from '../module/data/provider-store'
+import { formatSessionTime, sessionModelView, sessionStatusView } from '../lib/session-content'
 import { sessionRowActions } from '../lib/sidebar-registry'
 import styles from './SessionRow.module.css'
 
@@ -43,6 +45,15 @@ export function SessionRow(props: {
   onDelete(id: string): void
 }): ReactElement {
   const rowRef = useRef<HTMLDivElement>(null)
+  const { providers } = useProviders()
+  const status = sessionStatusView(props.item.status ?? 'active')
+  const model = sessionModelView(
+    {
+      providerKind: props.item.providerKind ?? null,
+      model: props.item.model ?? null,
+    },
+    providers,
+  )
   const archived = props.item.status === 'archived'
   const menuActions = sessionRowActions(archived, {
     onRename: props.onRename,
@@ -76,24 +87,17 @@ export function SessionRow(props: {
         className={styles.main}
         onClick={() => props.onSelect(props.item.id)}
         onDoubleClick={() => props.onRename(props.item.id)}
-        title={props.item.title}
+        title={`${props.item.title} · ${model.combined}`}
       >
         <span className={styles.titleWrap}>
           <MarqueeTitle title={props.item.title} />
           {archived && (
-            <Badge variant="outline" className={styles.archivedBadge}>
-              已归档
+            <Badge variant={status.variant} className={styles.archivedBadge}>
+              {status.label}
             </Badge>
           )}
         </span>
-        <span className={styles.time}>
-          {new Date(props.item.updatedAt).toLocaleString('zh-CN', {
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </span>
+        <span className={styles.time}>{formatSessionTime(props.item.updatedAt)}</span>
       </button>
       {!props.selectMode && (
         <div className={styles.actions}>

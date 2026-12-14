@@ -19,6 +19,7 @@ import { holaSessionEvents } from '../../common/database/schema.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
 import { appendEvent } from '../session/session.service.js'
 import { ensureRuntime } from './chat.runtime.js'
+import { suggestSessionTitle } from './title.service.js'
 import type { ChatFrame, ChatMessage, SessionLike } from './chat.types.js'
 
 export {
@@ -170,6 +171,8 @@ export async function streamChat(
   runtime.lastUsed = Date.now()
   if (options.appendUser !== false) {
     await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
+    // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题。
+    void suggestSessionTitle(ownerId, session.id, trimmed).catch(() => undefined)
   }
 
   let settled = false

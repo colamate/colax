@@ -1,6 +1,6 @@
 {
   "name": "@colax/server",
-  "version": "0.20.10",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -17,16 +17,19 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.120",
+    "@ai-sdk/openai-compatible": "3.0.105",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.0",
+    "@node-rs/argon2": "^2.2.2",
+    "ai": "7.1.5",
     "dotenv": "^17.2.3",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
-    "mysql2": "^3.24.6",
-    "zod": "^4.6.7",
-    "@node-rs/argon2": "^2.2.2",
     "ioredis": "^6.0.0",
-    "jose": "^6.2.18"
+    "jose": "^6.2.18",
+    "mysql2": "^3.24.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

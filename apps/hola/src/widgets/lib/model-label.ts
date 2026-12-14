@@ -77,13 +77,21 @@ export function resolveModelLabel(
 ): string {
   if (kind !== null) {
     const provider = pickDefaultProvider(providers.filter((item) => item.kind === kind))
-    return modelLabel(kind, model ?? provider?.model ?? null)
+    const label = provider?.label ?? modelLabel(kind, null)
+    const effective = model ?? provider?.model ?? null
+    return effective === null ? label : `${label} · ${effective}`
   }
   if (model !== null) {
-    return modelLabel(null, model)
+    // 已知模型时优先使用其所属供应商的用户命名，找不到再单独展示模型名。
+    const owner = providers.find(
+      (item) =>
+        item.enabled &&
+        (item.model === model || item.models.some((entry) => entry.model === model)),
+    )
+    return owner === undefined ? model : `${owner.label} · ${model}`
   }
   const provider = pickDefaultProvider(providers)
   return provider === null
     ? UNCONFIGURED_MODEL_LABEL
-    : modelLabel(provider.kind, provider.model)
+    : `${provider.label} · ${provider.model ?? UNCONFIGURED_MODEL_LABEL}`
 }

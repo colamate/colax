@@ -91,6 +91,8 @@ const EnvSchema = z.object({
    * 为空时使用 `<repo>/.dsh/workspaces`。
    */
   HOLA_SESSION_WORKSPACE_ROOT: z.string().default(''),
+  /** 首条用户消息后用 AI SDK 生成会话标题；测试环境始终跳过。 */
+  HOLA_AUTO_TITLE: z.enum(['true', 'false']).default('true'),
   /** 供应商 API Key 加密的附加密钥；为空时复用 `JWT_SECRET`。 */
   PROVIDER_SECRET_KEY: z.string().default(''),
 })
