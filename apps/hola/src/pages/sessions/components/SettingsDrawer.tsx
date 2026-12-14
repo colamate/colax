@@ -53,6 +53,7 @@ export function SettingsDrawer(props: {
   onClose(): void
   onPreferencesChange(next: Preferences): void
   onOpenAssets(): void
+  onProviderSaved?: () => void
   onSignOut(): void
 }): ReactElement {
   return (
@@ -94,7 +95,7 @@ export function SettingsDrawer(props: {
                 onChange={props.onPreferencesChange}
               />
             )}
-            {props.tab === 'providers' && <ProviderPanel />}
+            {props.tab === 'providers' && <ProviderPanel onSaved={props.onProviderSaved} />}
             {props.tab === 'models' && <ModelPanel />}
             {props.tab === 'extensions' && <ExtensionsPanel onOpenAssets={props.onOpenAssets} />}
             {props.tab === 'programs' && <ProgramsPanel />}

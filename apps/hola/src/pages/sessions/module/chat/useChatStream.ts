@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 
 import { api } from '../../../../widgets/api/api'
 import { describe } from '../../../../widgets/lib/describe-error'
+import { canSendMessage, type ModelReadiness } from '../../../../widgets/lib/model-readiness'
 import type {
   ChatFrame,
   ChatMessage,
@@ -39,12 +40,15 @@ export function useChatStream(options: {
   claimCreatedSession: (session: SessionDetail) => void
   consumeSkipHistory: (id: string) => boolean
   setError: (error: string | null) => void
+  readiness: ModelReadiness
   draft: ChatDraftHandle
 }): {
   messages: ChatMessage[]
   stopped: boolean
   streaming: boolean
   activity: string | null
+  canRetry: boolean
+  retry: () => void
   historyLoading: boolean
   atBottom: boolean
   scrollRef: RefObject<HTMLDivElement>
@@ -63,6 +67,7 @@ export function useChatStream(options: {
     claimCreatedSession,
     consumeSkipHistory,
     setError,
+    readiness,
     draft: draftApi,
   } = options
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -74,6 +79,7 @@ export function useChatStream(options: {
   const messageSeq = useRef(0)
   const stickRef = useRef(true)
   const [atBottom, setAtBottom] = useState(true)
+  const [failedPrompt, setFailedPrompt] = useState<string | null>(null)
 
   const scrollToBottom = useCallback(() => {
     const node = scrollRef.current
@@ -222,9 +228,11 @@ export function useChatStream(options: {
 
   const send = async (textOverride?: string): Promise<void> => {
     const text = (textOverride ?? draftApi.draft).trim()
-    if (text === '' || streaming) {
+    if (!canSendMessage(readiness, text, streaming)) {
+      if (readiness.state === 'unconfigured') setError(readiness.message)
       return
     }
+    setFailedPrompt(null)
     const draftTarget = draftApi.pendingChat ?? { projectId: null, workspaceDir: null }
     draftApi.setDraft('')
     setError(null)
@@ -274,6 +282,7 @@ export function useChatStream(options: {
       }
       await api.streamChatMessage(sessionId, text, applyFrame)
     } catch (caught) {
+      setFailedPrompt(text)
       setError(describe(caught))
     } finally {
       setStreaming(false)
@@ -305,6 +314,10 @@ export function useChatStream(options: {
     if (selectedId === null || streaming) {
       return
     }
+    if (readiness.state === 'unconfigured') {
+      setError(readiness.message)
+      return
+    }
     setMessages((current) => {
       const next = [...current]
       // 去掉最后一条用户消息之后的 AI 回复与停止标记，再重新生成。
@@ -329,11 +342,19 @@ export function useChatStream(options: {
     }
   }
 
+  const retry = (): void => {
+    if (failedPrompt !== null && !streaming) {
+      void send(failedPrompt)
+    }
+  }
+
   return {
     messages,
     stopped,
     streaming,
     activity,
+    canRetry: failedPrompt !== null && !streaming,
+    retry,
     historyLoading,
     atBottom,
     scrollRef,

@@ -14,6 +14,7 @@
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 
 import { env } from '../../common/libs/env.js'
+import { friendlyChatError } from './chat-errors.js'
 import { db } from '../../common/database/client.js'
 import { holaSessionEvents } from '../../common/database/schema.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
@@ -193,7 +194,7 @@ export async function streamChat(
   const fail = (message: string): void => {
     if (!settled) {
       settled = true
-      emit({ type: 'error', message })
+      emit({ type: 'error', ...friendlyChatError(message) })
       rejectTurn?.(new Error(message))
     }
   }
@@ -335,7 +336,7 @@ export async function streamChat(
   } catch (caught) {
     emit({
       type: 'error',
-      message: caught instanceof Error ? caught.message : '会话失败',
+      ...friendlyChatError(caught instanceof Error ? caught.message : '会话失败'),
     })
   } finally {
     if (timer !== undefined) {

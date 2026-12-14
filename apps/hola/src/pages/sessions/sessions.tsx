@@ -9,6 +9,7 @@ import { Suspense, lazy, useEffect, useMemo, useState, type ReactElement } from 
 import { ChevronDown } from 'lucide-react'
 
 import { Alert } from '@/widgets/ui/alert'
+import { Button } from '@/widgets/ui/button'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Sheet, SheetContent } from '@/widgets/ui/sheet'
 import { Spinner } from '@/widgets/ui/spinner'
@@ -17,6 +18,7 @@ import type { AuthState, MeResponse } from '../../widgets/api/interface/auth'
 import type { Preferences } from '../../common/config/preferences'
 import { buildConversation, lastReplyId } from '../../widgets/lib/chat-turns'
 import { resolveModelLabel } from '../../widgets/lib/model-label'
+import { resolveModelReadiness } from '../../widgets/lib/model-readiness'
 import { sessionModelView, sessionSubtitle } from './lib/session-content'
 import { useSessionData } from './module/data/useSessionData'
 import { useSessionChat } from './module/chat/useSessionChat'
@@ -56,6 +58,7 @@ export function Sessions(props: {
   onSignOut(): void
 }): ReactElement {
   const data = useSessionData()
+  const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
   const chat = useSessionChat({
     selectedId: data.selectedId,
     detail: data.detail,
@@ -64,6 +67,7 @@ export function Sessions(props: {
     claimCreatedSession: data.claimCreatedSession,
     consumeSkipHistory: data.consumeSkipHistory,
     setError: data.setError,
+    readiness,
   })
   const mutations = useSessionMutations({ data, chat })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
@@ -224,6 +228,8 @@ export function Sessions(props: {
       defaultModelLabel={defaultModelLabel}
       modelChoices={modelChoices}
       modelSelection={modelSelection}
+      readiness={readiness}
+      onConfigureModel={() => mutations.openSettings('providers')}
       pendingAttachments={chat.pendingAttachments}
       onRemoveAttachment={(index) => chat.removeAttachment(index)}
 
@@ -264,7 +270,9 @@ export function Sessions(props: {
               ? chat.pendingChat === null
                 ? '选择左侧历史，或直接输入开始新对话'
                 : '发送第一条消息后创建会话'
-              : sessionSubtitle(data.selected, data.providers, data.selectedProject?.name ?? null)
+              : readiness.state === 'unconfigured'
+                ? (data.selectedProject?.name ?? '默认工作区')
+                : sessionSubtitle(data.selected, data.providers, data.selectedProject?.name ?? null)
           }
           selectable={data.selected !== null}
           archived={data.selected?.status === 'archived'}
@@ -288,7 +296,24 @@ export function Sessions(props: {
                 props.onDismissError()
               }}
             >
-              {data.error ?? props.error}
+              <div>{data.error ?? props.error}</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(readiness.state === 'unconfigured' ||
+                  /配置|模型|密钥/.test(data.error ?? props.error ?? '')) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => mutations.openSettings('providers')}
+                  >
+                    去配置
+                  </Button>
+                )}
+                {chat.canRetry && (
+                  <Button size="sm" variant="outline" onClick={chat.retry}>
+                    重试
+                  </Button>
+                )}
+              </div>
             </Alert>
           </div>
         )}
@@ -418,6 +443,7 @@ export function Sessions(props: {
         onTabChange={mutations.setSettingsTab}
         onClose={() => mutations.setSettingsOpen(false)}
         onPreferencesChange={props.onPreferencesChange}
+        onProviderSaved={() => mutations.setSettingsOpen(false)}
         onOpenAssets={() => {
           mutations.setSettingsOpen(false)
           mutations.setAssetsOpen(true)

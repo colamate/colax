@@ -468,6 +468,7 @@ CSS 使用 `/* ... */`，SQL 使用 `--`，保持同样的四行信息。
 - `docs/prd/v0.3.0_Hola_AI会话二开需求.md`：Hola 自有 AI 会话（SDK 桥接、消息/审批/附件、资产生效）的需求与验收标准。
 - `docs/prd/v0.4.0_Hola优化交互体验.md`：三栏首页、会话平铺/项目管理、批量软删除、设置（主题/密度/供应商/扩展）的现行需求。
 - `docs/prd/v0.6.0_Hola现代化AI平台重设计.md`：对齐 Gemini / ChatGPT / DeepSeek 的现代化工作台重设计需求、Token、验收与排期。
+- `docs/prd/v0.21.2_Hola与DSH体验对齐.md`：5175 与 DSH 官方 Web 的实测对比、模型 readiness/错误中文化修复与后续迭代优先级。
 - `docs/adr/0002-openbot-client-architecture.md`：DSH 扩展面调研、混合架构（官方对话 + 自研资产壳）与端侧策略。
 - `docs/adr/0003-openbot-ux-ia.md`：OpenBot 信息架构、交互与苹果风视觉规范。
 - `docs/adr/0004-shadcn-tailwind.md`：v0.5.0 前端框架迁移（shadcn/ui + Tailwind CSS，废弃 antd）的决策与主题映射。

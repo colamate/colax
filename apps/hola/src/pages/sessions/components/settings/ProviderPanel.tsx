@@ -52,7 +52,7 @@ const EMPTY_PROVIDER: ProviderFormValues = {
 }
 
 /** 模型供应商：列表、启停、默认与编辑弹窗。 */
-export function ProviderPanel(): ReactElement {
+export function ProviderPanel(props: { onSaved?: () => void } = {}): ReactElement {
   const { providers, refresh } = useProviders()
   const [kinds, setKinds] = useState<ProviderKindMeta[] | null>(null)
   const [vendors, setVendors] = useState<VendorEntry[] | null>(null)
@@ -155,6 +155,7 @@ export function ProviderPanel(): ReactElement {
       toast.success('供应商已保存')
       setEditing(undefined)
       await load()
+      props.onSaved?.()
     } catch (caught) {
       setError(describe(caught))
     } finally {
@@ -346,7 +347,9 @@ export function ProviderPanel(): ReactElement {
       </div>
 
       {providers.length === 0 ? (
-        <div className={styles.empty}>还没有供应商，默认使用 Server 环境变量中的模型路由。</div>
+        <div className={styles.empty}>
+          还没有供应商。请添加供应商与密钥后再发送消息；没有可用模型时发送会被禁用。
+        </div>
       ) : (
         <div className={styles.stack}>
           {providers.map((provider) => {

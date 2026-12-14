@@ -256,7 +256,7 @@ SSE 每帧为 `data: {"type": ...}`：
 | `reasoning`       | `{ text }`                            | 一条完整思考消息                             |
 | `tool-call`       | `{ callId, name, arguments }`         | 开始调用工具                                 |
 | `tool-result`     | `{ callId, output, isError }`         | 工具返回                                     |
-| `error`           | `{ message }`                         | 本轮失败                                     |
+| `error`           | `{ code, message }`                   | 本轮失败；message 已中文化                   |
 | `stopped`         | —                                     | 用户停止；已落库内容保留                     |
 | `done`            | —                                     | 本轮结束                                     |
 
@@ -264,6 +264,20 @@ SSE 每帧为 `data: {"type": ...}`：
   `chat-stream-bridge` Host 插件订阅 `agent/assistant-stream`，把 `text-delta` / `reasoning-delta`
   以标记行写到 stderr；Server 解析后转成 `assistant-delta` / `reasoning-delta`，最终持久消息到达时
   用全文收口，避免重复。
+
+- 未配置可用供应商/模型/密钥时，`POST messages` 与 `regenerate` 直接返回 400 `CHAT_MODEL_UNCONFIGURED`，不启动 SDK；前端同时禁用发送并引导到「设置 → 供应商」。
+
+聊天错误码：
+
+| code                      | HTTP/帧     | 含义                   |
+| ------------------------- | ----------- | ---------------------- |
+| `CHAT_MODEL_UNCONFIGURED` | 400 / error | 没有可用供应商或密钥   |
+| `CHAT_MODEL_UNROUTABLE`   | error       | 模型路由或模型名不可用 |
+| `CHAT_AUTH_FAILED`        | error       | 密钥无效或过期（401）  |
+| `CHAT_PERMISSION_DENIED`  | error       | 无权限（403）          |
+| `CHAT_RATE_LIMITED`       | error       | 限流（429）            |
+| `CHAT_NETWORK`            | error       | 网络/超时/连接失败     |
+| `CHAT_FAILED`             | error       | 其他未知错误，中文兜底 |
 
 - 模型路由：用户配置了默认/最高优先级供应商时优先使用 `/openbot/providers` 中的
   `baseUrl`、`model`、上下文、最大输出与推理档位；没有供应商时回退到
