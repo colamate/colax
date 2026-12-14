@@ -57,15 +57,15 @@
 
 .newChat {
   display: flex;
-  height: var(--ctrl-h);
+  height: 36px;
   width: 100%;
   align-items: center;
   justify-content: center;
   gap: var(--sp-1-5);
   border: 1px solid var(--c-border-strong);
   border-radius: var(--r-md);
-  background: var(--c-surface);
-  font-size: var(--fs-base);
+  background: transparent;
+  font-size: calc(var(--fs-base) - 1px);
   color: var(--c-fg);
   transition:
     background-color var(--dur) var(--ease),

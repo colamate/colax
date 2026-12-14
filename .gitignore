@@ -45,3 +45,7 @@ coverage/
 # rust / tauri
 apps/hola/src-tauri/target/
 apps/hola/src-tauri/gen/
+
+# playwright
+apps/hola/test-results/
+apps/hola/playwright-report/

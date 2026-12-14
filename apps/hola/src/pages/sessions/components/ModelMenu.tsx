@@ -21,6 +21,7 @@ import {
   outputOptions,
   reasoningOptions,
 } from '../lib/model-menu'
+import { formatContextWindow } from '../lib/provider-models'
 import type { ModelChoice } from './Composer'
 import styles from './ModelMenu.module.css'
 
@@ -126,6 +127,18 @@ export function ModelMenu(props: {
   }
 
   const isDefault = selectedChoice === null
+  // 「跟随默认」也展示默认模型的真实容量；没有值时不渲染。
+  const defaultChoice =
+    props.choices.find((choice) => choice.label === props.defaultModelLabel) ?? null
+  const capabilityChoice = selectedChoice ?? defaultChoice
+  const effectiveContext = capabilityChoice?.contextWindow ?? props.current.contextWindow ?? null
+  const effectiveOutput = capabilityChoice?.maxOutput ?? props.current.maxOutput ?? null
+  const capabilityTitle = [
+    effectiveContext === null ? null : `上下文 ${formatContextWindow(effectiveContext)}`,
+    effectiveOutput === null ? null : `最大输出 ${formatContextWindow(effectiveOutput)}`,
+  ]
+    .filter((item): item is string => item !== null)
+    .join(' · ')
   const effortOptions = reasoningOptions(selectedChoice)
   const contextOptionList = contextOptions(selectedChoice, parseSelectionValue(context))
   const outputOptionList = outputOptions(selectedChoice, parseSelectionValue(output))
@@ -138,6 +151,7 @@ export function ModelMenu(props: {
           size="sm"
           className={cx(styles.trigger, props.className)}
           aria-label="模型与参数"
+          title={capabilityTitle === '' ? undefined : capabilityTitle}
           disabled={props.disabled === true}
         >
           <Cpu />
@@ -158,6 +172,7 @@ export function ModelMenu(props: {
                   <p className={styles.attrHint}>
                     使用默认供应商的默认模型；选择具体模型后可在这里覆盖会话参数。
                   </p>
+                  {capabilityTitle !== '' && <p className={styles.attrHint}>{capabilityTitle}</p>}
                 </>
               ) : (
                 <>
@@ -201,36 +216,40 @@ export function ModelMenu(props: {
                       </SelectContent>
                     </Select>
                   </label>
-                  <label className={styles.field}>
-                    <span className={styles.label}>上下文窗口</span>
-                    <Select value={context} onValueChange={(value: string) => setContext(value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {contextOptionList.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </label>
-                  <label className={styles.field}>
-                    <span className={styles.label}>最大输出</span>
-                    <Select value={output} onValueChange={(value: string) => setOutput(value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {outputOptionList.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </label>
+                  {effectiveContext !== null && (
+                    <label className={styles.field}>
+                      <span className={styles.label}>上下文窗口</span>
+                      <Select value={context} onValueChange={(value: string) => setContext(value)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {contextOptionList.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </label>
+                  )}
+                  {effectiveOutput !== null && (
+                    <label className={styles.field}>
+                      <span className={styles.label}>最大输出</span>
+                      <Select value={output} onValueChange={(value: string) => setOutput(value)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {outputOptionList.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </label>
+                  )}
                 </>
               )}
             </div>

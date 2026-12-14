@@ -57,6 +57,15 @@ export function TurnView(props: {
   const turnOpen = turnOverride ?? !turn.completed
   const duration = turnDuration(turn, now)
   const conclusion = turnText(turn)
+  const hasReply = turn.parts.some((part) => part.kind === 'reply')
+  const completionSeconds =
+    turn.completed &&
+    turn.user !== null &&
+    hasReply &&
+    turn.durationMs !== null &&
+    Number.isFinite(turn.durationMs)
+      ? (Math.max(0, turn.durationMs) / 1000).toFixed(1)
+      : null
 
   return (
     <div className={styles.turn}>
@@ -130,6 +139,9 @@ export function TurnView(props: {
 
       <div className={styles.turnMeta}>
         <span>{timeLabel(turn.endedAt)}</span>
+        {completionSeconds !== null && (
+          <span data-testid="message-duration">完成 · {completionSeconds}s</span>
+        )}
         {turn.toolCount > 0 && <span>{turn.toolCount} 个工具</span>}
         {conclusion !== '' && (
           <Button

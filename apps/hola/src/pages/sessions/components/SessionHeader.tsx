@@ -41,11 +41,13 @@ export function SessionHeader(props: {
   mobile: boolean
   title: string
   subtitle: string
+  needsModelConfig: boolean
   selectable: boolean
   archived: boolean
   onOpenSidebar: () => void
   onRename: () => void
   onOpenConfig: () => void
+  onConfigureModel: () => void
   onOpenInspector: () => void
   onOpenSettings: () => void
   onArchive: () => void
@@ -54,7 +56,7 @@ export function SessionHeader(props: {
   onDelete: () => void
 }): ReactElement {
   return (
-    <header className={styles.header}>
+    <header className={styles.header} data-testid="session-header">
       <div className={styles.left}>
         {props.mobile && (
           <Button
@@ -82,34 +84,34 @@ export function SessionHeader(props: {
             </button>
             {props.archived && <Badge variant="outline">已归档</Badge>}
           </div>
-          <div className={styles.subtitle}>{props.subtitle}</div>
+          {props.needsModelConfig ? (
+            <button
+              type="button"
+              className={styles.subtitleButton}
+              onClick={props.onConfigureModel}
+            >
+              {props.subtitle} · 配置模型
+            </button>
+          ) : (
+            <div className={styles.subtitle}>{props.subtitle}</div>
+          )}
         </div>
       </div>
       <div className={styles.right}>
         {props.selectable && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="配置" onClick={props.onOpenConfig}>
-                <SlidersHorizontal />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>配置</TooltipContent>
-          </Tooltip>
-        )}
-        {props.selectable && (
-          <Tooltip>
-            <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className={styles.iconButton}
-                aria-label="会话属性"
-                onClick={props.onOpenInspector}
+                aria-label="配置"
+                data-testid="session-config"
+                onClick={props.onOpenConfig}
               >
-                <PanelRight />
+                <SlidersHorizontal />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>会话属性</TooltipContent>
+            <TooltipContent>会话配置</TooltipContent>
           </Tooltip>
         )}
         <DropdownMenu>
@@ -123,6 +125,12 @@ export function SessionHeader(props: {
               <DropdownMenuItem onSelect={props.onRename}>
                 <Pencil />
                 重命名
+              </DropdownMenuItem>
+            )}
+            {props.selectable && (
+              <DropdownMenuItem onSelect={props.onOpenInspector}>
+                <PanelRight />
+                会话属性
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={props.onOpenSettings}>

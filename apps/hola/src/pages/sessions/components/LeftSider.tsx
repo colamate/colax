@@ -100,7 +100,7 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         items={assetPanelEntries({
           onOpenAssets: props.onOpenAssets,
           onOpenAiProducts: props.onOpenAiProducts,
-        })}
+        }).filter((item) => item.id !== 'ai-products')}
       />
       <WorkspaceBrowser
         sessions={props.sessions}
