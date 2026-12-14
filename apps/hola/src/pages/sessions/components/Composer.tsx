@@ -7,7 +7,7 @@
 
 import { useRef, type KeyboardEvent, type ReactElement } from 'react'
 
-import { ArrowUp, Cpu, Image, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, Cpu, Folder, Image, Paperclip, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import { Spinner } from '@/widgets/ui/spinner'
@@ -52,7 +52,10 @@ export function Composer(props: {
   modelChoices: ModelChoice[]
   modelSelection: ModelSelection
   readiness: ModelReadiness
+  projectLabel: string
+  reasoningLabel: string | null
   onConfigureModel: () => void
+  onConfigureProject: () => void
   pendingAttachments: AttachmentDraft[]
   onRemoveAttachment: (index: number) => void
   onAddFiles: (files: FileList | null) => void
@@ -136,30 +139,49 @@ export function Composer(props: {
             <TooltipContent>添加附件（仅索引，不上传）</TooltipContent>
           </Tooltip>
 
-          <div className={styles.right}>
+          <div className={styles.chipsRow} data-testid="composer-chips">
+            <button
+              type="button"
+              className={styles.contextChip}
+              data-testid="composer-chip-project"
+              aria-label="配置项目与目录"
+              onClick={props.onConfigureProject}
+            >
+              <Folder />
+              <span>{props.projectLabel}</span>
+            </button>
+
             {props.readiness.state === 'unconfigured' ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className={styles.modelTrigger}
+              <button
+                type="button"
+                className={styles.contextChip}
+                data-testid="composer-chip-model"
                 aria-label="配置模型"
                 onClick={props.onConfigureModel}
               >
                 <Cpu />
-                配置模型
-              </Button>
+                <span>配置模型</span>
+              </button>
             ) : (
-              <ModelMenu
-                className={styles.modelTrigger}
-                currentLabel={props.currentModelLabel}
-                hasSelection={props.hasSelection}
-                current={props.modelSelection}
-                choices={props.modelChoices}
-                defaultModelLabel={props.readiness.label}
-                disabled={props.streaming}
-                onApply={props.onChooseModel}
-              />
+              <span className={styles.modelChip} data-testid="composer-chip-model">
+                <ModelMenu
+                  className={styles.modelTrigger}
+                  currentLabel={
+                    (props.hasSelection ? props.currentModelLabel : props.defaultModelLabel) +
+                    (props.reasoningLabel === null ? '' : ` · ${props.reasoningLabel}`)
+                  }
+                  hasSelection={props.hasSelection}
+                  current={props.modelSelection}
+                  choices={props.modelChoices}
+                  defaultModelLabel={props.readiness.label}
+                  disabled={props.streaming}
+                  onApply={props.onChooseModel}
+                />
+              </span>
             )}
+          </div>
+
+          <div className={styles.right}>
             {props.streaming ? (
               <Tooltip>
                 <TooltipTrigger asChild>

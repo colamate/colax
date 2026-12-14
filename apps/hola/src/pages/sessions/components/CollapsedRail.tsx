@@ -7,7 +7,7 @@
 
 import type { ReactElement } from 'react'
 
-import { Blocks, Bot, PanelLeftOpen, Plus, Settings, User } from 'lucide-react'
+import { Blocks, PanelLeftOpen, Plus, Settings, User } from 'lucide-react'
 
 import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
 import { Button } from '@/widgets/ui/button'
@@ -72,20 +72,6 @@ export function CollapsedRail(props: {
           </Button>
         </TooltipTrigger>
         <TooltipContent side="right">扩展管理</TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className={styles.newChat}
-            aria-label="AI 产品"
-            onClick={props.onOpenAiProducts}
-          >
-            <Bot />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="right">AI 产品（敬请期待）</TooltipContent>
       </Tooltip>
       <div className={styles.footer}>
         <Tooltip>

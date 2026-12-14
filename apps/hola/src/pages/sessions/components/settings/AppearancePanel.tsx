@@ -138,16 +138,18 @@ export function AppearancePanel(props: {
 
       <section className={styles.section}>
         <div className={styles.title}>预览</div>
-        <div className={styles.preview}>
+        <div className={styles.preview} data-testid="settings-preview">
           <div className={styles.previewHead}>
             <span className={styles.previewMark}>H</span>
             Hola
           </div>
-          <div className={styles.previewAssistant}>
+          <div className={styles.previewAssistant} data-role="assistant">
             这是 AI 回复的排版预览，正文使用系统字体与舒适行高。
           </div>
-          <div className={styles.previewUser}>这是一条用户消息。</div>
-          <div className={styles.previewComposer}>
+          <div className={styles.previewUser} data-role="user">
+            这是一条用户消息。
+          </div>
+          <div className={styles.previewComposer} data-role="composer">
             给 Hola 发消息…
             <span className={styles.previewSend}>↑</span>
           </div>

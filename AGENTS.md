@@ -155,6 +155,8 @@ pnpm --filter @colax/server typecheck
 pnpm --filter @colax/manager typecheck
 pnpm --filter @colax/hola-account build
 pnpm --filter @colax/session-persistence-mysql test   # 没有 TEST_DATABASE_URL 时整组 skip
+pnpm --filter @colax/hola test:ui:install             # 首次安装 Playwright Chromium
+pnpm --filter @colax/hola test:ui                     # 需先起 3000 + 5175
 ```
 
 数据库迁移（改 `apps/server/src/servers/common/database/schema.ts` 后）：
@@ -469,6 +471,7 @@ CSS 使用 `/* ... */`，SQL 使用 `--`，保持同样的四行信息。
 - `docs/prd/v0.4.0_Hola优化交互体验.md`：三栏首页、会话平铺/项目管理、批量软删除、设置（主题/密度/供应商/扩展）的现行需求。
 - `docs/prd/v0.6.0_Hola现代化AI平台重设计.md`：对齐 Gemini / ChatGPT / DeepSeek 的现代化工作台重设计需求、Token、验收与排期。
 - `docs/prd/v0.21.2_Hola与DSH体验对齐.md`：5175 与 DSH 官方 Web 的实测对比、模型 readiness/错误中文化修复与后续迭代优先级。
+- `docs/prd/v0.22.0_Hola体验对齐迭代2.md`：输入卡 chips、会话头/侧栏收敛、消息用时、真实设置预览与 Playwright UI 门禁。
 - `docs/adr/0002-openbot-client-architecture.md`：DSH 扩展面调研、混合架构（官方对话 + 自研资产壳）与端侧策略。
 - `docs/adr/0003-openbot-ux-ia.md`：OpenBot 信息架构、交互与苹果风视觉规范。
 - `docs/adr/0004-shadcn-tailwind.md`：v0.5.0 前端框架迁移（shadcn/ui + Tailwind CSS，废弃 antd）的决策与主题映射。

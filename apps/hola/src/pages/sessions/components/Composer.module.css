@@ -211,3 +211,74 @@
   outline-offset: 2px;
   border-radius: var(--r-xs);
 }
+
+.chipsRow {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-1);
+  overflow: hidden;
+}
+
+.contextChip {
+  display: flex;
+  height: 28px;
+  max-width: 46%;
+  flex-shrink: 1;
+  align-items: center;
+  gap: var(--sp-1);
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: transparent;
+  padding: 0 var(--sp-2);
+  color: var(--c-fg-2);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.contextChip:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.contextChip svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.contextChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modelChip {
+  min-width: 0;
+  max-width: 54%;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.modelChip .modelTrigger {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .contextChip {
+    max-width: 40%;
+  }
+
+  .modelChip {
+    max-width: 60%;
+  }
+
+  .modelChip .modelTrigger {
+    padding-inline: var(--sp-2);
+  }
+}

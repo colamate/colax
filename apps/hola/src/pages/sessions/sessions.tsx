@@ -112,6 +112,28 @@ export function Sessions(props: {
   )
 
   /** 当前会话的模型参数，供 Composer 的模型选择器回填。 */
+  const projectLabel = useMemo(() => {
+    if (data.selectedProject !== null) return data.selectedProject.name
+    const pendingProject =
+      chat.pendingChat?.projectId === null || chat.pendingChat?.projectId === undefined
+        ? null
+        : (data.projects.find((item) => item.id === chat.pendingChat?.projectId) ?? null)
+    return pendingProject?.name ?? '默认工作区'
+  }, [chat.pendingChat?.projectId, data.projects, data.selectedProject])
+
+  const reasoningLabel = useMemo(() => {
+    const effort = data.selected?.reasoningEffort
+    if (effort === null || effort === undefined) return null
+    const labels: Record<string, string> = {
+      off: '推理关闭',
+      low: '推理低',
+      medium: '推理中',
+      high: '推理高',
+      max: '推理最高',
+    }
+    return labels[effort] ?? `推理 ${effort}`
+  }, [data.selected?.reasoningEffort])
+
   const modelSelection = useMemo<ModelSelection>(
     () => ({
       providerKind: (data.selected?.providerKind ?? null) as ModelSelection['providerKind'],
@@ -229,7 +251,13 @@ export function Sessions(props: {
       modelChoices={modelChoices}
       modelSelection={modelSelection}
       readiness={readiness}
+      projectLabel={projectLabel}
+      reasoningLabel={reasoningLabel}
       onConfigureModel={() => mutations.openSettings('providers')}
+      onConfigureProject={() => {
+        if (data.selected === null) mutations.setProjectOpen(true)
+        else mutations.setConfigOpen(true)
+      }}
       pendingAttachments={chat.pendingAttachments}
       onRemoveAttachment={(index) => chat.removeAttachment(index)}
 
@@ -274,11 +302,13 @@ export function Sessions(props: {
                 ? (data.selectedProject?.name ?? '默认工作区')
                 : sessionSubtitle(data.selected, data.providers, data.selectedProject?.name ?? null)
           }
-          selectable={data.selected !== null}
+          needsModelConfig={data.selected !== null && readiness.state === 'unconfigured'}
+          selectable={data.selected !== null || data.selectedId !== null}
           archived={data.selected?.status === 'archived'}
           onOpenSidebar={() => data.setSidebarOpen(true)}
           onRename={() => mutations.openRename()}
           onOpenConfig={() => mutations.setConfigOpen(true)}
+          onConfigureModel={() => mutations.openSettings('providers')}
           onOpenInspector={() => mutations.setInspectorOpen(true)}
           onOpenSettings={() => mutations.openSettings('account')}
           onArchive={() => void mutations.toggleArchive()}
