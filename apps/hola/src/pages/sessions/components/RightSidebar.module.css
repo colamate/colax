@@ -1,0 +1,265 @@
+.panel {
+  display: flex;
+  width: 420px;
+  min-width: 320px;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-left: 1px solid var(--c-border);
+  background: var(--c-bg);
+  color: var(--c-fg);
+}
+
+.tabs {
+  display: flex;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-0);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--c-border);
+  padding: 0 var(--sp-1);
+}
+
+.tab {
+  display: flex;
+  height: 30px;
+  max-width: 180px;
+  flex-shrink: 0;
+  align-items: center;
+  border-radius: var(--r-sm);
+  color: var(--c-fg-2);
+}
+
+.tabActive {
+  background: var(--c-sunken);
+  color: var(--c-fg);
+}
+
+.tabButton {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--sp-1);
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  padding: 0 var(--sp-2);
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.tabButton svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.tabButton span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabClose {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--c-fg-2);
+}
+
+.tabClose:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.tabClose svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tabActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+}
+
+.files {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.root {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.toolbarActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-0);
+}
+
+.tree {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: var(--sp-1) 0 var(--sp-3);
+}
+
+.row {
+  display: flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  gap: var(--sp-1-5);
+  border: 0;
+  background: transparent;
+  padding: 0 var(--sp-2);
+  color: var(--c-fg);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+
+.row:hover {
+  background: var(--c-hover);
+}
+
+.row svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.rowDisabled {
+  opacity: 0.45;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  transition: transform var(--dur) var(--ease);
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.rowSpinner {
+  width: 12px;
+  height: 12px;
+  margin-left: auto;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-6) 0;
+}
+
+.empty {
+  margin: 0;
+  padding: var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+}
+
+.error p,
+.errorText {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-danger);
+}
+
+.preview {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.previewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.previewName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.previewSize {
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.code {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+  padding: var(--sp-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-body);
+  white-space: pre;
+}
+
+@media (max-width: 767px) {
+  .panel {
+    position: fixed;
+    z-index: 40;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(100vw, 420px);
+    min-width: 0;
+    box-shadow: var(--shadow-lg);
+  }
+}

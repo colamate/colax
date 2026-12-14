@@ -48,6 +48,8 @@ export function SessionHeader(props: {
   onRename: () => void
   onOpenConfig: () => void
   onConfigureModel: () => void
+  rightbarOpen: boolean
+  onToggleRightbar: () => void
   onOpenInspector: () => void
   onOpenSettings: () => void
   onArchive: () => void
@@ -98,6 +100,22 @@ export function SessionHeader(props: {
         </div>
       </div>
       <div className={styles.right}>
+        {props.selectable && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={props.rightbarOpen ? '收起右侧边栏' : '打开右侧边栏'}
+                aria-expanded={props.rightbarOpen}
+                onClick={props.onToggleRightbar}
+              >
+                <PanelRight />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>工作区文件</TooltipContent>
+          </Tooltip>
+        )}
         {props.selectable && (
           <Tooltip>
             <TooltipTrigger asChild>

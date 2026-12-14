@@ -6,8 +6,13 @@
  */
 
 import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
 
 import { parseInput } from '../../../common/libs/validation.js'
+import {
+  listWorkspace,
+  readWorkspaceFile,
+} from '../../../widgets/workspace/workspace-files.service.js'
 import { stopChatSessions } from '../../../widgets/chat/chat.service.js'
 import {
   AppendEventSchema,
@@ -34,6 +39,14 @@ function ownerIdOf(request: { auth?: { sub: string } }): string {
   }
   return ownerId
 }
+
+const WorkspaceQuerySchema = z.object({
+  path: z.string().max(4096).optional(),
+})
+
+const WorkspaceFileQuerySchema = z.object({
+  path: z.string().min(1).max(4096),
+})
 
 /** 会话路由；所有处理器都以 JWT `sub` 作为 owner 过滤条件。 */
 export async function sessionRoutes(app: FastifyInstance): Promise<void> {
@@ -72,6 +85,20 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const deleted = await deleteSession(ownerIdOf(request), id)
     stopChatSessions(deleted)
     return reply.code(204).send()
+  })
+
+  app.get('/:id/workspace', async (request) => {
+    const { id } = request.params as { id: string }
+    const query = parseInput(WorkspaceQuerySchema, request.query)
+    const session = await getSession(ownerIdOf(request), id)
+    return listWorkspace(session, query.path)
+  })
+
+  app.get('/:id/workspace/file', async (request) => {
+    const { id } = request.params as { id: string }
+    const query = parseInput(WorkspaceFileQuerySchema, request.query)
+    const session = await getSession(ownerIdOf(request), id)
+    return readWorkspaceFile(session, query.path)
   })
 
   app.get('/:id/events', async (request) => {
