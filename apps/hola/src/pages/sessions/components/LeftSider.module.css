@@ -272,7 +272,15 @@
   gap: var(--sp-1);
   margin-top: var(--sp-1);
   border-top: 1px solid var(--c-border);
+  border-radius: var(--r-md);
   padding: var(--sp-1) var(--sp-0) 0;
+  transition: background-color var(--dur) var(--ease);
+}
+
+/* 账户与设置同属一行：悬停任意一处都只高亮这一整块。 */
+.account:hover,
+.account:focus-within {
+  background: var(--c-hover);
 }
 
 .accountButton {
@@ -284,11 +292,6 @@
   border-radius: var(--r-sm);
   padding: var(--sp-1) var(--sp-1-5);
   text-align: left;
-  transition: background-color var(--dur) var(--ease);
-}
-
-.accountButton:hover {
-  background: var(--c-hover);
 }
 
 .accountText {
@@ -318,6 +321,13 @@
   height: var(--icon-btn);
   border-radius: var(--r-sm);
   color: var(--c-fg-2);
+}
+
+/* 设置按钮不自绘底色：整行已提供悬停块，这里只加深图标。 */
+.account .settingsButton:hover,
+.account .settingsButton:active {
+  background: transparent;
+  color: var(--c-fg);
 }
 
 .spinning {

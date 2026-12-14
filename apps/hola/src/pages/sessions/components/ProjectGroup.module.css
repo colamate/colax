@@ -13,6 +13,15 @@
   display: flex;
   align-items: center;
   gap: var(--sp-0);
+  border-radius: var(--r-md);
+  padding-right: var(--sp-1);
+  transition: background-color var(--dur) var(--ease);
+}
+
+/* 整行共用一块底色：指针落在标题或行尾操作上都只高亮这一块，不出现第二段 hover。 */
+.head:hover,
+.head:focus-within {
+  background: var(--c-hover);
 }
 
 .main {
@@ -25,13 +34,6 @@
   border-radius: var(--r-md);
   padding: 0 var(--sp-2-5);
   text-align: left;
-  transition: background-color var(--dur) var(--ease);
-}
-
-.main:hover,
-.head:hover .main,
-.main:focus-visible {
-  background: var(--c-hover);
 }
 
 .folder {
@@ -65,6 +67,13 @@
   flex-shrink: 0;
   border-radius: var(--r-sm);
   color: var(--c-fg-2);
+}
+
+/* 行尾操作不再自绘底色：悬停反馈由整行提供，图标只做颜色变化。 */
+.head .actionButton:hover,
+.head .actionButton:active {
+  background: transparent;
+  color: var(--c-fg);
 }
 
 .list {
