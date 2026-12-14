@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import {
   JsonRpcTransport,
   parseRpcFrame,
+  parseStreamLine,
   serverRequestResult,
 } from '../../../../../src/servers/widgets/chat/chat.rpc.js'
 import type { RpcFrame } from '../../../../../src/servers/widgets/chat/chat.types.js'
@@ -45,6 +46,18 @@ describe('parseRpcFrame', () => {
     expect(parseRpcFrame('')).toBeUndefined()
     expect(parseRpcFrame('not-json')).toBeUndefined()
     expect(parseRpcFrame('{"jsonrpc":"2.0","id":1,"result":{}}')).toMatchObject({ id: 1 })
+  })
+})
+
+describe('parseStreamLine', () => {
+  it('只接受带标记的瞬态帧', () => {
+    const payload = parseStreamLine(
+      '__COLAX_STREAM__{"sessionId":"s1","frame":{"type":"chunk","chunk":{"type":"text-delta","text":"你"}}}',
+    )
+    expect(payload?.sessionId).toBe('s1')
+    expect(payload?.frame.chunk?.text).toBe('你')
+    expect(parseStreamLine('ordinary log line')).toBeUndefined()
+    expect(parseStreamLine('__COLAX_STREAM__not-json')).toBeUndefined()
   })
 })
 

@@ -52,12 +52,16 @@ export interface ChatMessage {
   readonly text: string
   readonly createdAt: string
   readonly tool?: ChatTool
+  /** 本地流式草稿标记；历史消息不带该字段。 */
+  readonly streaming?: boolean
 }
 
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string }
+  | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
+  | { type: 'reasoning-delta'; text: string }
   | { type: 'tool-call'; callId: string; name: string; arguments: string }
   | { type: 'tool-result'; callId: string; output: string; isError: boolean }
   | { type: 'error'; message: string }

@@ -15,6 +15,7 @@ import type {
   SessionDetail,
 } from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
+import { appendDelta, finishStreaming, settleMessage } from '../../lib/chat-stream'
 
 /** 草稿域句柄：流层只读文本与目标、按需清空，不拥有草稿状态。 */
 export interface ChatDraftHandle {
@@ -151,25 +152,15 @@ export function useChatStream(options: {
             : null,
       )
     } else if (frame.type === 'assistant') {
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'assistant',
-          text: frame.text,
-          createdAt: new Date().toISOString(),
-        },
-      ])
+      setMessages((current) => settleMessage(current, 'assistant', frame.text))
+    } else if (frame.type === 'assistant-delta') {
+      setActivity('模型正在回复…')
+      setMessages((current) => appendDelta(current, 'assistant', frame.text))
     } else if (frame.type === 'reasoning') {
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'reasoning',
-          text: frame.text,
-          createdAt: new Date().toISOString(),
-        },
-      ])
+      setMessages((current) => settleMessage(current, 'reasoning', frame.text))
+    } else if (frame.type === 'reasoning-delta') {
+      setActivity('模型正在思考…')
+      setMessages((current) => appendDelta(current, 'reasoning', frame.text))
     } else if (frame.type === 'tool-call') {
       setMessages((current) => [
         ...current,
@@ -209,7 +200,7 @@ export function useChatStream(options: {
       setStreaming(false)
       setActivity(null)
       setMessages((current) => [
-        ...current,
+        ...finishStreaming(current),
         {
           id: -Date.now() - Math.random(),
           role: 'stopped',
@@ -221,9 +212,11 @@ export function useChatStream(options: {
       setError(frame.message)
       setStreaming(false)
       setActivity(null)
+      setMessages((current) => finishStreaming(current))
     } else if (frame.type === 'done') {
       setStreaming(false)
       setActivity(null)
+      setMessages((current) => finishStreaming(current))
     }
   }
 
@@ -285,6 +278,7 @@ export function useChatStream(options: {
     } finally {
       setStreaming(false)
       setActivity(null)
+      setMessages((current) => finishStreaming(current))
       void load()
       if (sessionId !== null) {
         void api
@@ -330,6 +324,7 @@ export function useChatStream(options: {
     } finally {
       setStreaming(false)
       setActivity(null)
+      setMessages((current) => finishStreaming(current))
       void load()
     }
   }

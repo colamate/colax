@@ -247,14 +247,23 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 
 SSE 每帧为 `data: {"type": ...}`：
 
-| type        | 载荷                                  | 说明                                         |
-| ----------- | ------------------------------------- | -------------------------------------------- |
-| `status`    | `{ status: starting\|running\|idle }` | 运行时状态                                   |
-| `assistant` | `{ text }`                            | 一条助手消息（Harness 的 assistant/message） |
-| `tool`      | `{ name }`                            | 正在调用工具                                 |
-| `error`     | `{ message }`                         | 本轮失败                                     |
-| `stopped`   | —                                     | 用户停止；已落库内容保留                     |
-| `done`      | —                                     | 本轮结束                                     |
+| type              | 载荷                                  | 说明                                         |
+| ----------------- | ------------------------------------- | -------------------------------------------- |
+| `status`          | `{ status: starting\|running\|idle }` | 运行时状态                                   |
+| `assistant-delta` | `{ text }`                            | 助手正文增量（Host 瞬态帧，边生成边显示）    |
+| `assistant`       | `{ text }`                            | 一条助手消息（Harness 的 assistant/message） |
+| `reasoning-delta` | `{ text }`                            | 思考过程增量（命中推理模型时先于正文出现）   |
+| `reasoning`       | `{ text }`                            | 一条完整思考消息                             |
+| `tool-call`       | `{ callId, name, arguments }`         | 开始调用工具                                 |
+| `tool-result`     | `{ callId, output, isError }`         | 工具返回                                     |
+| `error`           | `{ message }`                         | 本轮失败                                     |
+| `stopped`         | —                                     | 用户停止；已落库内容保留                     |
+| `done`            | —                                     | 本轮结束                                     |
+
+- 增量来源：SDK 协议只回持久 `session.event`（整段消息在 attempt 结束后才到）。仓库内的
+  `chat-stream-bridge` Host 插件订阅 `agent/assistant-stream`，把 `text-delta` / `reasoning-delta`
+  以标记行写到 stderr；Server 解析后转成 `assistant-delta` / `reasoning-delta`，最终持久消息到达时
+  用全文收口，避免重复。
 
 - 模型路由：用户配置了默认/最高优先级供应商时优先使用 `/openbot/providers` 中的
   `baseUrl`、`model`、上下文、最大输出与推理档位；没有供应商时回退到

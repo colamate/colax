@@ -30,12 +30,23 @@ export interface ChatMessage {
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string }
+  | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
+  | { type: 'reasoning-delta'; text: string }
   | { type: 'tool-call'; callId: string; name: string; arguments: string }
   | { type: 'tool-result'; callId: string; output: string; isError: boolean }
   | { type: 'error'; message: string }
   | { type: 'stopped' }
   | { type: 'done' }
+
+/** One transient frame mirrored from the Host over stderr. */
+export interface AssistantStreamPayload {
+  sessionId: string
+  frame: {
+    type: string
+    chunk?: { type?: string; text?: string }
+  }
+}
 
 /** 会话启动运行时所需的最小投影。 */
 export interface SessionLike {

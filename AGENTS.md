@@ -101,6 +101,8 @@ pnpm build
   `hola_session_events.created_at` 为 `timestamp(3)`，工具耗时按毫秒计算。
   对话侧由 `widgets/lib/chat-turns.ts` 投影为「过程组 + 阶段回复」：保留模型真实顺序，过程组按工具类别
   汇总并默认收起，回复始终可见；`ChatTool.finishedAt` 由 `listChatMessages` 从结果事件补齐，用于工具耗时。
+  SDK 只回持久事件，正文/思考的逐字增量由 Host 插件 `chat-stream-bridge` 订阅 `agent/assistant-stream`
+  后经 stderr 标记转发，Server 转成 `assistant-delta` / `reasoning-delta`；最终持久消息到达时收口去重。
   会话状态/模型/时间/副标题只从 `pages/sessions/lib/session-content.ts` 取，列表、页头、属性抽屉与设置
   不得各自格式化；模型标签优先使用供应商的用户命名（如 `OpenCode · gpt-4o-mini`）。
   首条用户消息后由 `servers/widgets/chat/title.service.ts` 用 AI SDK `generateText` 异步生成标题，
@@ -254,12 +256,13 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 
 ## Harness 插件（`apps/hola/harness-plugins/*`）
 
-| 包                          | 角色                                                        | 构建    |
-| --------------------------- | ----------------------------------------------------------- | ------- |
-| `hola-brand`                | client：占 `sidebar.brand.name` 渲染 “Hola”                 | esbuild |
-| `hola-account`              | client：登录门 / 登录注册 / 退出 / Host 路由 / 密钥告警条   | esbuild |
-| `hola-host`                 | Host：`/api/colax/identity` 与 `/api/colax/health` 凭据体检 | tsc     |
-| `session-persistence-mysql` | Host：MySQL 会话日志（租约、批量提交、`userScope` 隔离）    | tsc     |
+| 包                          | 角色                                                          | 构建    |
+| --------------------------- | ------------------------------------------------------------- | ------- |
+| `hola-brand`                | client：占 `sidebar.brand.name` 渲染 “Hola”                   | esbuild |
+| `hola-account`              | client：登录门 / 登录注册 / 退出 / Host 路由 / 密钥告警条     | esbuild |
+| `hola-host`                 | Host：`/api/colax/identity` 与 `/api/colax/health` 凭据体检   | tsc     |
+| `chat-stream-bridge`        | Host：把 `agent/assistant-stream` 增量经 stderr 转发给 Server | tsc     |
+| `session-persistence-mysql` | Host：MySQL 会话日志（租约、批量提交、`userScope` 隔离）      | tsc     |
 
 硬规则（违反会静默坏掉或直接加载失败）：
 

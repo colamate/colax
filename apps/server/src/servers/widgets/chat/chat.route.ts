@@ -5,12 +5,14 @@
  * Write By: AI
  */
 
+import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { env } from '../../common/libs/env.js'
 import { resolveChatProvider } from '../openbot/providers/providers.service.js'
 import { wireForKind, type ProviderKind } from '../openbot/providers/probe.service.js'
+import { repoRoot } from '../host/host.service.js'
 import type { SessionLike } from './chat.types.js'
 
 /**
@@ -80,7 +82,7 @@ export async function resolveChatRoute(
       kind: 'custom',
     }
     if (fallback.provider === 'deepseek-official') {
-      return fallback
+      return attachBridgePatch(home, fallback)
     }
     fallback.patch = await writeChatPatch(home, fallback, undefined, 'custom')
     return fallback
@@ -146,6 +148,48 @@ export function chatRouteKey(route: ChatRoute): string {
   return `${route.provider}|${route.model}|${route.baseUrl}|${route.contextWindow}|${String(route.maxOutput)}|${String(route.reasoning)}|${String(route.reasoningEffort)}|${wireForKind(route.kind)}|${JSON.stringify(route.models)}`
 }
 
+/**
+ * 瞬态增量桥的 loader 条目；未构建插件时返回空串，聊天回落为仅持久事件。
+ *
+ * @returns YAML insert 段
+ */
+function bridgeEntry(): string {
+  const entry = join(
+    repoRoot(),
+    'apps',
+    'hola',
+    'harness-plugins',
+    'chat-stream-bridge',
+    'lib',
+    'index.js',
+  )
+  if (!existsSync(entry)) {
+    return ''
+  }
+  return `\n- insert:\n    - id: chat-stream-bridge\n      name: ${JSON.stringify(entry)}\n`
+}
+
+/**
+ * 给没有自有 patch 的内置路由补一个只含增量桥的 patch 文件。
+ *
+ * @param home 用户 DSH_HOME
+ * @param route 已解析路由
+ * @returns 可能带 patch 的路由
+ */
+async function attachBridgePatch(home: string, route: ChatRoute): Promise<ChatRoute> {
+  if (route.patch !== undefined) {
+    return route
+  }
+  const entry = bridgeEntry()
+  if (entry === '') {
+    return route
+  }
+  const path = join(home, 'sdk-bridge.patch.yml')
+  await writeFile(path, entry.trimStart(), 'utf8')
+  route.patch = path
+  return route
+}
+
 async function writeChatPatch(
   home: string,
   route: ChatRoute,
@@ -181,7 +225,7 @@ async function writeChatPatch(
         apiKeyEnv: ${route.apiKeyEnv}
 ${compat}        models:
 ${models.join('\n')}
-`
+${bridgeEntry()}`
   await writeFile(path, body, 'utf8')
   return path
 }

@@ -8,7 +8,39 @@
 import type { ChildProcess } from 'node:child_process'
 import readline, { type Interface } from 'node:readline'
 
-import type { NotificationHandler, Pending, RpcFrame } from './chat.types.js'
+import type {
+  AssistantStreamPayload,
+  NotificationHandler,
+  Pending,
+  RpcFrame,
+} from './chat.types.js'
+
+/** stderr prefix the Host bridge uses for transient assistant frames. */
+export const STREAM_MARKER = '__COLAX_STREAM__'
+
+/**
+ * Parse one marked stderr line into a stream payload.
+ *
+ * @param line stderr line
+ * @param marker configured prefix
+ * @returns payload, or undefined when the line is ordinary logging
+ */
+export function parseStreamLine(
+  line: string,
+  marker = STREAM_MARKER,
+): AssistantStreamPayload | undefined {
+  if (!line.startsWith(marker)) {
+    return undefined
+  }
+  try {
+    const parsed = JSON.parse(line.slice(marker.length)) as AssistantStreamPayload
+    return typeof parsed.sessionId === 'string' && typeof parsed.frame === 'object'
+      ? parsed
+      : undefined
+  } catch {
+    return undefined
+  }
+}
 
 /**
  * 解析 Harness SDK 的单行 JSON-RPC 帧。
@@ -59,18 +91,32 @@ export function serverRequestResult(method: string): Record<string, unknown> {
  */
 export class JsonRpcTransport {
   private readonly lines: Interface
+  private readonly stderrLines: Interface
   private seq = 0
   private readonly pending = new Map<number, Pending>()
   private readonly handlers = new Set<NotificationHandler>()
   private readonly exitHandlers = new Set<(message: string) => void>()
 
-  constructor(private readonly child: ChildProcess) {
+  constructor(
+    private readonly child: ChildProcess,
+    onStream?: (payload: AssistantStreamPayload) => void,
+  ) {
     this.lines = readline.createInterface({ input: child.stdout! })
     this.lines.on('line', (line) => this.handleLine(line))
-    child.stderr?.on('data', (chunk: Buffer) => {
-      console.error(`[openbot-chat] ${chunk.toString().trim()}`)
+    // 瞬态帧与日志共用 stderr；带前缀的行交给流回调，其余保持原样输出。
+    this.stderrLines = readline.createInterface({ input: child.stderr! })
+    this.stderrLines.on('line', (line) => {
+      const payload = parseStreamLine(line)
+      if (payload !== undefined) {
+        onStream?.(payload)
+        return
+      }
+      if (line.trim() !== '') {
+        console.error(`[openbot-chat] ${line}`)
+      }
     })
     child.once('exit', (code, signal) => {
+      this.stderrLines.close()
       const message = `Harness SDK 退出（code=${String(code)}, signal=${String(signal)}）`
       for (const pending of this.pending.values()) {
         clearTimeout(pending.timer)

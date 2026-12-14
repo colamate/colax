@@ -18,8 +18,8 @@ import { holaSessionEvents } from '../../common/database/schema.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
 import { prepareHome, repoRoot } from '../host/host.service.js'
 import { chatRouteKey, resolveChatRoute, type ChatRoute } from './chat.route.js'
-import { JsonRpcTransport } from './chat.rpc.js'
-import type { NotificationHandler, SessionLike } from './chat.types.js'
+import { JsonRpcTransport, STREAM_MARKER } from './chat.rpc.js'
+import type { AssistantStreamPayload, NotificationHandler, SessionLike } from './chat.types.js'
 
 const MAX_RUNTIME_SECONDS = 15 * 60
 const MAX_RUNTIMES = 4
@@ -44,7 +44,11 @@ class SdkRuntime {
     this.sessionId = sessionId
     this.userId = userId
     this.child = child
-    this.transport = new JsonRpcTransport(child)
+    this.transport = new JsonRpcTransport(child, (payload) => {
+      for (const handler of this.streamHandlers) {
+        handler(payload)
+      }
+    })
     this.transport.onExit((message) => {
       for (const handler of this.exitHandlers) {
         handler(message)
@@ -56,6 +60,13 @@ class SdkRuntime {
   }
 
   private readonly exitHandlers = new Set<(message: string) => void>()
+  private readonly streamHandlers = new Set<(payload: AssistantStreamPayload) => void>()
+
+  /** 订阅 Host 侧转发的瞬态增量帧。 */
+  onAssistantStream(handler: (payload: AssistantStreamPayload) => void): () => void {
+    this.streamHandlers.add(handler)
+    return () => this.streamHandlers.delete(handler)
+  }
 
   /** 委托传输层发送请求；保留旧调用点不变。 */
   request(method: string, params: Record<string, unknown>, timeoutMs = 30_000): Promise<unknown> {
@@ -190,6 +201,7 @@ async function launchRuntime(
       ...process.env,
       DSH_HOME: home,
       COLAX_USER_SCOPE: ownerId,
+      COLAX_CHAT_STREAM_MARKER: STREAM_MARKER,
       DATABASE_URL: env.DATABASE_URL,
       // 空密钥不覆盖进程环境，保证 DEEPSEEK_API_KEY 等真实环境变量可以直接生效。
       ...(route.apiKey === '' ? {} : { [route.apiKeyEnv]: route.apiKey }),

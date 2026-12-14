@@ -219,6 +219,21 @@ export async function streamChat(
     resolveTurn?.()
   }
 
+  const offStream = runtime.onAssistantStream((payload) => {
+    if (payload.sessionId !== session.id || payload.frame.type !== 'chunk') {
+      return
+    }
+    const chunk = payload.frame.chunk
+    if (chunk === undefined || typeof chunk.text !== 'string' || chunk.text === '') {
+      return
+    }
+    if (chunk.type === 'text-delta') {
+      emit({ type: 'assistant-delta', text: chunk.text })
+    } else if (chunk.type === 'reasoning-delta') {
+      emit({ type: 'reasoning-delta', text: chunk.text })
+    }
+  })
+
   const offNotification = runtime.onNotification((frame) => {
     if (frame.method === 'session.status') {
       const status = (frame.params as { status?: 'idle' | 'running' } | undefined)?.status
@@ -326,6 +341,7 @@ export async function streamChat(
     if (timer !== undefined) {
       clearTimeout(timer)
     }
+    offStream()
     offNotification()
     offExit()
     runtime.busy = false
