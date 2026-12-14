@@ -78,6 +78,8 @@ pnpm build
 - Hola 前端自 v0.10.0 起**移除 Tailwind**：UI 统一为 **CSS Modules + 全局设计令牌**（`apps/hola/src/widgets/ui/*.module.css`，
   令牌在 `src/common/styles/{tokens,base,layout}.module.css`）。仍在用 shadcn 风格的组件 API，但类名由各组件自己的
   `*.module.css` 声明，禁止再写工具类。Manager 已按同一规则迁移（见下方样式规则）。
+  加载指示器（Spinner / Skeleton / 运行中圆点）标记 `data-motion-essential`，`prefers-reduced-motion`
+  下仍保留动画；全局启动、登录提交与面板 loading 不得使用静态图或静止点。
 - Hola v0.6.0 首页改为现代 AI 工作台（`apps/hola/src/pages/sessions/*`）：264px 可折叠侧栏（品牌、新对话、
   会话搜索、项目分组、账户），正文限宽居中；输入区是一体化圆角卡片，附件/模型/发送/停止都在卡内；
   助手消息直接铺在画布上，右侧属性改为按需抽屉。设置抽屉含用户中心、外观主题（明暗 / 主题色 / 字号 /
@@ -105,6 +107,8 @@ pnpm build
   后经 stderr 标记转发，Server 转成 `assistant-delta` / `reasoning-delta`；最终持久消息到达时收口去重。
   会话状态/模型/时间/副标题只从 `pages/sessions/lib/session-content.ts` 取，列表、页头、属性抽屉与设置
   不得各自格式化；模型标签优先使用供应商的用户命名（如 `OpenCode · gpt-4o-mini`）。
+  运行时状态由 `servers/widgets/chat/chat-status.ts` 维护：进程内 running/失败 + `chat/error` 事件跨重启恢复，
+  `/sessions` 在路由层统一装饰 `runtimeState` / `lastError`；列表流式期间每 2.5 秒刷新一次。
   首条用户消息后由 `servers/widgets/chat/title.service.ts` 用 AI SDK `generateText` 异步生成标题，
   `HOLA_AUTO_TITLE=false` 可关闭；仅覆盖首句自动标题，不覆盖手动重命名。
   用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖

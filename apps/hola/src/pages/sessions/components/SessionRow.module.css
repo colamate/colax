@@ -143,3 +143,36 @@
     display: none;
   }
 }
+
+/* 运行时标识：运行中为脉冲圆点，异常为红点；均不参与标题省略。 */
+.runtime {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.runtimeDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+}
+
+.runtimeRunning {
+  background: var(--c-accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.runtimeError {
+  background: var(--c-danger);
+}
+
+.runtimeLabel {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.runtimeErrorLabel {
+  color: var(--c-danger);
+}

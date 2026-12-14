@@ -102,6 +102,7 @@
 
 .dotBooting {
   background: var(--c-warn);
+  animation: pulse 1.2s ease-in-out infinite;
 }
 
 .dotReady {

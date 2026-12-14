@@ -15,6 +15,7 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 
 import { env } from '../../common/libs/env.js'
 import { friendlyChatError } from './chat-errors.js'
+import { clearSessionError, markSessionError, markSessionRunning } from './chat-status.js'
 import { db } from '../../common/database/client.js'
 import { holaSessionEvents } from '../../common/database/schema.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
@@ -170,6 +171,8 @@ export async function streamChat(
   }
   runtime.busy = true
   runtime.lastUsed = Date.now()
+  markSessionRunning(session.id, true)
+  clearSessionError(session.id)
   if (options.appendUser !== false) {
     await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
     // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题。
@@ -185,24 +188,29 @@ export async function streamChat(
   })
   void turn.catch(() => undefined)
 
+  let persistQueue: Promise<unknown> = Promise.resolve()
+  const persist = (type: string, payload: Record<string, unknown>): void => {
+    persistQueue = persistQueue
+      .then(() => appendEvent(ownerId, session.id, { type, payload }))
+      .catch(() => undefined)
+  }
+
   const finish = (): void => {
     if (!settled) {
       settled = true
+      clearSessionError(session.id)
       resolveTurn?.()
     }
   }
   const fail = (message: string): void => {
     if (!settled) {
       settled = true
-      emit({ type: 'error', ...friendlyChatError(message) })
+      const friendly = friendlyChatError(message)
+      markSessionError(session.id, friendly)
+      persist('chat/error', { ...friendly })
+      emit({ type: 'error', ...friendly })
       rejectTurn?.(new Error(message))
     }
-  }
-  let persistQueue: Promise<unknown> = Promise.resolve()
-  const persist = (type: string, payload: Record<string, unknown>): void => {
-    persistQueue = persistQueue
-      .then(() => appendEvent(ownerId, session.id, { type, payload }))
-      .catch(() => undefined)
   }
 
   let wasStopped = false
@@ -212,6 +220,7 @@ export async function streamChat(
     }
     settled = true
     wasStopped = true
+    clearSessionError(session.id)
     void appendEvent(ownerId, session.id, {
       type: 'chat/stop',
       payload: { reason: 'user' },
@@ -334,10 +343,10 @@ export async function streamChat(
       emit({ type: 'done' })
     }
   } catch (caught) {
-    emit({
-      type: 'error',
-      ...friendlyChatError(caught instanceof Error ? caught.message : '会话失败'),
-    })
+    const friendly = friendlyChatError(caught instanceof Error ? caught.message : '会话失败')
+    markSessionError(session.id, friendly)
+    persist('chat/error', { ...friendly })
+    emit({ type: 'error', ...friendly })
   } finally {
     if (timer !== undefined) {
       clearTimeout(timer)
@@ -346,6 +355,7 @@ export async function streamChat(
     offNotification()
     offExit()
     runtime.busy = false
+    markSessionRunning(session.id, false)
     runtime.lastUsed = Date.now()
   }
 }

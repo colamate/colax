@@ -1,0 +1,68 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { afterEach, describe, expect, it } from 'vitest'
+
+import {
+  clearSessionError,
+  markSessionError,
+  markSessionRunning,
+  memoryRuntime,
+  runtimeInfoFromLatest,
+} from '../../../../../src/servers/widgets/chat/chat-status.js'
+
+const SESSION = 'session-status-test'
+
+afterEach(() => {
+  markSessionRunning(SESSION, false)
+  clearSessionError(SESSION)
+})
+
+describe('会话运行时状态', () => {
+  it('进程内状态优先级最高', () => {
+    markSessionRunning(SESSION, true)
+    expect(memoryRuntime(SESSION)).toEqual({ runtimeState: 'running', lastError: null })
+
+    markSessionRunning(SESSION, false)
+    markSessionError(SESSION, { code: 'CHAT_AUTH_FAILED', message: '密钥无效' })
+    expect(memoryRuntime(SESSION)).toEqual({ runtimeState: 'error', lastError: '密钥无效' })
+
+    clearSessionError(SESSION)
+    expect(memoryRuntime(SESSION)).toBeNull()
+  })
+
+  it('持久事件可跨重启恢复异常', () => {
+    expect(
+      runtimeInfoFromLatest({ type: 'chat/error', payload: { message: '模型不可用' } }, null),
+    ).toEqual({ runtimeState: 'error', lastError: '模型不可用' })
+  })
+
+  it('正常结束或停止回到空闲', () => {
+    expect(runtimeInfoFromLatest({ type: 'chat/assistant', payload: {} }, null)).toEqual({
+      runtimeState: 'idle',
+      lastError: null,
+    })
+    expect(runtimeInfoFromLatest({ type: 'chat/stop', payload: {} }, null)).toEqual({
+      runtimeState: 'idle',
+      lastError: null,
+    })
+  })
+
+  it('上次运行未正常结束按异常展示', () => {
+    expect(runtimeInfoFromLatest({ type: 'chat/user', payload: {} }, null)).toEqual({
+      runtimeState: 'error',
+      lastError: '上次运行未正常结束，请重新发送消息',
+    })
+  })
+
+  it('内存运行中覆盖持久事件', () => {
+    const memory = { runtimeState: 'running' as const, lastError: null }
+    expect(
+      runtimeInfoFromLatest({ type: 'chat/error', payload: { message: '旧错误' } }, memory),
+    ).toBe(memory)
+  })
+})

@@ -7,6 +7,8 @@
 
 /** 会话与消息流的 Request/Response 约束。 */
 
+export type SessionRuntimeState = 'idle' | 'running' | 'error'
+
 export interface SessionItem {
   readonly id: string
   readonly title: string
@@ -20,6 +22,10 @@ export interface SessionItem {
   readonly workspaceDir: string | null
   readonly createdAt: string
   readonly updatedAt: string
+  /** 运行时状态：正在生成 / 最近一次失败 / 空闲。 */
+  readonly runtimeState?: SessionRuntimeState
+  /** 最近一次失败的用户可读原因；仅 error 时有值。 */
+  readonly lastError?: string | null
 }
 
 export interface SessionAttachment {

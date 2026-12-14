@@ -14,6 +14,7 @@ import {
   readWorkspaceFile,
 } from '../../../widgets/workspace/workspace-files.service.js'
 import { stopChatSessions } from '../../../widgets/chat/chat.service.js'
+import { decorateSessionRuntime } from '../../../widgets/chat/chat-status.js'
 import {
   AppendEventSchema,
   BatchDeleteSessionsSchema,
@@ -54,7 +55,8 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/', async (request) => {
     const query = parseInput(ListSessionsQuerySchema, request.query)
-    return { sessions: await listSessions(ownerIdOf(request), query) }
+    const sessions = await listSessions(ownerIdOf(request), query)
+    return { sessions: await decorateSessionRuntime(sessions) }
   })
 
   app.post('/', async (request, reply) => {
@@ -64,7 +66,9 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/:id', async (request) => {
     const { id } = request.params as { id: string }
-    return { session: await getSession(ownerIdOf(request), id) }
+    const session = await getSession(ownerIdOf(request), id)
+    const [decorated] = await decorateSessionRuntime([session])
+    return { session: decorated ?? session }
   })
 
   app.patch('/:id', async (request) => {

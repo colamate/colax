@@ -321,7 +321,10 @@ function ManagerApp(props: {
             <div className={styles.pageSubtitle}>{PAGE_SUBTITLE[tab]}</div>
           </div>
           <span className={styles.connection}>
-            <span className={cx(styles.dot, booting ? styles.dotBooting : styles.dotReady)} />
+            <span
+              className={cx(styles.dot, booting ? styles.dotBooting : styles.dotReady)}
+              data-motion-essential={booting ? '' : undefined}
+            />
             {booting ? '加载中' : '已连接'}
           </span>
         </header>

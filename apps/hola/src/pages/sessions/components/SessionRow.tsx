@@ -23,7 +23,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { cx } from '@/widgets/lib/cx'
 import type { GroupableSession } from '../../../widgets/lib/session-groups'
 import { useProviders } from '../module/data/provider-store'
-import { formatSessionTime, sessionModelView, sessionStatusView } from '../lib/session-content'
+import {
+  formatSessionTime,
+  sessionModelView,
+  sessionRuntimeView,
+  sessionStatusView,
+} from '../lib/session-content'
 import { sessionRowActions } from '../lib/sidebar-registry'
 import styles from './SessionRow.module.css'
 
@@ -55,6 +60,7 @@ export function SessionRow(props: {
     providers,
   )
   const archived = props.item.status === 'archived'
+  const runtime = sessionRuntimeView(props.item.runtimeState, props.item.lastError)
   const menuActions = sessionRowActions(archived, {
     onRename: props.onRename,
     onCopyId: props.onCopyId,
@@ -90,6 +96,25 @@ export function SessionRow(props: {
         title={`${props.item.title} · ${model.combined}`}
       >
         <span className={styles.titleWrap}>
+          {runtime !== null && (
+            <span className={styles.runtime} title={runtime.title} aria-label={runtime.title}>
+              <span
+                className={cx(
+                  styles.runtimeDot,
+                  runtime.tone === 'running' ? styles.runtimeRunning : styles.runtimeError,
+                )}
+                data-motion-essential={runtime.tone === 'running' ? '' : undefined}
+              />
+              <span
+                className={cx(
+                  styles.runtimeLabel,
+                  runtime.tone === 'error' && styles.runtimeErrorLabel,
+                )}
+              >
+                {runtime.label}
+              </span>
+            </span>
+          )}
           <MarqueeTitle title={props.item.title} />
           {archived && (
             <Badge variant={status.variant} className={styles.archivedBadge}>

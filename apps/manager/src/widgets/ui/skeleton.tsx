@@ -12,5 +12,5 @@ import styles from './skeleton.module.css'
 
 /** 加载占位块。 */
 export function Skeleton({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cx(styles.skeleton, className)} {...props} />
+  return <div className={cx(styles.skeleton, className)} data-motion-essential="" {...props} />
 }

@@ -147,9 +147,10 @@ svg {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* 加载指示器属于必要反馈，不能用静态图替代，保留其动画。 */
+  *:not([data-motion-essential]):not([data-motion-essential] *),
+  *:not([data-motion-essential]):not([data-motion-essential] *)::before,
+  *:not([data-motion-essential]):not([data-motion-essential] *)::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

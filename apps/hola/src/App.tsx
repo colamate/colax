@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { Toaster } from 'sonner'
 
 import { TooltipProvider } from '@/widgets/ui/tooltip'
+import { GlobalLoading } from './widgets/module/global-loading/global-loading'
 
 import { Login } from './pages/login/login'
 import type { AuthMode, LoginValues } from './pages/login/interface/types'
@@ -138,6 +139,8 @@ export function App(): ReactElement {
           error={error}
           onSubmit={(mode, values) => void submitAuth(mode, values)}
         />
+      ) : booting && account === null ? (
+        <GlobalLoading />
       ) : (
         <Sessions
           auth={auth}

@@ -19,6 +19,10 @@ export interface GroupableSession {
   readonly providerKind?: string | null
   /** 会话绑定的模型；缺省表示跟随供应商默认。 */
   readonly model?: string | null
+  /** 运行时状态；缺省按空闲处理。 */
+  readonly runtimeState?: 'idle' | 'running' | 'error'
+  /** 最近一次失败原因。 */
+  readonly lastError?: string | null
 }
 
 /** 分组所需的最小项目字段。 */

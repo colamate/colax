@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactElement } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { ChevronDown } from 'lucide-react'
 
 import { Alert } from '@/widgets/ui/alert'
@@ -93,6 +93,26 @@ export function Sessions(props: {
   useEffect(() => {
     if (data.selectedId === null) setView('chat')
   }, [data.selectedId])
+
+  // 运行中每 2.5 秒刷新一次列表，拿到后端内存中的 running/error 状态；
+  // 流式结束再刷新一次，让「运行中」及时切回空闲或异常。
+  const wasStreaming = useRef(false)
+  const loadSessions = data.load
+  useEffect(() => {
+    if (chat.streaming) {
+      wasStreaming.current = true
+      void loadSessions()
+      const timer = window.setInterval(() => {
+        void loadSessions()
+      }, 2500)
+      return () => window.clearInterval(timer)
+    }
+    if (wasStreaming.current) {
+      wasStreaming.current = false
+      void loadSessions()
+    }
+    return undefined
+  }, [chat.streaming, loadSessions])
 
   // 从轨迹切回对话时聊天区会重新挂载，恢复到尾部。
   const scrollToBottom = chat.scrollToBottom

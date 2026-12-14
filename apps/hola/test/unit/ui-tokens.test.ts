@@ -161,4 +161,18 @@ describe('UI 令牌守卫', () => {
       expect(select).toMatch(/\.list\s*\{[^}]*overflow-y:\s*auto/s)
     }
   })
+
+  it('加载指示器在减少动态效果下仍保持动画', () => {
+    for (const app of ['hola', 'manager']) {
+      const spinner = readFileSync(join(APPS_ROOT, `${app}/src/widgets/ui/spinner.tsx`), 'utf8')
+      const skeleton = readFileSync(join(APPS_ROOT, `${app}/src/widgets/ui/skeleton.tsx`), 'utf8')
+      const base = readFileSync(join(APPS_ROOT, `${app}/src/common/styles/base.css`), 'utf8')
+      // 旋转/脉冲属于必要反馈，不能因为系统减少动态效果变成静态图。
+      expect(spinner).toContain('data-motion-essential')
+      expect(skeleton).toContain('data-motion-essential')
+      expect(base).toMatch(
+        /@media \(prefers-reduced-motion: reduce\)[\s\S]*?:not\(\[data-motion-essential\]\)/s,
+      )
+    }
+  })
 })
