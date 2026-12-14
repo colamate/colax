@@ -7,10 +7,11 @@
 
 import { useRef, type KeyboardEvent, type ReactElement } from 'react'
 
-import { ArrowUp, Image, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, Cpu, Image, Paperclip, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import { Spinner } from '@/widgets/ui/spinner'
+import { canSendMessage, type ModelReadiness } from '@/widgets/lib/model-readiness'
 import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import type { AttachmentDraft, ModelSelection } from '../interface/types'
@@ -50,6 +51,8 @@ export function Composer(props: {
   defaultModelLabel: string
   modelChoices: ModelChoice[]
   modelSelection: ModelSelection
+  readiness: ModelReadiness
+  onConfigureModel: () => void
   pendingAttachments: AttachmentDraft[]
   onRemoveAttachment: (index: number) => void
   onAddFiles: (files: FileList | null) => void
@@ -134,16 +137,29 @@ export function Composer(props: {
           </Tooltip>
 
           <div className={styles.right}>
-            <ModelMenu
-              className={styles.modelTrigger}
-              currentLabel={props.currentModelLabel}
-              hasSelection={props.hasSelection}
-              current={props.modelSelection}
-              choices={props.modelChoices}
-              defaultModelLabel={props.defaultModelLabel}
-              disabled={props.streaming}
-              onApply={props.onChooseModel}
-            />
+            {props.readiness.state === 'unconfigured' ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.modelTrigger}
+                aria-label="配置模型"
+                onClick={props.onConfigureModel}
+              >
+                <Cpu />
+                配置模型
+              </Button>
+            ) : (
+              <ModelMenu
+                className={styles.modelTrigger}
+                currentLabel={props.currentModelLabel}
+                hasSelection={props.hasSelection}
+                current={props.modelSelection}
+                choices={props.modelChoices}
+                defaultModelLabel={props.readiness.label}
+                disabled={props.streaming}
+                onApply={props.onChooseModel}
+              />
+            )}
             {props.streaming ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -164,7 +180,8 @@ export function Composer(props: {
                 size="icon"
                 className={styles.send}
                 aria-label="发送"
-                disabled={props.draft.trim() === ''}
+                disabled={!canSendMessage(props.readiness, props.draft, props.streaming)}
+                title={props.readiness.state === 'unconfigured' ? '先配置模型' : undefined}
                 onClick={() => void props.onSend()}
               >
                 <ArrowUp />
@@ -173,6 +190,15 @@ export function Composer(props: {
           </div>
         </div>
       </div>
+
+      {props.readiness.state === 'unconfigured' && (
+        <div className={styles.status}>
+          先配置模型后才能发送
+          <button type="button" className={styles.configLink} onClick={props.onConfigureModel}>
+            去配置
+          </button>
+        </div>
+      )}
 
       {(props.streaming || props.stopped) && (
         <div className={styles.status}>

@@ -8,8 +8,11 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
 import { badRequest } from '../../../common/libs/app-error.js'
+import { env } from '../../../common/libs/env.js'
 import { parseInput } from '../../../common/libs/validation.js'
 import { getSession } from '../../../widgets/session/session.service.js'
+import { resolveChatProvider } from '../../../widgets/openbot/providers/providers.service.js'
+import { friendlyChatError } from '../../../widgets/chat/chat-errors.js'
 import { SendChatMessageSchema } from './chat.schemas.js'
 import {
   lastUserText,
@@ -18,6 +21,40 @@ import {
   streamChat,
   type ChatFrame,
 } from '../../../widgets/chat/chat.service.js'
+
+/**
+ * 未配置任何可用模型时在进入 SSE 前拦住请求，避免把 DSH 的英文底层错误透给用户。
+ * 允许两种来源：账号内启用的供应商（已存密钥或可解析的环境密钥），或部署级环境密钥；
+ * 仅当部署明确指向本地 mock 时，才把无密钥的本地路由视为体验模型。
+ */
+async function assertChatConfigured(
+  ownerId: string,
+  session: { providerKind: string | null },
+): Promise<void> {
+  const configured = await resolveChatProvider(
+    ownerId,
+    session.providerKind === null
+      ? undefined
+      : (session.providerKind as 'openai' | 'anthropic' | 'deepseek' | 'custom'),
+  ).catch(() => undefined)
+  if (configured !== undefined) {
+    const envKey =
+      configured.provider.apiKeyEnv === null
+        ? undefined
+        : process.env[configured.provider.apiKeyEnv]
+    if (configured.apiKey !== '' || (envKey !== undefined && envKey !== '')) {
+      return
+    }
+  }
+  const deploymentKey = process.env[env.OPENBOT_CHAT_API_KEY_ENV] ?? ''
+  const localMock =
+    /^(?:https?:\/\/)?(?:127\.0\.0\.1|localhost)[:/]/i.test(env.OPENBOT_CHAT_BASE_URL) &&
+    /mock/i.test(env.OPENBOT_CHAT_PROVIDER)
+  if (deploymentKey !== '' || localMock) {
+    return
+  }
+  throw badRequest('尚未配置可用的模型，请先在设置中配置供应商与密钥', 'CHAT_MODEL_UNCONFIGURED')
+}
 
 function ownerIdOf(request: { auth?: { sub: string } }): string {
   const ownerId = request.auth?.sub
@@ -53,6 +90,7 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerId, id)
     const input = parseInput(SendChatMessageSchema, request.body)
+    await assertChatConfigured(ownerId, session)
     await streamSse(request, reply, (emit) => streamChat(ownerId, session, input.text, emit))
   })
 
@@ -64,6 +102,7 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     if (text === null) {
       throw badRequest('没有可重新生成的消息', 'CHAT_NOTHING_TO_REGENERATE')
     }
+    await assertChatConfigured(ownerId, session)
     await streamSse(request, reply, (emit) =>
       streamChat(ownerId, session, text, emit, { appendUser: false }),
     )
@@ -109,7 +148,7 @@ async function streamSse(
   } catch (caught) {
     emit({
       type: 'error',
-      message: caught instanceof Error ? caught.message : '会话失败',
+      ...friendlyChatError(caught instanceof Error ? caught.message : '会话失败'),
     })
   } finally {
     if (!reply.raw.writableEnded) {

@@ -64,7 +64,7 @@ export type ChatFrame =
   | { type: 'reasoning-delta'; text: string }
   | { type: 'tool-call'; callId: string; name: string; arguments: string }
   | { type: 'tool-result'; callId: string; output: string; isError: boolean }
-  | { type: 'error'; message: string }
+  | { type: 'error'; code?: string; message: string }
   | { type: 'stopped' }
   | { type: 'done' }
 

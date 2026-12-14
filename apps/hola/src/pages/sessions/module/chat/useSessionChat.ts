@@ -10,6 +10,7 @@ import { useRef, type KeyboardEvent, type RefObject } from 'react'
 import type { ChatMessage, SessionDetail } from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
 import { stepNewer, stepOlder, userTextsOf } from '../../lib/draft-history'
+import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
 import { useChatDraft } from './useChatDraft'
 import { useChatStream } from './useChatStream'
 
@@ -34,6 +35,7 @@ export function useSessionChat(options: {
   claimCreatedSession: (session: SessionDetail) => void
   consumeSkipHistory: (id: string) => boolean
   setError: (error: string | null) => void
+  readiness: ModelReadiness
 }): {
   messages: ChatMessage[]
   draft: string
@@ -43,6 +45,8 @@ export function useSessionChat(options: {
   stopped: boolean
   streaming: boolean
   activity: string | null
+  canRetry: boolean
+  retry: () => void
   historyLoading: boolean
   atBottom: boolean
   scrollRef: RefObject<HTMLDivElement>
@@ -57,8 +61,16 @@ export function useSessionChat(options: {
   removeAttachment: (index: number) => void
   onComposerKey: (event: KeyboardEvent<HTMLTextAreaElement>) => void
 } {
-  const { selectedId, detail, load, setDetail, claimCreatedSession, consumeSkipHistory, setError } =
-    options
+  const {
+    selectedId,
+    detail,
+    load,
+    setDetail,
+    claimCreatedSession,
+    consumeSkipHistory,
+    setError,
+    readiness,
+  } = options
   const draft = useChatDraft({ selectedId })
   const stream = useChatStream({
     selectedId,
@@ -68,6 +80,7 @@ export function useSessionChat(options: {
     claimCreatedSession,
     consumeSkipHistory,
     setError,
+    readiness,
     draft: {
       draft: draft.draft,
       setDraft: draft.setDraft,
@@ -179,6 +192,8 @@ export function useSessionChat(options: {
     stopped: stream.stopped,
     streaming: stream.streaming,
     activity: stream.activity,
+    canRetry: stream.canRetry,
+    retry: stream.retry,
     historyLoading: stream.historyLoading,
     atBottom: stream.atBottom,
     scrollRef: stream.scrollRef,

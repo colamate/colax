@@ -104,11 +104,22 @@ export async function postChatStream(
     throw new ApiError('AUTH_EXPIRED', '登录已过期，请重新登录', 401)
   }
   if (!response.ok || response.body === null) {
-    throw new ApiError(
-      'CHAT_STREAM_FAILED',
-      `会话请求失败（HTTP ${response.status}）`,
-      response.status,
-    )
+    // 4xx 前置拦截会返回结构化中文错误；保留 code 让界面给出「去配置」。
+    let code = 'CHAT_STREAM_FAILED'
+    let message = `会话请求失败（HTTP ${response.status}）`
+    const body = await response.text()
+    if (body !== '') {
+      try {
+        const parsed = JSON.parse(body) as {
+          error?: { code?: string; message?: string }
+        }
+        if (typeof parsed.error?.code === 'string') code = parsed.error.code
+        if (typeof parsed.error?.message === 'string') message = parsed.error.message
+      } catch {
+        // 非 JSON 响应保留通用中文提示。
+      }
+    }
+    throw new ApiError(code, message, response.status)
   }
 
   const reader = response.body.getReader()
