@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { Suspense, lazy, useEffect, useMemo, useState, type ReactElement } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { ChevronDown } from 'lucide-react'
 
 import { Alert } from '@/widgets/ui/alert'
@@ -15,8 +15,10 @@ import { Sheet, SheetContent } from '@/widgets/ui/sheet'
 import { Spinner } from '@/widgets/ui/spinner'
 import { copyText } from '../../widgets/lib/clipboard'
 import type { AuthState, MeResponse } from '../../widgets/api/interface/auth'
+import type { ChatLiveSnapshot } from '../../widgets/api/interface/sessions'
 import type { Preferences } from '../../common/config/preferences'
-import { buildConversation, lastReplyId } from '../../widgets/lib/chat-turns'
+import { buildConversation } from '../../widgets/lib/chat-turns'
+import { mergeLiveMessages } from './lib/chat-stream'
 import { resolveModelLabel } from '../../widgets/lib/model-label'
 import { resolveModelReadiness } from '../../widgets/lib/model-readiness'
 import { sessionModelView, sessionSubtitle } from './lib/session-content'
@@ -44,6 +46,29 @@ import styles from './sessions.module.css'
 const Assets = lazy(() => import('../assets/assets').then((module) => ({ default: module.Assets })))
 
 /**
+ * 实时快照的进度文案：优先反映正在运行的工具，其次区分思考与正文。
+ *
+ * @param live 服务端实时快照
+ * @returns 面向用户的进度文案；无快照时给出通用提示
+ */
+function liveActivityLabel(live: ChatLiveSnapshot | null): string {
+  if (live === null) return '模型正在回复…'
+  // 取最后一个仍在运行的工具，和过程组的“进行中”口径保持一致。
+  let running: ChatLiveSnapshot['tools'][number] | null = null
+  for (let index = live.tools.length - 1; index >= 0; index -= 1) {
+    const tool = live.tools[index]
+    if (tool?.status === 'running') {
+      running = tool
+      break
+    }
+  }
+  if (running !== null) return `正在调用工具 ${running.name}…`
+  if (live.text !== '') return '模型正在回复…'
+  if (live.reasoning !== '') return '模型正在思考…'
+  return '模型正在回复…'
+}
+
+/**
  * Hola 首页工作台：左侧会话/功能管理，中间对话，右侧属性。
  * 负责会话切换、流式回复、批量删除与设置抽屉的编排。
  */
@@ -60,6 +85,8 @@ export function Sessions(props: {
 }): ReactElement {
   const data = useSessionData()
   const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
+  // 后端运行状态同时驱动输入门禁与实时进度轮询。
+  const sessionRunning = data.selected?.runtimeState === 'running'
   const chat = useSessionChat({
     selectedId: data.selectedId,
     detail: data.detail,
@@ -69,6 +96,7 @@ export function Sessions(props: {
     consumeSkipHistory: data.consumeSkipHistory,
     setError: data.setError,
     readiness,
+    running: sessionRunning,
   })
   const mutations = useSessionMutations({ data, chat })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
@@ -94,6 +122,49 @@ export function Sessions(props: {
     if (data.selectedId === null) setView('chat')
   }, [data.selectedId])
 
+  // 后端判定为运行中、或本地正在流式时刷新列表，拿到最新 running/error 状态。
+  const anyRunning = data.sessions.some((item) => item.runtimeState === 'running')
+  const wasStreaming = useRef(false)
+  const loadSessions = data.load
+  useEffect(() => {
+    if (chat.streaming || sessionRunning || anyRunning) {
+      wasStreaming.current = true
+      void loadSessions()
+      const timer = window.setInterval(() => {
+        void loadSessions()
+      }, 2500)
+      return () => window.clearInterval(timer)
+    }
+    if (wasStreaming.current) {
+      wasStreaming.current = false
+      void loadSessions()
+    }
+    return undefined
+  }, [chat.streaming, sessionRunning, anyRunning, loadSessions])
+
+  // 后台回合结束后回读消息；本地 SSE 在切换会话时已断开。
+  const wasRunning = useRef(false)
+  const refreshHistory = chat.refreshHistory
+  useEffect(() => {
+    if (sessionRunning) {
+      wasRunning.current = true
+      return
+    }
+    if (wasRunning.current) {
+      wasRunning.current = false
+      refreshHistory()
+    }
+  }, [sessionRunning, refreshHistory])
+
+  // 后台回合运行中：持续回读已落库的思考/工具，配合实时快照形成完整进度。
+  useEffect(() => {
+    if (!sessionRunning || chat.streaming) return undefined
+    const timer = window.setInterval(() => {
+      refreshHistory()
+    }, 2500)
+    return () => window.clearInterval(timer)
+  }, [sessionRunning, chat.streaming, refreshHistory])
+
   // 从轨迹切回对话时聊天区会重新挂载，恢复到尾部。
   const scrollToBottom = chat.scrollToBottom
   useEffect(() => {
@@ -107,11 +178,17 @@ export function Sessions(props: {
     return () => query.removeEventListener('change', listener)
   }, [])
 
-  const conversation = useMemo(
-    () => buildConversation(chat.messages, chat.streaming),
-    [chat.messages, chat.streaming],
+  // 本地流式与后端运行任一成立，都视为「这一轮还没结束」，避免误标已完成。
+  const sessionLive = chat.streaming || sessionRunning
+  // 已落库消息叠加实时增量；切换会话后即便 SSE 已断开也能继续看到流式内容。
+  const threadMessages = useMemo(
+    () => mergeLiveMessages(chat.messages, chat.live),
+    [chat.messages, chat.live],
   )
-  const lastAssistantTextId = useMemo(() => lastReplyId(conversation), [conversation])
+  const conversation = useMemo(
+    () => buildConversation(threadMessages, sessionLive),
+    [threadMessages, sessionLive],
+  )
   const modelChoices = useMemo<ModelChoice[]>(
     () => expandModelChoices(data.providers),
     [data.providers],
@@ -259,6 +336,7 @@ export function Sessions(props: {
       onDraftChange={chat.setDraft}
       onComposerKey={chat.onComposerKey}
       streaming={chat.streaming}
+      running={sessionRunning}
       stopped={chat.stopped}
       activity={chat.activity}
       hasSelection={data.selected !== null}
@@ -385,11 +463,11 @@ export function Sessions(props: {
               <>
                 <div className={styles.scrollWrap}>
                   <div ref={chat.scrollRef} className={styles.scroll} onScroll={chat.onScroll}>
-                    {chat.historyLoading && chat.messages.length === 0 ? (
+                    {chat.historyLoading && threadMessages.length === 0 ? (
                       <div className={styles.loading}>
                         <Spinner className={styles.loadingSpinner} />
                       </div>
-                    ) : chat.messages.length === 0 ? (
+                    ) : threadMessages.length === 0 ? (
                       <EmptyStates
                         mode="selected"
                         selectedTitle={data.selected?.title}
@@ -398,9 +476,13 @@ export function Sessions(props: {
                     ) : (
                       <MessageThread
                         conversation={conversation}
-                        lastAssistantTextId={lastAssistantTextId}
-                        streaming={chat.streaming}
-                        activity={chat.activity}
+                        streaming={sessionLive}
+                        activity={chat.activity ?? liveActivityLabel(chat.live)}
+                        fallbackError={
+                          data.selected?.runtimeState === 'error'
+                            ? (data.selected.lastError ?? null)
+                            : null
+                        }
                         onCopyText={(text) => void copyText(text)}
                         onRegenerate={() => void chat.regenerate()}
                       />

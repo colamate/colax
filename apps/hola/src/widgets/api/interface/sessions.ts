@@ -7,6 +7,8 @@
 
 /** 会话与消息流的 Request/Response 约束。 */
 
+export type SessionRuntimeState = 'idle' | 'running' | 'error'
+
 export interface SessionItem {
   readonly id: string
   readonly title: string
@@ -20,6 +22,10 @@ export interface SessionItem {
   readonly workspaceDir: string | null
   readonly createdAt: string
   readonly updatedAt: string
+  /** 运行时状态：正在生成 / 最近一次失败 / 空闲。 */
+  readonly runtimeState?: SessionRuntimeState
+  /** 最近一次失败的用户可读原因；仅 error 时有值。 */
+  readonly lastError?: string | null
 }
 
 export interface SessionAttachment {
@@ -48,12 +54,26 @@ export interface ChatTool {
 
 export interface ChatMessage {
   readonly id: number
-  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped'
+  /** `error` 来自持久化的 `chat/error` 事件，用于在历史里复现失败原因。 */
+  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error'
   readonly text: string
   readonly createdAt: string
   readonly tool?: ChatTool
   /** 本地流式草稿标记；历史消息不带该字段。 */
   readonly streaming?: boolean
+}
+
+/** 运行中会话的实时快照：SSE 断开后前端靠它继续显示进度。 */
+export interface ChatLiveSnapshot {
+  readonly status: 'starting' | 'running' | 'idle'
+  readonly reasoning: string
+  readonly text: string
+  readonly tools: ReadonlyArray<{
+    readonly callId: string
+    readonly name: string
+    readonly status: 'running' | 'done' | 'error'
+  }>
+  readonly updatedAt: number
 }
 
 export type ChatFrame =

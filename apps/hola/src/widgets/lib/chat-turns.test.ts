@@ -15,6 +15,7 @@ import {
   reasoningPreview,
   toolDurationMs,
   toolSummary,
+  turnOutcome,
   turnText,
 } from './chat-turns'
 
@@ -121,6 +122,43 @@ describe('buildConversation', () => {
     expect(turn.turn.durationMs).toBeNull()
   })
 
+  it('只有思考没有正文的轮次标记为 empty，不会伪装成已完成结果', () => {
+    const items = buildConversation(
+      [message(1, 'user', '北京天气'), message(2, 'reasoning', '先查一下数据')],
+      false,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.parts).toHaveLength(1)
+    expect(turnOutcome(turn.turn)).toBe('empty')
+  })
+
+  it('chat/error 挂到当前轮次，历史刷新后仍可解释失败原因', () => {
+    const items = buildConversation(
+      [
+        message(1, 'user', '为什么没有完成'),
+        message(2, 'reasoning', '模型还在思考'),
+        message(3, 'error', '模型响应超时，请稍后重试'),
+      ],
+      false,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.error?.text).toBe('模型响应超时，请稍后重试')
+    expect(turnOutcome(turn.turn)).toBe('error')
+  })
+
+  it('服务端仍在运行时最后一轮保持进行中，即使本地没有 SSE', () => {
+    const items = buildConversation(
+      [message(1, 'user', '继续'), message(2, 'reasoning', '处理中')],
+      true,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.completed).toBe(false)
+    expect(turnOutcome(turn.turn)).toBe('running')
+  })
+
   it('多轮按用户消息切分，最后一条回复 id 可取到', () => {
     const items = buildConversation(
       [
@@ -133,6 +171,43 @@ describe('buildConversation', () => {
     )
     expect(items).toHaveLength(2)
     expect(lastReplyId(items)).toBe(4)
+  })
+
+  it('只有思考没有正文的轮次判定为空结果，而不是“已完成”', () => {
+    const items = buildConversation(
+      [message(1, 'user', '北京天气'), message(2, 'reasoning', '先查天气接口')],
+      false,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.error).toBeNull()
+    expect(turnOutcome(turn.turn)).toBe('empty')
+  })
+
+  it('失败事件挂到当前轮次，刷新后仍可解释原因', () => {
+    const items = buildConversation(
+      [
+        message(1, 'user', '北京天气'),
+        message(2, 'reasoning', '先查天气接口'),
+        message(3, 'error', '模型响应超时，请稍后重试'),
+      ],
+      false,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turn.turn.error?.text).toBe('模型响应超时，请稍后重试')
+    expect(turnOutcome(turn.turn)).toBe('error')
+  })
+
+  it('后端仍在运行时最后一轮保持进行中，不会误标已完成', () => {
+    const items = buildConversation(
+      [message(1, 'user', '北京天气'), message(2, 'reasoning', '先查天气接口')],
+      true,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    expect(turnOutcome(turn.turn)).toBe('running')
+    expect(turn.turn.completed).toBe(false)
   })
 })
 

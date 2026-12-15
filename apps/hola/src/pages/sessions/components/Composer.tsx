@@ -44,6 +44,8 @@ export function Composer(props: {
   onDraftChange: (value: string) => void
   onComposerKey: (event: KeyboardEvent<HTMLTextAreaElement>) => void
   streaming: boolean
+  /** 服务端已判定该会话正在运行（可能来自其他标签页或本地流已断开）。 */
+  running: boolean
   stopped: boolean
   activity: string | null
   hasSelection: boolean
@@ -117,7 +119,6 @@ export function Composer(props: {
           onKeyDown={props.onComposerKey}
           placeholder="给 Hola 发消息…"
           rows={1}
-          disabled={props.streaming}
           aria-label="消息输入框"
           className={styles.textarea}
         />
@@ -130,7 +131,7 @@ export function Composer(props: {
                 size="icon"
                 className={styles.toolIcon}
                 aria-label="添加附件"
-                disabled={props.streaming}
+                disabled={props.streaming || props.running}
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Paperclip />
@@ -174,7 +175,7 @@ export function Composer(props: {
                   current={props.modelSelection}
                   choices={props.modelChoices}
                   defaultModelLabel={props.readiness.label}
-                  disabled={props.streaming}
+                  disabled={props.streaming || props.running}
                   onApply={props.onChooseModel}
                 />
               </span>
@@ -182,7 +183,7 @@ export function Composer(props: {
           </div>
 
           <div className={styles.right}>
-            {props.streaming ? (
+            {props.streaming || props.running ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -202,7 +203,9 @@ export function Composer(props: {
                 size="icon"
                 className={styles.send}
                 aria-label="发送"
-                disabled={!canSendMessage(props.readiness, props.draft, props.streaming)}
+                disabled={
+                  !canSendMessage(props.readiness, props.draft, props.streaming || props.running)
+                }
                 title={props.readiness.state === 'unconfigured' ? '先配置模型' : undefined}
                 onClick={() => void props.onSend()}
               >
@@ -222,9 +225,9 @@ export function Composer(props: {
         </div>
       )}
 
-      {(props.streaming || props.stopped) && (
+      {(props.streaming || props.running || props.stopped) && (
         <div className={styles.status}>
-          {props.streaming ? (
+          {props.streaming || props.running ? (
             <>
               <Spinner className={styles.spinner} />
               {props.activity ?? '正在回复…'}

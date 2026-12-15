@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import type { ChatMessage } from '../../../widgets/api/interface/sessions'
+import type { ChatLiveSnapshot, ChatMessage } from '../../../widgets/api/interface/sessions'
 
 export type StreamRole = 'assistant' | 'reasoning'
 
@@ -82,3 +82,71 @@ export function settleMessage(
 export function finishStreaming(messages: readonly ChatMessage[]): ChatMessage[] {
   return messages.map((item) => (item.streaming === true ? { ...item, streaming: false } : item))
 }
+/**
+ * 把服务端实时快照合并到历史消息之后。
+ *
+ * 快照只包含尚未落库的增量：落库片段的缓冲会由服务端清空，
+ * 这里再按 callId / 文本去重，避免轮询与历史同时命中造成重复气泡。
+ *
+ * @param messages 已落库消息，按顺序
+ * @param live 运行中快照；空闲时为 null
+ * @returns 追加了实时进度的消息列表
+ */
+export function mergeLiveMessages(
+  messages: readonly ChatMessage[],
+  live: ChatLiveSnapshot | null,
+): ChatMessage[] {
+  if (live === null) return [...messages]
+  const createdAt = new Date(live.updatedAt).toISOString()
+  const next = [...messages]
+  const knownCalls = new Set<string>()
+  for (const item of next) {
+    if (item.role === 'tool' && item.tool !== undefined) knownCalls.add(item.tool.callId)
+  }
+  let toolIndex = 0
+  for (const tool of live.tools) {
+    if (knownCalls.has(tool.callId)) continue
+    next.push({
+      id: LIVE_TOOL_BASE - toolIndex,
+      role: 'tool',
+      text: tool.name,
+      createdAt,
+      tool: {
+        callId: tool.callId,
+        name: tool.name,
+        arguments: '',
+        status: tool.status,
+      },
+    })
+    toolIndex += 1
+  }
+  // 只与列表尾部同角色消息比较：落库片段一定是最后一条，避免误命中上一轮同文。
+  const tail = (role: ChatMessage['role']): ChatMessage | undefined => {
+    const item = next[next.length - 1]
+    return item?.role === role ? item : undefined
+  }
+  if (live.reasoning !== '' && tail('reasoning')?.text !== live.reasoning) {
+    next.push({
+      id: LIVE_REASONING_ID,
+      role: 'reasoning',
+      text: live.reasoning,
+      createdAt,
+      streaming: true,
+    })
+  }
+  if (live.text !== '' && tail('assistant')?.text !== live.text) {
+    next.push({
+      id: LIVE_TEXT_ID,
+      role: 'assistant',
+      text: live.text,
+      createdAt,
+      streaming: true,
+    })
+  }
+  return next
+}
+
+/** 本地合成的实时消息使用固定负 id，轮询刷新时保持 React key 稳定。 */
+const LIVE_REASONING_ID = -1_000_001
+const LIVE_TEXT_ID = -1_000_002
+const LIVE_TOOL_BASE = -1_000_100

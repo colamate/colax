@@ -20,7 +20,8 @@ export interface ChatTool {
 /** One persisted chat bubble / reasoning block / tool card. */
 export interface ChatMessage {
   id: number
-  role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped'
+  /** `error` 来自 `chat/error` 事件，用于在历史里复现失败原因。 */
+  role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error'
   text: string
   createdAt: string
   tool?: ChatTool

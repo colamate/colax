@@ -126,12 +126,14 @@ export type TurnPart =
   | { readonly kind: 'group'; readonly group: ProcessGroup }
   | { readonly kind: 'reply'; readonly message: ChatMessage }
 
-/** 一轮助手工作：用户输入 + 过程组/回复 + 停止标记。 */
+/** 一轮助手工作：用户输入 + 过程组/回复 + 停止/失败标记。 */
 export interface AssistantTurn {
   readonly key: string
   readonly user: ChatMessage | null
   readonly parts: readonly TurnPart[]
   readonly stopped: ChatMessage | null
+  /** 持久化的失败事件；历史刷新后仍能说明本轮为何没有结果。 */
+  readonly error: ChatMessage | null
   readonly startedAt: string
   readonly endedAt: string
   readonly durationMs: number | null
@@ -139,6 +141,28 @@ export interface AssistantTurn {
   readonly toolCount: number
   readonly stepCount: number
   readonly lastReplyId: ChatMessage['id'] | null
+}
+
+/** 一轮的最终形态：用于轮次头与空结果提示。 */
+export type TurnOutcome = 'running' | 'reply' | 'error' | 'stopped' | 'empty'
+
+/**
+ * 判定一轮最终是否给出了正文。
+ *
+ * 模型可能只产出思考/工具就结束（本轮无 assistant 文本），
+ * 界面必须显式区分「还没跑完」「失败」「停止」与「跑完但没正文」，
+ * 否则用户只会看到一个空白的“已完成”轮次。
+ *
+ * @param turn 已投影的轮次
+ * @returns 轮次形态
+ */
+export function turnOutcome(turn: AssistantTurn): TurnOutcome {
+  // 失败与停止优先于「进行中」：错误帧到达后界面必须立刻说明原因。
+  if (turn.error !== null) return 'error'
+  if (turn.stopped !== null) return 'stopped'
+  if (!turn.completed) return 'running'
+  if (turn.parts.some((part) => part.kind === 'reply')) return 'reply'
+  return 'empty'
 }
 
 export type ConversationItem =
@@ -293,6 +317,7 @@ export function buildConversation(
     user: ChatMessage | null
     parts: TurnPart[]
     stopped: ChatMessage | null
+    error: ChatMessage | null
     startedAt: string
     endedAt: string
   } | null = null
@@ -330,6 +355,7 @@ export function buildConversation(
         user: turn.user,
         parts: turn.parts,
         stopped: turn.stopped,
+        error: turn.error,
         startedAt: turn.startedAt,
         endedAt: turn.endedAt,
         durationMs: ended >= started ? ended - started : null,
@@ -353,6 +379,7 @@ export function buildConversation(
         user: message,
         parts: [],
         stopped: null,
+        error: null,
         startedAt: message.createdAt,
         endedAt: message.createdAt,
       }
@@ -368,12 +395,24 @@ export function buildConversation(
       turn.endedAt = message.createdAt
       continue
     }
+    if (message.role === 'error') {
+      if (turn === null) {
+        items.push({ kind: 'notice', message })
+        continue
+      }
+      // 失败原因独立挂在轮次上：即使本轮已有部分正文，也要把原因展示出来。
+      flushGroup()
+      turn.error = message
+      turn.endedAt = message.createdAt
+      continue
+    }
     if (turn === null) {
       turn = {
         key: `turn-${message.id}`,
         user: null,
         parts: [],
         stopped: null,
+        error: null,
         startedAt: message.createdAt,
         endedAt: message.createdAt,
       }

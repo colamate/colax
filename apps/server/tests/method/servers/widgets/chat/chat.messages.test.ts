@@ -161,11 +161,70 @@ describe('P0-2 消息契约', () => {
     })
   })
 
+  it('失败事件随历史返回，刷新后仍能看到原因', async () => {
+    const id = await createSession()
+    await appendEvent(id, 'chat/user', { text: '继续' })
+    await appendEvent(id, 'chat/reasoning', { text: '模型仍在思考' })
+    await appendEvent(id, 'chat/error', {
+      code: 'CHAT_FAILED',
+      message: '模型响应超时，请稍后重试',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages`,
+      headers: bearer(),
+    })
+    const messages = response.json().messages as Array<{ role: string; text: string }>
+    expect(messages.map((item) => item.role)).toEqual(['user', 'reasoning', 'error'])
+    expect(messages.at(-1)?.text).toBe('模型响应超时，请稍后重试')
+  })
+
+  it('失败事件随历史返回，刷新后仍能解释本轮为何没有结果', async () => {
+    const id = await createSession()
+    await appendEvent(id, 'chat/user', { text: '北京天气' })
+    await appendEvent(id, 'chat/reasoning', { text: '先查数据' })
+    await appendEvent(id, 'chat/error', {
+      code: 'CHAT_TIMEOUT',
+      message: '模型响应超时，请稍后重试',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages`,
+      headers: bearer(),
+    })
+    expect(response.statusCode).toBe(200)
+    const messages = response.json().messages as Array<{ role: string; text: string }>
+    expect(messages.map((item) => item.role)).toEqual(['user', 'reasoning', 'error'])
+    expect(messages.at(-1)?.text).toBe('模型响应超时，请稍后重试')
+  })
+
+  it('空闲会话的实时进度为空，便于前端停止轮询', async () => {
+    const id = await createSession()
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/live`,
+      headers: bearer(),
+    })
+    expect(response.statusCode).toBe(200)
+    expect(response.json().live).toBeNull()
+  })
+
   it('未登录不能读取消息，返回 401', async () => {
     const id = await createSession()
     const response = await app.inject({
       method: 'GET',
       url: `/openbot/chat/sessions/${id}/messages`,
+    })
+    expect(response.statusCode).toBe(401)
+  })
+
+  it('未登录不能读取实时进度，返回 401', async () => {
+    const id = await createSession()
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/live`,
     })
     expect(response.statusCode).toBe(401)
   })

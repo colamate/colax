@@ -143,3 +143,20 @@
     display: none;
   }
 }
+
+/* 运行时标识：只保留圆点，不加文字；运行中脉冲，异常红色。 */
+.runtimeDot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+}
+
+.runtimeRunning {
+  background: var(--c-accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.runtimeError {
+  background: var(--c-danger);
+}

@@ -1,0 +1,26 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.root {
+  display: flex;
+  height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  background: var(--c-bg);
+  color: var(--c-fg-2);
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  color: var(--c-accent);
+}
+
+.label {
+  font-size: var(--fs-sm);
+}

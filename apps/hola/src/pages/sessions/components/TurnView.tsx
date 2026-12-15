@@ -6,6 +6,7 @@
  */
 
 import {
+  CircleAlert,
   CircleCheck,
   Copy,
   Loader2,
@@ -19,9 +20,14 @@ import { useState, type ReactElement } from 'react'
 import { Button } from '@/widgets/ui/button'
 import { Markdown } from '@/widgets/ui/markdown'
 import { cx } from '@/widgets/lib/cx'
-import { turnText, type AssistantTurn, type ProcessRow } from '../../../widgets/lib/chat-turns'
+import {
+  turnOutcome,
+  turnText,
+  type AssistantTurn,
+  type ProcessRow,
+  type TurnOutcome,
+} from '../../../widgets/lib/chat-turns'
 import { formatDurationMs, timeLabel } from '../../../widgets/lib/format'
-import type { ChatMessage } from '../../../widgets/api/interface/sessions'
 import styles from './MessageThread.module.css'
 import { ProcessGroupView } from './ProcessGroupView'
 
@@ -32,15 +38,35 @@ function turnDuration(turn: AssistantTurn, now: number): string | null {
   return formatDurationMs(Math.max(0, now - started))
 }
 
+/** 轮次头的状态文案：失败与空结果必须说清楚，不能只显示“已完成”。 */
+function statusLabel(outcome: TurnOutcome): string {
+  if (outcome === 'running') return '正在生成'
+  if (outcome === 'error') return '运行失败'
+  if (outcome === 'stopped') return '已停止'
+  if (outcome === 'empty') return '未返回正文'
+  return '已完成'
+}
+
+/** 轮次头的状态图标。 */
+function StatusIcon(props: { outcome: TurnOutcome }): ReactElement {
+  if (props.outcome === 'running') return <Loader2 className={styles.spinning} />
+  if (props.outcome === 'stopped') return <Square />
+  if (props.outcome === 'reply') return <CircleCheck />
+  return <CircleAlert />
+}
+
 /**
  * 一轮助手回复：过程控制头、过程组、阶段回复与操作页脚。
- * 过程组默认收起（进行中除外）、回复始终可见，工具与思考可逐行展开。
+ * 过程组默认收起（进行中/失败/空结果除外）、回复始终可见，工具与思考可逐行展开。
  */
 export function TurnView(props: {
   turn: AssistantTurn
   now: number
-  lastAssistantTextId: ChatMessage['id'] | null
   streaming: boolean
+  /** 是否最后一轮：只有它能承接“重新生成”与会话级失败原因。 */
+  isLast: boolean
+  /** 会话级失败原因：本轮没有正文时用来解释发生了什么。 */
+  fallbackError: string | null
   onCopyText: (text: string) => void
   onRegenerate: () => void
 }): ReactElement {
@@ -54,10 +80,13 @@ export function TurnView(props: {
       part.kind === 'group',
   )
   const hasProcess = groups.length > 0
-  const turnOpen = turnOverride ?? !turn.completed
+  const outcome = turnOutcome(turn)
+  const hasReply = turn.parts.some((part) => part.kind === 'reply')
+  const showHead = hasProcess || (outcome !== 'reply' && turn.user !== null)
+  // 失败与空结果默认展开过程，让用户能直接看到最后一轮实际发生了什么。
+  const turnOpen = turnOverride ?? (!turn.completed || outcome === 'empty' || outcome === 'error')
   const duration = turnDuration(turn, now)
   const conclusion = turnText(turn)
-  const hasReply = turn.parts.some((part) => part.kind === 'reply')
   const completionSeconds =
     turn.completed &&
     turn.user !== null &&
@@ -66,10 +95,13 @@ export function TurnView(props: {
     Number.isFinite(turn.durationMs)
       ? (Math.max(0, turn.durationMs) / 1000).toFixed(1)
       : null
+  const outcomeDetail = turn.error?.text ?? (props.isLast ? props.fallbackError : null)
+  // 后端始终重新生成“最后一条用户消息”，因此入口只挂在最后一轮。
+  const isRegenerateTarget = !props.streaming && props.isLast && turn.user !== null
 
   return (
     <div className={styles.turn}>
-      {hasProcess && (
+      {showHead && (
         <div className={styles.turnHead}>
           <button
             type="button"
@@ -77,19 +109,17 @@ export function TurnView(props: {
             aria-expanded={turnOpen}
             onClick={() => setTurnOverride(!turnOpen)}
           >
-            <span className={cx(styles.turnState, !turn.completed && styles.turnStateLive)}>
-              {turn.completed ? (
-                turn.stopped !== null ? (
-                  <Square />
-                ) : (
-                  <CircleCheck />
-                )
-              ) : (
-                <Loader2 className={styles.spinning} />
+            <span
+              className={cx(
+                styles.turnState,
+                outcome === 'running' && styles.turnStateLive,
+                (outcome === 'error' || outcome === 'empty') && styles.turnStateWarn,
               )}
+            >
+              <StatusIcon outcome={outcome} />
             </span>
             <span>
-              {turn.completed ? (turn.stopped !== null ? '已停止' : '已完成') : '正在生成'}
+              {statusLabel(outcome)}
               {duration !== null && `，用时 ${duration}`}
             </span>
             <span className={styles.turnChevron}>
@@ -137,6 +167,21 @@ export function TurnView(props: {
         </div>
       )}
 
+      {outcome === 'error' && (
+        <div className={styles.outcomeError} data-testid="turn-error">
+          <CircleAlert />
+          <span>{outcomeDetail ?? '本轮运行失败，请稍后重试。'}</span>
+        </div>
+      )}
+
+      {outcome === 'empty' && (
+        <div className={styles.outcome} data-testid="turn-empty">
+          <CircleAlert />
+          <span>{outcomeDetail ?? '模型本轮没有返回正文。'}</span>
+          <span className={styles.outcomeHint}>可以重新生成，或换一种问法。</span>
+        </div>
+      )}
+
       <div className={styles.turnMeta}>
         <span>{timeLabel(turn.endedAt)}</span>
         {completionSeconds !== null && (
@@ -155,20 +200,18 @@ export function TurnView(props: {
             复制
           </Button>
         )}
-        {turn.lastReplyId !== null &&
-          turn.lastReplyId === props.lastAssistantTextId &&
-          !props.streaming && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={styles.metaButton}
-              aria-label="重新生成"
-              onClick={props.onRegenerate}
-            >
-              <RefreshCw />
-              重新生成
-            </Button>
-          )}
+        {isRegenerateTarget && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={styles.metaButton}
+            aria-label="重新生成"
+            onClick={props.onRegenerate}
+          >
+            <RefreshCw />
+            重新生成
+          </Button>
+        )}
       </div>
     </div>
   )

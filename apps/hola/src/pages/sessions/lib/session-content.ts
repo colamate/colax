@@ -6,7 +6,7 @@
  */
 
 import type { ProviderItem } from '../../../widgets/api/interface/providers'
-import type { SessionItem } from '../../../widgets/api/interface/sessions'
+import type { SessionItem, SessionRuntimeState } from '../../../widgets/api/interface/sessions'
 import { modelLabel, pickDefaultProvider, resolveModelLabel } from '../../../widgets/lib/model-label'
 
 /** 会话状态在列表、页头与属性抽屉中的统一表达。 */
@@ -100,4 +100,39 @@ export function sessionSubtitle(
   projectName: string | null,
 ): string {
   return `${projectName ?? '默认工作区'} · ${sessionModelView(session, providers).combined}`
+}
+
+
+/** 会话列表运行时标识；空闲时不渲染任何内容。 */
+export interface SessionRuntimeView {
+  readonly label: '运行中' | '异常'
+  readonly title: string
+  readonly tone: 'running' | 'error'
+}
+
+/**
+ * 运行时标识：列表与详情共用同一文案。
+ *
+ * @param state 运行时状态；缺省按空闲处理
+ * @param lastError 最近一次失败原因
+ * @returns 运行中/异常标识，空闲时返回 null
+ */
+export function sessionRuntimeView(
+  state: SessionRuntimeState | undefined,
+  lastError: string | null | undefined,
+): SessionRuntimeView | null {
+  if (state === 'running') {
+    return { label: '运行中', title: '正在运行', tone: 'running' }
+  }
+  if (state === 'error') {
+    return {
+      label: '异常',
+      title:
+        lastError === null || lastError === undefined || lastError === ''
+          ? '运行异常'
+          : `运行异常：${lastError}`,
+      tone: 'error',
+    }
+  }
+  return null
 }

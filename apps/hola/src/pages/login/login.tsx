@@ -14,6 +14,7 @@ import { Input } from '@/widgets/ui/input'
 import { Label } from '@/widgets/ui/label'
 import { PasswordInput } from '@/widgets/ui/password-input'
 import { Tabs, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
+import { Spinner } from '@/widgets/ui/spinner'
 import { Brand } from '../../widgets/module/brand/brand'
 import { APP_VERSION } from '../../common/config/app-meta'
 
@@ -117,6 +118,7 @@ export function Login(props: {
             </div>
             {message !== null && <Alert variant="destructive">{message}</Alert>}
             <Button type="submit" className={styles.submit} disabled={props.busy}>
+              {props.busy && <Spinner className={styles.submitSpinner} />}
               {props.busy ? '请稍候…' : mode === 'login' ? '登录' : '注册并登录'}
             </Button>
           </form>

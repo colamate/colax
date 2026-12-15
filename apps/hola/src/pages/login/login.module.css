@@ -69,6 +69,11 @@
   width: 100%;
 }
 
+.submitSpinner {
+  width: 14px;
+  height: 14px;
+}
+
 .version {
   font-size: var(--fs-xs);
   color: var(--c-fg-2);

@@ -11,6 +11,7 @@ import type { ProviderItem } from '@/widgets/api/interface/providers'
 import {
   formatSessionTime,
   sessionModelView,
+  sessionRuntimeView,
   sessionStatusView,
   sessionSubtitle,
 } from '@/pages/sessions/lib/session-content'
@@ -92,5 +93,26 @@ describe('会话内容统一', () => {
   it('时间格式统一为月/日 时:分', () => {
     expect(formatSessionTime('2026-12-14T20:57:00+08:00')).toMatch(/\d{2}\/\d{2}.*\d{2}:\d{2}/)
     expect(formatSessionTime('not-a-date')).toBe('—')
+  })
+})
+
+describe('会话运行时标识', () => {
+  it('运行中与异常使用统一文案', () => {
+    expect(sessionRuntimeView('running', null)).toEqual({
+      label: '运行中',
+      title: '正在运行',
+      tone: 'running',
+    })
+    expect(sessionRuntimeView('error', '模型不可用')).toEqual({
+      label: '异常',
+      title: '运行异常：模型不可用',
+      tone: 'error',
+    })
+    expect(sessionRuntimeView('idle', null)).toBeNull()
+    expect(sessionRuntimeView(undefined, null)).toBeNull()
+  })
+
+  it('异常没有原因时回退通用提示', () => {
+    expect(sessionRuntimeView('error', null)?.title).toBe('运行异常')
   })
 })

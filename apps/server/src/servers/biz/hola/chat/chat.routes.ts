@@ -13,6 +13,7 @@ import { parseInput } from '../../../common/libs/validation.js'
 import { getSession } from '../../../widgets/session/session.service.js'
 import { resolveChatProvider } from '../../../widgets/openbot/providers/providers.service.js'
 import { friendlyChatError } from '../../../widgets/chat/chat-errors.js'
+import { liveActivity } from '../../../widgets/chat/chat-live.js'
 import { SendChatMessageSchema } from './chat.schemas.js'
 import {
   lastUserText,
@@ -83,6 +84,16 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     return { messages: await listChatMessages(ownerIdOf(request), session) }
+  })
+
+  /**
+   * 运行中会话的实时进度：切换会话或刷新后 SSE 已断开，
+   * 前端据此继续展示思考/正文/工具增量，而不是只看到一个静止轮次。
+   */
+  app.get('/sessions/:id/live', async (request) => {
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerIdOf(request), id)
+    return { live: liveActivity(session.id) }
   })
 
   app.post('/sessions/:id/messages', async (request, reply) => {

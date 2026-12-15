@@ -15,6 +15,13 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 
 import { env } from '../../common/libs/env.js'
 import { friendlyChatError } from './chat-errors.js'
+import { clearLiveActivity, recordLiveFrame } from './chat-live.js'
+import {
+  clearSessionError,
+  isSessionRunning,
+  markSessionError,
+  markSessionRunning,
+} from './chat-status.js'
 import { db } from '../../common/database/client.js'
 import { holaSessionEvents } from '../../common/database/schema.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
@@ -49,6 +56,8 @@ export async function listChatMessages(
           'chat/tool-call',
           'chat/tool-result',
           'chat/stop',
+          // 失败原因必须随历史返回，否则刷新后只剩一个空白轮次。
+          'chat/error',
         ]),
       ),
     )
@@ -99,6 +108,16 @@ export async function listChatMessages(
         id: row.id,
         role: 'stopped',
         text: '已停止生成',
+        createdAt: row.createdAt.toISOString(),
+      })
+      continue
+    }
+    if (row.type === 'chat/error') {
+      const message = typeof row.payload.message === 'string' ? row.payload.message : ''
+      messages.push({
+        id: row.id,
+        role: 'error',
+        text: message === '' ? '本轮运行失败' : message,
         createdAt: row.createdAt.toISOString(),
       })
       continue
@@ -163,13 +182,24 @@ export async function streamChat(
   if (trimmed === '') {
     throw badRequest('消息不能为空', 'CHAT_EMPTY_MESSAGE')
   }
-  emit({ type: 'status', status: 'starting' })
+  // 并发提交先拒绝，避免 reject 的 starting 帧覆盖正在运行回合的实时快照。
+  if (isSessionRunning(session.id)) {
+    throw conflict('该会话正在回复，请稍后再发', 'CHAT_BUSY')
+  }
+  // 所有帧同时写入实时快照：前端断开 SSE 后仍能轮询到进度。
+  const send = (frame: ChatFrame): void => {
+    recordLiveFrame(session.id, frame)
+    emit(frame)
+  }
+  send({ type: 'status', status: 'starting' })
   const runtime = await ensureRuntime(ownerId, session)
   if (runtime.busy) {
     throw conflict('该会话正在回复，请稍后再发', 'CHAT_BUSY')
   }
   runtime.busy = true
   runtime.lastUsed = Date.now()
+  markSessionRunning(session.id, true)
+  clearSessionError(session.id)
   if (options.appendUser !== false) {
     await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
     // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题。
@@ -185,24 +215,29 @@ export async function streamChat(
   })
   void turn.catch(() => undefined)
 
+  let persistQueue: Promise<unknown> = Promise.resolve()
+  const persist = (type: string, payload: Record<string, unknown>): void => {
+    persistQueue = persistQueue
+      .then(() => appendEvent(ownerId, session.id, { type, payload }))
+      .catch(() => undefined)
+  }
+
   const finish = (): void => {
     if (!settled) {
       settled = true
+      clearSessionError(session.id)
       resolveTurn?.()
     }
   }
   const fail = (message: string): void => {
     if (!settled) {
       settled = true
-      emit({ type: 'error', ...friendlyChatError(message) })
+      const friendly = friendlyChatError(message)
+      markSessionError(session.id, friendly)
+      persist('chat/error', { ...friendly })
+      send({ type: 'error', ...friendly })
       rejectTurn?.(new Error(message))
     }
-  }
-  let persistQueue: Promise<unknown> = Promise.resolve()
-  const persist = (type: string, payload: Record<string, unknown>): void => {
-    persistQueue = persistQueue
-      .then(() => appendEvent(ownerId, session.id, { type, payload }))
-      .catch(() => undefined)
   }
 
   let wasStopped = false
@@ -212,11 +247,12 @@ export async function streamChat(
     }
     settled = true
     wasStopped = true
+    clearSessionError(session.id)
     void appendEvent(ownerId, session.id, {
       type: 'chat/stop',
       payload: { reason: 'user' },
     }).catch(() => undefined)
-    emit({ type: 'stopped' })
+    send({ type: 'stopped' })
     resolveTurn?.()
   }
 
@@ -229,9 +265,9 @@ export async function streamChat(
       return
     }
     if (chunk.type === 'text-delta') {
-      emit({ type: 'assistant-delta', text: chunk.text })
+      send({ type: 'assistant-delta', text: chunk.text })
     } else if (chunk.type === 'reasoning-delta') {
-      emit({ type: 'reasoning-delta', text: chunk.text })
+      send({ type: 'reasoning-delta', text: chunk.text })
     }
   })
 
@@ -239,7 +275,7 @@ export async function streamChat(
     if (frame.method === 'session.status') {
       const status = (frame.params as { status?: 'idle' | 'running' } | undefined)?.status
       if (status !== undefined) {
-        emit({ type: 'status', status })
+        send({ type: 'status', status })
       }
       return
     }
@@ -261,12 +297,12 @@ export async function streamChat(
         .join('')
       if (reasoning !== '') {
         persist('chat/reasoning', { text: reasoning })
-        emit({ type: 'reasoning', text: reasoning })
+        send({ type: 'reasoning', text: reasoning })
       }
       const content = textOfBlocks(blocks)
       if (content !== '') {
         persist('chat/assistant', { text: content })
-        emit({ type: 'assistant', text: content })
+        send({ type: 'assistant', text: content })
       }
       for (const block of blocks) {
         if (
@@ -276,7 +312,7 @@ export async function streamChat(
         ) {
           const call = { callId: block.id, name: block.name, arguments: block.arguments ?? '' }
           persist('chat/tool-call', call)
-          emit({ type: 'tool-call', ...call })
+          send({ type: 'tool-call', ...call })
         }
       }
       return
@@ -293,7 +329,7 @@ export async function streamChat(
         const output = textOfBlocks(eventBlocks(event))
         const isError = data?.message?.isError === true || data?.error !== undefined
         persist('chat/tool-result', { callId, output, isError })
-        emit({ type: 'tool-result', callId, output, isError })
+        send({ type: 'tool-result', callId, output, isError })
       }
       return
     }
@@ -331,13 +367,13 @@ export async function streamChat(
     await Promise.race([turn, timeout])
     await persistQueue
     if (!wasStopped) {
-      emit({ type: 'done' })
+      send({ type: 'done' })
     }
   } catch (caught) {
-    emit({
-      type: 'error',
-      ...friendlyChatError(caught instanceof Error ? caught.message : '会话失败'),
-    })
+    const friendly = friendlyChatError(caught instanceof Error ? caught.message : '会话失败')
+    markSessionError(session.id, friendly)
+    persist('chat/error', { ...friendly })
+    send({ type: 'error', ...friendly })
   } finally {
     if (timer !== undefined) {
       clearTimeout(timer)
@@ -345,7 +381,11 @@ export async function streamChat(
     offStream()
     offNotification()
     offExit()
+    // 回合结束必须清空实时快照，避免前端轮询到过期的进度。
+    clearLiveActivity(session.id)
     runtime.busy = false
+    markSessionRunning(session.id, false)
+    clearLiveActivity(session.id)
     runtime.lastUsed = Date.now()
   }
 }

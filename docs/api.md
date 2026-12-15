@@ -253,12 +253,13 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 用换行分帧 JSON-RPC 驱动，并把事件转成 SSE 返回浏览器；聊天记录写入 `hola_session_events`
 （`chat/user` / `chat/assistant`）。
 
-| 方法 | 路径                                    | 说明                                                                 |
-| ---- | --------------------------------------- | -------------------------------------------------------------------- |
-| GET  | `/openbot/chat/sessions/:id/messages`   | 读取会话聊天记录（user/assistant/stopped，按 seq 升序；含 ISO 时间） |
-| POST | `/openbot/chat/sessions/:id/messages`   | 发送 `{ text }`，返回 `text/event-stream`                            |
-| POST | `/openbot/chat/sessions/:id/stop`       | 停止当前 turn（仅本人，空闲幂等 2xx）                                |
-| POST | `/openbot/chat/sessions/:id/regenerate` | 用最后一条用户消息重新生成，不重复插入用户消息                       |
+| 方法 | 路径                                    | 说明                                                                                   |
+| ---- | --------------------------------------- | -------------------------------------------------------------------------------------- |
+| GET  | `/openbot/chat/sessions/:id/messages`   | 读取会话聊天记录（user/assistant/reasoning/tool/stop/error，按 seq 升序；含 ISO 时间） |
+| GET  | `/openbot/chat/sessions/:id/live`       | 运行中会话的实时进度快照；空闲时 `live` 为 `null`                                      |
+| POST | `/openbot/chat/sessions/:id/messages`   | 发送 `{ text }`，返回 `text/event-stream`                                              |
+| POST | `/openbot/chat/sessions/:id/stop`       | 停止当前 turn（仅本人，空闲幂等 2xx）                                                  |
+| POST | `/openbot/chat/sessions/:id/regenerate` | 用最后一条用户消息重新生成，不重复插入用户消息                                         |
 
 SSE 每帧为 `data: {"type": ...}`：
 
