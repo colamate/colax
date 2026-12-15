@@ -97,23 +97,16 @@ export function SessionRow(props: {
       >
         <span className={styles.titleWrap}>
           {runtime !== null && (
-            <span className={styles.runtime} title={runtime.title} aria-label={runtime.title}>
-              <span
-                className={cx(
-                  styles.runtimeDot,
-                  runtime.tone === 'running' ? styles.runtimeRunning : styles.runtimeError,
-                )}
-                data-motion-essential={runtime.tone === 'running' ? '' : undefined}
-              />
-              <span
-                className={cx(
-                  styles.runtimeLabel,
-                  runtime.tone === 'error' && styles.runtimeErrorLabel,
-                )}
-              >
-                {runtime.label}
-              </span>
-            </span>
+            <span
+              className={cx(
+                styles.runtimeDot,
+                runtime.tone === 'running' ? styles.runtimeRunning : styles.runtimeError,
+              )}
+              title={runtime.title}
+              role="img"
+              aria-label={runtime.title}
+              data-motion-essential={runtime.tone === 'running' ? '' : undefined}
+            />
           )}
           <MarqueeTitle title={props.item.title} />
           {archived && (

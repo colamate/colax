@@ -7,7 +7,11 @@
 
 import { useRef, type KeyboardEvent, type RefObject } from 'react'
 
-import type { ChatMessage, SessionDetail } from '../../../../widgets/api/interface/sessions'
+import type {
+  ChatLiveSnapshot,
+  ChatMessage,
+  SessionDetail,
+} from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
 import { stepNewer, stepOlder, userTextsOf } from '../../lib/draft-history'
 import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
@@ -36,8 +40,11 @@ export function useSessionChat(options: {
   consumeSkipHistory: (id: string) => boolean
   setError: (error: string | null) => void
   readiness: ModelReadiness
+  /** 后端判定该会话正在运行（可能来自其他标签页或已断开的 SSE）。 */
+  running: boolean
 }): {
   messages: ChatMessage[]
+  live: ChatLiveSnapshot | null
   draft: string
   setDraft: (draft: string) => void
   pendingChat: { projectId: string | null; workspaceDir: string | null } | null
@@ -52,6 +59,7 @@ export function useSessionChat(options: {
   scrollRef: RefObject<HTMLDivElement>
   onScroll: () => void
   scrollToBottom: () => void
+  refreshHistory: () => void
   startDraft: (projectId: string | null, workspaceDir: string | null) => void
   resetForSelect: () => void
   send: (textOverride?: string) => Promise<void>
@@ -70,6 +78,7 @@ export function useSessionChat(options: {
     consumeSkipHistory,
     setError,
     readiness,
+    running,
   } = options
   const draft = useChatDraft({ selectedId })
   const stream = useChatStream({
@@ -81,6 +90,7 @@ export function useSessionChat(options: {
     consumeSkipHistory,
     setError,
     readiness,
+    running,
     draft: {
       draft: draft.draft,
       setDraft: draft.setDraft,
@@ -185,6 +195,7 @@ export function useSessionChat(options: {
 
   return {
     messages: stream.messages,
+    live: stream.live,
     draft: draft.draft,
     setDraft: changeDraft,
     pendingChat: draft.pendingChat,
@@ -199,6 +210,7 @@ export function useSessionChat(options: {
     scrollRef: stream.scrollRef,
     onScroll: stream.onScroll,
     scrollToBottom: stream.scrollToBottom,
+    refreshHistory: stream.refreshHistory,
     startDraft,
     resetForSelect,
     send: stream.send,

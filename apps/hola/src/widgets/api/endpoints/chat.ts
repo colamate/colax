@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import type { ChatFrame, ChatMessage } from '../interface/sessions'
+import type { ChatFrame, ChatLiveSnapshot, ChatMessage } from '../interface/sessions'
 import { postChatStream, request } from '../lib/client'
 
 /** 会话内 AI 对话接口（含 SSE 流）。 */
@@ -13,6 +13,14 @@ export const chatApi = {
   listChatMessages(id: string): Promise<{ messages: ChatMessage[] }> {
     return request<{ messages: ChatMessage[] }>(
       `/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
+      { method: 'GET' },
+    )
+  },
+
+  /** 运行中会话的实时进度；空闲时 `live` 为 null。 */
+  getChatLive(id: string): Promise<{ live: ChatLiveSnapshot | null }> {
+    return request<{ live: ChatLiveSnapshot | null }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/live`,
       { method: 'GET' },
     )
   },
@@ -25,19 +33,26 @@ export const chatApi = {
     id: string,
     text: string,
     onFrame: (frame: ChatFrame) => void,
+    signal?: AbortSignal,
   ): Promise<void> {
     return postChatStream(
       `/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
       JSON.stringify({ text }),
       onFrame,
+      signal,
     )
   },
 
-  async regenerateChatMessage(id: string, onFrame: (frame: ChatFrame) => void): Promise<void> {
+  async regenerateChatMessage(
+    id: string,
+    onFrame: (frame: ChatFrame) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
     return postChatStream(
       `/openbot/chat/sessions/${encodeURIComponent(id)}/regenerate`,
       undefined,
       onFrame,
+      signal,
     )
   },
 

@@ -29,6 +29,19 @@ export function markSessionRunning(sessionId: string, value: boolean): void {
   else running.delete(sessionId)
 }
 
+/**
+ * 进程内是否已有该会话的回合在运行。
+ *
+ * 在写入实时快照之前用它拦住并发提交：否则被拒绝的请求会覆盖
+ * 正在运行回合的快照，前端轮询就会读到错误的“正在启动”。
+ *
+ * @param sessionId 会话 id
+ * @returns 正在生成返回 true
+ */
+export function isSessionRunning(sessionId: string): boolean {
+  return running.has(sessionId)
+}
+
 /** 记录本轮失败，供列表立即显示异常；持久化由 chat/error 事件负责。 */
 export function markSessionError(sessionId: string, error: ChatErrorCopy): void {
   failures.set(sessionId, error)

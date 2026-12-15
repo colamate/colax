@@ -144,14 +144,7 @@
   }
 }
 
-/* 运行时标识：运行中为脉冲圆点，异常为红点；均不参与标题省略。 */
-.runtime {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
+/* 运行时标识：只保留圆点，不加文字；运行中脉冲，异常红色。 */
 .runtimeDot {
   width: 6px;
   height: 6px;
@@ -166,13 +159,4 @@
 
 .runtimeError {
   background: var(--c-danger);
-}
-
-.runtimeLabel {
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.runtimeErrorLabel {
-  color: var(--c-danger);
 }

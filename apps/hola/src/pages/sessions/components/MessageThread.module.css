@@ -125,6 +125,10 @@
   color: var(--c-accent);
 }
 
+.turnStateWarn {
+  color: var(--c-warn);
+}
+
 .turnChevron {
   display: inline-flex;
   color: var(--c-fg-3);
@@ -441,6 +445,42 @@
 .stopped svg {
   width: 12px;
   height: 12px;
+}
+
+/* 无正文 / 运行失败的结果说明：不能让轮次只剩空白 */
+.outcome,
+.outcomeError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1-5);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-2-5);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+}
+
+.outcome {
+  border: 1px dashed var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-fg-2);
+}
+
+.outcomeError {
+  border: 1px solid color-mix(in srgb, var(--c-danger) 32%, transparent);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.outcome svg,
+.outcomeError svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.outcomeHint {
+  color: var(--c-fg-3);
 }
 
 /* 轮次页脚 */

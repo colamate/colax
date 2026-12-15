@@ -82,6 +82,7 @@ export async function postChatStream(
   path: string,
   body: string | undefined,
   onFrame: (frame: ChatFrame) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   const auth = readAuth()
   let response: Response
@@ -94,6 +95,7 @@ export async function postChatStream(
         ...(auth === undefined ? {} : { authorization: `Bearer ${auth.accessToken}` }),
       },
       ...(body === undefined ? {} : { body }),
+      ...(signal === undefined ? {} : { signal }),
     })
   } catch {
     throw new ApiError('NETWORK_ERROR', '无法连接 Server，请确认它已在运行', 0)

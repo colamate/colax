@@ -12,6 +12,7 @@ import { describe } from '../../../../widgets/lib/describe-error'
 import { canSendMessage, type ModelReadiness } from '../../../../widgets/lib/model-readiness'
 import type {
   ChatFrame,
+  ChatLiveSnapshot,
   ChatMessage,
   SessionDetail,
 } from '../../../../widgets/api/interface/sessions'
@@ -41,9 +42,13 @@ export function useChatStream(options: {
   consumeSkipHistory: (id: string) => boolean
   setError: (error: string | null) => void
   readiness: ModelReadiness
+  /** 后端判定该会话正在运行（可能来自其他标签页或已断开的 SSE）。 */
+  running: boolean
   draft: ChatDraftHandle
 }): {
   messages: ChatMessage[]
+  /** SSE 断开后由轮询得到的实时进度；本地流式时为 null。 */
+  live: ChatLiveSnapshot | null
   stopped: boolean
   streaming: boolean
   activity: string | null
@@ -55,6 +60,7 @@ export function useChatStream(options: {
   onScroll: () => void
   scrollToBottom: () => void
   resetConversation: () => void
+  refreshHistory: () => void
   send: (textOverride?: string) => Promise<void>
   stopGeneration: () => Promise<void>
   regenerate: () => Promise<void>
@@ -68,9 +74,11 @@ export function useChatStream(options: {
     consumeSkipHistory,
     setError,
     readiness,
+    running,
     draft: draftApi,
   } = options
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [live, setLive] = useState<ChatLiveSnapshot | null>(null)
   const [stopped, setStopped] = useState(false)
   const [streaming, setStreaming] = useState(false)
   const [activity, setActivity] = useState<string | null>(null)
@@ -80,6 +88,9 @@ export function useChatStream(options: {
   const stickRef = useRef(true)
   const [atBottom, setAtBottom] = useState(true)
   const [failedPrompt, setFailedPrompt] = useState<string | null>(null)
+  const selectedIdRef = useRef(selectedId)
+  selectedIdRef.current = selectedId
+  const activeRef = useRef<{ sessionId: string; controller: AbortController } | null>(null)
 
   const scrollToBottom = useCallback(() => {
     const node = scrollRef.current
@@ -105,6 +116,35 @@ export function useChatStream(options: {
     }
   }, [messages, streaming, activity])
 
+  const loadHistory = useCallback(
+    async (id: string): Promise<void> => {
+      const token = ++messageSeq.current
+      setHistoryLoading(true)
+      setError(null)
+      try {
+        const history = await api.listChatMessages(id)
+        if (token === messageSeq.current) {
+          setMessages(history.messages)
+        }
+      } catch (caught: unknown) {
+        if (token === messageSeq.current) {
+          setError(describe(caught))
+        }
+      } finally {
+        if (token === messageSeq.current) {
+          setHistoryLoading(false)
+        }
+      }
+    },
+    [setError],
+  )
+
+  const refreshHistory = useCallback((): void => {
+    if (selectedId !== null) {
+      void loadHistory(selectedId)
+    }
+  }, [loadHistory, selectedId])
+
   useEffect(() => {
     if (selectedId === null) {
       setMessages([])
@@ -118,27 +158,43 @@ export function useChatStream(options: {
       setHistoryLoading(false)
       return
     }
-    const token = ++messageSeq.current
-    setHistoryLoading(true)
-    setError(null)
-    api
-      .listChatMessages(selectedId)
-      .then((history) => {
-        if (token === messageSeq.current) {
-          setMessages(history.messages)
-        }
-      })
-      .catch((caught: unknown) => {
-        if (token === messageSeq.current) {
-          setError(describe(caught))
-        }
-      })
-      .finally(() => {
-        if (token === messageSeq.current) {
-          setHistoryLoading(false)
-        }
-      })
-  }, [selectedId, consumeSkipHistory, setError])
+    void loadHistory(selectedId)
+  }, [selectedId, consumeSkipHistory, loadHistory])
+
+  // 切换会话时停止读取上一会话的 SSE；后台 dsh 回合继续，列表会用 running 标识。
+  useEffect(() => {
+    const active = activeRef.current
+    if (active !== null && active.sessionId !== selectedId) {
+      active.controller.abort()
+      activeRef.current = null
+      setStreaming(false)
+      setActivity(null)
+      setMessages((current) => finishStreaming(current))
+    }
+  }, [selectedId])
+
+  // SSE 已断开但回合仍在跑：轮询实时快照，让思考/正文/工具进度继续可见。
+  useEffect(() => {
+    if (selectedId === null || !running || streaming) {
+      setLive(null)
+      return undefined
+    }
+    let cancelled = false
+    const tick = (): void => {
+      void api
+        .getChatLive(selectedId)
+        .then((result) => {
+          if (!cancelled) setLive(result.live)
+        })
+        .catch(() => undefined)
+    }
+    tick()
+    const timer = window.setInterval(tick, 1500)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [selectedId, running, streaming])
 
   /** 清空当前轮次状态（切换会话/新对话时由外壳调用）。 */
   const resetConversation = useCallback(() => {
@@ -228,11 +284,13 @@ export function useChatStream(options: {
 
   const send = async (textOverride?: string): Promise<void> => {
     const text = (textOverride ?? draftApi.draft).trim()
-    if (!canSendMessage(readiness, text, streaming)) {
+    // 后端已判定运行中时同样禁止发送，避免切换会话后重复提交同一轮。
+    if (!canSendMessage(readiness, text, streaming || running)) {
       if (readiness.state === 'unconfigured') setError(readiness.message)
       return
     }
     setFailedPrompt(null)
+    const controller = new AbortController()
     const draftTarget = draftApi.pendingChat ?? { projectId: null, workspaceDir: null }
     draftApi.setDraft('')
     setError(null)
@@ -261,6 +319,8 @@ export function useChatStream(options: {
         })
         sessionId = result.session.id
         claimCreatedSession(result.session)
+        // 新会话的选择态可能下一帧才写入；先同步 ref，避免丢掉首批流式帧。
+        selectedIdRef.current = sessionId
         draftApi.setPendingChat(null)
         draftApi.replaceAttachments([])
         setDetail(result.session)
@@ -280,16 +340,29 @@ export function useChatStream(options: {
       if (sessionId === null) {
         throw new Error('会话尚未创建')
       }
-      await api.streamChatMessage(sessionId, text, applyFrame)
+      activeRef.current = { sessionId, controller }
+      await api.streamChatMessage(
+        sessionId,
+        text,
+        (frame) => {
+          if (selectedIdRef.current === sessionId) applyFrame(frame)
+        },
+        controller.signal,
+      )
     } catch (caught) {
-      setFailedPrompt(text)
-      setError(describe(caught))
+      if (!controller.signal.aborted) {
+        setFailedPrompt(text)
+        setError(describe(caught))
+      }
     } finally {
+      if (activeRef.current?.sessionId === sessionId) {
+        activeRef.current = null
+      }
       setStreaming(false)
       setActivity(null)
       setMessages((current) => finishStreaming(current))
       void load()
-      if (sessionId !== null) {
+      if (sessionId !== null && selectedIdRef.current === sessionId) {
         void api
           .getSession(sessionId)
           .then((result) => setDetail(result.session))
@@ -299,19 +372,26 @@ export function useChatStream(options: {
   }
 
   const stopGeneration = async (): Promise<void> => {
-    if (!streaming || selectedId === null) {
+    if (selectedId === null) {
       return
     }
     setActivity('正在停止…')
     try {
       await api.stopChat(selectedId)
+      // 本地 SSE 可能已因切换会话被关闭；主动收口并回读持久事件。
+      if (activeRef.current === null) {
+        setStreaming(false)
+        setActivity(null)
+        void loadHistory(selectedId)
+        void load()
+      }
     } catch (caught) {
       setError(describe(caught))
     }
   }
 
   const regenerate = async (): Promise<void> => {
-    if (selectedId === null || streaming) {
+    if (selectedId === null || streaming || running) {
       return
     }
     if (readiness.state === 'unconfigured') {
@@ -326,15 +406,25 @@ export function useChatStream(options: {
       }
       return next
     })
+    const controller = new AbortController()
+    const sessionId = selectedId
     setStopped(false)
     setError(null)
     setStreaming(true)
     setActivity('正在重新生成…')
+    activeRef.current = { sessionId, controller }
     try {
-      await api.regenerateChatMessage(selectedId, applyFrame)
+      await api.regenerateChatMessage(
+        sessionId,
+        (frame) => {
+          if (selectedIdRef.current === sessionId) applyFrame(frame)
+        },
+        controller.signal,
+      )
     } catch (caught) {
-      setError(describe(caught))
+      if (!controller.signal.aborted) setError(describe(caught))
     } finally {
+      if (activeRef.current?.sessionId === sessionId) activeRef.current = null
       setStreaming(false)
       setActivity(null)
       setMessages((current) => finishStreaming(current))
@@ -350,6 +440,7 @@ export function useChatStream(options: {
 
   return {
     messages,
+    live,
     stopped,
     streaming,
     activity,
@@ -361,6 +452,7 @@ export function useChatStream(options: {
     onScroll,
     scrollToBottom,
     resetConversation,
+    refreshHistory,
     send,
     stopGeneration,
     regenerate,
