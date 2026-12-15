@@ -5,8 +5,8 @@
  * Write By: AI
  */
 
-import { Inbox, Plus, RefreshCw, Search, X } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { FolderPlus, Search, X } from 'lucide-react'
+import { useEffect, useRef, type KeyboardEvent, type ReactElement } from 'react'
 
 import { Button } from '@/widgets/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
@@ -27,6 +27,8 @@ export interface WorkspaceBrowserProps {
   projects: ProjectItem[]
   query: string
   onQueryChange: (value: string) => void
+  searchOpen: boolean
+  onSearchOpenChange: (open: boolean) => void
   view: SessionView
   archiveFilter: SessionArchiveFilter
   onArchiveFilterChange: (filter: SessionArchiveFilter) => void
@@ -61,26 +63,32 @@ export interface WorkspaceBrowserProps {
 }
 
 /**
- * 工作区浏览器：区头（搜索/刷新/新增/视图菜单）+ 分组列表 + 选择模式条。
- * 对应上游 ui-workspace 的浏览职责；搜索开关状态收敛在此，不再外泄。
+ * 工作区浏览器：区头（内联搜索/视图选项/添加工作区）+ 分组列表 + 选择模式条。
+ * 对应上游 ui-workspace 的浏览职责；搜索展开态由外壳持有，便于快捷键与收起栏唤起。
  */
 export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
-  const [searchOpen, setSearchOpen] = useState(() => props.query.trim() !== '')
   const searchInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (searchOpen) {
+    if (props.searchOpen) {
       searchInputRef.current?.focus()
     }
-  }, [searchOpen])
+  }, [props.searchOpen])
 
   const hasVisibleSessions = props.groups.some((group) => group.sessions.length > 0)
-  const visibleCount = props.groups.reduce((total, group) => total + group.sessions.length, 0)
 
   const closeSearch = (): void => {
-    setSearchOpen(false)
+    props.onSearchOpenChange(false)
     if (props.query !== '') {
       props.onQueryChange('')
+    }
+  }
+
+  const clearSearch = (): void => {
+    if (props.query !== '') {
+      props.onQueryChange('')
+    } else {
+      props.onSearchOpenChange(false)
     }
   }
 
@@ -123,39 +131,35 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
 
   return (
     <div className={styles.workspace}>
-      <div className={styles.header}>
-        {searchOpen ? (
-          <>
-            <div className={styles.searchWrap}>
-              <Search className={styles.searchIcon} />
-              <input
-                ref={searchInputRef}
-                value={props.query}
-                onChange={(event) => props.onQueryChange(event.target.value)}
-                placeholder="搜索会话"
-                aria-label="搜索会话"
-                autoComplete="off"
-                spellCheck={false}
-                onKeyDown={onSearchKeyDown}
-                className={styles.searchInput}
-              />
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={styles.headerButton}
-              aria-label="关闭搜索"
-              onClick={closeSearch}
+      <div className={cx(styles.header, props.searchOpen && styles.headerSearching)}>
+        {props.searchOpen ? (
+          <div className={styles.search}>
+            <span className={styles.searchIcon} aria-hidden="true">
+              <Search />
+            </span>
+            <input
+              ref={searchInputRef}
+              value={props.query}
+              onChange={(event) => props.onQueryChange(event.target.value)}
+              placeholder="搜索会话名称"
+              aria-label="搜索会话名称"
+              autoComplete="off"
+              spellCheck={false}
+              onKeyDown={onSearchKeyDown}
+              className={styles.searchInput}
+            />
+            <button
+              type="button"
+              className={styles.clearButton}
+              aria-label={props.query === '' ? '关闭搜索' : '清除搜索'}
+              onClick={clearSearch}
             >
               <X />
-            </Button>
-          </>
+            </button>
+          </div>
         ) : (
           <>
-            <span className={styles.headerLabel}>
-              工作区
-              <span className={styles.headerCount}>{visibleCount}</span>
-            </span>
+            <span className={styles.headerLabel}>工作区</span>
             <div className={styles.headerActions}>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -163,42 +167,13 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
                     variant="ghost"
                     size="icon"
                     className={styles.headerButton}
-                    aria-label="刷新会话"
-                    onClick={props.onRefresh}
-                    disabled={props.loading}
-                  >
-                    <RefreshCw className={cx(props.loading && styles.spinning)} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>刷新</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={styles.headerButton}
                     aria-label="搜索会话"
-                    onClick={() => setSearchOpen(true)}
+                    onClick={() => props.onSearchOpenChange(true)}
                   >
                     <Search />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>搜索会话</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={styles.headerButton}
-                    aria-label="新增工作区"
-                    onClick={props.onCreateProject}
-                  >
-                    <Plus />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>新增工作区</TooltipContent>
+                <TooltipContent>搜索会话 ⌥⌘K</TooltipContent>
               </Tooltip>
               <WorkspaceMenu
                 open={props.viewMenuOpen}
@@ -210,8 +185,22 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
                 sessions={props.sessions}
                 selectMode={props.selectMode}
                 onToggleSelectMode={props.onToggleSelectMode}
-                onCreateProject={props.onCreateProject}
+                onRefresh={props.onRefresh}
               />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={styles.headerButton}
+                    aria-label="添加工作区"
+                    onClick={props.onCreateProject}
+                  >
+                    <FolderPlus />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>添加工作区 ⌥⌘O</TooltipContent>
+              </Tooltip>
             </div>
           </>
         )}
@@ -220,14 +209,11 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
       <div className={styles.list}>
         {!hasVisibleSessions ? (
           <div className={styles.empty}>
-            <Inbox className={styles.emptyIcon} aria-hidden="true" />
-            <div>
-              {props.query.trim() === ''
-                ? props.archiveFilter === 'archived'
-                  ? '还没有已归档会话'
-                  : '还没有会话'
-                : '没有匹配的会话'}
-            </div>
+            {props.query.trim() === ''
+              ? props.archiveFilter === 'archived'
+                ? '暂无已归档会话'
+                : '暂无会话'
+              : '无匹配结果'}
             {props.query.trim() === '' && props.archiveFilter === 'archived' && (
               <Button
                 variant="link"

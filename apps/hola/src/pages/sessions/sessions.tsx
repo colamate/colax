@@ -25,6 +25,7 @@ import { sessionModelView, sessionSubtitle } from './lib/session-content'
 import { useSessionData } from './module/data/useSessionData'
 import { useSessionChat } from './module/chat/useSessionChat'
 import { useSessionMutations } from './module/mutations/useSessionMutations'
+import { useSidebarShortcuts } from './module/data/useSidebarShortcuts'
 import { SettingsDrawer } from './components/SettingsDrawer'
 import { LeftSider } from './components/LeftSider'
 import { SessionHeader } from './components/SessionHeader'
@@ -99,6 +100,18 @@ export function Sessions(props: {
     running: sessionRunning,
   })
   const mutations = useSessionMutations({ data, chat })
+  useSidebarShortcuts({
+    onNewSession: () => mutations.newChat(),
+    onToggleSidebar: () => data.toggleCollapsed(),
+    onSearch: () => {
+      if (data.collapsed) data.toggleCollapsed()
+      data.setSearchOpen(true)
+    },
+    onAddWorkspace: () => {
+      data.setViewMenuOpen(false)
+      mutations.setProjectOpen(true)
+    },
+  })
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
   const [view, setView] = useState<SessionView>('chat')
   const [rightbarOpen, setRightbarOpen] = useState(() => {
@@ -241,13 +254,14 @@ export function Sessions(props: {
 
   const sidebar = (
     <LeftSider
-      accountName={props.account?.user.displayName ?? 'Hola 用户'}
       email={props.auth.email}
       sessions={data.sessions}
       groups={data.groups}
       projects={data.projects}
       query={data.searchQuery}
       onQueryChange={data.setSearchQuery}
+      searchOpen={data.searchOpen}
+      onSearchOpenChange={data.setSearchOpen}
       collapsed={!mobile && data.collapsed}
       showCollapse={!mobile}
       view={data.view}
@@ -306,12 +320,8 @@ export function Sessions(props: {
         mutations.setAssetsOpen(true)
         data.setSidebarOpen(false)
       }}
-      onOpenAiProducts={() => {
-        mutations.setAiProductsOpen(true)
-        data.setSidebarOpen(false)
-      }}
       onOpenSettings={() => mutations.openSettings('account')}
-      onOpenAccount={() => mutations.openSettings('account')}
+      onSignOut={props.onSignOut}
       onRefresh={() => void data.load()}
     />
   )

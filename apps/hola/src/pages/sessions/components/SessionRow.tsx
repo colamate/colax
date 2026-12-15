@@ -24,6 +24,7 @@ import { cx } from '@/widgets/lib/cx'
 import type { GroupableSession } from '../../../widgets/lib/session-groups'
 import { useProviders } from '../module/data/provider-store'
 import {
+  formatRelativeTime,
   formatSessionTime,
   sessionModelView,
   sessionRuntimeView,
@@ -50,6 +51,7 @@ export function SessionRow(props: {
   onDelete(id: string): void
 }): ReactElement {
   const rowRef = useRef<HTMLDivElement>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
   const { providers } = useProviders()
   const status = sessionStatusView(props.item.status ?? 'active')
   const model = sessionModelView(
@@ -78,7 +80,12 @@ export function SessionRow(props: {
   return (
     <div
       ref={rowRef}
-      className={cx(styles.row, props.selected && styles.selected, archived && styles.archived)}
+      className={cx(
+        styles.row,
+        props.selected && styles.selected,
+        archived && styles.archived,
+        menuOpen && styles.menuOpen,
+      )}
     >
       {props.selectMode && (
         <Checkbox
@@ -93,7 +100,7 @@ export function SessionRow(props: {
         className={styles.main}
         onClick={() => props.onSelect(props.item.id)}
         onDoubleClick={() => props.onRename(props.item.id)}
-        title={`${props.item.title} · ${model.combined}`}
+        title={`${props.item.title} · ${model.combined} · ${formatSessionTime(props.item.updatedAt)}`}
       >
         <span className={styles.titleWrap}>
           {runtime !== null && (
@@ -115,7 +122,7 @@ export function SessionRow(props: {
             </Badge>
           )}
         </span>
-        <span className={styles.time}>{formatSessionTime(props.item.updatedAt)}</span>
+        <span className={styles.time}>{formatRelativeTime(props.item.updatedAt)}</span>
       </button>
       {!props.selectMode && (
         <div className={styles.actions}>
@@ -135,7 +142,7 @@ export function SessionRow(props: {
             </TooltipTrigger>
             <TooltipContent>{archived ? '取消归档' : '归档会话'}</TooltipContent>
           </Tooltip>
-          <DropdownMenu>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"

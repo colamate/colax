@@ -11,13 +11,13 @@ import type { LucideIcon } from 'lucide-react'
 import type { AssetNavItem } from '../components/AssetNav'
 
 /**
- * 侧栏最小注册表：资产导航入口与会话行“更多”菜单都由这里组装。
+ * 侧栏最小注册表：全局面板导航入口与会话行“更多”菜单都由这里组装。
  * 对应上游 `sidebar.panellist` / `sidebar.workspaces.session.menu.item` 席位；
  * 单体应用不需要 Cordis slot，一个带顺序的数组即是等价物。
  * 加新入口或行按钮只改本文件，不碰外壳与行组件。
  */
 
-/** 数据资产区的一个导航入口（图标以组件形式传递，由渲染方实例化）。 */
+/** 全局面板区的一个导航入口（图标以组件形式传递，由渲染方实例化）。 */
 export interface AssetPanelEntry extends Omit<AssetNavItem, 'onOpen'> {
   order: number
 }

@@ -94,20 +94,21 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
       'AC-05：侧栏不应再出现「探索 AI 产品」占位项',
     ).toHaveCount(0)
 
-    const newChat = page.getByRole('button', { name: '新对话' }).first()
-    await expect(newChat, '侧栏「新对话」必须可见').toBeVisible()
+    const newChat = page.getByRole('button', { name: '新建会话' }).filter({ hasText: '新会话' })
+    await expect(newChat, '侧栏「新会话」必须可见').toBeVisible()
     const box = await newChat.boundingBox()
-    expect(box, '侧栏「新对话」必须能测量尺寸').not.toBeNull()
+    expect(box, '侧栏「新会话」必须能测量尺寸').not.toBeNull()
     const height = box?.height ?? 0
     expect(
       height,
-      `AC-05：侧栏「新对话」应为 36px 中性按钮，实际高度 ${height.toFixed(1)}px`,
+      `AC-05：侧栏「新会话」应为约 38px 描边按钮，实际高度 ${height.toFixed(1)}px`,
     ).toBeGreaterThanOrEqual(32)
     expect(height).toBeLessThanOrEqual(40)
   })
 
   test('AC-07 设置预览是真实气泡与输入卡，不是骨架', async ({ page }) => {
-    await page.getByRole('button', { name: '设置' }).click()
+    await page.getByRole('button', { name: account!.email }).click()
+    await page.getByRole('menuitem', { name: '设置' }).click()
     await page.getByRole('button', { name: '外观主题' }).click()
 
     const preview = page.getByTestId('settings-preview')
@@ -124,6 +125,39 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
       preview.locator('[data-role="composer"]'),
       '预览必须包含输入卡样例（data-role=composer）',
     ).toBeVisible()
+  })
+  test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
+    // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。
+    await page.getByRole('button', { name: '视图选项' }).click()
+    await expect(page.getByText('分组方式')).toBeVisible()
+    await page.getByRole('menuitemradio', { name: '单列表' }).click()
+    expect(await page.evaluate(() => localStorage.getItem('colax.hola.session-view.v1'))).toBe(
+      'flat',
+    )
+
+    // 搜索展开后自动聚焦，Esc 收起；快捷键 Alt+Meta+K 可再次唤起。
+    await page.getByRole('button', { name: '搜索会话' }).click()
+    const search = page.getByRole('textbox', { name: '搜索会话名称' })
+    await expect(search).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(search).toHaveCount(0)
+    await page.keyboard.press('Alt+Meta+K')
+    await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toBeFocused()
+    await page.keyboard.press('Escape')
+
+    // 账户菜单向上展开，提供设置与退出登录。
+    await page.getByRole('button', { name: account!.email }).click()
+    await expect(page.getByRole('menuitem', { name: '设置' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '退出登录' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // 收起栏保持同一入口顺序：展开、新会话、扩展、添加工作区、搜索、账户。
+    await page.getByRole('button', { name: '收起侧边栏' }).click()
+    await expect(page.getByRole('button', { name: '展开侧边栏' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '新建会话' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '添加工作区' })).toBeVisible()
+    await page.getByRole('button', { name: '搜索会话' }).click()
+    await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toBeFocused()
   })
 })
 

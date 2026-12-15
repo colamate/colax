@@ -46,6 +46,8 @@ export function useSessionData(): {
   setError: (error: string | null) => void
   searchQuery: string
   setSearchQuery: (query: string) => void
+  searchOpen: boolean
+  setSearchOpen: (open: boolean) => void
   view: SessionView
   archiveFilter: SessionArchiveFilter
   collapsed: boolean
@@ -89,6 +91,7 @@ export function useSessionData(): {
   )
   const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed())
   const [searchQuery, setSearchQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(() =>
     readSessionIdFromSearch(window.location.search),
   )
@@ -380,6 +383,8 @@ export function useSessionData(): {
     setError,
     searchQuery,
     setSearchQuery,
+    searchOpen,
+    setSearchOpen,
     view,
     archiveFilter,
     collapsed,

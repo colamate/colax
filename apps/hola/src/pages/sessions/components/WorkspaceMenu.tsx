@@ -7,27 +7,34 @@
 
 import type { ReactElement } from 'react'
 
-import { FolderPlus, MoreHorizontal, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  ArchiveX,
+  FolderClosed,
+  List,
+  RefreshCw,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/widgets/ui/popover'
-import { cx } from '@/widgets/lib/cx'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/widgets/ui/dropdown-menu'
 import type { SessionArchiveFilter, SessionView } from '../../../common/config/preferences'
 import type { SessionItem } from '../../../widgets/api/interface/sessions'
 import styles from './WorkspaceMenu.module.css'
 
-const VIEW_OPTIONS = [
-  { value: 'project', label: '按工作区' },
-  { value: 'flat', label: '按会话平铺' },
-] as const
-
-const ARCHIVE_OPTIONS = [
-  { value: 'all', label: '全部会话（显示已归档）' },
-  { value: 'active', label: '隐藏已归档' },
-  { value: 'archived', label: '仅显示已归档' },
-] as const
-
-/** 工作区选项菜单：分组方式、归档筛选、新增工作区与批量删除入口。 */
+/** 工作区视图选项菜单：分组方式、归档筛选、刷新与批量删除入口。 */
 export function WorkspaceMenu(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -38,68 +45,85 @@ export function WorkspaceMenu(props: {
   sessions: SessionItem[]
   selectMode: boolean
   onToggleSelectMode: () => void
-  onCreateProject: () => void
+  onRefresh: () => void
 }): ReactElement {
+  const selectView = (value: SessionView): void => {
+    props.onViewChange(value)
+    props.onOpenChange(false)
+  }
+  const selectArchive = (value: SessionArchiveFilter): void => {
+    props.onArchiveFilterChange(value)
+    props.onOpenChange(false)
+  }
+
   return (
-    <Popover open={props.open} onOpenChange={props.onOpenChange}>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className={styles.trigger} aria-label="工作区选项">
-          <MoreHorizontal />
+    <DropdownMenu open={props.open} onOpenChange={props.onOpenChange}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={styles.trigger}
+          aria-label="视图选项"
+          title="视图选项"
+        >
+          <SlidersHorizontal />
         </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end">
-        <div className={styles.section}>
-          <div className={styles.label}>分组方式</div>
-          <div className={cx(styles.segment, styles.segmentTwo)}>
-            {VIEW_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={cx(styles.option, props.view === option.value && styles.optionActive)}
-                aria-pressed={props.view === option.value}
-                onClick={() => props.onViewChange(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className={styles.section}>
-          <div className={styles.label}>筛选会话</div>
-          <div className={cx(styles.segment, styles.segmentOne)}>
-            {ARCHIVE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={cx(
-                  styles.option,
-                  props.archiveFilter === option.value && styles.optionActive,
-                )}
-                aria-pressed={props.archiveFilter === option.value}
-                onClick={() => props.onArchiveFilterChange(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className={styles.divider} />
-        <div className={styles.buttons}>
-          <Button variant="outline" className={styles.fullButton} onClick={props.onCreateProject}>
-            <FolderPlus />
-            新增工作区
-          </Button>
-          <Button
-            variant="outline"
-            className={styles.dangerButton}
-            onClick={props.onToggleSelectMode}
-            disabled={props.sessions.length === 0}
-          >
-            <Trash2 />
-            {props.selectMode ? '退出批量管理' : '批量删除会话'}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" sideOffset={6} className={styles.menu}>
+        <DropdownMenuRadioGroup
+          value={props.view}
+          onValueChange={(value) => selectView(value as SessionView)}
+        >
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>分组方式</DropdownMenuLabel>
+            <DropdownMenuRadioItem value="project" icon={<FolderClosed />}>
+              按工作区
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="flat" icon={<List />}>
+              单列表
+            </DropdownMenuRadioItem>
+          </DropdownMenuGroup>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioGroup
+          value={props.archiveFilter}
+          onValueChange={(value) => selectArchive(value as SessionArchiveFilter)}
+        >
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>筛选会话</DropdownMenuLabel>
+            <DropdownMenuRadioItem value="active" icon={<ArchiveX />}>
+              隐藏已归档
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="all" icon={<Archive />}>
+              全部对话（显示已归档）
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="archived" icon={<ArchiveRestore />}>
+              仅显示已归档
+            </DropdownMenuRadioItem>
+          </DropdownMenuGroup>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => {
+            props.onRefresh()
+            props.onOpenChange(false)
+          }}
+        >
+          <RefreshCw />
+          刷新会话
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          variant="danger"
+          disabled={props.sessions.length === 0}
+          onSelect={() => {
+            props.onToggleSelectMode()
+            props.onOpenChange(false)
+          }}
+        >
+          {props.selectMode ? <ArchiveX /> : <Trash2 />}
+          {props.selectMode ? '退出批量管理' : '批量删除会话'}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

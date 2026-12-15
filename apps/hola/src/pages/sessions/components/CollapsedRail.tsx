@@ -7,104 +7,126 @@
 
 import type { ReactElement } from 'react'
 
-import { Blocks, PanelLeftOpen, Plus, Settings, User } from 'lucide-react'
+import { Blocks, CirclePlus, FolderPlus, PanelLeftOpen, Search } from 'lucide-react'
 
-import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
 import { Button } from '@/widgets/ui/button'
-import { Separator } from '@/widgets/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
+import { sidebarShortcutHint } from '../lib/sidebar-shortcuts'
+import { SidebarAccountMenu } from './SidebarAccountMenu'
 import styles from './CollapsedRail.module.css'
 
-/** 折叠态图标栏：新对话、扩展、AI 产品入口与底部账户。 */
+/** 折叠态图标栏：品牌/展开、新建会话、扩展、添加工作区、搜索与账户。 */
 export function CollapsedRail(props: {
   showCollapse: boolean
-  accountName: string
+  email: string
   onToggleCollapse: () => void
   onNewChat: () => void
   onOpenAssets: () => void
-  onOpenAiProducts: () => void
-  onOpenAccount: () => void
+  onCreateProject: () => void
+  onOpenSearch: () => void
   onOpenSettings: () => void
+  onSignOut: () => void
 }): ReactElement {
   return (
     <div className={styles.rail}>
-      <span className={styles.mark}>H</span>
-      {props.showCollapse && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={styles.toggle}
-              aria-label="展开侧边栏"
-              onClick={props.onToggleCollapse}
-            >
-              <PanelLeftOpen />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="right">展开侧边栏</TooltipContent>
-        </Tooltip>
-      )}
-      <Separator />
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            size="icon"
-            className={styles.newChat}
-            aria-label="新对话"
-            onClick={props.onNewChat}
-          >
-            <Plus />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="right">新对话</TooltipContent>
-      </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
             size="icon"
-            className={styles.newChat}
-            aria-label="扩展管理"
-            onClick={props.onOpenAssets}
+            className={styles.toggle}
+            aria-label="展开侧边栏"
+            onClick={props.onToggleCollapse}
           >
-            <Blocks />
+            <span className={styles.railMark} aria-hidden="true">
+              H
+            </span>
+            <PanelLeftOpen className={styles.panelIcon} />
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="right">扩展管理</TooltipContent>
+        <TooltipContent side="right">
+          展开侧边栏
+          <span className={styles.tooltipHint}>{sidebarShortcutHint('toggle-sidebar')}</span>
+        </TooltipContent>
       </Tooltip>
-      <div className={styles.footer}>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={styles.railButton}
+            aria-label="新建会话"
+            onClick={props.onNewChat}
+          >
+            <CirclePlus />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          新建会话<span className={styles.tooltipHint}>{sidebarShortcutHint('new-session')}</span>
+        </TooltipContent>
+      </Tooltip>
+
+      <div className={styles.panelList}>
         <Tooltip>
           <TooltipTrigger asChild>
-            <button
-              type="button"
-              className={styles.avatar}
-              aria-label="账户与设置"
-              onClick={props.onOpenAccount}
+            <Button
+              variant="ghost"
+              size="icon"
+              className={styles.railButton}
+              aria-label="扩展管理"
+              onClick={props.onOpenAssets}
             >
-              <Avatar>
-                <AvatarFallback>
-                  <User />
-                </AvatarFallback>
-              </Avatar>
-            </button>
+              <Blocks />
+            </Button>
           </TooltipTrigger>
-          <TooltipContent side="right">{props.accountName}</TooltipContent>
+          <TooltipContent side="right">扩展管理</TooltipContent>
+        </Tooltip>
+      </div>
+
+      <div className={styles.regionList}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={styles.railButton}
+              aria-label="添加工作区"
+              onClick={props.onCreateProject}
+            >
+              <FolderPlus />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            添加工作区
+            <span className={styles.tooltipHint}>{sidebarShortcutHint('add-workspace')}</span>
+          </TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className={styles.toggle}
-              aria-label="设置"
-              onClick={props.onOpenSettings}
+              className={styles.railButton}
+              aria-label="搜索会话"
+              onClick={props.onOpenSearch}
             >
-              <Settings />
+              <Search />
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="right">设置</TooltipContent>
+          <TooltipContent side="right">
+            搜索会话<span className={styles.tooltipHint}>{sidebarShortcutHint('search')}</span>
+          </TooltipContent>
         </Tooltip>
+      </div>
+
+      <div className={styles.footer}>
+        <SidebarAccountMenu
+          email={props.email}
+          collapsed
+          onOpenSettings={props.onOpenSettings}
+          onSignOut={props.onSignOut}
+        />
       </div>
     </div>
   )

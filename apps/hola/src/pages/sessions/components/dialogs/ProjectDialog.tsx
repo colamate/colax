@@ -23,7 +23,7 @@ import type { ProjectItem } from '../../../../widgets/api/interface/projects'
 import type { ProjectValues } from '../../interface/types'
 import styles from './ProjectDialog.module.css'
 
-/** 工作区新建 / 编辑弹窗：目录必须为已存在的绝对路径。 */
+/** 工作区添加 / 编辑弹窗：目录必须为已存在的绝对路径。 */
 export function ProjectDialog(props: {
   open: boolean
   initial?: ProjectItem | null
@@ -67,7 +67,7 @@ export function ProjectDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing === null ? '新增工作区' : '编辑工作区属性'}</DialogTitle>
+          <DialogTitle>{editing === null ? '添加工作区' : '编辑工作区属性'}</DialogTitle>
           <DialogDescription>工作区用于聚合会话，目录应为已存在的绝对路径。</DialogDescription>
         </DialogHeader>
         <form className={styles.form} onSubmit={submit}>

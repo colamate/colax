@@ -12,78 +12,8 @@
   color: var(--c-fg-2);
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1-5);
-}
-
-.label {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--c-fg-2);
-}
-
-.segment {
-  display: grid;
-  gap: var(--sp-1);
-  border-radius: var(--r-sm);
-  background: var(--c-sunken);
-  padding: var(--sp-1);
-}
-
-.segmentTwo {
-  grid-template-columns: 1fr 1fr;
-}
-
-.segmentOne {
-  grid-template-columns: 1fr;
-}
-
-.option {
-  border-radius: var(--r-sm);
-  padding: var(--sp-1-5) var(--sp-2);
-  text-align: left;
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.option:hover {
-  color: var(--c-fg);
-}
-
-.optionActive,
-.optionActive:hover {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-weight: 500;
-}
-
-.divider {
-  height: 1px;
-  background: var(--c-border);
-}
-
-.buttons {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-}
-
-.fullButton {
-  width: 100%;
-  justify-content: flex-start;
-}
-
-.dangerButton {
-  width: 100%;
-  justify-content: flex-start;
-  color: var(--c-danger);
-}
-
-.dangerButton:hover {
-  color: var(--c-danger);
+.menu {
+  min-width: 216px;
+  border-radius: var(--r-md);
+  padding: var(--sp-1-5);
 }
