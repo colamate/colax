@@ -5,38 +5,47 @@
  * Write By: AI
  */
 
-import { PanelLeftClose, Plus, Settings, User } from 'lucide-react'
+import { MessageSquarePlus, PanelLeftClose } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 
-import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
 import { Button } from '@/widgets/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { Brand } from '../../../widgets/module/brand/brand'
+import { sidebarShortcutHint } from '../lib/sidebar-shortcuts'
+import { SidebarAccountMenu } from './SidebarAccountMenu'
 import styles from './LeftSider.module.css'
 
 /** 侧栏外壳属性：只管品牌、新建、折叠与底部账户，中间内容由调用方注入。 */
 export interface SidebarShellProps {
-  accountName: string
   email: string
   showCollapse: boolean
   onToggleCollapse: () => void
   onNewChat: () => void
-  onOpenAccount: () => void
   onOpenSettings: () => void
+  onSignOut: () => void
   children: ReactNode
 }
 
 /**
- * 侧栏外壳：品牌行 / 新对话 / 中间内容 / 账户。
- * 对应上游 ui-sidebar 的纯外壳职责，不拥有任何浏览器状态。
+ * 侧栏外壳：品牌行 / 新建会话 / 中间内容 / 账户菜单。
+ * 几何与交互对齐上游 ui-sidebar：品牌可点新建，新会话按钮悬停显示快捷键。
  */
 export function SidebarShell(props: SidebarShellProps): ReactElement {
   return (
     <div className={styles.sider}>
       {/* 品牌行 */}
       <div className={styles.brand}>
-        <span className={styles.mark}>H</span>
-        <Brand className={styles.brandName} />
+        <button
+          type="button"
+          className={styles.brandButton}
+          aria-label="新建会话"
+          onClick={props.onNewChat}
+        >
+          <span className={styles.mark} aria-hidden="true">
+            H
+          </span>
+          <Brand className={styles.brandName} />
+        </button>
         {props.showCollapse && (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -50,16 +59,27 @@ export function SidebarShell(props: SidebarShellProps): ReactElement {
                 <PanelLeftClose />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>收起侧边栏</TooltipContent>
+            <TooltipContent>
+              收起侧边栏
+              <span className={styles.tooltipHint}>{sidebarShortcutHint('toggle-sidebar')}</span>
+            </TooltipContent>
           </Tooltip>
         )}
       </div>
 
-      {/* 新会话 */}
+      {/* 新建会话 */}
       <div className={styles.newChatRow}>
-        <button type="button" className={styles.newChat} onClick={props.onNewChat}>
-          <Plus />
-          新对话
+        <button
+          type="button"
+          className={styles.newChat}
+          aria-label="新建会话"
+          onClick={props.onNewChat}
+        >
+          <MessageSquarePlus />
+          <span className={styles.newChatLabel}>新会话</span>
+          <span className={styles.newChatShortcut} aria-hidden="true">
+            {sidebarShortcutHint('new-session')}
+          </span>
         </button>
       </div>
 
@@ -67,31 +87,11 @@ export function SidebarShell(props: SidebarShellProps): ReactElement {
 
       {/* 账户 */}
       <div className={styles.account}>
-        <button type="button" className={styles.accountButton} onClick={props.onOpenAccount}>
-          <Avatar>
-            <AvatarFallback>
-              <User />
-            </AvatarFallback>
-          </Avatar>
-          <span className={styles.accountText}>
-            <span className={styles.accountName}>{props.accountName}</span>
-            <span className={styles.accountEmail}>{props.email}</span>
-          </span>
-        </button>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className={styles.settingsButton}
-              aria-label="设置"
-              onClick={props.onOpenSettings}
-            >
-              <Settings />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>设置</TooltipContent>
-        </Tooltip>
+        <SidebarAccountMenu
+          email={props.email}
+          onOpenSettings={props.onOpenSettings}
+          onSignOut={props.onSignOut}
+        />
       </div>
     </div>
   )

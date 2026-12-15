@@ -17,15 +17,16 @@ import { SidebarShell } from './SidebarShell'
 import { AssetNav } from './AssetNav'
 import { WorkspaceBrowser } from './WorkspaceBrowser'
 
-/** 左侧栏属性：外壳 + 资产导航 + 工作区浏览器共用同一会话数据源。 */
+/** 左侧栏属性：外壳 + 全局面板导航 + 工作区浏览器共用同一会话数据源。 */
 export interface LeftSiderProps {
-  accountName: string
   email: string
   sessions: SessionItem[]
   groups: SessionGroup[]
   projects: ProjectItem[]
   query: string
   onQueryChange: (value: string) => void
+  searchOpen: boolean
+  onSearchOpenChange: (open: boolean) => void
   collapsed: boolean
   showCollapse: boolean
   view: SessionView
@@ -60,46 +61,48 @@ export interface LeftSiderProps {
   onToggleSessionExpanded: (key: string) => void
   onCreateProject: () => void
   onOpenAssets: () => void
-  onOpenAiProducts: () => void
   onOpenSettings: () => void
-  onOpenAccount: () => void
+  onSignOut: () => void
   onRefresh: () => void
 }
 
 /**
- * Hola 左侧栏：外壳（品牌/新建/账户）+ 数据资产导航 + 工作区浏览器。
- * 本组件只做组装与折叠分支，具体渲染下沉到三个子组件。
+ * Hola 左侧栏：外壳（品牌/新建/账户）+ 全局面板入口 + 工作区浏览器。
+ * 收起态与展开态共用同一份数据与动作，具体渲染下沉到子组件。
  */
 export function LeftSider(props: LeftSiderProps): ReactElement {
   if (props.collapsed) {
     return (
       <CollapsedRail
         showCollapse={props.showCollapse}
-        accountName={props.accountName}
+        email={props.email}
         onToggleCollapse={props.onToggleCollapse}
         onNewChat={props.onNewChat}
         onOpenAssets={props.onOpenAssets}
-        onOpenAiProducts={props.onOpenAiProducts}
-        onOpenAccount={props.onOpenAccount}
+        onCreateProject={props.onCreateProject}
+        onOpenSearch={() => {
+          props.onToggleCollapse()
+          props.onSearchOpenChange(true)
+        }}
         onOpenSettings={props.onOpenSettings}
+        onSignOut={props.onSignOut}
       />
     )
   }
 
   return (
     <SidebarShell
-      accountName={props.accountName}
       email={props.email}
       showCollapse={props.showCollapse}
       onToggleCollapse={props.onToggleCollapse}
       onNewChat={props.onNewChat}
-      onOpenAccount={props.onOpenAccount}
       onOpenSettings={props.onOpenSettings}
+      onSignOut={props.onSignOut}
     >
       <AssetNav
         items={assetPanelEntries({
           onOpenAssets: props.onOpenAssets,
-          onOpenAiProducts: props.onOpenAiProducts,
+          onOpenAiProducts: () => undefined,
         }).filter((item) => item.id !== 'ai-products')}
       />
       <WorkspaceBrowser
@@ -108,6 +111,8 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         projects={props.projects}
         query={props.query}
         onQueryChange={props.onQueryChange}
+        searchOpen={props.searchOpen}
+        onSearchOpenChange={props.onSearchOpenChange}
         view={props.view}
         archiveFilter={props.archiveFilter}
         onArchiveFilterChange={props.onArchiveFilterChange}

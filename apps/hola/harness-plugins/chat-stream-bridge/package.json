@@ -1,6 +1,6 @@
 {
   "name": "@colax/chat-stream-bridge",
-  "version": "0.21.1",
+  "version": "0.24.1",
   "private": true,
   "type": "module",
   "license": "MIT",

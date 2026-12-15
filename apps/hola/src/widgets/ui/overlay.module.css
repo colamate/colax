@@ -81,6 +81,7 @@
   background: var(--c-popover);
   padding: var(--sp-1);
   color: var(--c-fg);
+  outline: none;
   box-shadow: var(--shadow-lg);
   transition:
     transform var(--dur-fast) var(--ease),

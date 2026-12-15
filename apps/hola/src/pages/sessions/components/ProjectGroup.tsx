@@ -5,9 +5,18 @@
  * Write By: AI
  */
 
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 
-import { Folder, FolderOpen, MoreHorizontal, Pencil, Plus, Settings, Trash2 } from 'lucide-react'
+import {
+  Folder,
+  FolderOpen,
+  MessageSquarePlus,
+  MoreHorizontal,
+  Pencil,
+  Settings,
+  Trash2,
+  TriangleRight,
+} from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import {
@@ -27,7 +36,7 @@ import styles from './ProjectGroup.module.css'
 
 /**
  * 工作区分组：默认工作区排在首位，其次是用户工作区。
- * 展开/收起使用打开/关闭文件夹两个独立图标；仅当前会话所属工作区显示浅蓝。
+ * 悬停时文件夹让位给展开箭头，行尾出现「更多 + 新会话」快捷操作（对齐上游）。
  */
 export function ProjectGroup(props: {
   groupKey: string
@@ -55,7 +64,9 @@ export function ProjectGroup(props: {
   onUnarchiveSession(id: string): void
   onDeleteSession(id: string): void
 }): ReactElement {
+  const [menuOpen, setMenuOpen] = useState(false)
   const visible = visibleSessions(props.sessions, props.showAll, props.selectedId)
+  const hidden = props.sessions.length - visible.length
   const editable =
     props.project !== undefined &&
     props.onRenameProject !== undefined &&
@@ -64,7 +75,7 @@ export function ProjectGroup(props: {
 
   return (
     <div className={styles.group}>
-      <div className={styles.head}>
+      <div className={cx(styles.head, menuOpen && styles.menuOpen)}>
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -74,32 +85,37 @@ export function ProjectGroup(props: {
               aria-expanded={!props.collapsed}
               title={props.path ?? undefined}
             >
-              {props.collapsed ? (
-                <Folder className={cx(styles.folder, props.active && styles.folderActive)} />
-              ) : (
-                <FolderOpen className={cx(styles.folder, props.active && styles.folderActive)} />
-              )}
+              <span className={styles.folder}>
+                {props.collapsed ? (
+                  <Folder className={cx(props.active && styles.folderActive)} />
+                ) : (
+                  <FolderOpen className={cx(props.active && styles.folderActive)} />
+                )}
+              </span>
+              <span className={styles.chevron}>
+                <TriangleRight className={cx(styles.arrow, !props.collapsed && styles.arrowOpen)} />
+              </span>
               <span className={styles.label}>{props.label}</span>
             </button>
           </TooltipTrigger>
           <TooltipContent>{props.path ?? props.label}</TooltipContent>
         </Tooltip>
         <div className={styles.actions}>
-          <DropdownMenu>
+          <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
                 className={styles.actionButton}
-                aria-label={`更多操作 ${props.label}`}
+                aria-label={`工作区“${props.label}”的操作`}
               >
                 <MoreHorizontal />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={props.onNewChat}>
-                <Plus />
-                在该工作区中新建对话
+                <MessageSquarePlus />
+                在该工作区中新建会话
               </DropdownMenuItem>
               {editable && (
                 <>
@@ -121,6 +137,20 @@ export function ProjectGroup(props: {
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={styles.actionButton}
+                aria-label={`在“${props.label}”中新建会话`}
+                onClick={props.onNewChat}
+              >
+                <MessageSquarePlus />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>新会话</TooltipContent>
+          </Tooltip>
         </div>
       </div>
       {!props.collapsed && (
@@ -142,9 +172,9 @@ export function ProjectGroup(props: {
             />
           ))}
           {props.sessions.length === 0 && <div className={styles.empty}>暂无会话</div>}
-          {props.sessions.length > SESSION_PAGE_SIZE && (
+          {props.sessions.length > SESSION_PAGE_SIZE && (props.showAll || hidden > 0) && (
             <button type="button" className={styles.more} onClick={props.onToggleShowAll}>
-              {props.showAll ? '收起' : '展示更多'}
+              {props.showAll ? '收起' : `展开其余 ${hidden} 个会话`}
             </button>
           )}
         </div>

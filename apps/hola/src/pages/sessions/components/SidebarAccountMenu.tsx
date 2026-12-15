@@ -1,0 +1,60 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { ReactElement } from 'react'
+
+import { LogOut, Settings } from 'lucide-react'
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/widgets/ui/dropdown-menu'
+import { cx } from '@/widgets/lib/cx'
+import styles from './SidebarAccountMenu.module.css'
+
+/** 侧栏底部账户菜单属性：展开态显示邮箱，收起态保留同款入口。 */
+export interface SidebarAccountMenuProps {
+  email: string
+  collapsed?: boolean
+  onOpenSettings: () => void
+  onSignOut: () => void
+}
+
+/**
+ * 侧栏账户入口：单击邮箱向上打开菜单，提供设置与退出登录。
+ * 与 Harness 宿主内的 Hola 账户触发器保持同一几何（32px 高、12px 字号）。
+ */
+export function SidebarAccountMenu(props: SidebarAccountMenuProps): ReactElement {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={cx(styles.trigger, props.collapsed === true && styles.collapsed)}
+          aria-label={props.email}
+          title={props.email}
+        >
+          <span className={styles.label}>{props.email}</span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" sideOffset={6} className={styles.menu}>
+        <DropdownMenuItem onSelect={props.onOpenSettings}>
+          <Settings />
+          设置
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={props.onSignOut}>
+          <LogOut />
+          退出登录
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

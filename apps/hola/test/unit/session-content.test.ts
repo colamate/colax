@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ProviderItem } from '@/widgets/api/interface/providers'
 import {
+  formatRelativeTime,
   formatSessionTime,
   sessionModelView,
   sessionRuntimeView,
@@ -93,6 +94,17 @@ describe('会话内容统一', () => {
   it('时间格式统一为月/日 时:分', () => {
     expect(formatSessionTime('2026-12-14T20:57:00+08:00')).toMatch(/\d{2}\/\d{2}.*\d{2}:\d{2}/)
     expect(formatSessionTime('not-a-date')).toBe('—')
+  })
+
+  it('侧栏相对时间对齐上游紧凑口径', () => {
+    const now = Date.parse('2026-12-15T12:00:00.000Z')
+    expect(formatRelativeTime('2026-12-15T11:59:30.000Z', now)).toBe('刚刚')
+    expect(formatRelativeTime('2026-12-15T11:55:00.000Z', now)).toBe('5分钟')
+    expect(formatRelativeTime('2026-12-15T10:00:00.000Z', now)).toBe('2小时')
+    expect(formatRelativeTime('2026-12-12T12:00:00.000Z', now)).toBe('3天')
+    expect(formatRelativeTime('2026-10-15T12:00:00.000Z', now)).toBe('2个月')
+    expect(formatRelativeTime('2025-12-15T12:00:00.000Z', now)).toBe('1年')
+    expect(formatRelativeTime('not-a-date', now)).toBe('—')
   })
 })
 

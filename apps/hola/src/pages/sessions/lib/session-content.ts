@@ -87,6 +87,30 @@ export function formatSessionTime(value: string): string {
 }
 
 /**
+ * 侧栏相对时间：对齐上游紧凑口径（刚刚 / 5分钟 / 2小时 / 3天 / 2个月 / 1年）。
+ *
+ * @param value ISO 时间
+ * @param now 当前时间戳，供测试注入
+ * @returns 相对时间；非法值返回「—」
+ */
+export function formatRelativeTime(value: string, now: number = Date.now()): string {
+  const timestamp = new Date(value).getTime()
+  if (Number.isNaN(timestamp)) return '—'
+  const diff = Math.max(0, now - timestamp)
+  const minute = 60_000
+  const hour = 60 * minute
+  const day = 24 * hour
+  const month = 30 * day
+  const year = 365 * day
+  if (diff < minute) return '刚刚'
+  if (diff < hour) return `${Math.floor(diff / minute)}分钟`
+  if (diff < day) return `${Math.floor(diff / hour)}小时`
+  if (diff < 30 * day) return `${Math.floor(diff / day)}天`
+  if (diff < year) return `${Math.floor(diff / month)}个月`
+  return `${Math.floor(diff / year)}年`
+}
+
+/**
  * 会话页头副标题：项目 · 实际模型。
  *
  * @param session 会话

@@ -25,6 +25,10 @@
   background: var(--c-selected);
 }
 
+.menuOpen {
+  background: var(--c-hover);
+}
+
 .archived {
   opacity: 0.6;
 }
@@ -74,7 +78,8 @@
 /* 细指针悬停或键盘 focus-visible 时，时间让位给行操作 */
 @media (hover: hover) {
   .row:hover .time,
-  .row:has(button:focus-visible) .time {
+  .row:has(button:focus-visible) .time,
+  .menuOpen .time {
     display: none;
   }
 }
@@ -99,7 +104,8 @@
 }
 
 .row:hover .actions,
-.row:has(button:focus-visible) .actions {
+.row:has(button:focus-visible) .actions,
+.menuOpen .actions {
   opacity: 1;
   pointer-events: auto;
 }
@@ -132,7 +138,8 @@
 /* 操作区出现时隐藏「已归档」徽标：悬停/键盘聚焦只保留「取消归档」。 */
 @media (hover: hover) {
   .row:hover .archivedBadge,
-  .row:has(button:focus-visible) .archivedBadge {
+  .row:has(button:focus-visible) .archivedBadge,
+  .menuOpen .archivedBadge {
     display: none;
   }
 }

@@ -24,6 +24,10 @@
   background: var(--c-hover);
 }
 
+.menuOpen {
+  background: var(--c-hover);
+}
+
 .main {
   display: flex;
   height: var(--row-h);
@@ -36,15 +40,39 @@
   text-align: left;
 }
 
-.folder {
+.folder,
+.chevron {
+  display: inline-flex;
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  color: var(--c-fg-2);
+  align-items: center;
+  justify-content: center;
+  color: var(--c-fg-3);
+}
+
+.folder svg {
+  width: 16px;
+  height: 16px;
 }
 
 .folderActive {
   color: var(--c-accent);
+}
+
+.chevron {
+  display: none;
+  color: var(--c-fg-2);
+}
+
+.arrow {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--dur) var(--ease);
+}
+
+.arrowOpen {
+  transform: rotate(90deg);
 }
 
 .label {
@@ -52,13 +80,40 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-base);
+  line-height: var(--lh-snug);
 }
 
 .actions {
   margin-left: auto;
-  display: flex;
+  display: none;
   flex-shrink: 0;
   align-items: center;
+  gap: var(--sp-0);
+}
+
+@media (hover: hover) {
+  .head:hover .folder {
+    display: none;
+  }
+
+  .head:hover .chevron {
+    display: inline-flex;
+  }
+
+  .head:hover .actions,
+  .head:focus-within .actions {
+    display: flex;
+  }
+}
+
+.menuOpen .actions {
+  display: flex;
+}
+
+@media (hover: none) {
+  .actions {
+    display: flex;
+  }
 }
 
 .actionButton {
@@ -87,15 +142,16 @@
 .empty {
   padding: var(--sp-1-5) var(--sp-2-5);
   font-size: var(--fs-md);
-  color: var(--c-fg-2);
+  color: var(--c-fg-3);
 }
 
 .more {
   width: 100%;
   padding: var(--sp-1) var(--sp-2-5);
   text-align: left;
-  font-size: var(--fs-md);
-  color: var(--c-fg-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-3);
   transition: color var(--dur) var(--ease);
 }
 

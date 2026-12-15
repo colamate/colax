@@ -27,25 +27,68 @@ export function DropdownMenuTrigger({
   return <BaseMenu.Trigger {...props}>{children}</BaseMenu.Trigger>
 }
 
-/** 菜单浮层；`align` 与 `sideOffset` 交给 Positioner。 */
+/** 菜单浮层；`align`、`side` 与 `sideOffset` 交给 Positioner。 */
 export function DropdownMenuContent({
   className,
   align = 'start',
+  side = 'bottom',
   sideOffset = 6,
   children,
   ...props
 }: ComponentProps<typeof BaseMenu.Popup> & {
   align?: 'start' | 'center' | 'end'
+  side?: 'top' | 'right' | 'bottom' | 'left'
   sideOffset?: number
 }) {
   return (
     <BaseMenu.Portal>
-      <BaseMenu.Positioner align={align} sideOffset={sideOffset} className={overlay.positioner}>
+      <BaseMenu.Positioner
+        align={align}
+        side={side}
+        sideOffset={sideOffset}
+        className={overlay.positioner}
+      >
         <BaseMenu.Popup className={cx(overlay.menuPopup, className)} {...props}>
           {children}
         </BaseMenu.Popup>
       </BaseMenu.Positioner>
     </BaseMenu.Portal>
+  )
+}
+
+/** 菜单分组容器。 */
+export function DropdownMenuGroup(props: ComponentProps<typeof BaseMenu.Group>) {
+  return <BaseMenu.Group {...props} />
+}
+
+/** 分组标题；只做视觉分组，不参与键盘选择。 */
+export function DropdownMenuLabel({
+  className,
+  ...props
+}: ComponentProps<typeof BaseMenu.GroupLabel>) {
+  return <BaseMenu.GroupLabel className={cx(styles.groupLabel, className)} {...props} />
+}
+
+/** 单选组；选中值与 `DropdownMenuRadioItem` 的 `value` 对应。 */
+export function DropdownMenuRadioGroup(props: ComponentProps<typeof BaseMenu.RadioGroup>) {
+  return <BaseMenu.RadioGroup {...props} />
+}
+
+/** 单选菜单项；图标在左，选中勾在右，与侧栏视图选项菜单一致。 */
+export function DropdownMenuRadioItem({
+  className,
+  children,
+  icon,
+  ...props
+}: ComponentProps<typeof BaseMenu.RadioItem> & { icon?: ReactElement }) {
+  return (
+    <BaseMenu.RadioItem className={cx(overlay.menuItem, styles.radioItem, className)} {...props}>
+      {icon !== undefined && <span className={styles.radioIcon}>{icon}</span>}
+      <span className={styles.radioLabel}>{children}</span>
+      <BaseMenu.RadioItemIndicator className={styles.radioIndicator}>
+        <Check />
+      </BaseMenu.RadioItemIndicator>
+    </BaseMenu.RadioItem>
   )
 }
 
