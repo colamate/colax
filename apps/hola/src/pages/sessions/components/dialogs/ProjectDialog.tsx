@@ -65,7 +65,7 @@ export function ProjectDialog(props: {
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent>
+      <DialogContent className="wgt-ProjectDialog">
         <DialogHeader>
           <DialogTitle>{editing === null ? '添加工作区' : '编辑工作区属性'}</DialogTitle>
           <DialogDescription>工作区用于聚合会话，目录应为已存在的绝对路径。</DialogDescription>

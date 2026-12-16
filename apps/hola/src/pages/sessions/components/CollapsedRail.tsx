@@ -28,7 +28,7 @@ export function CollapsedRail(props: {
   onSignOut: () => void
 }): ReactElement {
   return (
-    <div className={styles.rail}>
+    <div className={`wgt-CollapsedRail wgt-LeftSider ${styles.rail}`}>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button

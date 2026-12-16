@@ -16,7 +16,7 @@ import styles from './password-input.module.css'
 export function PasswordInput({ className, ...props }: ComponentProps<'input'>) {
   const [visible, setVisible] = useState(false)
   return (
-    <div className={styles.wrapper}>
+    <div className={`wgt-PasswordInput ${styles.wrapper}`}>
       <Input
         type={visible ? 'text' : 'password'}
         className={cx(styles.input, className)}

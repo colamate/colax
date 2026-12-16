@@ -72,7 +72,7 @@ export function ModelEditDialog(props: ModelEditDialogProps): ReactElement {
         if (!open) props.onClose()
       }}
     >
-      <DialogContent className={styles.dialogContent}>
+      <DialogContent className={`wgt-ModelEditDialog ${styles.dialogContent}`}>
         <DialogHeader>
           <DialogTitle>编辑模型</DialogTitle>
           <DialogDescription>

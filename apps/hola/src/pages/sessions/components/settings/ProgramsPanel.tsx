@@ -20,7 +20,7 @@ const PROGRAMS = [
 /** 程序：第三方服务接入的规划入口。 */
 export function ProgramsPanel(): ReactElement {
   return (
-    <div className={styles.panel}>
+    <div className={`wgt-ProgramsPanel ${styles.panel}`}>
       <p className={styles.hint}>
         程序会把第三方服务接入 Hola 的对话能力。以下入口为下一阶段规划，当前版本暂未开放。
       </p>

@@ -13,7 +13,7 @@ import styles from './avatar.module.css'
 
 /** 圆形头像；无图片时显示 `AvatarFallback`。 */
 export function Avatar({ className, ...props }: ComponentProps<typeof BaseAvatar.Root>) {
-  return <BaseAvatar.Root className={cx(styles.avatar, className)} {...props} />
+  return <BaseAvatar.Root className={cx('wgt-Avatar', styles.avatar, className)} {...props} />
 }
 
 /** 头像图片。 */

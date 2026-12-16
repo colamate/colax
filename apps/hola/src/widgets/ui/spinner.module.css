@@ -11,3 +11,10 @@
   color: var(--c-fg-2);
   animation: spin 900ms linear infinite;
 }
+
+/* CSS Modules 会把动画名改写成局部名；本地声明 keyframes 才能命中。 */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

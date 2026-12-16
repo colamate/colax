@@ -213,7 +213,7 @@ export function RightSidebar(props: {
   const preview = isPreview(activeTab) ? files[activeTab.path] : undefined
 
   return (
-    <aside className={styles.panel} aria-label="右侧边栏">
+    <aside className={cx('wgt-RightSidebar', styles.panel)} aria-label="右侧边栏">
       <div className={styles.tabs}>
         {tabs.map((tab) => (
           <div key={tab.key} className={cx(styles.tab, tab.key === activeKey && styles.tabActive)}>

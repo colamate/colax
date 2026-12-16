@@ -15,7 +15,7 @@ import styles from './checkbox.module.css'
 /** 复选框；Base UI 通过 `data-checked` / `data-unchecked` 暴露状态。 */
 export function Checkbox({ className, ...props }: ComponentProps<typeof BaseCheckbox.Root>) {
   return (
-    <BaseCheckbox.Root className={cx(styles.checkbox, className)} {...props}>
+    <BaseCheckbox.Root className={cx('wgt-Checkbox', styles.checkbox, className)} {...props}>
       <BaseCheckbox.Indicator className={styles.indicator}>
         <Check />
       </BaseCheckbox.Indicator>

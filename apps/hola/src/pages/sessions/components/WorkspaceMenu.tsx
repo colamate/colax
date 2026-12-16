@@ -62,7 +62,7 @@ export function WorkspaceMenu(props: {
         <Button
           variant="ghost"
           size="icon"
-          className={styles.trigger}
+          className={`wgt-WorkspaceMenu ${styles.trigger}`}
           aria-label="视图选项"
           title="视图选项"
         >

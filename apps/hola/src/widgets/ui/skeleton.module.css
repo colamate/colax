@@ -10,3 +10,10 @@
   background: var(--c-sunken);
   animation: pulse 1.6s ease-in-out infinite;
 }
+
+/* CSS Modules 会把动画名改写成局部名；本地声明 keyframes 才能命中。 */
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

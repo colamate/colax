@@ -52,7 +52,10 @@ export function SheetContent({
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop className={overlay.backdrop} />
-      <BaseDialog.Popup className={cx(styles.popup, styles[side], className)} {...props}>
+      <BaseDialog.Popup
+        className={cx('wgt-SheetContent', styles.popup, styles[side], className)}
+        {...props}
+      >
         <div className={styles.header}>
           <div className={styles.headerText}>
             <BaseDialog.Title className={styles.title}>{title ?? '面板'}</BaseDialog.Title>

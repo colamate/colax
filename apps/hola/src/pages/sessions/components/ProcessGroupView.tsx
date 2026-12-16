@@ -10,7 +10,7 @@ import type { ReactElement } from 'react'
 
 import { toolSummary, type ProcessGroup, type ProcessRow } from '../../../widgets/lib/chat-turns'
 import { CategoryIcon } from './ChatMessageIcons'
-import styles from './MessageThread.module.css'
+import styles from './ProcessRows.module.css'
 import { ProcessRowView } from './ProcessRowView'
 
 /**
@@ -35,7 +35,7 @@ export function ProcessGroupView(props: {
   const detail =
     runningRow?.message.tool === undefined ? undefined : toolSummary(runningRow.message.tool)
   return (
-    <div className={styles.group}>
+    <div className={`wgt-ProcessGroupView ${styles.group}`}>
       <button
         type="button"
         className={styles.groupHead}

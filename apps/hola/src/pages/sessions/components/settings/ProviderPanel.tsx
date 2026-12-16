@@ -331,7 +331,7 @@ export function ProviderPanel(props: { onSaved?: () => void } = {}): ReactElemen
   }
 
   return (
-    <div className={styles.panel}>
+    <div className={`wgt-ProviderPanel ${styles.panel}`}>
       <div className={styles.head}>
         <div className={styles.headText}>
           <div className={styles.title}>模型供应商</div>

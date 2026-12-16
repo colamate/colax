@@ -44,7 +44,7 @@ export function buttonClass(
   size: ButtonSize = 'default',
   extra?: string,
 ): string {
-  return cx(styles.button, VARIANT_CLASS[variant], SIZE_CLASS[size], extra)
+  return cx('wgt-Button', styles.button, VARIANT_CLASS[variant], SIZE_CLASS[size], extra)
 }
 
 export interface ButtonProps extends ComponentProps<'button'> {

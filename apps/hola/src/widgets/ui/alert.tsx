@@ -25,7 +25,12 @@ export function Alert({
   return (
     <div
       role="alert"
-      className={cx(styles.alert, variant === 'destructive' && styles.destructive, className)}
+      className={cx(
+        'wgt-Alert',
+        styles.alert,
+        variant === 'destructive' && styles.destructive,
+        className,
+      )}
       {...props}
     >
       <div className={styles.body}>{children}</div>

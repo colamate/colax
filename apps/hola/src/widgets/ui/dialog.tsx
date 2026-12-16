@@ -49,7 +49,7 @@ export function DialogContent({
   return (
     <BaseDialog.Portal>
       <DialogBackdrop />
-      <BaseDialog.Popup className={cx(overlay.popup, className)} {...props}>
+      <BaseDialog.Popup className={cx('wgt-DialogContent', overlay.popup, className)} {...props}>
         {children}
         {!hideClose && (
           <BaseDialog.Close className={overlay.closeButton}>
@@ -64,17 +64,17 @@ export function DialogContent({
 
 /** 对话框头部。 */
 export function DialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cx(styles.header, className)} {...props} />
+  return <div className={cx('wgt-DialogHeader', styles.header, className)} {...props} />
 }
 
 /** 对话框底部操作区。 */
 export function DialogFooter({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cx(styles.footer, className)} {...props} />
+  return <div className={cx('wgt-DialogFooter', styles.footer, className)} {...props} />
 }
 
 /** 对话框标题。 */
 export function DialogTitle({ className, ...props }: ComponentProps<typeof BaseDialog.Title>) {
-  return <BaseDialog.Title className={cx(styles.title, className)} {...props} />
+  return <BaseDialog.Title className={cx('wgt-DialogTitle', styles.title, className)} {...props} />
 }
 
 /** 对话框说明。 */
@@ -82,5 +82,10 @@ export function DialogDescription({
   className,
   ...props
 }: ComponentProps<typeof BaseDialog.Description>) {
-  return <BaseDialog.Description className={cx(styles.description, className)} {...props} />
+  return (
+    <BaseDialog.Description
+      className={cx('wgt-DialogDescription', styles.description, className)}
+      {...props}
+    />
+  )
 }

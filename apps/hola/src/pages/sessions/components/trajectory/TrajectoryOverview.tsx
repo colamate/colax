@@ -41,7 +41,7 @@ export function TrajectoryOverview(props: {
   onSelect: (id: string) => void
 }): ReactElement {
   return (
-    <div className={styles.root} role="region" aria-label="轨迹时间线">
+    <div className={`wgt-TrajectoryOverview ${styles.root}`} role="region" aria-label="轨迹时间线">
       <div className={styles.head}>
         <span className={styles.title}>时间概览</span>
         <span className={styles.hint}>

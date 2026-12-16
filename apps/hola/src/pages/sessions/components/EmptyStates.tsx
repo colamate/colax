@@ -36,7 +36,7 @@ export function EmptyStates(props: {
 
   if (props.mode === 'welcome') {
     return (
-      <div className={styles.welcome}>
+      <div className={`wgt-EmptyStates ${styles.welcome}`}>
         <div className={styles.welcomeInner}>
           <div className={styles.intro}>
             <span className={styles.mark}>H</span>
@@ -53,7 +53,7 @@ export function EmptyStates(props: {
   }
 
   return (
-    <div className={styles.selected}>
+    <div className={`wgt-EmptyStates ${styles.selected}`}>
       <span className={`${styles.mark} ${styles.markSmall}`}>H</span>
       <h2 className={styles.selectedTitle}>开始和 {props.selectedTitle ?? '新对话'} 对话</h2>
       <p className={styles.selectedHint}>

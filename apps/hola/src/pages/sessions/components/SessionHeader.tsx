@@ -58,12 +58,12 @@ export function SessionHeader(props: {
   onDelete: () => void
 }): ReactElement {
   return (
-    <header className={styles.header} data-testid="session-header">
+    <header className={`wgt-SessionHeader ${styles.header}`} data-testid="session-header">
       <div className={styles.left}>
         {props.mobile && (
           <Button
             variant="ghost"
-            size="icon"
+            size="iconSm"
             aria-label="打开会话列表"
             onClick={props.onOpenSidebar}
           >
@@ -76,10 +76,14 @@ export function SessionHeader(props: {
               type="button"
               className={styles.titleButton}
               onDoubleClick={props.onRename}
-              onClick={() => {
-                if (props.selectable) props.onRename()
+              onKeyDown={(event) => {
+                // 单击只用于聚焦，避免误触重命名；键盘仍可 Enter / Space 进入编辑。
+                if (props.selectable && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault()
+                  props.onRename()
+                }
               }}
-              title={props.selectable ? '双击重命名' : undefined}
+              title={props.selectable ? '双击或按 Enter 重命名' : undefined}
             >
               <span className={styles.title}>{props.title}</span>
               {props.selectable && <Pencil className={styles.titlePencil} />}
@@ -105,7 +109,7 @@ export function SessionHeader(props: {
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="icon"
+                size="iconSm"
                 aria-label={props.rightbarOpen ? '收起右侧边栏' : '打开右侧边栏'}
                 aria-expanded={props.rightbarOpen}
                 onClick={props.onToggleRightbar}
@@ -121,7 +125,7 @@ export function SessionHeader(props: {
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="icon"
+                size="iconSm"
                 aria-label="配置"
                 data-testid="session-config"
                 onClick={props.onOpenConfig}
@@ -134,7 +138,12 @@ export function SessionHeader(props: {
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className={styles.iconButton} aria-label="更多操作">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              className={styles.iconButton}
+              aria-label="更多操作"
+            >
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>

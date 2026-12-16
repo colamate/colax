@@ -26,7 +26,7 @@ export function SessionViewTabs(props: {
   onChange: (value: SessionView) => void
 }): ReactElement {
   return (
-    <div className={styles.root} role="tablist" aria-label="会话视图">
+    <div className={cx('wgt-SessionViewTabs', styles.root)} role="tablist" aria-label="会话视图">
       <button
         type="button"
         role="tab"

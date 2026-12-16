@@ -22,7 +22,7 @@ export function AccountPanel(props: {
   onSignOut(): void
 }): ReactElement {
   return (
-    <div className={styles.panel}>
+    <div className={`wgt-AccountPanel ${styles.panel}`}>
       <div className={styles.profile}>
         <Avatar className={styles.avatar}>
           <AvatarFallback>

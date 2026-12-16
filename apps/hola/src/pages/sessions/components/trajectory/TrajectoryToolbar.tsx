@@ -39,7 +39,7 @@ export function TrajectoryToolbar(props: {
   onRefresh: () => void
 }): ReactElement {
   return (
-    <div className={styles.root} role="toolbar" aria-label="轨迹工具">
+    <div className={`wgt-TrajectoryToolbar ${styles.root}`} role="toolbar" aria-label="轨迹工具">
       <div className={styles.actions}>
         <button
           type="button"

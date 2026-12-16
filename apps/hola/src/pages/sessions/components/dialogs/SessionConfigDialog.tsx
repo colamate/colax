@@ -106,7 +106,7 @@ export function SessionConfigDialog(props: {
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className={styles.content}>
+      <DialogContent className={`wgt-SessionConfigDialog ${styles.content}`}>
         <DialogHeader>
           <DialogTitle>会话配置</DialogTitle>
           <DialogDescription>修改工作目录后，下一条消息会重启运行时。</DialogDescription>

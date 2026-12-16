@@ -55,7 +55,7 @@ export function TooltipContent({
         sideOffset={sideOffset}
         className={overlay.positioner}
       >
-        <BaseTooltip.Popup className={cx(styles.popup, className)} {...props}>
+        <BaseTooltip.Popup className={cx('wgt-TooltipContent', styles.popup, className)} {...props}>
           {children}
         </BaseTooltip.Popup>
       </BaseTooltip.Positioner>

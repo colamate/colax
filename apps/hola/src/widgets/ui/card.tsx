@@ -12,7 +12,7 @@ import styles from './card.module.css'
 
 /** 内容卡片。 */
 export function Card({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cx(styles.card, className)} {...props} />
+  return <div className={cx('wgt-Card', styles.card, className)} {...props} />
 }
 
 /** 卡片头部。 */

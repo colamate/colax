@@ -77,7 +77,7 @@ export function Markdown({
   className?: string
 }): ReactElement {
   return (
-    <div className={cx(styles.markdown, className)}>
+    <div className={cx('wgt-Markdown', styles.markdown, className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

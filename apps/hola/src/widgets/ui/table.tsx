@@ -13,7 +13,7 @@ import styles from './table.module.css'
 /** 表格容器（横向滚动）。 */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className={styles.wrapper}>
+    <div className={`wgt-Table ${styles.wrapper}`}>
       <table className={cx(styles.table, className)} {...props} />
     </div>
   )

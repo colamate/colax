@@ -22,7 +22,7 @@ import {
 } from '../../../widgets/lib/chat-turns'
 import { formatDurationMs, prettyJson } from '../../../widgets/lib/format'
 import { CategoryIcon, STATUS_LABEL, StatusDot } from './ChatMessageIcons'
-import styles from './MessageThread.module.css'
+import styles from './ProcessRows.module.css'
 
 /**
  * 过程行：思考或工具调用，点击展开详情（参数/结果/耗时）。
@@ -35,7 +35,6 @@ export function ProcessRowView(props: {
 }): ReactElement {
   const { row } = props
   const tool = row.message.tool
-  const running = tool?.status === 'running'
   const failed = tool?.status === 'error'
   const duration = formatDurationMs(toolDurationMs(row.message))
   const category = tool === undefined ? null : categorizeTool(tool.name)
@@ -46,7 +45,7 @@ export function ProcessRowView(props: {
         ? (tool?.name ?? row.message.text)
         : category.label
   return (
-    <div className={styles.processItem}>
+    <div className={cx('wgt-ProcessRowView', styles.processItem)}>
       <button
         type="button"
         className={styles.processRow}
@@ -69,7 +68,6 @@ export function ProcessRowView(props: {
               ? compactText(row.message.text)
               : toolSummary(tool)}
         </span>
-        {running && <span className={styles.runningChip}>运行中</span>}
         {failed && <span className={styles.failedChip}>失败</span>}
         <span className={styles.processChevron}>
           {props.open ? <ChevronDown /> : <ChevronRight />}

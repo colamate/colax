@@ -99,7 +99,7 @@ export function TrajectoryLedger(props: {
   onExpandTools: () => void
 }): ReactElement {
   return (
-    <div className={styles.ledger}>
+    <div className={`wgt-TrajectoryLedger ${styles.ledger}`}>
       {props.turns.map((turn) => {
         const collapsed = !props.forceExpanded && props.collapsedTurns.has(turn.turn)
         const user = turn.records.find((record) => record.kind === 'user') ?? null

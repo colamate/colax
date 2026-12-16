@@ -110,7 +110,7 @@ export function TrajectoryInspector(props: {
         : record.detail
 
   return (
-    <aside className={styles.root} aria-label="轨迹详情">
+    <aside className={`wgt-TrajectoryInspector ${styles.root}`} aria-label="轨迹详情">
       <header className={styles.head}>
         <span className={cx(styles.kind, KIND_CLASS[record.kind])}>{KIND_LABEL[record.kind]}</span>
         <span className={styles.crumb}>

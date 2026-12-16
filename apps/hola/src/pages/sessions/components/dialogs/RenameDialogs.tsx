@@ -29,7 +29,7 @@ export function SessionRenameDialog(props: {
 }): ReactElement {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent className={styles.narrow}>
+      <DialogContent className={`wgt-SessionRenameDialog ${styles.narrow}`}>
         <DialogHeader>
           <DialogTitle>重命名会话</DialogTitle>
           <DialogDescription>标题会显示在历史列表和会话顶部。</DialogDescription>
@@ -66,7 +66,7 @@ export function ProjectRenameDialog(props: {
 }): ReactElement {
   return (
     <Dialog open={props.value !== null} onOpenChange={props.onOpenChange}>
-      <DialogContent className={styles.narrow}>
+      <DialogContent className={`wgt-ProjectRenameDialog ${styles.narrow}`}>
         <DialogHeader>
           <DialogTitle>重命名工作区</DialogTitle>
           <DialogDescription>名称会显示在工作区列表与会话属性中。</DialogDescription>

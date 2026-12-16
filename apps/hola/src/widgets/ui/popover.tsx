@@ -47,7 +47,7 @@ export function PopoverContent({
         align={align}
         className={overlay.positioner}
       >
-        <BasePopover.Popup className={cx(styles.popup, className)} {...props}>
+        <BasePopover.Popup className={cx('wgt-PopoverContent', styles.popup, className)} {...props}>
           {children}
         </BasePopover.Popup>
       </BasePopover.Positioner>

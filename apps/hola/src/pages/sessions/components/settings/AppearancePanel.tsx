@@ -40,7 +40,7 @@ export function AppearancePanel(props: {
   const patch = (next: Partial<Preferences>): void => props.onChange({ ...preferences, ...next })
 
   return (
-    <div className={styles.panel}>
+    <div className={`wgt-AppearancePanel ${styles.panel}`}>
       <section className={styles.section}>
         <div className={styles.title}>主题</div>
         <p className={styles.hint}>跟随系统会随操作系统自动切换明暗。</p>

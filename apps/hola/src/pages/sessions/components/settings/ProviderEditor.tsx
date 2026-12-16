@@ -74,7 +74,7 @@ export function ProviderEditor(props: ProviderEditorProps): ReactElement {
   }
 
   return (
-    <DialogContent className={styles.formContent}>
+    <DialogContent className={`wgt-ProviderEditor ${styles.formContent}`}>
       <DialogHeader className={styles.formHeader}>
         <DialogTitle>{props.editing === null ? '添加供应商' : '编辑供应商'}</DialogTitle>
         <DialogDescription>密钥只写存储，保存后不会再显示。</DialogDescription>

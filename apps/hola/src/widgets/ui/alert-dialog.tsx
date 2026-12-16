@@ -35,19 +35,22 @@ export function AlertDialogContent({
   return (
     <BaseAlertDialog.Portal>
       <BaseAlertDialog.Backdrop className={overlay.backdrop} />
-      <BaseAlertDialog.Popup className={cx(overlay.popup, className)} {...props} />
+      <BaseAlertDialog.Popup
+        className={cx('wgt-AlertDialogContent', overlay.popup, className)}
+        {...props}
+      />
     </BaseAlertDialog.Portal>
   )
 }
 
 /** 确认框头部。 */
 export function AlertDialogHeader({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cx(styles.header, className)} {...props} />
+  return <div className={cx('wgt-AlertDialogHeader', styles.header, className)} {...props} />
 }
 
 /** 确认框底部操作区。 */
 export function AlertDialogFooter({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cx(styles.footer, className)} {...props} />
+  return <div className={cx('wgt-AlertDialogFooter', styles.footer, className)} {...props} />
 }
 
 /** 确认框标题。 */
@@ -55,7 +58,12 @@ export function AlertDialogTitle({
   className,
   ...props
 }: ComponentProps<typeof BaseAlertDialog.Title>) {
-  return <BaseAlertDialog.Title className={cx(styles.title, className)} {...props} />
+  return (
+    <BaseAlertDialog.Title
+      className={cx('wgt-AlertDialogTitle', styles.title, className)}
+      {...props}
+    />
+  )
 }
 
 /** 确认框说明。 */
@@ -63,7 +71,12 @@ export function AlertDialogDescription({
   className,
   ...props
 }: ComponentProps<typeof BaseAlertDialog.Description>) {
-  return <BaseAlertDialog.Description className={cx(styles.description, className)} {...props} />
+  return (
+    <BaseAlertDialog.Description
+      className={cx('wgt-AlertDialogDescription', styles.description, className)}
+      {...props}
+    />
+  )
 }
 
 /** 取消按钮。 */

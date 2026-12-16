@@ -27,5 +27,7 @@ export function Badge({
   variant = 'default',
   ...props
 }: ComponentProps<'span'> & { variant?: BadgeVariant }) {
-  return <span className={cx(styles.badge, VARIANT_CLASS[variant], className)} {...props} />
+  return (
+    <span className={cx('wgt-Badge', styles.badge, VARIANT_CLASS[variant], className)} {...props} />
+  )
 }

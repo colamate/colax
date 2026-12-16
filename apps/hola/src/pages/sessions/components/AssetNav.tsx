@@ -30,7 +30,7 @@ export interface AssetNavProps {
  */
 export function AssetNav(props: AssetNavProps): ReactElement {
   return (
-    <nav className={styles.assets} aria-label="全局面板">
+    <nav className={`wgt-AssetNav ${styles.assets}`} aria-label="全局面板">
       {props.items.map((item) => (
         <button key={item.id} type="button" className={styles.navRow} onClick={item.onOpen}>
           <item.icon />

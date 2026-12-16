@@ -19,7 +19,7 @@ export function Pagination(props: {
 }) {
   const pages = Math.max(1, Math.ceil(props.total / props.pageSize))
   return (
-    <div className={styles.pagination}>
+    <div className={`wgt-Pagination ${styles.pagination}`}>
       <span>
         共 {props.total} 条 · 第 {props.page} / {pages} 页
       </span>

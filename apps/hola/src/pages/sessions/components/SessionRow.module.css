@@ -44,8 +44,13 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
-  padding: 0 var(--sp-2-5);
+  /* 会话行铺满工作区宽度，标题仍保留原先左侧 20px 缩进 + 10px 内边距。 */
+  padding: 0 var(--sp-2-5) 0 calc(var(--sp-5) + var(--sp-2-5));
   text-align: left;
+}
+
+.mainSelecting {
+  padding-left: var(--sp-2-5);
 }
 
 .titleWrap {
@@ -151,19 +156,46 @@
   }
 }
 
-/* 运行时标识：只保留圆点，不加文字；运行中脉冲，异常红色。 */
-.runtimeDot {
-  width: 6px;
-  height: 6px;
-  flex-shrink: 0;
-  border-radius: var(--r-full);
+/* 运行时标识：绝对定位在左侧缩进槽，状态切换不推挤标题文字。 */
+.runtime {
+  position: absolute;
+  left: var(--sp-2-5);
+  top: 50%;
+  display: inline-flex;
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .runtimeRunning {
-  background: var(--c-accent);
-  animation: pulse 1.2s ease-in-out infinite;
+  color: var(--c-accent);
+}
+
+.runtimeSpinner {
+  width: 100%;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
+  border-top-color: var(--c-accent);
+  border-right-color: color-mix(in srgb, var(--c-accent) 60%, transparent);
+  border-radius: var(--r-full);
+  animation: spin 900ms linear infinite;
+}
+
+/* CSS Modules 会把动画名改写成局部名；本地声明 keyframes 才能命中。 */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .runtimeError {
-  background: var(--c-danger);
+  color: var(--c-danger);
+}
+
+.runtimeError svg {
+  width: 100%;
+  height: 100%;
 }

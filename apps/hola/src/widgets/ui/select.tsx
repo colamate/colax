@@ -84,7 +84,7 @@ export function SelectTrigger({
   ...props
 }: ComponentProps<typeof BaseSelect.Trigger>) {
   return (
-    <BaseSelect.Trigger className={cx(styles.trigger, className)} {...props}>
+    <BaseSelect.Trigger className={cx('wgt-SelectTrigger', styles.trigger, className)} {...props}>
       {children}
       <BaseSelect.Icon className={styles.icon}>
         <ChevronDown />
@@ -106,7 +106,7 @@ export function SelectContent({
         sideOffset={4}
         className={overlay.positioner}
       >
-        <BaseSelect.Popup className={cx(styles.popup, className)} {...props}>
+        <BaseSelect.Popup className={cx('wgt-SelectContent', styles.popup, className)} {...props}>
           <BaseSelect.List className={styles.list}>{children}</BaseSelect.List>
         </BaseSelect.Popup>
       </BaseSelect.Positioner>
@@ -116,7 +116,12 @@ export function SelectContent({
 
 /** 选项分组标题。 */
 export function SelectLabel({ className, ...props }: ComponentProps<typeof BaseSelect.GroupLabel>) {
-  return <BaseSelect.GroupLabel className={cx(styles.groupLabel, className)} {...props} />
+  return (
+    <BaseSelect.GroupLabel
+      className={cx('wgt-SelectLabel', styles.groupLabel, className)}
+      {...props}
+    />
+  )
 }
 
 /** 选项；自动带选中指示器。 */
@@ -126,7 +131,7 @@ export function SelectItem({
   ...props
 }: ComponentProps<typeof BaseSelect.Item>) {
   return (
-    <BaseSelect.Item className={cx(styles.item, className)} {...props}>
+    <BaseSelect.Item className={cx('wgt-SelectItem', styles.item, className)} {...props}>
       <BaseSelect.ItemIndicator className={styles.itemIndicator}>
         <Check />
       </BaseSelect.ItemIndicator>
@@ -140,5 +145,10 @@ export function SelectSeparator({
   className,
   ...props
 }: ComponentProps<typeof BaseSelect.Separator>) {
-  return <BaseSelect.Separator className={cx(styles.separator, className)} {...props} />
+  return (
+    <BaseSelect.Separator
+      className={cx('wgt-SelectSeparator', styles.separator, className)}
+      {...props}
+    />
+  )
 }

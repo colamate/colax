@@ -21,6 +21,7 @@ export function Separator({
     <BaseSeparator
       orientation={orientation}
       className={cx(
+        'wgt-Separator',
         styles.separator,
         orientation === 'horizontal' ? styles.horizontal : styles.vertical,
         className,

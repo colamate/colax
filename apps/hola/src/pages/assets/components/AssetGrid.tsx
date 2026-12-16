@@ -35,7 +35,7 @@ export function AssetGrid(props: {
   }
 
   return (
-    <div className={styles.grid}>
+    <div className={cx('wgt-AssetGrid', styles.grid)}>
       {props.items.map((item) => (
         <Card key={item.id}>
           <CardContent className={styles.cardBody}>

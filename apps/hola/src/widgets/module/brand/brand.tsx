@@ -12,5 +12,5 @@ import styles from './brand.module.css'
 
 /** Hola 字标；颜色继承父级，尺寸随外部类名覆盖。 */
 export function Brand(props: { className?: string }): ReactElement {
-  return <span className={cx(styles.brand, props.className)}>Hola</span>
+  return <span className={cx('wgt-Brand', styles.brand, props.className)}>Hola</span>
 }
