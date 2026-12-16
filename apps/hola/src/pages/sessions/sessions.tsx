@@ -36,6 +36,8 @@ import { Composer, type ModelChoice } from './components/Composer'
 import type { ModelSelection } from './interface/types'
 import { expandModelChoices } from './lib/provider-models'
 import { MessageThread } from './components/MessageThread'
+import { ConversationMarks } from './components/ConversationMarks'
+import { buildConversationMarks } from './lib/conversation-marks'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
 import { ProjectDialog } from './components/dialogs/ProjectDialog'
@@ -179,6 +181,7 @@ export function Sessions(props: {
     () => buildConversation(threadMessages, sessionLive),
     [threadMessages, sessionLive],
   )
+  const conversationMarks = useMemo(() => buildConversationMarks(conversation), [conversation])
   const modelChoices = useMemo<ModelChoice[]>(
     () => expandModelChoices(data.providers),
     [data.providers],
@@ -480,6 +483,11 @@ export function Sessions(props: {
                   />
                 )}
               </div>
+              <ConversationMarks
+                items={conversationMarks}
+                sessionTitle={data.selected?.title ?? ''}
+                scrollRef={chat.scrollRef}
+              />
               {!chat.atBottom && (
                 <button
                   type="button"

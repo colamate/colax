@@ -329,6 +329,38 @@ test.describe('AC-06 消息完成用时', () => {
     expect(userMeta.width, '用户操作按钮命中区应为 28px').toBeGreaterThanOrEqual(26)
   })
 
+  test('超过 3 轮展示会话节点 marks，悬停显示标题与摘要', async ({ page, request }) => {
+    test.setTimeout(180_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+    const reply = '这是本地体验模型的自动回复，用于验证完成用时与消息状态。'
+    const sendButton = page.getByRole('button', { name: '发送' })
+
+    for (let index = 1; index <= 4; index += 1) {
+      await input.fill(`第 ${index} 轮节点消息`)
+      await expect(sendButton, '上一轮完成后发送按钮恢复可用').toBeEnabled({ timeout: 30_000 })
+      await sendButton.click()
+      await expect(page.getByText(reply, { exact: true })).toHaveCount(index, { timeout: 90_000 })
+      if (index < 4) {
+        await expect(
+          page.getByTestId('conversation-marks'),
+          `只有 ${index} 轮时不得展示节点 marks`,
+        ).toHaveCount(0)
+      }
+    }
+
+    await expect(page.getByTestId('conversation-marks'), '超过 3 轮后展示节点轨').toBeVisible()
+    await expect(page.getByTestId('conversation-mark')).toHaveCount(4)
+
+    await page.getByTestId('conversation-mark').first().hover()
+    const preview = page.getByTestId('conversation-mark-preview')
+    await expect(preview, '悬停节点时展示预览卡').toBeVisible()
+    await expect(preview).toContainText('第 1 轮节点消息')
+    await expect(preview).toContainText(reply)
+  })
+
   test.afterEach(async ({ request }) => {
     if (providerId !== '' && account !== undefined) {
       await deleteProvider(request, account, providerId)

@@ -79,6 +79,7 @@ export function MessageThread(props: {
             className={styles.turnBlock}
             data-last-turn={isLast ? 'true' : undefined}
             data-turn-index={index}
+            data-turn-key={turn.key}
           >
             {turn.user !== null && (
               <div className={styles.userRow}>
