@@ -82,6 +82,12 @@ export function TurnView(props: {
   const hasProcess = groups.length > 0
   const outcome = turnOutcome(turn)
   const hasReply = turn.parts.some((part) => part.kind === 'reply')
+  let replyModel: string | null = null
+  for (const part of turn.parts) {
+    if (part.kind === 'reply' && part.message.model !== undefined && part.message.model !== null) {
+      replyModel = part.message.model
+    }
+  }
   // 与 Harness 一致：运行中只保留尾部单一状态；过程头在轮次结束后才出现。
   const showHead = turn.completed && (hasProcess || (outcome !== 'reply' && turn.user !== null))
   // 失败与空结果默认展开过程，让用户能直接看到最后一轮实际发生了什么。
@@ -187,6 +193,11 @@ export function TurnView(props: {
           <span>{timeLabel(turn.endedAt)}</span>
           {completionSeconds !== null && (
             <span data-testid="message-duration">完成 · {completionSeconds}s</span>
+          )}
+          {replyModel !== null && replyModel !== '' && (
+            <span data-testid="message-model" title="本轮回答实际使用的模型">
+              模型 {replyModel}
+            </span>
           )}
           {turn.toolCount > 0 && <span>{turn.toolCount} 个工具</span>}
           {conclusion !== '' && (

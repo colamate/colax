@@ -69,7 +69,8 @@ function apiKeyOf(
 }
 
 /**
- * 用用户当前默认供应商异步生成会话标题。
+ * 用会话当前选中的供应商与模型异步生成会话标题。
+ * 会话未覆盖模型时回落到供应商默认模型，保证切模型后标题也跟随新模型。
  *
  * 只在首条用户消息后调用；仅当标题仍是首句自动标题时覆盖，用户手动改名不会被覆盖。
  * 未配置供应商/密钥、测试环境或关闭开关时静默跳过。
@@ -77,20 +78,27 @@ function apiKeyOf(
  * @param ownerId 会话归属用户
  * @param sessionId 会话 id
  * @param firstText 首条用户消息
+ * @param selection 会话当前绑定的供应商类型与模型
  * @sideEffect 可能更新 `hola_sessions.title`
  */
 export async function suggestSessionTitle(
   ownerId: string,
   sessionId: string,
   firstText: string,
+  selection?: { providerKind: string | null; model: string | null },
 ): Promise<void> {
   if (process.env.NODE_ENV === 'test' || env.HOLA_AUTO_TITLE !== 'true') {
     return
   }
-  const resolved = await resolveChatProvider(ownerId).catch(() => undefined)
+  const resolved = await resolveChatProvider(
+    ownerId,
+    selection?.providerKind === null || selection?.providerKind === undefined
+      ? undefined
+      : (selection.providerKind as 'openai' | 'anthropic' | 'deepseek' | 'custom'),
+  ).catch(() => undefined)
   if (resolved === undefined) return
   const provider = resolved.provider
-  const modelId = provider.model
+  const modelId = selection?.model ?? provider.model
   if (modelId === null || modelId === '') return
   const apiKey = apiKeyOf(provider, resolved.apiKey)
   if (apiKey === undefined) return

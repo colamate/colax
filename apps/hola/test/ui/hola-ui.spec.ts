@@ -318,6 +318,10 @@ test.describe('AC-06 消息完成用时', () => {
     await expect(duration, 'AC-06：用时文案格式必须是「完成 · Xs」').toHaveText(
       /完成\s·\s\d+(\.\d+)?\s?s/,
     )
+    await expect(
+      page.getByTestId('message-model').last(),
+      '回复页脚必须标注实际生成模型，便于确认模型切换生效',
+    ).toContainText('mock-chat')
 
     const copyUser = page.getByRole('button', { name: '复制用户消息' }).last()
     await expect(copyUser, '最新一轮用户消息必须提供复制入口').toBeVisible()

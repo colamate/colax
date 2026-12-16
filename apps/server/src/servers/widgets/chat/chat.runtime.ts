@@ -34,6 +34,8 @@ class SdkRuntime {
   private ready = false
   stopped = false
   cwd = ''
+  /** 当前运行时实际绑定的模型 id；用于给落库回复标注来源。 */
+  model = ''
   /** 当前运行时绑定的模型路由；变化时必须重启，cwd 与模型都在启动时固定。 */
   routeKey = ''
   private starting: Promise<void> | undefined
@@ -113,6 +115,7 @@ class SdkRuntime {
         sessionId: this.sessionId,
         path: cwd,
       }).catch(() => undefined)
+      this.model = route.model
       this.routeKey = chatRouteKey(route)
       this.ready = true
     })()

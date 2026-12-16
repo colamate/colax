@@ -209,7 +209,7 @@ export function useChatStream(options: {
       return
     }
     if (frame.type === 'assistant') {
-      setMessages((current) => settleMessage(current, 'assistant', frame.text))
+      setMessages((current) => settleMessage(current, 'assistant', frame.text, frame.model))
     } else if (frame.type === 'assistant-delta') {
       setMessages((current) => appendDelta(current, 'assistant', frame.text))
     } else if (frame.type === 'reasoning') {

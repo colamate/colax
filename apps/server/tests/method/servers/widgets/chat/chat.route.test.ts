@@ -42,6 +42,12 @@ describe('chatRouteKey', () => {
     expect(left).not.toBe(right)
   })
 
+  it('会话模型变化时指纹变化，运行时才会重建', () => {
+    const left = chatRouteKey(route({ model: 'deepseek-v4.1-flash' }))
+    const right = chatRouteKey(route({ model: 'hy4' }))
+    expect(left).not.toBe(right)
+  })
+
   it('推理等级变化时指纹变化', () => {
     const left = chatRouteKey(route({ reasoningEffort: null }))
     const right = chatRouteKey(route({ reasoningEffort: 'high' }))

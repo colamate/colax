@@ -122,6 +122,10 @@ export async function listChatMessages(
       })
       continue
     }
+    const model =
+      row.type === 'chat/assistant' && typeof row.payload.model === 'string'
+        ? row.payload.model
+        : ''
     messages.push({
       id: row.id,
       role:
@@ -132,6 +136,7 @@ export async function listChatMessages(
             : 'assistant',
       text: typeof row.payload.text === 'string' ? row.payload.text : '',
       createdAt: row.createdAt.toISOString(),
+      ...(model === '' ? {} : { model }),
     })
   }
   return messages
@@ -193,6 +198,7 @@ export async function streamChat(
   }
   send({ type: 'status', status: 'starting' })
   const runtime = await ensureRuntime(ownerId, session)
+  const responseModel = runtime.model
   if (runtime.busy) {
     throw conflict('该会话正在回复，请稍后再发', 'CHAT_BUSY')
   }
@@ -203,7 +209,10 @@ export async function streamChat(
   if (options.appendUser !== false) {
     await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
     // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题。
-    void suggestSessionTitle(ownerId, session.id, trimmed).catch(() => undefined)
+    void suggestSessionTitle(ownerId, session.id, trimmed, {
+      providerKind: session.providerKind,
+      model: session.model,
+    }).catch(() => undefined)
   }
 
   let settled = false
@@ -301,8 +310,15 @@ export async function streamChat(
       }
       const content = textOfBlocks(blocks)
       if (content !== '') {
-        persist('chat/assistant', { text: content })
-        send({ type: 'assistant', text: content })
+        persist('chat/assistant', {
+          text: content,
+          ...(responseModel === '' ? {} : { model: responseModel }),
+        })
+        send({
+          type: 'assistant',
+          text: content,
+          ...(responseModel === '' ? {} : { model: responseModel }),
+        })
       }
       for (const block of blocks) {
         if (

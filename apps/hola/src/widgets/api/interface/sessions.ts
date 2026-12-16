@@ -59,6 +59,8 @@ export interface ChatMessage {
   readonly text: string
   readonly createdAt: string
   readonly tool?: ChatTool
+  /** 实际生成该回复的模型 id；旧事件缺省时不伪造。 */
+  readonly model?: string | null
   /** 本地流式草稿标记；历史消息不带该字段。 */
   readonly streaming?: boolean
 }
@@ -78,7 +80,7 @@ export interface ChatLiveSnapshot {
 
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
-  | { type: 'assistant'; text: string }
+  | { type: 'assistant'; text: string; model?: string }
   | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'reasoning-delta'; text: string }
