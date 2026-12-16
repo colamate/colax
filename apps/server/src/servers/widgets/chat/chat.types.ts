@@ -25,12 +25,14 @@ export interface ChatMessage {
   text: string
   createdAt: string
   tool?: ChatTool
+  /** 实际生成该回复的模型 id；历史事件缺省时不伪造。 */
+  model?: string
 }
 
 /** Frames the SSE route forwards to the browser. */
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
-  | { type: 'assistant'; text: string }
+  | { type: 'assistant'; text: string; model?: string }
   | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'reasoning-delta'; text: string }

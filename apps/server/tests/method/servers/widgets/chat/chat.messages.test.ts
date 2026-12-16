@@ -125,6 +125,28 @@ describe('P0-2 消息契约', () => {
     expect(last?.text).toBe('方案 A')
   })
 
+  it('助手消息带回实际生成模型，旧事件不伪造模型', async () => {
+    const id = await createSession()
+    await appendEvent(id, 'chat/user', { text: '你是什么模型' })
+    await appendEvent(id, 'chat/assistant', { text: '旧回答' })
+    await appendEvent(id, 'chat/assistant', { text: '新回答', model: 'hy4' })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages`,
+      headers: bearer(),
+    })
+    expect(response.statusCode).toBe(200)
+    const messages = response.json().messages as Array<{
+      role: string
+      text: string
+      model?: string
+    }>
+    expect(messages[1]).toMatchObject({ role: 'assistant', text: '旧回答' })
+    expect(messages[1]).not.toHaveProperty('model')
+    expect(messages[2]).toMatchObject({ role: 'assistant', text: '新回答', model: 'hy4' })
+  })
+
   it('返回思考过程与工具调用，并把工具结果合并到对应调用', async () => {
     const id = await createSession()
     await appendEvent(id, 'chat/user', { text: '看看目录' })

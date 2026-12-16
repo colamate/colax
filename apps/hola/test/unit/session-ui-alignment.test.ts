@@ -31,6 +31,8 @@ const composerCss = readFileSync(join(COMPONENTS, 'Composer.module.css'), 'utf8'
 const messageThreadTsx = readFileSync(join(COMPONENTS, 'MessageThread.tsx'), 'utf8')
 const turnViewTsx = readFileSync(join(COMPONENTS, 'TurnView.tsx'), 'utf8')
 const processRowTsx = readFileSync(join(COMPONENTS, 'ProcessRowView.tsx'), 'utf8')
+const marksTsx = readFileSync(join(COMPONENTS, 'ConversationMarks.tsx'), 'utf8')
+const marksCss = readFileSync(join(COMPONENTS, 'ConversationMarks.module.css'), 'utf8')
 const runningStatusTsx = readFileSync(join(COMPONENTS, 'RunningStatus.tsx'), 'utf8')
 const runningStatusCss = readFileSync(join(COMPONENTS, 'RunningStatus.module.css'), 'utf8')
 const spinnerCss = readFileSync(join(SRC, 'widgets/ui/spinner.module.css'), 'utf8')
@@ -157,6 +159,23 @@ describe('会话主区对齐 Harness conversation.session', () => {
       }
     }
     expect(offenders).toEqual([])
+  })
+
+  it('会话节点 marks 默认点状、Dock 式悬停放大并展示标题摘要预览', () => {
+    expect(marksTsx).toContain('wgt-ConversationMarks')
+    expect(marksTsx).toContain('data-testid="conversation-mark"')
+    expect(marksTsx).toContain('data-testid="conversation-mark-preview"')
+    expect(marksTsx).toContain('role="tooltip"')
+    expect(marksTsx).toContain('data-turn-key')
+    expect(marksCss).toMatch(/\.dot\s*\{[^}]*border-radius:\s*var\(--r-full\)/s)
+    expect(marksCss).toMatch(/\.mark:hover \.dot[^{]*\{[^}]*transform:\s*scale\(1\.6\)/s)
+    expect(marksCss).toContain('.mark:has(+ .mark:hover) .dot')
+    expect(marksCss).toMatch(/\.preview\s*\{[^}]*background:\s*var\(--c-popover\)/s)
+    expect(marksCss).toMatch(/\.previewTitle\s*\{[^}]*font-weight:\s*600/s)
+    expect(marksCss).toContain('@container (max-width: 860px)')
+    expect(messageThreadTsx).toContain('data-turn-key={turn.key}')
+    expect(sessionsTsx).toContain('ConversationMarks')
+    expect(sessionsTsx).toContain('buildConversationMarks')
   })
 
   it('页面与主要组件渲染带 wgt- / compt- 组件名类', () => {

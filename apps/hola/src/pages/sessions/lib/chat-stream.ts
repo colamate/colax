@@ -47,18 +47,25 @@ export function appendDelta(
  * @param messages 当前消息列表
  * @param role 角色
  * @param text 最终全文
+ * @param model 实际生成该回复的模型 id；缺省时不覆盖
  * @returns 新列表
  */
 export function settleMessage(
   messages: readonly ChatMessage[],
   role: StreamRole,
   text: string,
+  model?: string,
 ): ChatMessage[] {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const item = messages[index]
     if (item?.role === role && item.streaming === true) {
       const next = [...messages]
-      next[index] = { ...item, text, streaming: false }
+      next[index] = {
+        ...item,
+        text,
+        streaming: false,
+        ...(model === undefined || model === '' ? {} : { model }),
+      }
       return next
     }
   }
@@ -69,6 +76,7 @@ export function settleMessage(
       role,
       text,
       createdAt: new Date().toISOString(),
+      ...(model === undefined || model === '' ? {} : { model }),
     },
   ]
 }
