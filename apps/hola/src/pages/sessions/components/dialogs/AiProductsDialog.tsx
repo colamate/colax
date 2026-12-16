@@ -29,7 +29,7 @@ export function AiProductsDialog(props: {
 }): ReactElement {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent>
+      <DialogContent className="wgt-AiProductsDialog">
         <DialogHeader>
           <DialogTitle>AI 产品</DialogTitle>
           <DialogDescription>这些入口正在规划中，当前版本先专注对话体验。</DialogDescription>

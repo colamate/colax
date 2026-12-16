@@ -32,7 +32,7 @@ export interface SidebarShellProps {
  */
 export function SidebarShell(props: SidebarShellProps): ReactElement {
   return (
-    <div className={styles.sider}>
+    <div className={`wgt-SidebarShell wgt-LeftSider ${styles.sider}`}>
       {/* 品牌行 */}
       <div className={styles.brand}>
         <button

@@ -169,7 +169,7 @@ export function ModelPanel(): ReactElement {
   }
 
   return (
-    <div className={styles.panel}>
+    <div className={`wgt-ModelPanel ${styles.panel}`}>
       <div className={styles.head}>
         <div>
           <div className={styles.title}>模型管理</div>

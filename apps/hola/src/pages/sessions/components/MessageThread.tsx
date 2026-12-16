@@ -8,10 +8,11 @@
 import { CircleAlert, Copy, Square } from 'lucide-react'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Spinner } from '@/widgets/ui/spinner'
 import { timeLabel } from '../../../widgets/lib/format'
 import type { ConversationItem } from '../../../widgets/lib/chat-turns'
+import { runningLabel } from '../lib/running-status'
 import styles from './MessageThread.module.css'
+import { RunningStatus } from './RunningStatus'
 import { TurnView } from './TurnView'
 
 /** 每秒刷新一次时间，仅用于进行中轮次的已用时长。 */
@@ -48,7 +49,6 @@ function lastTurnKey(conversation: readonly ConversationItem[]): string | null {
 export function MessageThread(props: {
   conversation: ConversationItem[]
   streaming: boolean
-  activity: string | null
   /** 会话级失败原因：用于解释最后一轮为何没有正文。 */
   fallbackError: string | null
   onCopyText: (text: string) => void
@@ -57,7 +57,7 @@ export function MessageThread(props: {
   const now = useNow(props.streaming)
   const lastKey = lastTurnKey(props.conversation)
   return (
-    <div className={styles.thread}>
+    <div className={`wgt-MessageThread ${styles.thread}`}>
       {props.conversation.map((entry, index) => {
         if (entry.kind === 'notice') {
           const failed = entry.message.role === 'error'
@@ -110,12 +110,7 @@ export function MessageThread(props: {
           </div>
         )
       })}
-      {props.streaming && (
-        <div className={styles.streaming}>
-          <Spinner className={styles.streamingSpinner} />
-          <span>{props.activity ?? '正在思考…'}</span>
-        </div>
-      )}
+      {props.streaming && <RunningStatus label={runningLabel(props.conversation, now)} />}
     </div>
   )
 }

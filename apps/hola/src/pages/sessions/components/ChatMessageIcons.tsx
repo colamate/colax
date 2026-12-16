@@ -25,7 +25,7 @@ import {
 import type { ReactElement } from 'react'
 
 import type { ToolCategory } from '../../../widgets/lib/chat-turns'
-import styles from './MessageThread.module.css'
+import styles from './ProcessRows.module.css'
 
 /** 工具类别到图标的映射（与上游按工具类别汇总的展示口径一致）。 */
 export const CATEGORY_ICON: Record<ToolCategory, LucideIcon> = {

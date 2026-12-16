@@ -14,8 +14,8 @@ import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Sheet, SheetContent } from '@/widgets/ui/sheet'
 import { Spinner } from '@/widgets/ui/spinner'
 import { copyText } from '../../widgets/lib/clipboard'
+import { cx } from '../../widgets/lib/cx'
 import type { AuthState, MeResponse } from '../../widgets/api/interface/auth'
-import type { ChatLiveSnapshot } from '../../widgets/api/interface/sessions'
 import type { Preferences } from '../../common/config/preferences'
 import { buildConversation } from '../../widgets/lib/chat-turns'
 import { mergeLiveMessages } from './lib/chat-stream'
@@ -45,29 +45,6 @@ import { SessionConfigDialog } from './components/dialogs/SessionConfigDialog'
 import styles from './sessions.module.css'
 
 const Assets = lazy(() => import('../assets/assets').then((module) => ({ default: module.Assets })))
-
-/**
- * 实时快照的进度文案：优先反映正在运行的工具，其次区分思考与正文。
- *
- * @param live 服务端实时快照
- * @returns 面向用户的进度文案；无快照时给出通用提示
- */
-function liveActivityLabel(live: ChatLiveSnapshot | null): string {
-  if (live === null) return '模型正在回复…'
-  // 取最后一个仍在运行的工具，和过程组的“进行中”口径保持一致。
-  let running: ChatLiveSnapshot['tools'][number] | null = null
-  for (let index = live.tools.length - 1; index >= 0; index -= 1) {
-    const tool = live.tools[index]
-    if (tool?.status === 'running') {
-      running = tool
-      break
-    }
-  }
-  if (running !== null) return `正在调用工具 ${running.name}…`
-  if (live.text !== '') return '模型正在回复…'
-  if (live.reasoning !== '') return '模型正在思考…'
-  return '模型正在回复…'
-}
 
 /**
  * Hola 首页工作台：左侧会话/功能管理，中间对话，右侧属性。
@@ -342,13 +319,12 @@ export function Sessions(props: {
 
   const composer = (
     <Composer
+      hero={data.selected === null}
       draft={chat.draft}
       onDraftChange={chat.setDraft}
       onComposerKey={chat.onComposerKey}
       streaming={chat.streaming}
       running={sessionRunning}
-      stopped={chat.stopped}
-      activity={chat.activity}
       hasSelection={data.selected !== null}
       currentModelLabel={currentModelLabel}
       defaultModelLabel={defaultModelLabel}
@@ -373,7 +349,7 @@ export function Sessions(props: {
   )
 
   return (
-    <div className={styles.root}>
+    <div className={cx('compt-Sessions', styles.root)}>
       {mobile ? (
         <Sheet open={data.sidebarOpen} onOpenChange={data.setSidebarOpen}>
           <SheetContent
@@ -394,34 +370,44 @@ export function Sessions(props: {
       )}
 
       <main className={styles.main}>
-        <SessionHeader
-          mobile={mobile}
-          title={data.selected?.title ?? '新对话'}
-          subtitle={
-            data.selected === null
-              ? chat.pendingChat === null
-                ? '选择左侧历史，或直接输入开始新对话'
-                : '发送第一条消息后创建会话'
-              : readiness.state === 'unconfigured'
-                ? (data.selectedProject?.name ?? '默认工作区')
-                : sessionSubtitle(data.selected, data.providers, data.selectedProject?.name ?? null)
-          }
-          needsModelConfig={data.selected !== null && readiness.state === 'unconfigured'}
-          selectable={data.selected !== null || data.selectedId !== null}
-          archived={data.selected?.status === 'archived'}
-          onOpenSidebar={() => data.setSidebarOpen(true)}
-          onRename={() => mutations.openRename()}
-          onOpenConfig={() => mutations.setConfigOpen(true)}
-          onConfigureModel={() => mutations.openSettings('providers')}
-          rightbarOpen={rightbarOpen}
-          onToggleRightbar={() => setRightbarOpen((open) => !open)}
-          onOpenInspector={() => mutations.setInspectorOpen(true)}
-          onOpenSettings={() => mutations.openSettings('account')}
-          onArchive={() => void mutations.toggleArchive()}
-          onCopyId={() => void mutations.copyId()}
-          onCopyLink={() => void mutations.copyLink()}
-          onDelete={() => mutations.confirmDeleteActive()}
-        />
+        <div
+          className={cx(styles.chrome, data.selected === null && styles.chromeBlank)}
+          data-testid="session-chrome"
+        >
+          <SessionHeader
+            mobile={mobile}
+            title={data.selected?.title ?? '新对话'}
+            subtitle={
+              data.selected === null
+                ? chat.pendingChat === null
+                  ? '选择左侧历史，或直接输入开始新对话'
+                  : '发送第一条消息后创建会话'
+                : readiness.state === 'unconfigured'
+                  ? (data.selectedProject?.name ?? '默认工作区')
+                  : sessionSubtitle(
+                      data.selected,
+                      data.providers,
+                      data.selectedProject?.name ?? null,
+                    )
+            }
+            needsModelConfig={data.selected !== null && readiness.state === 'unconfigured'}
+            selectable={data.selected !== null || data.selectedId !== null}
+            archived={data.selected?.status === 'archived'}
+            onOpenSidebar={() => data.setSidebarOpen(true)}
+            onRename={() => mutations.openRename()}
+            onOpenConfig={() => mutations.setConfigOpen(true)}
+            onConfigureModel={() => mutations.openSettings('providers')}
+            rightbarOpen={rightbarOpen}
+            onToggleRightbar={() => setRightbarOpen((open) => !open)}
+            onOpenInspector={() => mutations.setInspectorOpen(true)}
+            onOpenSettings={() => mutations.openSettings('account')}
+            onArchive={() => void mutations.toggleArchive()}
+            onCopyId={() => void mutations.copyId()}
+            onCopyLink={() => void mutations.copyLink()}
+            onDelete={() => mutations.confirmDeleteActive()}
+          />
+          {data.selected !== null && <SessionViewTabs value={view} onChange={setView} />}
+        </div>
 
         {(data.error ?? props.error) !== null && (
           <div className={styles.banner}>
@@ -433,7 +419,7 @@ export function Sessions(props: {
               }}
             >
               <div>{data.error ?? props.error}</div>
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className={styles.bannerActions}>
                 {(readiness.state === 'unconfigured' ||
                   /配置|模型|密钥/.test(data.error ?? props.error ?? '')) && (
                   <Button
@@ -460,61 +446,55 @@ export function Sessions(props: {
             composer={composer}
             onUseSuggestion={(text) => chat.setDraft(text)}
           />
+        ) : view === 'trajectory' ? (
+          <TrajectoryPanel
+            sessionId={data.selected.id}
+            revision={chat.messages.length}
+            streaming={chat.streaming}
+          />
         ) : (
           <>
-            <SessionViewTabs value={view} onChange={setView} />
-            {view === 'trajectory' ? (
-              <TrajectoryPanel
-                sessionId={data.selected.id}
-                revision={chat.messages.length}
-                streaming={chat.streaming}
-              />
-            ) : (
-              <>
-                <div className={styles.scrollWrap}>
-                  <div ref={chat.scrollRef} className={styles.scroll} onScroll={chat.onScroll}>
-                    {chat.historyLoading && threadMessages.length === 0 ? (
-                      <div className={styles.loading}>
-                        <Spinner className={styles.loadingSpinner} />
-                      </div>
-                    ) : threadMessages.length === 0 ? (
-                      <EmptyStates
-                        mode="selected"
-                        selectedTitle={data.selected?.title}
-                        onUseSuggestion={(text) => chat.setDraft(text)}
-                      />
-                    ) : (
-                      <MessageThread
-                        conversation={conversation}
-                        streaming={sessionLive}
-                        activity={chat.activity ?? liveActivityLabel(chat.live)}
-                        fallbackError={
-                          data.selected?.runtimeState === 'error'
-                            ? (data.selected.lastError ?? null)
-                            : null
-                        }
-                        onCopyText={(text) => void copyText(text)}
-                        onRegenerate={() => void chat.regenerate()}
-                      />
-                    )}
+            <div className={styles.scrollWrap}>
+              <div ref={chat.scrollRef} className={styles.scroll} onScroll={chat.onScroll}>
+                {chat.historyLoading && threadMessages.length === 0 ? (
+                  <div className={styles.loading}>
+                    <Spinner className={styles.loadingSpinner} />
                   </div>
-                  {!chat.atBottom && (
-                    <button
-                      type="button"
-                      className={styles.toBottom}
-                      aria-label="回到底部"
-                      onClick={chat.scrollToBottom}
-                    >
-                      <ChevronDown />
-                    </button>
-                  )}
-                </div>
+                ) : threadMessages.length === 0 ? (
+                  <EmptyStates
+                    mode="selected"
+                    selectedTitle={data.selected?.title}
+                    onUseSuggestion={(text) => chat.setDraft(text)}
+                  />
+                ) : (
+                  <MessageThread
+                    conversation={conversation}
+                    streaming={sessionLive}
+                    fallbackError={
+                      data.selected?.runtimeState === 'error'
+                        ? (data.selected.lastError ?? null)
+                        : null
+                    }
+                    onCopyText={(text) => void copyText(text)}
+                    onRegenerate={() => void chat.regenerate()}
+                  />
+                )}
+              </div>
+              {!chat.atBottom && (
+                <button
+                  type="button"
+                  className={styles.toBottom}
+                  aria-label="回到底部"
+                  onClick={chat.scrollToBottom}
+                >
+                  <ChevronDown />
+                </button>
+              )}
+            </div>
 
-                <footer className={styles.composerFooter}>
-                  <div className={styles.composerInner}>{composer}</div>
-                </footer>
-              </>
-            )}
+            <footer className={styles.composerFooter}>
+              <div className={styles.composerInner}>{composer}</div>
+            </footer>
           </>
         )}
       </main>

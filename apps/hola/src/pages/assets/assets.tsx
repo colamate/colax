@@ -261,7 +261,7 @@ export function Assets(): ReactElement {
           : PLUGIN_CATALOG.length
 
   return (
-    <div className={styles.page}>
+    <div className={`compt-Assets ${styles.page}`}>
       <div className={styles.toolbar}>
         <div className={styles.total}>共 {total} 项</div>
         <div className={styles.actions}>

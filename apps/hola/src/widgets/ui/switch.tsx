@@ -14,7 +14,7 @@ import styles from './switch.module.css'
 /** 开关；白色开启态 + 高对比关闭态。 */
 export function Switch({ className, ...props }: ComponentProps<typeof BaseSwitch.Root>) {
   return (
-    <BaseSwitch.Root className={cx(styles.switch, className)} {...props}>
+    <BaseSwitch.Root className={cx('wgt-Switch', styles.switch, className)} {...props}>
       <BaseSwitch.Thumb className={styles.thumb} />
     </BaseSwitch.Root>
   )

@@ -5,6 +5,7 @@
  * Write By: AI
  */
 
+/* 消息流：用户气泡右对齐并限制在内容列 70%，助手正文与提示由 TurnView 渲染。 */
 .thread {
   display: flex;
   width: 100%;
@@ -26,6 +27,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  gap: var(--sp-1-5);
 }
 
 .userLine {
@@ -35,9 +37,9 @@
 }
 
 .userBubble {
-  max-width: min(100%, 680px);
-  border-radius: var(--r-xl);
-  border-bottom-right-radius: 6px;
+  max-width: min(calc(var(--content-w) * 0.702), 82%);
+  border-radius: var(--r-lg);
+  border-bottom-right-radius: var(--r-sm);
   background: var(--c-sunken);
   padding: var(--sp-2-5) var(--sp-4);
   font-size: var(--fs-chat);
@@ -50,465 +52,33 @@
 
 .userMeta {
   display: flex;
+  min-height: var(--icon-btn);
   align-items: center;
-  gap: var(--sp-1);
-  margin-top: var(--sp-1-5);
+  gap: var(--sp-2);
   padding-right: var(--sp-1);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
+  font-size: var(--fs-md);
+  line-height: var(--lh-none);
+  color: var(--c-fg-3);
 }
 
 .metaIcon {
   display: inline-flex;
-  width: 18px;
-  height: 18px;
+  width: var(--icon-btn);
+  height: var(--icon-btn);
   align-items: center;
   justify-content: center;
-  border-radius: var(--r-xs);
-  color: var(--c-fg-2);
+  border-radius: var(--r-sm);
+  color: var(--c-fg-3);
 }
 
 .metaIcon:hover {
   background: var(--c-hover);
-  color: var(--c-fg);
+  color: var(--c-fg-2);
 }
 
 .metaIcon svg {
-  width: 11px;
-  height: 11px;
-}
-
-/* 助手轮次 */
-.turn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-  align-items: stretch;
-}
-
-.turnHead {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-
-.turnToggle {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--sp-1-5);
-  border-radius: var(--r-sm);
-  padding: var(--sp-0) var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.turnToggle:hover {
-  background: var(--c-hover);
-  color: var(--c-fg);
-}
-
-.turnState {
-  display: inline-flex;
-  color: var(--c-fg-3);
-}
-
-.turnState svg {
-  width: 13px;
-  height: 13px;
-}
-
-.turnStateLive {
-  color: var(--c-accent);
-}
-
-.turnStateWarn {
-  color: var(--c-warn);
-}
-
-.turnChevron {
-  display: inline-flex;
-  color: var(--c-fg-3);
-}
-
-.turnChevron svg {
-  width: 13px;
-  height: 13px;
-}
-
-.turnRule {
-  height: 1px;
-  flex: 1;
-  background: var(--c-border);
-}
-
-/* 过程组 */
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0);
-}
-
-.groupHead {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: var(--sp-1-5);
-  border-radius: var(--r-sm);
-  padding: var(--sp-0) var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-  text-align: left;
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.groupHead:hover {
-  background: var(--c-hover);
-  color: var(--c-fg);
-}
-
-.groupIcon {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: var(--c-fg-3);
-}
-
-.groupIcon svg {
-  width: 13px;
-  height: 13px;
-}
-
-.groupTitle {
-  flex-shrink: 0;
-  color: var(--c-fg-2);
-}
-
-.groupDetail {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--c-fg-3);
-}
-
-.groupChevron {
-  display: inline-flex;
-  flex-shrink: 0;
-  margin-left: auto;
-  color: var(--c-fg-3);
-  opacity: 0.6;
-}
-
-.groupHead:hover .groupChevron {
-  opacity: 1;
-}
-
-.groupChevron svg {
-  width: 13px;
-  height: 13px;
-}
-
-.groupBody {
-  display: flex;
-  max-height: min(400px, 50vh);
-  flex-direction: column;
-  gap: var(--sp-0);
-  /* 与上方 18px 角色图标对齐，+1px 为视觉补偿 */
-  margin: var(--sp-0) 0 var(--sp-1-5) calc(var(--icon-md) + 1px);
-  overflow-y: auto;
-}
-
-/* 过程行 */
-.processItem {
-  display: flex;
-  flex-direction: column;
-}
-
-.processRow {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: var(--sp-1-5);
-  border-radius: var(--r-sm);
-  padding: var(--sp-0) var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-  text-align: left;
-  transition:
-    background-color var(--dur-fast) var(--ease),
-    color var(--dur-fast) var(--ease);
-}
-
-.processRow:hover {
-  background: var(--c-hover);
-  color: var(--c-fg);
-}
-
-.processIcon {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: var(--c-fg-3);
-}
-
-.processIcon svg {
-  width: 13px;
-  height: 13px;
-}
-
-.processLabel {
-  flex-shrink: 0;
-  color: var(--c-fg-2);
-}
-
-.processDot {
-  flex-shrink: 0;
-  color: var(--c-fg-3);
-}
-
-.processSummary {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--c-fg-2);
-}
-
-.processChevron {
-  display: inline-flex;
-  flex-shrink: 0;
-  margin-left: auto;
-  color: var(--c-fg-3);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease);
-}
-
-.processRow:hover .processChevron,
-.processRow:focus-visible .processChevron {
-  opacity: 1;
-}
-
-.processChevron svg {
-  width: 12px;
-  height: 12px;
-}
-
-.runningChip {
-  flex-shrink: 0;
-  border-radius: var(--r-full);
-  background: var(--c-accent-soft);
-  padding: 0 var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-accent);
-}
-
-.failedChip {
-  flex-shrink: 0;
-  border-radius: var(--r-full);
-  background: var(--c-danger-soft);
-  padding: 0 var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-danger);
-}
-
-.processBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  /* 与上方 18px 角色图标对齐，+1px 为视觉补偿 */
-  margin: var(--sp-0) 0 var(--sp-1-5) calc(var(--icon-md) + 1px);
-  border-left: 1px solid var(--c-border);
-  padding: var(--sp-0) 0 var(--sp-0) var(--sp-3);
-}
-
-.reasoningMarkdown {
-  font-size: var(--fs-md);
-  line-height: var(--lh-body);
-  color: var(--c-fg-2);
-}
-
-.toolMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.toolStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.toolStatus svg {
-  width: 12px;
-  height: 12px;
-}
-
-.toolStatusError {
-  color: var(--c-danger);
-}
-
-.toolDuration {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-3);
-}
-
-.toolSpacer {
-  flex: 1;
-}
-
-.toolAction {
-  height: 22px;
-  gap: var(--sp-1);
-  padding: 0 var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.toolAction svg {
-  width: 11px;
-  height: 11px;
-}
-
-.toolSection {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.toolSectionTitle {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--c-fg-3);
-}
-
-.toolPre {
-  max-height: 320px;
-  overflow: auto;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  background: var(--c-code-bg);
-  padding: var(--sp-2);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  line-height: var(--lh-normal);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--c-code-fg);
-}
-
-.toolOutput {
-  white-space: pre-wrap;
-}
-
-.toolPreError {
-  border-color: color-mix(in srgb, var(--c-danger) 40%, var(--c-border));
-  color: var(--c-danger);
-}
-
-.spinning {
-  animation: spin 900ms linear infinite;
-}
-
-.errorIcon {
-  color: var(--c-danger);
-}
-
-.doneIcon {
-  color: var(--c-success);
-}
-
-/* 助手正文 */
-.reply {
-  font-size: var(--fs-chat);
-  line-height: var(--lh-loose);
-  letter-spacing: -0.006em;
-  overflow-wrap: break-word;
-}
-
-.stopped {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1-5);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.stopped svg {
-  width: 12px;
-  height: 12px;
-}
-
-/* 无正文 / 运行失败的结果说明：不能让轮次只剩空白 */
-.outcome,
-.outcomeError {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1-5);
-  border-radius: var(--r-sm);
-  padding: var(--sp-2) var(--sp-2-5);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-normal);
-}
-
-.outcome {
-  border: 1px dashed var(--c-border);
-  background: var(--c-surface-2);
-  color: var(--c-fg-2);
-}
-
-.outcomeError {
-  border: 1px solid color-mix(in srgb, var(--c-danger) 32%, transparent);
-  background: var(--c-danger-soft);
-  color: var(--c-danger);
-}
-
-.outcome svg,
-.outcomeError svg {
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-}
-
-.outcomeHint {
-  color: var(--c-fg-3);
-}
-
-/* 轮次页脚 */
-.turnMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.metaButton {
-  height: 20px;
-  gap: var(--sp-1);
-  padding: 0 var(--sp-1);
-  font-size: var(--fs-xs);
-  font-weight: 400;
-  color: var(--c-fg-2);
-}
-
-.metaButton:hover {
-  color: var(--c-fg);
-}
-
-.metaButton svg {
-  width: 12px;
-  height: 12px;
+  width: 15px;
+  height: 15px;
 }
 
 .notice {
@@ -517,40 +87,25 @@
   justify-content: center;
   gap: var(--sp-1-5);
   padding: var(--sp-1) 0;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-md);
   color: var(--c-fg-2);
 }
 
 .notice svg {
-  width: 12px;
-  height: 12px;
-}
-
-.streaming {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding-top: var(--sp-0);
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
-.streamingSpinner {
   width: 14px;
   height: 14px;
 }
 
+/* 旧轮次的用户操作行悬停或聚焦才显现，最新一轮保持常驻。 */
 @media (min-width: 640px) {
-  .turnMeta,
   .userMeta {
     opacity: 0;
     transition: opacity var(--dur) var(--ease);
   }
 
-  .turnBlock:hover .turnMeta,
-  .turnBlock:focus-within .turnMeta,
   .turnBlock:hover .userMeta,
-  .turnBlock:focus-within .userMeta {
+  .turnBlock:focus-within .userMeta,
+  .turnBlock[data-last-turn] .userMeta {
     opacity: 1;
   }
 }

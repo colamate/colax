@@ -36,8 +36,25 @@
   background: var(--c-bg);
 }
 
+/* 会话头与视图标签共用一条底线，避免两段分隔线叠成双线。 */
+.chrome {
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.chromeBlank {
+  border-bottom: 0;
+}
+
 .banner {
   padding: var(--sp-3) var(--sp-4) 0;
+}
+
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
 }
 
 .scrollWrap {
@@ -50,12 +67,13 @@
 .scroll {
   flex: 1;
   overflow-y: auto;
-  padding: var(--sp-5) var(--sp-4);
+  /* 底部留出 Composer 渐变与回到底部按钮的空间，最后一条消息不被遮挡。 */
+  padding: var(--sp-4) var(--sp-4) var(--sp-12);
 }
 
 @media (min-width: 640px) {
   .scroll {
-    padding: var(--sp-5) var(--sp-6);
+    padding: var(--sp-4) var(--sp-6) var(--sp-12);
   }
 }
 
@@ -70,20 +88,28 @@
   height: 20px;
 }
 
+/* 输入区悬浮在消息之上：顶部 36px 渐变遮罩让滚出的内容自然淡出。 */
 .composerFooter {
-  padding: var(--sp-1) var(--sp-3) var(--sp-3);
+  position: relative;
+  flex-shrink: 0;
+  margin-top: calc(-1 * var(--sp-8));
+  padding: var(--sp-10) var(--sp-3) var(--sp-3);
+  background: linear-gradient(to bottom, transparent 0, var(--c-bg) var(--sp-8));
+  pointer-events: none;
 }
 
 @media (min-width: 640px) {
   .composerFooter {
-    padding: var(--sp-1) var(--sp-6) var(--sp-4);
+    padding: var(--sp-10) var(--sp-6) var(--sp-4);
   }
 }
 
+/* Harness 的输入卡比消息列左右各宽 16px，保持同一条中心轴。 */
 .composerInner {
   width: 100%;
-  max-width: var(--content-w);
+  max-width: calc(var(--content-w) + var(--sp-8));
   margin: 0 auto;
+  pointer-events: auto;
 }
 
 .mobileSheet {
@@ -113,11 +139,14 @@
 
 .toBottom {
   position: absolute;
-  right: var(--sp-5);
-  bottom: var(--sp-4);
+  /* 与内容列右缘对齐，避免在宽屏上飘到窗口角落。 */
+  right: max(var(--sp-4), calc((100% - var(--content-w)) / 2));
+  /* 抬高到 Composer 渐变遮罩之上，避免被浮动输入区盖住。 */
+  bottom: calc(var(--sp-8) + var(--sp-4));
+  z-index: 1;
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
   place-items: center;
   border: 1px solid var(--c-border);
   border-radius: var(--r-full);

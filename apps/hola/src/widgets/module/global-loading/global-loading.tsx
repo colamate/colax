@@ -19,7 +19,7 @@ import styles from './global-loading.module.css'
  */
 export function GlobalLoading(props: { label?: string }): ReactElement {
   return (
-    <div className={styles.root} role="status" aria-live="polite">
+    <div className={`wgt-GlobalLoading ${styles.root}`} role="status" aria-live="polite">
       <Spinner className={styles.spinner} />
       <span className={styles.label}>{props.label ?? '正在加载 Hola…'}</span>
     </div>

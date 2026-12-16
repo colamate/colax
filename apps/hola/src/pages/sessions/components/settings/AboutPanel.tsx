@@ -47,7 +47,7 @@ export function AboutPanel(): ReactElement {
   }, [probe])
 
   return (
-    <div className={styles.panel}>
+    <div className={`wgt-AboutPanel ${styles.panel}`}>
       <div className={styles.head}>
         <div className={styles.title}>关于</div>
         <div className={styles.hint}>当前客户端的版本、部署形态与服务器连接信息。</div>

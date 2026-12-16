@@ -12,5 +12,5 @@ import styles from './textarea.module.css'
 
 /** 多行文本输入框。 */
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
-  return <textarea className={cx(styles.textarea, className)} {...props} />
+  return <textarea className={cx('wgt-Textarea', styles.textarea, className)} {...props} />
 }

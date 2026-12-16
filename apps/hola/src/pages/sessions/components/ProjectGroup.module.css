@@ -131,23 +131,23 @@
   color: var(--c-fg);
 }
 
+/* 会话行与目录行同宽；缩进由行内标题内边距负责，hover 底色铺满整行。 */
 .list {
   display: flex;
   flex-direction: column;
   gap: var(--sp-0);
   margin-top: var(--sp-0);
-  padding-left: var(--sp-5);
 }
 
 .empty {
-  padding: var(--sp-1-5) var(--sp-2-5);
+  padding: var(--sp-1-5) var(--sp-2-5) var(--sp-1-5) calc(var(--sp-5) + var(--sp-2-5));
   font-size: var(--fs-md);
   color: var(--c-fg-3);
 }
 
 .more {
   width: 100%;
-  padding: var(--sp-1) var(--sp-2-5);
+  padding: var(--sp-1) var(--sp-2-5) var(--sp-1) calc(var(--sp-5) + var(--sp-2-5));
   text-align: left;
   font-size: var(--fs-sm);
   line-height: var(--lh-snug);

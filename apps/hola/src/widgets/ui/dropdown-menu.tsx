@@ -48,7 +48,10 @@ export function DropdownMenuContent({
         sideOffset={sideOffset}
         className={overlay.positioner}
       >
-        <BaseMenu.Popup className={cx(overlay.menuPopup, className)} {...props}>
+        <BaseMenu.Popup
+          className={cx('wgt-DropdownMenuContent', overlay.menuPopup, className)}
+          {...props}
+        >
           {children}
         </BaseMenu.Popup>
       </BaseMenu.Positioner>
@@ -66,7 +69,12 @@ export function DropdownMenuLabel({
   className,
   ...props
 }: ComponentProps<typeof BaseMenu.GroupLabel>) {
-  return <BaseMenu.GroupLabel className={cx(styles.groupLabel, className)} {...props} />
+  return (
+    <BaseMenu.GroupLabel
+      className={cx('wgt-DropdownMenuLabel', styles.groupLabel, className)}
+      {...props}
+    />
+  )
 }
 
 /** 单选组；选中值与 `DropdownMenuRadioItem` 的 `value` 对应。 */
@@ -82,7 +90,10 @@ export function DropdownMenuRadioItem({
   ...props
 }: ComponentProps<typeof BaseMenu.RadioItem> & { icon?: ReactElement }) {
   return (
-    <BaseMenu.RadioItem className={cx(overlay.menuItem, styles.radioItem, className)} {...props}>
+    <BaseMenu.RadioItem
+      className={cx('wgt-DropdownMenuRadioItem', overlay.menuItem, styles.radioItem, className)}
+      {...props}
+    >
       {icon !== undefined && <span className={styles.radioIcon}>{icon}</span>}
       <span className={styles.radioLabel}>{children}</span>
       <BaseMenu.RadioItemIndicator className={styles.radioIndicator}>
@@ -108,6 +119,7 @@ export function DropdownMenuItem({
   return (
     <BaseMenu.Item
       className={cx(
+        'wgt-DropdownMenuItem',
         overlay.menuItem,
         inset === true && styles.inset,
         variant === 'danger' && overlay.dangerItem,
@@ -131,7 +143,12 @@ export function DropdownMenuCheckboxItem({
 }: ComponentProps<typeof BaseMenu.CheckboxItem>) {
   return (
     <BaseMenu.CheckboxItem
-      className={cx(overlay.menuItem, styles.checkboxItem, className)}
+      className={cx(
+        'wgt-DropdownMenuCheckboxItem',
+        overlay.menuItem,
+        styles.checkboxItem,
+        className,
+      )}
       checked={checked}
       {...props}
     >
@@ -150,5 +167,10 @@ export function DropdownMenuSeparator({
   className,
   ...props
 }: ComponentProps<typeof BaseMenu.Separator>) {
-  return <BaseMenu.Separator className={cx(overlay.menuSeparator, className)} {...props} />
+  return (
+    <BaseMenu.Separator
+      className={cx('wgt-DropdownMenuSeparator', overlay.menuSeparator, className)}
+      {...props}
+    />
+  )
 }

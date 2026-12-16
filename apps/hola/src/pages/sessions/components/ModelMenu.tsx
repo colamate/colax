@@ -149,7 +149,7 @@ export function ModelMenu(props: {
         <Button
           variant="ghost"
           size="sm"
-          className={cx(styles.trigger, props.className)}
+          className={cx('wgt-ModelMenu', styles.trigger, props.className)}
           aria-label="模型与参数"
           title={capabilityTitle === '' ? undefined : capabilityTitle}
           disabled={props.disabled === true}

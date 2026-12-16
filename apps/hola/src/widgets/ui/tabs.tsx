@@ -15,15 +15,15 @@ export const Tabs = BaseTabs.Root
 
 /** 标签栏容器。 */
 export function TabsList({ className, ...props }: ComponentProps<typeof BaseTabs.List>) {
-  return <BaseTabs.List className={cx(styles.list, className)} {...props} />
+  return <BaseTabs.List className={cx('wgt-TabsList', styles.list, className)} {...props} />
 }
 
 /** 单个标签。 */
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof BaseTabs.Tab>) {
-  return <BaseTabs.Tab className={cx(styles.trigger, className)} {...props} />
+  return <BaseTabs.Tab className={cx('wgt-TabsTrigger', styles.trigger, className)} {...props} />
 }
 
 /** 标签内容面板。 */
 export function TabsContent({ className, ...props }: ComponentProps<typeof BaseTabs.Panel>) {
-  return <BaseTabs.Panel className={cx(styles.content, className)} {...props} />
+  return <BaseTabs.Panel className={cx('wgt-TabsContent', styles.content, className)} {...props} />
 }

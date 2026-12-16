@@ -21,6 +21,19 @@
   animation: fade-in var(--dur-slow) var(--ease) both;
 }
 
+/* CSS Modules 会把动画名改写成局部名；本地声明 keyframes 才能命中。 */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .intro {
   margin-bottom: var(--sp-10);
   text-align: center;

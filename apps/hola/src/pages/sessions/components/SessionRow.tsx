@@ -7,7 +7,7 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Archive, MoreHorizontal, RotateCcw } from 'lucide-react'
+import { Archive, CircleAlert, MoreHorizontal, RotateCcw } from 'lucide-react'
 
 import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
@@ -81,6 +81,7 @@ export function SessionRow(props: {
     <div
       ref={rowRef}
       className={cx(
+        'wgt-SessionRow',
         styles.row,
         props.selected && styles.selected,
         archived && styles.archived,
@@ -95,26 +96,32 @@ export function SessionRow(props: {
           aria-label={`选择 ${props.item.title}`}
         />
       )}
+      {!props.selectMode && runtime !== null && (
+        <span
+          className={cx(
+            styles.runtime,
+            runtime.tone === 'running' ? styles.runtimeRunning : styles.runtimeError,
+          )}
+          title={runtime.title}
+          role="img"
+          aria-label={runtime.title}
+          data-motion-essential={runtime.tone === 'running' ? '' : undefined}
+        >
+          {runtime.tone === 'running' ? (
+            <span className={styles.runtimeSpinner} data-testid="session-running-indicator" />
+          ) : (
+            <CircleAlert />
+          )}
+        </span>
+      )}
       <button
         type="button"
-        className={styles.main}
+        className={cx(styles.main, props.selectMode && styles.mainSelecting)}
         onClick={() => props.onSelect(props.item.id)}
         onDoubleClick={() => props.onRename(props.item.id)}
         title={`${props.item.title} · ${model.combined} · ${formatSessionTime(props.item.updatedAt)}`}
       >
         <span className={styles.titleWrap}>
-          {runtime !== null && (
-            <span
-              className={cx(
-                styles.runtimeDot,
-                runtime.tone === 'running' ? styles.runtimeRunning : styles.runtimeError,
-              )}
-              title={runtime.title}
-              role="img"
-              aria-label={runtime.title}
-              data-motion-essential={runtime.tone === 'running' ? '' : undefined}
-            />
-          )}
           <MarqueeTitle title={props.item.title} />
           {archived && (
             <Badge variant={status.variant} className={styles.archivedBadge}>

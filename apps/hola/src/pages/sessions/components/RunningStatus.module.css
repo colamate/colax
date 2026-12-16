@@ -1,0 +1,143 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 运行中状态：固定行高避免状态切换时上下跳动，旋转弧负责“正在工作”。 */
+.root {
+  display: flex;
+  height: var(--icon-btn);
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  line-height: var(--lh-none);
+  color: var(--c-fg-2);
+}
+
+.indicator {
+  position: relative;
+  display: inline-grid;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+  place-items: center;
+  isolation: isolate;
+  color: var(--c-accent);
+}
+
+/* 呼吸光晕：只做柔光扩散，不改变布局与命中区。 */
+.halo {
+  position: absolute;
+  inset: calc(-1 * var(--sp-0));
+  z-index: -1;
+  border-radius: var(--r-full);
+  background: var(--c-accent-soft);
+  animation: running-breathe 1.6s var(--ease) infinite;
+}
+
+/* 中心呼吸点：与外圈错开节奏，避免只剩一个单薄的转圈。 */
+.core {
+  grid-area: 1 / 1;
+  width: var(--sp-1);
+  height: var(--sp-1);
+  border-radius: var(--r-full);
+  background: var(--c-accent);
+  animation: running-core 1.2s var(--ease) infinite;
+}
+
+/* 旋转弧：浅色底环 + 强调色缺口，900ms 一圈，方向与 Harness 一致。 */
+.arc {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
+  border-top-color: var(--c-accent);
+  border-right-color: color-mix(in srgb, var(--c-accent) 60%, transparent);
+  border-radius: var(--r-full);
+  animation: running-spin 900ms linear infinite;
+}
+
+/* 文字底稿保持稳定三级色；固定宽度 + 等宽数字，秒数变化时不改变渐变尺寸。 */
+.label {
+  position: relative;
+  display: inline-block;
+  min-width: 10em;
+  overflow: hidden;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-none);
+  color: var(--c-fg-2);
+}
+
+/* 高光条只叠加在固定底稿之上，避免整段文字反复变暗造成“闪缩”。 */
+.label::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 38%,
+    var(--c-fg) 50%,
+    transparent 62%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: running-shimmer 2s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes running-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes running-core {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.6);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes running-breathe {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.82);
+  }
+
+  50% {
+    opacity: 0.9;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes running-shimmer {
+  from {
+    background-position: 0% 0;
+  }
+
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .label::after {
+    display: none;
+  }
+}

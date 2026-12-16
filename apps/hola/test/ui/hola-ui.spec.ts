@@ -106,6 +106,66 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     expect(height).toBeLessThanOrEqual(40)
   })
 
+  test('会话头、视图标签与输入区按 conversation.session 几何对齐', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '会话主区对齐用例')
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+
+    // 页面与主要组件必须带稳定的组件名类，便于调试与视觉定位。
+    await expect(page.locator('.compt-Sessions')).toHaveCount(1)
+    await expect(page.locator('.wgt-SessionHeader')).toHaveCount(1)
+    await expect(page.locator('.wgt-Composer')).toHaveCount(1)
+    await expect(
+      page.locator('.wgt-ProjectGroup').first(),
+      '工作区分组必须带组件名类',
+    ).toBeVisible()
+    const sessionRow = page.locator('.wgt-SessionRow').first()
+    await expect(sessionRow, '会话行必须带组件名类').toBeVisible()
+
+    // 会话行悬停宽度与目录行一致，标题仍由行内缩进保持原位。
+    await sessionRow.hover()
+    const [rowBox, headBox] = await Promise.all([
+      sessionRow.boundingBox(),
+      page.locator('.wgt-ProjectGroup > div').first().boundingBox(),
+    ])
+    expect(rowBox, '会话行必须可测量').not.toBeNull()
+    expect(headBox, '工作区行必须可测量').not.toBeNull()
+    expect(
+      Math.abs((rowBox?.width ?? 0) - (headBox?.width ?? 0)),
+      '会话行 hover 宽度必须与目录行一致',
+    ).toBeLessThanOrEqual(1)
+
+    const chrome = page.getByTestId('session-chrome')
+    await expect(chrome, '会话头与外层 chrome 必须存在').toBeVisible()
+    await expect(chrome.getByTestId('session-header'), '标题行必须在同一 chrome 内').toBeVisible()
+    await expect(
+      chrome.getByRole('tab', { name: '对话' }),
+      '视图标签必须与标题行同处一个 chrome，避免双分隔线',
+    ).toBeVisible()
+
+    const tabPaint = await chrome.getByRole('tab', { name: '对话' }).evaluate((element) => {
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--c-accent)'
+      document.body.append(probe)
+      const accent = getComputedStyle(probe).color
+      probe.remove()
+      return {
+        accent,
+        color: getComputedStyle(element).color,
+        underline: getComputedStyle(element, '::after').backgroundColor,
+      }
+    })
+    expect(tabPaint.color, '选中标签必须使用强调色而非正文色').toBe(tabPaint.accent)
+    expect(tabPaint.underline, '选中标签下划线必须与强调色一致').toBe(tabPaint.accent)
+
+    const composer = page.getByTestId('composer-chips')
+    await expect(composer, '输入卡 chips 行必须存在').toBeVisible()
+    const send = page.getByRole('button', { name: '发送' })
+    const sendBox = await send.boundingBox()
+    expect(sendBox?.width ?? 0, '发送按钮应为 32px 圆形').toBeGreaterThanOrEqual(30)
+    expect(sendBox?.width ?? 0).toBeLessThanOrEqual(34)
+  })
+
   test('AC-07 设置预览是真实气泡与输入卡，不是骨架', async ({ page }) => {
     await page.getByRole('button', { name: account!.email }).click()
     await page.getByRole('menuitem', { name: '设置' }).click()
@@ -174,7 +234,12 @@ test.describe('AC-06 消息完成用时', () => {
   test.beforeAll(async () => {
     const script = fileURLToPath(new URL('./fixtures/mock-llm.mjs', import.meta.url))
     mock = spawn(process.execPath, [script], {
-      env: { ...process.env, MOCK_LLM_PORT: String(MOCK_PORT) },
+      env: {
+        ...process.env,
+        MOCK_LLM_PORT: String(MOCK_PORT),
+        // 留出观察运行中状态的时间，覆盖“多重进度文案”回归。
+        MOCK_LLM_STREAM_DELAY_MS: '1200',
+      },
       stdio: 'ignore',
     })
     const deadline = Date.now() + 15_000
@@ -210,6 +275,37 @@ test.describe('AC-06 消息完成用时', () => {
     ).toBeEnabled()
     await sendButton.click()
 
+    // 运行中只允许一个尾部状态；过程头、运行 chip 与耗时页脚都不得提前出现。
+    await expect(
+      page.getByText(/^正在处理/).last(),
+      '运行中必须显示唯一的「正在处理」尾部状态',
+    ).toBeVisible()
+    await expect(page.getByText(/^正在生成/), '运行中不得再显示过程头状态').toHaveCount(0)
+    await expect(
+      page.getByText('运行中', { exact: true }),
+      '过程行不得再叠加运行中 chip',
+    ).toHaveCount(0)
+
+    // 图标与文字必须真的在动：CSS Modules 改写 animation-name 后仍能命中本地 keyframes。
+    const runningPaint = await page.getByTestId('running-indicator').evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { name: style.animationName, duration: style.animationDuration }
+    })
+    expect(runningPaint.name, '运行中图标必须有旋转动画').not.toBe('none')
+    expect(runningPaint.duration, '运行中图标动画时长不能退化为 0s').not.toBe('0s')
+
+    const labelPaint = await page.getByTestId('running-label').evaluate((element) => {
+      const style = getComputedStyle(element, '::after')
+      return {
+        name: style.animationName,
+        duration: style.animationDuration,
+        background: style.backgroundImage,
+      }
+    })
+    expect(labelPaint.background, '运行中文字必须使用渐变闪光').toContain('linear-gradient')
+    expect(labelPaint.name, '运行中文字必须有闪光动画').not.toBe('none')
+    expect(labelPaint.duration, '运行中文字动画时长不能退化为 0s').not.toBe('0s')
+
     await expect(
       page.getByText('这是本地体验模型的自动回复，用于验证完成用时与消息状态。', {
         exact: true,
@@ -222,6 +318,15 @@ test.describe('AC-06 消息完成用时', () => {
     await expect(duration, 'AC-06：用时文案格式必须是「完成 · Xs」').toHaveText(
       /完成\s·\s\d+(\.\d+)?\s?s/,
     )
+
+    const copyUser = page.getByRole('button', { name: '复制用户消息' }).last()
+    await expect(copyUser, '最新一轮用户消息必须提供复制入口').toBeVisible()
+    const userMeta = await copyUser.evaluate((element) => ({
+      opacity: getComputedStyle(element.parentElement as HTMLElement).opacity,
+      width: element.getBoundingClientRect().width,
+    }))
+    expect(userMeta.opacity, '最新一轮用户操作行必须常驻可见，不依赖悬停').toBe('1')
+    expect(userMeta.width, '用户操作按钮命中区应为 28px').toBeGreaterThanOrEqual(26)
   })
 
   test.afterEach(async ({ request }) => {

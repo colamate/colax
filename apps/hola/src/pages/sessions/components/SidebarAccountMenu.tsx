@@ -37,7 +37,11 @@ export function SidebarAccountMenu(props: SidebarAccountMenuProps): ReactElement
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={cx(styles.trigger, props.collapsed === true && styles.collapsed)}
+          className={cx(
+            'wgt-SidebarAccountMenu',
+            styles.trigger,
+            props.collapsed === true && styles.collapsed,
+          )}
           aria-label={props.email}
           title={props.email}
         >

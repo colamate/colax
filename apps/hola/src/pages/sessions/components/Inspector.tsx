@@ -49,7 +49,7 @@ export function Inspector(props: {
 }): ReactElement {
   if (props.session === null) {
     return (
-      <div className={styles.empty}>
+      <div className={`wgt-Inspector ${styles.empty}`}>
         <div className={styles.emptyLabel}>会话属性</div>
         <div className={styles.emptyHint}>选择一个会话查看属性</div>
         <Button variant="outline" className={styles.emptyAction} onClick={props.onNewChat}>
@@ -70,7 +70,7 @@ export function Inspector(props: {
     .filter((agent): agent is AgentItem => agent !== undefined)
 
   return (
-    <div className={styles.panel}>
+    <div className={`wgt-Inspector ${styles.panel}`}>
       <div className={styles.top}>
         <span className={styles.label}>会话属性</span>
         <Badge variant={status.variant}>{status.label}</Badge>

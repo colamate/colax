@@ -73,7 +73,8 @@
   --icon-md: 18px;
   --sidebar-w: 280px;
   --sidebar-w-collapsed: 56px;
-  --content-w: 760px;
+  /* 对话列与 Harness 默认 748px 对齐；Composer 在此基础上左右各外扩 16px。 */
+  --content-w: 748px;
 
   /* 间距 */
   --sp-0: 2px;
@@ -100,7 +101,8 @@
   --fs-sm: 12px;
   --fs-md: 13px;
   --fs-base: 14px;
-  --fs-chat: 15px;
+  /* 对话正文与 Harness 14px / 24px 行高对齐。 */
+  --fs-chat: 14px;
   --fs-title: 17px;
   --fs-lg: 18px;
   --fs-xl: 22px;
@@ -209,7 +211,7 @@ html[data-hola-font='small'] {
   --fs-sm: 11px;
   --fs-md: 12px;
   --fs-base: 13px;
-  --fs-chat: 14px;
+  --fs-chat: 13px;
   --fs-title: 16px;
   --fs-lg: 17px;
   --fs-xl: 20px;
@@ -221,7 +223,7 @@ html[data-hola-font='large'] {
   --fs-sm: 13px;
   --fs-md: 14px;
   --fs-base: 15px;
-  --fs-chat: 16px;
+  --fs-chat: 15px;
   --fs-title: 18px;
   --fs-lg: 20px;
   --fs-xl: 24px;

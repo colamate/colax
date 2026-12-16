@@ -33,7 +33,7 @@ export function ConfirmDialog(props: {
 }) {
   return (
     <AlertDialog open={props.open} onOpenChange={props.onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="wgt-ConfirmDialog">
         <AlertDialogHeader>
           <AlertDialogTitle>{props.title}</AlertDialogTitle>
           {props.description !== undefined && (

@@ -51,7 +51,6 @@ export function useSessionChat(options: {
   pendingAttachments: AttachmentDraft[]
   stopped: boolean
   streaming: boolean
-  activity: string | null
   canRetry: boolean
   retry: () => void
   historyLoading: boolean
@@ -202,7 +201,6 @@ export function useSessionChat(options: {
     pendingAttachments: draft.pendingAttachments,
     stopped: stream.stopped,
     streaming: stream.streaming,
-    activity: stream.activity,
     canRetry: stream.canRetry,
     retry: stream.retry,
     historyLoading: stream.historyLoading,

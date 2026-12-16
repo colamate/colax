@@ -1,0 +1,452 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 助手轮次、过程组与结果说明：对齐 Harness conversation.chat 的 33px 过程头、
+   28px 过程行与 14px 正文节奏。 */
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  align-items: stretch;
+}
+
+/* 过程头：一条整宽底线把过程与正文分开，悬停只改文字色。 */
+.turnHead {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--c-border);
+  padding-bottom: var(--sp-2);
+  animation: fade-in var(--dur) var(--ease) both;
+}
+
+.turnToggle {
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--sp-1-5);
+  border-radius: var(--r-sm);
+  padding: 0;
+  font-size: var(--fs-base);
+  color: var(--c-fg-3);
+  text-align: left;
+  transition: color var(--dur) var(--ease);
+}
+
+.turnToggle:hover {
+  color: var(--c-fg-2);
+}
+
+.turnState {
+  display: inline-flex;
+  color: var(--c-fg-3);
+}
+
+.turnState svg {
+  width: 14px;
+  height: 14px;
+}
+
+.turnStateLive {
+  color: var(--c-accent);
+}
+
+.turnStateWarn {
+  color: var(--c-warn);
+}
+
+.turnChevron {
+  display: inline-flex;
+  color: var(--c-fg-3);
+}
+
+.turnChevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 过程组 */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.groupHead {
+  display: flex;
+  width: 100%;
+  min-height: var(--icon-btn);
+  align-items: center;
+  gap: var(--sp-1-5);
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-1-5);
+  font-size: var(--fs-md);
+  color: var(--c-fg-3);
+  text-align: left;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.groupHead:hover {
+  background: var(--c-hover);
+  color: var(--c-fg-2);
+}
+
+.groupIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--c-fg-3);
+}
+
+.groupIcon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.groupTitle {
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.groupDetail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-fg-3);
+}
+
+.groupChevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--c-fg-3);
+  opacity: 0.6;
+}
+
+.groupHead:hover .groupChevron {
+  opacity: 1;
+}
+
+.groupChevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.groupBody {
+  display: flex;
+  max-height: min(400px, 50vh);
+  flex-direction: column;
+  gap: var(--sp-0);
+  /* 与上方 18px 角色图标对齐，+1px 为视觉补偿 */
+  margin: var(--sp-0) 0 var(--sp-1-5) calc(var(--icon-md) + 1px);
+  overflow-y: auto;
+}
+
+/* 过程行 */
+.processItem {
+  display: flex;
+  flex-direction: column;
+}
+
+.processRow {
+  display: flex;
+  width: 100%;
+  min-height: var(--icon-btn);
+  align-items: center;
+  gap: var(--sp-1-5);
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-1-5);
+  font-size: var(--fs-md);
+  color: var(--c-fg-3);
+  text-align: left;
+  transition:
+    background-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.processRow:hover {
+  background: var(--c-hover);
+  color: var(--c-fg-2);
+}
+
+.processIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--c-fg-3);
+}
+
+.processIcon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.processLabel {
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.processDot {
+  flex-shrink: 0;
+  color: var(--c-fg-3);
+}
+
+.processSummary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-fg-2);
+}
+
+.processChevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--c-fg-3);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.processRow:hover .processChevron,
+.processRow:focus-visible .processChevron {
+  opacity: 1;
+}
+
+.processChevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.failedChip {
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--c-danger-soft);
+  padding: 0 var(--sp-1-5);
+  font-size: var(--fs-xs);
+  color: var(--c-danger);
+}
+
+.processBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  /* 与上方 18px 角色图标对齐，+1px 为视觉补偿 */
+  margin: var(--sp-0) 0 var(--sp-1-5) calc(var(--icon-md) + 1px);
+  border-left: 1px solid var(--c-border);
+  padding: var(--sp-0) 0 var(--sp-0) var(--sp-3);
+}
+
+.reasoningMarkdown {
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
+}
+
+.toolMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.toolStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.toolStatus svg {
+  width: 12px;
+  height: 12px;
+}
+
+.toolStatusError {
+  color: var(--c-danger);
+}
+
+.toolDuration {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.toolSpacer {
+  flex: 1;
+}
+
+.toolAction {
+  height: var(--icon-btn);
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1-5);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.toolAction svg {
+  width: 12px;
+  height: 12px;
+}
+
+.toolSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.toolSectionTitle {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-fg-3);
+}
+
+.toolPre {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-code-bg);
+  padding: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--c-code-fg);
+}
+
+.toolOutput {
+  white-space: pre-wrap;
+}
+
+.toolPreError {
+  border-color: color-mix(in srgb, var(--c-danger) 40%, var(--c-border));
+  color: var(--c-danger);
+}
+
+.spinning {
+  animation: spin 900ms linear infinite;
+}
+
+/* CSS Modules 会把动画名改写成局部名；本地声明 keyframes 才能命中。 */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 过程头/页脚淡入同样需要本地 keyframes，避免被 CSS Modules 改名后失效。 */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.errorIcon {
+  color: var(--c-danger);
+}
+
+.doneIcon {
+  color: var(--c-success);
+}
+
+/* 助手正文 */
+.reply {
+  font-size: var(--fs-chat);
+  line-height: var(--lh-loose);
+  letter-spacing: -0.006em;
+  overflow-wrap: break-word;
+}
+
+.stopped {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  font-size: var(--fs-md);
+  color: var(--c-fg-2);
+}
+
+.stopped svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 无正文 / 运行失败的结果说明：不能让轮次只剩空白 */
+.outcome,
+.outcomeError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1-5);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2) var(--sp-2-5);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+}
+
+.outcome {
+  border: 1px dashed var(--c-border);
+  background: var(--c-sunken);
+  color: var(--c-fg-2);
+}
+
+.outcomeError {
+  border: 1px solid color-mix(in srgb, var(--c-danger) 32%, transparent);
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.outcome svg,
+.outcomeError svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.outcomeHint {
+  color: var(--c-fg-3);
+}
+
+/* 轮次页脚：与 Harness 的 28px 操作行同高，常驻可见。 */
+.turnMeta {
+  display: flex;
+  min-height: var(--icon-btn);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  color: var(--c-fg-3);
+  animation: fade-in var(--dur) var(--ease) both;
+}
+
+.metaButton {
+  height: var(--icon-btn);
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1-5);
+  font-size: var(--fs-md);
+  font-weight: 400;
+  color: var(--c-fg-3);
+}
+
+.metaButton:hover {
+  background: var(--c-hover);
+  color: var(--c-fg-2);
+}
+
+.metaButton svg {
+  width: 15px;
+  height: 15px;
+}

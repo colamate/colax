@@ -130,7 +130,7 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
   }
 
   return (
-    <div className={styles.workspace}>
+    <div className={cx('wgt-WorkspaceBrowser', styles.workspace)}>
       <div className={cx(styles.header, props.searchOpen && styles.headerSearching)}>
         {props.searchOpen ? (
           <div className={styles.search}>

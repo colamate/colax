@@ -93,7 +93,7 @@ export function TrajectoryPanel(props: {
   }
 
   return (
-    <div className={styles.root}>
+    <div className={`wgt-TrajectoryPanel ${styles.root}`}>
       <TrajectoryToolbar
         actualDuration={mode === 'duration'}
         onActualDurationChange={(value) => setMode(value ? 'duration' : 'sequence')}

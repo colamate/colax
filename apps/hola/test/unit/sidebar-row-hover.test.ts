@@ -23,6 +23,7 @@ const COMPONENTS = join(HERE, '../../src/pages/sessions/components')
 const projectCss = readFileSync(join(COMPONENTS, 'ProjectGroup.module.css'), 'utf8')
 const siderCss = readFileSync(join(COMPONENTS, 'LeftSider.module.css'), 'utf8')
 const sessionCss = readFileSync(join(COMPONENTS, 'SessionRow.module.css'), 'utf8')
+const sessionTsx = readFileSync(join(COMPONENTS, 'SessionRow.tsx'), 'utf8')
 const accountCss = readFileSync(join(COMPONENTS, 'SidebarAccountMenu.module.css'), 'utf8')
 
 describe('侧栏复合行悬停', () => {
@@ -57,5 +58,24 @@ describe('侧栏复合行悬停', () => {
     expect(siderCss).toMatch(/\.newChat\s*\{[^}]*height:\s*calc\(var\(--ctrl-h\)/)
     expect(siderCss).toMatch(/\.search\s*\{[^}]*height:\s*var\(--ctrl-h-sm\)/s)
     expect(siderCss).toMatch(/\.newChat:hover \.newChatShortcut/s)
+  })
+
+  it('会话行铺满目录宽度，标题通过行内缩进保持原位', () => {
+    expect(projectCss).not.toMatch(/\.list\s*\{[^}]*padding-left/s)
+    expect(sessionCss).toMatch(
+      /\.main\s*\{[^}]*padding:\s*0 var\(--sp-2-5\) 0 calc\(var\(--sp-5\) \+ var\(--sp-2-5\)\)/s,
+    )
+    expect(sessionCss).toMatch(/\.mainSelecting\s*\{[^}]*padding-left:\s*var\(--sp-2-5\)/s)
+  })
+
+  it('运行中 loading 与异常标识绝对定位，不推动标题文字', () => {
+    expect(sessionCss).toMatch(/\.runtime\s*\{[^}]*position:\s*absolute/s)
+    expect(sessionCss).toMatch(/\.runtimeSpinner\s*\{[^}]*animation:\s*spin/s)
+    expect(sessionCss).toContain('@keyframes spin')
+    expect(sessionCss).not.toContain('runtimeDot')
+    expect(sessionTsx).toContain('data-testid="session-running-indicator"')
+    expect(sessionTsx).toContain('<CircleAlert />')
+    // 状态标识与标题容器分离，状态切换不会改变标题 flex 布局。
+    expect(sessionTsx).not.toMatch(/styles\.titleWrap[\s\S]{0,200}runtime/)
   })
 })

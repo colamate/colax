@@ -58,7 +58,7 @@ export function SettingsDrawer(props: {
 }): ReactElement {
   return (
     <Dialog open={props.open} onOpenChange={(open) => !open && props.onClose()}>
-      <DialogContent className={styles.content}>
+      <DialogContent className={cx('wgt-SettingsDrawer', styles.content)}>
         <DialogHeader className={styles.header}>
           <DialogTitle>设置</DialogTitle>
           <DialogDescription>管理账户、外观主题、模型供应商与扩展。</DialogDescription>

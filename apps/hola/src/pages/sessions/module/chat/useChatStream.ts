@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
 import { api } from '../../../../widgets/api/api'
 import { describe } from '../../../../widgets/lib/describe-error'
@@ -51,7 +51,6 @@ export function useChatStream(options: {
   live: ChatLiveSnapshot | null
   stopped: boolean
   streaming: boolean
-  activity: string | null
   canRetry: boolean
   retry: () => void
   historyLoading: boolean
@@ -81,7 +80,6 @@ export function useChatStream(options: {
   const [live, setLive] = useState<ChatLiveSnapshot | null>(null)
   const [stopped, setStopped] = useState(false)
   const [streaming, setStreaming] = useState(false)
-  const [activity, setActivity] = useState<string | null>(null)
   const [historyLoading, setHistoryLoading] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const messageSeq = useRef(0)
@@ -109,12 +107,14 @@ export function useChatStream(options: {
     setAtBottom(near)
   }, [])
 
-  useEffect(() => {
+  // 绘制前贴住尾部：后台运行时的 live 快照更新与本地增量都走同一套跟随，
+  // 避免内容先长高、下一帧再滚动导致「正在处理」上下跳动。
+  useLayoutEffect(() => {
     if (stickRef.current) {
       const node = scrollRef.current
       if (node !== null) node.scrollTop = node.scrollHeight
     }
-  }, [messages, streaming, activity])
+  }, [live, messages, streaming])
 
   const loadHistory = useCallback(
     async (id: string): Promise<void> => {
@@ -168,7 +168,6 @@ export function useChatStream(options: {
       active.controller.abort()
       activeRef.current = null
       setStreaming(false)
-      setActivity(null)
       setMessages((current) => finishStreaming(current))
     }
   }, [selectedId])
@@ -205,23 +204,17 @@ export function useChatStream(options: {
   }, [])
 
   const applyFrame = (frame: ChatFrame): void => {
+    // 状态帧只用于驱动轮询，不再生成第二套进度文案；运行状态由消息尾部统一展示。
     if (frame.type === 'status') {
-      setActivity(
-        frame.status === 'starting'
-          ? '正在启动模型…'
-          : frame.status === 'running'
-            ? '模型正在回复…'
-            : null,
-      )
-    } else if (frame.type === 'assistant') {
+      return
+    }
+    if (frame.type === 'assistant') {
       setMessages((current) => settleMessage(current, 'assistant', frame.text))
     } else if (frame.type === 'assistant-delta') {
-      setActivity('模型正在回复…')
       setMessages((current) => appendDelta(current, 'assistant', frame.text))
     } else if (frame.type === 'reasoning') {
       setMessages((current) => settleMessage(current, 'reasoning', frame.text))
     } else if (frame.type === 'reasoning-delta') {
-      setActivity('模型正在思考…')
       setMessages((current) => appendDelta(current, 'reasoning', frame.text))
     } else if (frame.type === 'tool-call') {
       setMessages((current) => [
@@ -239,7 +232,6 @@ export function useChatStream(options: {
           },
         },
       ])
-      setActivity(`正在调用工具 ${frame.name}…`)
     } else if (frame.type === 'tool-result') {
       setMessages((current) =>
         current.map((item) =>
@@ -260,7 +252,6 @@ export function useChatStream(options: {
     } else if (frame.type === 'stopped') {
       setStopped(true)
       setStreaming(false)
-      setActivity(null)
       setMessages((current) => [
         ...finishStreaming(current),
         {
@@ -273,11 +264,9 @@ export function useChatStream(options: {
     } else if (frame.type === 'error') {
       setError(frame.message)
       setStreaming(false)
-      setActivity(null)
       setMessages((current) => finishStreaming(current))
     } else if (frame.type === 'done') {
       setStreaming(false)
-      setActivity(null)
       setMessages((current) => finishStreaming(current))
     }
   }
@@ -296,7 +285,6 @@ export function useChatStream(options: {
     setError(null)
     setStopped(false)
     setStreaming(true)
-    setActivity('正在启动模型…')
     stickRef.current = true
     setAtBottom(true)
     setMessages((current) => [
@@ -324,7 +312,6 @@ export function useChatStream(options: {
         draftApi.setPendingChat(null)
         draftApi.replaceAttachments([])
         setDetail(result.session)
-        setActivity('正在启动模型…')
       } else if (sessionId !== null && draftApi.pendingAttachments.length > 0) {
         const existing = (detail?.attachments ?? []).map((item) => ({
           name: item.name,
@@ -359,7 +346,6 @@ export function useChatStream(options: {
         activeRef.current = null
       }
       setStreaming(false)
-      setActivity(null)
       setMessages((current) => finishStreaming(current))
       void load()
       if (sessionId !== null && selectedIdRef.current === sessionId) {
@@ -375,13 +361,11 @@ export function useChatStream(options: {
     if (selectedId === null) {
       return
     }
-    setActivity('正在停止…')
     try {
       await api.stopChat(selectedId)
       // 本地 SSE 可能已因切换会话被关闭；主动收口并回读持久事件。
       if (activeRef.current === null) {
         setStreaming(false)
-        setActivity(null)
         void loadHistory(selectedId)
         void load()
       }
@@ -411,7 +395,6 @@ export function useChatStream(options: {
     setStopped(false)
     setError(null)
     setStreaming(true)
-    setActivity('正在重新生成…')
     activeRef.current = { sessionId, controller }
     try {
       await api.regenerateChatMessage(
@@ -426,7 +409,6 @@ export function useChatStream(options: {
     } finally {
       if (activeRef.current?.sessionId === sessionId) activeRef.current = null
       setStreaming(false)
-      setActivity(null)
       setMessages((current) => finishStreaming(current))
       void load()
     }
@@ -443,7 +425,6 @@ export function useChatStream(options: {
     live,
     stopped,
     streaming,
-    activity,
     canRetry: failedPrompt !== null && !streaming,
     retry,
     historyLoading,

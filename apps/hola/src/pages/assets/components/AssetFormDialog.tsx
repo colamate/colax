@@ -45,7 +45,7 @@ export function AssetFormDialog(props: {
         if (!open) props.onClose()
       }}
     >
-      <DialogContent className={styles.content}>
+      <DialogContent className={`wgt-AssetFormDialog ${styles.content}`}>
         <DialogHeader>
           <DialogTitle>{editing?.id === undefined ? '新建资产' : '编辑资产'}</DialogTitle>
           <DialogDescription>Agents 是角色，Skills 是技能，MCP 是外部工具服务。</DialogDescription>

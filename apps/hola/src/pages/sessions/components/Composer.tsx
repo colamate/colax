@@ -10,8 +10,8 @@ import { useRef, type KeyboardEvent, type ReactElement } from 'react'
 import { ArrowUp, Cpu, Folder, Image, Paperclip, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
-import { Spinner } from '@/widgets/ui/spinner'
 import { canSendMessage, type ModelReadiness } from '@/widgets/lib/model-readiness'
+import { cx } from '@/widgets/lib/cx'
 import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import type { AttachmentDraft, ModelSelection } from '../interface/types'
@@ -40,14 +40,14 @@ export interface ModelChoice {
  * 一体化输入区：附件 chips、上方输入、下方工具栏（附件 + 模型选择 + 发送/停止）。
  */
 export function Composer(props: {
+  /** 新会话欢迎态使用 Harness 的两行输入高度，会话内收回到单行高度。 */
+  hero: boolean
   draft: string
   onDraftChange: (value: string) => void
   onComposerKey: (event: KeyboardEvent<HTMLTextAreaElement>) => void
   streaming: boolean
   /** 服务端已判定该会话正在运行（可能来自其他标签页或本地流已断开）。 */
   running: boolean
-  stopped: boolean
-  activity: string | null
   hasSelection: boolean
   currentModelLabel: string
   defaultModelLabel: string
@@ -69,7 +69,7 @@ export function Composer(props: {
 
   return (
     <div
-      className={styles.wrapper}
+      className={cx('wgt-Composer', styles.wrapper)}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault()
@@ -79,7 +79,7 @@ export function Composer(props: {
         }
       }}
     >
-      <div className={styles.composer}>
+      <div className={cx(styles.composer, props.hero && styles.composerHero)}>
         {props.pendingAttachments.length > 0 && (
           <div className={styles.attachments}>
             <div className={styles.chips}>
@@ -128,7 +128,7 @@ export function Composer(props: {
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="icon"
+                size="iconSm"
                 className={styles.toolIcon}
                 aria-label="添加附件"
                 disabled={props.streaming || props.running}
@@ -187,7 +187,7 @@ export function Composer(props: {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    size="icon"
+                    size="iconSm"
                     variant="secondary"
                     className={styles.stop}
                     aria-label="停止生成"
@@ -200,7 +200,7 @@ export function Composer(props: {
               </Tooltip>
             ) : (
               <Button
-                size="icon"
+                size="iconSm"
                 className={styles.send}
                 aria-label="发送"
                 disabled={
@@ -222,19 +222,6 @@ export function Composer(props: {
           <button type="button" className={styles.configLink} onClick={props.onConfigureModel}>
             去配置
           </button>
-        </div>
-      )}
-
-      {(props.streaming || props.running || props.stopped) && (
-        <div className={styles.status}>
-          {props.streaming || props.running ? (
-            <>
-              <Spinner className={styles.spinner} />
-              {props.activity ?? '正在回复…'}
-            </>
-          ) : (
-            <>已停止生成</>
-          )}
         </div>
       )}
     </div>

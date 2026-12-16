@@ -56,7 +56,7 @@ export function Login(props: {
   const message = localError ?? props.error
 
   return (
-    <div className={styles.page}>
+    <div className={`compt-Login ${styles.page}`}>
       <Card className={styles.card}>
         <CardContent className={styles.body}>
           <div className={styles.intro}>

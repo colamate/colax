@@ -13,7 +13,7 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-panel);
   background: var(--c-surface);
-  padding: var(--sp-2-5) var(--sp-3) var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
   box-shadow: var(--shadow-composer);
   transition:
     border-color var(--dur) var(--ease),
@@ -82,15 +82,19 @@
 }
 
 .textarea {
-  min-height: 52px;
-  max-height: 208px;
+  min-height: 36px;
+  max-height: 336px;
   border: 0;
   background: transparent;
-  padding: var(--sp-2) var(--sp-1);
+  padding: var(--sp-1) var(--sp-1) 0;
   font-size: var(--fs-chat);
-  line-height: var(--lh-body);
+  line-height: var(--lh-loose);
   box-shadow: none;
   resize: none;
+}
+
+.composerHero .textarea {
+  min-height: 52px;
 }
 
 .textarea:focus-visible {
@@ -100,27 +104,33 @@
 
 .toolbar {
   display: flex;
+  min-height: var(--icon-btn);
   align-items: center;
   gap: var(--sp-1);
+  margin-top: var(--sp-2);
   padding: 0 var(--sp-0);
 }
 
 .toolIcon {
-  width: 32px;
-  height: 32px;
+  width: var(--icon-btn);
+  height: var(--icon-btn);
   flex-shrink: 0;
   border-radius: var(--r-full);
+  color: var(--c-fg-3);
+}
+
+.toolIcon:hover {
   color: var(--c-fg-2);
 }
 
 .modelTrigger {
-  height: 32px;
+  height: var(--icon-btn);
   gap: var(--sp-1-5);
   border-radius: var(--r-full);
-  padding: 0 var(--sp-2-5);
-  font-size: var(--fs-sm);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-md);
   font-weight: 400;
-  color: var(--c-fg-2);
+  color: var(--c-fg-3);
 }
 
 .modelTrigger:hover {
@@ -135,38 +145,35 @@
 }
 
 .send {
-  width: 34px;
-  height: 34px;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
   flex-shrink: 0;
   border-radius: var(--r-full);
   box-shadow: none;
 }
 
+/* 禁用态保留强调色底，由按钮基线的 0.5 透明度表达不可用，和 Harness 一致。 */
 .send:disabled {
-  background: var(--c-sunken);
-  color: var(--c-fg-2);
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
 }
 
 .stop {
-  width: 34px;
-  height: 34px;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
   flex-shrink: 0;
   border-radius: var(--r-full);
 }
 
 .status {
   display: flex;
+  min-height: var(--sp-5);
   align-items: center;
   justify-content: center;
   gap: var(--sp-1-5);
   margin-top: var(--sp-2);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.spinner {
-  width: 12px;
-  height: 12px;
+  font-size: var(--fs-md);
+  color: var(--c-fg-3);
 }
 
 .checkIcon {
@@ -223,7 +230,7 @@
 
 .contextChip {
   display: flex;
-  height: 28px;
+  height: var(--icon-btn);
   max-width: 46%;
   flex-shrink: 1;
   align-items: center;
@@ -233,8 +240,8 @@
   border-radius: var(--r-full);
   background: transparent;
   padding: 0 var(--sp-2);
-  color: var(--c-fg-2);
-  font-size: var(--fs-sm);
+  color: var(--c-fg-3);
+  font-size: var(--fs-md);
   white-space: nowrap;
 }
 
@@ -244,8 +251,8 @@
 }
 
 .contextChip svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
 }
 

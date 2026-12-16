@@ -28,7 +28,7 @@ import {
   type TurnOutcome,
 } from '../../../widgets/lib/chat-turns'
 import { formatDurationMs, timeLabel } from '../../../widgets/lib/format'
-import styles from './MessageThread.module.css'
+import styles from './ProcessRows.module.css'
 import { ProcessGroupView } from './ProcessGroupView'
 
 function turnDuration(turn: AssistantTurn, now: number): string | null {
@@ -82,7 +82,8 @@ export function TurnView(props: {
   const hasProcess = groups.length > 0
   const outcome = turnOutcome(turn)
   const hasReply = turn.parts.some((part) => part.kind === 'reply')
-  const showHead = hasProcess || (outcome !== 'reply' && turn.user !== null)
+  // 与 Harness 一致：运行中只保留尾部单一状态；过程头在轮次结束后才出现。
+  const showHead = turn.completed && (hasProcess || (outcome !== 'reply' && turn.user !== null))
   // 失败与空结果默认展开过程，让用户能直接看到最后一轮实际发生了什么。
   const turnOpen = turnOverride ?? (!turn.completed || outcome === 'empty' || outcome === 'error')
   const duration = turnDuration(turn, now)
@@ -100,7 +101,7 @@ export function TurnView(props: {
   const isRegenerateTarget = !props.streaming && props.isLast && turn.user !== null
 
   return (
-    <div className={styles.turn}>
+    <div className={cx('wgt-TurnView', styles.turn)}>
       {showHead && (
         <div className={styles.turnHead}>
           <button
@@ -126,7 +127,6 @@ export function TurnView(props: {
               {turnOpen ? <ChevronDown /> : <ChevronRight />}
             </span>
           </button>
-          <span className={styles.turnRule} />
         </div>
       )}
 
@@ -182,37 +182,39 @@ export function TurnView(props: {
         </div>
       )}
 
-      <div className={styles.turnMeta}>
-        <span>{timeLabel(turn.endedAt)}</span>
-        {completionSeconds !== null && (
-          <span data-testid="message-duration">完成 · {completionSeconds}s</span>
-        )}
-        {turn.toolCount > 0 && <span>{turn.toolCount} 个工具</span>}
-        {conclusion !== '' && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={styles.metaButton}
-            aria-label="复制 AI 消息"
-            onClick={() => props.onCopyText(conclusion)}
-          >
-            <Copy />
-            复制
-          </Button>
-        )}
-        {isRegenerateTarget && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={styles.metaButton}
-            aria-label="重新生成"
-            onClick={props.onRegenerate}
-          >
-            <RefreshCw />
-            重新生成
-          </Button>
-        )}
-      </div>
+      {turn.completed && (
+        <div className={styles.turnMeta}>
+          <span>{timeLabel(turn.endedAt)}</span>
+          {completionSeconds !== null && (
+            <span data-testid="message-duration">完成 · {completionSeconds}s</span>
+          )}
+          {turn.toolCount > 0 && <span>{turn.toolCount} 个工具</span>}
+          {conclusion !== '' && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={styles.metaButton}
+              aria-label="复制 AI 消息"
+              onClick={() => props.onCopyText(conclusion)}
+            >
+              <Copy />
+              复制
+            </Button>
+          )}
+          {isRegenerateTarget && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={styles.metaButton}
+              aria-label="重新生成"
+              onClick={props.onRegenerate}
+            >
+              <RefreshCw />
+              重新生成
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

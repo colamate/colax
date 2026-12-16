@@ -74,7 +74,7 @@ export function ProjectGroup(props: {
     props.onDeleteProject !== undefined
 
   return (
-    <div className={styles.group}>
+    <div className={cx('wgt-ProjectGroup', styles.group)}>
       <div className={cx(styles.head, menuOpen && styles.menuOpen)}>
         <Tooltip>
           <TooltipTrigger asChild>

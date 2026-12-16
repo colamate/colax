@@ -1,0 +1,44 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 统一图标基座：尺寸只取 --icon-* 令牌，颜色继承 currentColor。 */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.xs {
+  width: var(--icon-xs);
+  height: var(--icon-xs);
+}
+
+.inherit {
+  width: 1em;
+  height: 1em;
+}
+
+/* 加载态旋转：属于必要反馈，与 spinner 同步、在减少动态效果下仍保留。 */
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+/* CSS Modules 会把动画名改写成局部名；本地声明 keyframes 才能命中。 */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
