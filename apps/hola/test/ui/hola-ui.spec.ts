@@ -296,6 +296,58 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('消息反馈：赞/踩打开弹窗提交分类与说明，裸 /feedback 打开且不发送', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    await input.fill('请给出可反馈的回答')
+    await input.press('Enter')
+    await expect(
+      page
+        .getByRole('main')
+        .getByText('这是本地体验模型的自动回复，用于验证完成用时与消息状态。', { exact: true }),
+    ).toBeVisible({ timeout: 90_000 })
+
+    await page.getByTestId('feedback-like').click()
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible()
+    await page.getByTestId('feedback-category').filter({ hasText: '回答准确' }).click()
+    await page.getByTestId('feedback-note').fill('很有帮助')
+    await page.getByTestId('feedback-submit').click()
+    await expect(page.getByTestId('feedback-dialog')).toHaveCount(0)
+
+    const sessionId = await page.evaluate(() =>
+      new URLSearchParams(window.location.search).get('session_id'),
+    )
+    expect(sessionId, '发送后地址栏应带 session_id').toBeTruthy()
+    const listed = await request.get(`${API_URL}/openbot/chat/sessions/${sessionId}/feedback`, {
+      headers: { authorization: `Bearer ${account!.accessToken}` },
+    })
+    const feedback = (await listed.json()).feedback as Array<{
+      rating: string
+      category: string | null
+      note: string | null
+    }>
+    expect(feedback.at(-1)).toMatchObject({
+      rating: 'like',
+      category: '回答准确',
+      note: '很有帮助',
+    })
+
+    await input.fill('/feedback ')
+    await input.press('Enter')
+    await expect(page.getByTestId('feedback-dialog')).toBeVisible()
+    await expect(input).toHaveValue('')
+    await page.getByTestId('feedback-rating-dislike').click()
+    await page.getByRole('button', { name: '取消', exact: true }).last().click()
+    await expect(page.getByTestId('feedback-dialog')).toHaveCount(0)
+  })
+
   test('附件上传：草稿预览、发送上传、图片消息展示与灯箱、刷新后仍可见', async ({
     page,
     request,

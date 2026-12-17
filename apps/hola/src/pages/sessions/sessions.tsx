@@ -49,6 +49,9 @@ import { Inspector } from './components/Inspector'
 import { ApprovalPanel } from './components/ApprovalPanel'
 import { QuestionPanel } from './components/QuestionPanel'
 import { GoalPanel } from './components/GoalPanel'
+import { FeedbackDialog } from './components/FeedbackDialog'
+import { useSessionFeedback } from './module/chat/useSessionFeedback'
+import type { FeedbackRating } from './lib/feedback'
 import styles from './sessions.module.css'
 
 /**
@@ -69,6 +72,8 @@ export function Sessions(props: {
   const data = useSessionData()
   const shell = useWorkspaceShell(data.selectedId)
   const [riskPreset, setRiskPreset] = useState<PermissionPresetId | null>(null)
+  const [feedbackTarget, setFeedbackTarget] = useState<{ rating: FeedbackRating } | null>(null)
+  const feedback = useSessionFeedback(data.selectedId)
   const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
   // 后端运行状态同时驱动输入门禁与实时进度轮询。
   const sessionRunning = data.selected?.runtimeState === 'running'
@@ -268,6 +273,7 @@ export function Sessions(props: {
       onChoosePermission={requestPermission}
       planMode={data.selected?.planMode === true}
       onExitPlanMode={() => void data.setPlanMode(false)}
+      onOpenFeedback={() => setFeedbackTarget({ rating: 'like' })}
       onRunCommand={(line) => void chat.send(line)}
       onSend={() => void chat.send()}
       onStop={() => void chat.stopGeneration()}
@@ -463,6 +469,8 @@ export function Sessions(props: {
                     onCopyText={(text) => void copyText(text)}
                     onQuoteText={(text) => chat.setDraft(appendQuote(chat.draft, text))}
                     onRegenerate={() => void chat.regenerate()}
+                    onFeedback={(rating) => setFeedbackTarget({ rating })}
+                    feedbackFor={feedback.ratingFor}
                   />
                 )}
               </div>
@@ -531,6 +539,17 @@ export function Sessions(props: {
         inspector={inspector}
         data={data}
         mutations={mutations}
+      />
+
+      <FeedbackDialog
+        open={feedbackTarget !== null}
+        initialRating={feedbackTarget?.rating ?? 'like'}
+        onOpenChange={(open) => {
+          if (!open) setFeedbackTarget(null)
+        }}
+        onSubmit={async (input) => {
+          await feedback.submitFeedback(input)
+        }}
       />
 
       <ConfirmDialog

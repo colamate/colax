@@ -164,6 +164,9 @@ pnpm build
   与 `GET /sessions/:id/files/:fileId/content` 提供上传与鉴权读取；消息附件引用写入 `chat/user` 事件并进入历史，
   前端草稿显示缩略图、发送时上传（失败保留草稿可重试）、消息图片走鉴权 object URL 与灯箱，
   当前模型不支持图片时拒绝图片附件。
+- v0.38.0 起消息反馈：`chat.feedback.ts` 读写 `chat/feedback` 日志事件（不进入 `/messages` 历史与模型上下文），
+  `GET/POST /openbot/chat/sessions/:id/feedback` 提供列表与提交；最终回复 action strip 增加赞/踩，
+  `FeedbackDialog` 支持评分切换、分类与说明；裸 `/feedback` 客户端打开弹窗且不发消息。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

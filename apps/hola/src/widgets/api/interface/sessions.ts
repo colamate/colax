@@ -87,6 +87,16 @@ export interface ChatNotice {
   readonly instructions?: string
 }
 
+/** 消息反馈记录（只写日志事件，不进入模型上下文）。 */
+export interface MessageFeedback {
+  readonly id: number
+  readonly messageId: number | null
+  readonly rating: 'like' | 'dislike'
+  readonly category: string | null
+  readonly note: string | null
+  readonly createdAt: string
+}
+
 /** 消息附件引用：fileId 指向会话上传文件，previewUrl 仅本地乐观消息使用。 */
 export interface ChatAttachment {
   readonly fileId?: string

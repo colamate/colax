@@ -22,7 +22,8 @@ import {
   holdQuestion,
   listPendingQuestions,
 } from '../../../widgets/chat/chat.questions.js'
-import { SendChatMessageSchema } from './chat.schemas.js'
+import { FeedbackSchema, SendChatMessageSchema } from './chat.schemas.js'
+import { createFeedback, listFeedback } from '../../../widgets/chat/chat.feedback.js'
 import {
   lastUserText,
   listChatMessages,
@@ -102,6 +103,22 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
   app.get('/commands', async () => ({ commands: listChatCommands() }))
+
+  app.get('/sessions/:id/feedback', async (request) => {
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerIdOf(request), id)
+    return { feedback: await listFeedback(session.id) }
+  })
+
+  app.post('/sessions/:id/feedback', async (request, reply) => {
+    const ownerId = ownerIdOf(request)
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerId, id)
+    const input = parseInput(FeedbackSchema, request.body)
+    return reply.code(201).send({
+      feedback: await createFeedback(ownerId, session.id, input),
+    })
+  })
 
   app.get('/sessions/:id/approvals', async (request) => {
     const { id } = request.params as { id: string }
