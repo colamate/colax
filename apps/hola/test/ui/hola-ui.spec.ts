@@ -262,6 +262,25 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
  * AC-06 需要真实完成一轮回复才有「完成 · Xs」。用例自起本地 OpenAI 兼容 stub，
  * 通过供应商接口接入，再用 UI 发送一条消息；未配置真实 API key 也能跑。
  */
+test.describe('新建会话回归', () => {
+  test('新建会话后刷新列表不会自动跳回第一个会话', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '已有历史会话')
+    createdSessionIds.push(sessionId)
+    await page.reload()
+    await expect(page.getByRole('button', { name: /已有历史会话/ }).first()).toBeVisible()
+
+    await page.getByRole('button', { name: '新建会话' }).filter({ hasText: '新会话' }).click()
+    await expect(page.getByText('今天想推进什么？')).toBeVisible()
+
+    // 手动触发一次列表刷新，再等待超过轮询周期：草稿态必须保持，不能被第一条会话劫持。
+    await page.getByRole('button', { name: '视图选项' }).click()
+    await page.getByRole('menuitem', { name: '刷新会话' }).click()
+    await page.waitForTimeout(1500)
+    await expect(page.getByText('今天想推进什么？')).toBeVisible()
+    expect(page.url()).not.toContain('session_id=')
+  })
+})
+
 test.describe('AC-06 消息完成用时', () => {
   const MOCK_PORT = 4699
   const MOCK_BASE = `http://127.0.0.1:${MOCK_PORT}/v1`

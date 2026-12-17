@@ -73,6 +73,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Initialize DSH SDK profile
+        run: DSH_HOME="$PWD/.dsh" ./node_modules/.bin/dsh --profile sdk --help
+
       - name: Migrate & seed
         run: pnpm --filter @colax/server db:seed
 
