@@ -151,6 +151,9 @@ pnpm build
   但保留补答、延时续期、回合取消清理）；`GET/POST /openbot/chat/sessions/:id/questions` 提供读取、回答与 hold；
   SSE 增加 question-* 帧；前端 `useChatQuestions` + `QuestionPanel` 与输入区并存，草稿存
   `colax.hola.question-drafts.v1`。
+- v0.34.0 起支持权限预设（只读/工作区可写/完全访问）：`hola_sessions.permission_preset` 持久化，
+  创建/更新接口接受 `permissionPreset`，`/permission <preset>` 成功后同步落库；偏好新增
+  `defaultPermission`；输入区权限 chip 与设置默认权限切换，完全访问需二次确认。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

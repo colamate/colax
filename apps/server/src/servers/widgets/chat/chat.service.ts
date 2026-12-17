@@ -20,7 +20,8 @@ import {
   markSessionRunning,
 } from './chat-status.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
-import { appendEvent } from '../session/session.service.js'
+import { appendEvent, setSessionPermissionPreset } from '../session/session.service.js'
+import { isPermissionPresetId } from './chat.permissions.js'
 import { ensureRuntime } from './chat.runtime.js'
 import { suggestSessionTitle } from './title.service.js'
 import { parseSlashCommand } from './chat.commands.js'
@@ -422,6 +423,9 @@ export async function streamChat(
         (result as { kind?: unknown }).kind === 'command'
       if (!handled) {
         throw new Error(`命令 /${slashCommand.command.name} 未被 Host 执行`)
+      }
+      if (slashCommand.command.name === 'permission' && isPermissionPresetId(slashCommand.args)) {
+        await setSessionPermissionPreset(ownerId, session.id, slashCommand.args)
       }
       waitFor = commandDone
     } else {

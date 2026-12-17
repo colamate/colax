@@ -16,6 +16,7 @@ import type {
   QuestionAnswer,
   SessionDetail,
 } from '../../../../widgets/api/interface/sessions'
+import type { PermissionPresetId } from '../../../../common/config/permissions'
 import type { AttachmentDraft } from '../../interface/types'
 import { stepNewer, stepOlder, userTextsOf } from '../../lib/draft-history'
 import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
@@ -46,6 +47,8 @@ export function useSessionChat(options: {
   readiness: ModelReadiness
   /** 后端判定该会话正在运行（可能来自其他标签页或已断开的 SSE）。 */
   running: boolean
+  /** 新建会话时写入的默认权限预设。 */
+  defaultPermission: PermissionPresetId
 }): {
   messages: ChatMessage[]
   live: ChatLiveSnapshot | null
@@ -90,6 +93,7 @@ export function useSessionChat(options: {
     setError,
     readiness,
     running,
+    defaultPermission,
   } = options
   const draft = useChatDraft({ selectedId })
   const stream = useChatStream({
@@ -102,6 +106,7 @@ export function useSessionChat(options: {
     setError,
     readiness,
     running,
+    defaultPermission,
     draft: {
       draft: draft.draft,
       setDraft: draft.setDraft,

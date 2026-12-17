@@ -5,11 +5,13 @@
  * Write By: AI
  */
 
-import { useEffect, useMemo, type ReactElement } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { ChevronDown } from 'lucide-react'
 
 import { Alert } from '@/widgets/ui/alert'
 import { Button } from '@/widgets/ui/button'
+import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
+import { PERMISSION_PRESETS, type PermissionPresetId } from '../../common/config/permissions'
 import { Sheet, SheetContent } from '@/widgets/ui/sheet'
 import { Spinner } from '@/widgets/ui/spinner'
 import { copyText } from '../../widgets/lib/clipboard'
@@ -65,6 +67,7 @@ export function Sessions(props: {
 }): ReactElement {
   const data = useSessionData()
   const shell = useWorkspaceShell(data.selectedId)
+  const [riskPreset, setRiskPreset] = useState<PermissionPresetId | null>(null)
   const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
   // 后端运行状态同时驱动输入门禁与实时进度轮询。
   const sessionRunning = data.selected?.runtimeState === 'running'
@@ -78,6 +81,7 @@ export function Sessions(props: {
     setError: data.setError,
     readiness,
     running: sessionRunning,
+    defaultPermission: props.preferences.defaultPermission,
   })
   const mutations = useSessionMutations({ data, chat })
   useSidebarShortcuts({
@@ -206,6 +210,23 @@ export function Sessions(props: {
     />
   )
 
+  const currentPermission = data.selected?.permissionPreset ?? props.preferences.defaultPermission
+  const applyPermission = (preset: PermissionPresetId): void => {
+    if (data.selectedId === null) {
+      props.onPreferencesChange({ ...props.preferences, defaultPermission: preset })
+      return
+    }
+    void data.choosePermission(preset)
+  }
+  const requestPermission = (preset: PermissionPresetId): void => {
+    const definition = PERMISSION_PRESETS.find((item) => item.id === preset)
+    if (definition?.risk === true) {
+      setRiskPreset(preset)
+      return
+    }
+    applyPermission(preset)
+  }
+
   const composer = (
     <Composer
       hero={data.selected === null}
@@ -233,6 +254,8 @@ export function Sessions(props: {
       onRemoveAttachment={(index) => chat.removeAttachment(index)}
       onAddFiles={(files) => chat.addFiles(files)}
       onChooseModel={(next) => void data.chooseModel(next)}
+      permission={currentPermission}
+      onChoosePermission={requestPermission}
       onRunCommand={(line) => void chat.send(line)}
       onSend={() => void chat.send()}
       onStop={() => void chat.stopGeneration()}
@@ -468,6 +491,21 @@ export function Sessions(props: {
         inspector={inspector}
         data={data}
         mutations={mutations}
+      />
+
+      <ConfirmDialog
+        open={riskPreset !== null}
+        title="确认启用完全访问权限"
+        description="完全访问允许代理执行命令并访问工作区外资源，请确认仅在可信会话中使用。"
+        confirmText="仍然启用"
+        onOpenChange={(open) => {
+          if (!open) setRiskPreset(null)
+        }}
+        onConfirm={() => {
+          const preset = riskPreset
+          setRiskPreset(null)
+          if (preset !== null) applyPermission(preset)
+        }}
       />
     </div>
   )

@@ -195,6 +195,12 @@ export const holaSessions = mysqlTable(
       onDelete: 'set null',
     }),
     workspaceDir: varchar('workspace_dir', { length: 1024 }),
+    /** 会话级权限预设；null 表示沿用新建会话的客户端默认偏好。 */
+    permissionPreset: mysqlEnum('permission_preset', [
+      'read-only',
+      'workspace-write',
+      'full-access',
+    ]),
     status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
     /**
      * 软删除标记：产品会话不物理删除，误删后仍可审计；所有读取都会过滤该字段。

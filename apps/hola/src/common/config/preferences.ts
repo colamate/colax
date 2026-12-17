@@ -6,6 +6,11 @@
  */
 
 import type { Locale } from '../i18n/messages'
+import {
+  DEFAULT_PERMISSION_PRESET,
+  isPermissionPresetId,
+  type PermissionPresetId,
+} from './permissions'
 
 /** 产品偏好只属于当前浏览器，无需同步到服务端。 */
 export const PREFERENCES_KEY = 'colax.hola.preferences.v1'
@@ -45,6 +50,8 @@ export interface Preferences {
   collapseTiming: CollapseTiming
   foldedReplies: FoldedReplies
   locale: Locale
+  /** 新建会话的默认权限预设；已有会话可在输入区单独切换。 */
+  defaultPermission: PermissionPresetId
 }
 
 /** 首次访问或存储损坏时使用的默认偏好。 */
@@ -58,6 +65,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   collapseTiming: 'completion',
   foldedReplies: 'all',
   locale: 'zh',
+  defaultPermission: DEFAULT_PERMISSION_PRESET,
 }
 
 /**
@@ -136,6 +144,9 @@ export function parsePreferences(raw: string | null | undefined): Preferences {
         ? parsed.foldedReplies
         : DEFAULT_PREFERENCES.foldedReplies,
       locale: parsed.locale === 'en' ? 'en' : 'zh',
+      defaultPermission: isPermissionPresetId(parsed.defaultPermission)
+        ? parsed.defaultPermission
+        : DEFAULT_PREFERENCES.defaultPermission,
     }
   } catch {
     return DEFAULT_PREFERENCES

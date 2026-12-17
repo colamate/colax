@@ -19,6 +19,7 @@ import type {
   QuestionAnswer,
   SessionDetail,
 } from '../../../../widgets/api/interface/sessions'
+import type { PermissionPresetId } from '../../../../common/config/permissions'
 import type { AttachmentDraft } from '../../interface/types'
 import { finishStreaming } from '../../lib/chat-stream'
 import { createSteeringQueue } from '../../lib/steering-queue'
@@ -51,6 +52,8 @@ export function useChatStream(options: {
   readiness: ModelReadiness
   /** 后端判定该会话正在运行（可能来自其他标签页或已断开的 SSE）。 */
   running: boolean
+  /** 新建会话时写入的默认权限预设。 */
+  defaultPermission: PermissionPresetId
   draft: ChatDraftHandle
 }): {
   messages: ChatMessage[]
@@ -89,6 +92,7 @@ export function useChatStream(options: {
     setError,
     readiness,
     running,
+    defaultPermission,
     draft: draftApi,
   } = options
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -339,6 +343,7 @@ export function useChatStream(options: {
           title: '新对话',
           projectId: draftTarget.projectId,
           workspaceDir: draftTarget.workspaceDir,
+          permissionPreset: defaultPermission,
           attachments: draftApi.pendingAttachments.map((item) => ({
             name: item.name,
             path: item.path,

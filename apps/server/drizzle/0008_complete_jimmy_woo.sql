@@ -1,0 +1,1 @@
+ALTER TABLE `hola_sessions` ADD `permission_preset` enum('read-only','workspace-write','full-access');
