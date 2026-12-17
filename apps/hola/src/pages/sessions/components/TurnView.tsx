@@ -185,7 +185,11 @@ export function TurnView(props: {
         ))}
 
       {shownReplies.map((part) => (
-        <div key={`reply-${part.message.id}`} className={styles.reply}>
+        <div
+          key={`reply-${part.message.id}`}
+          className={styles.reply}
+          data-message-copy={part.message.text}
+        >
           <Markdown onOpenFile={props.onOpenFile}>{part.message.text}</Markdown>
         </div>
       ))}

@@ -40,6 +40,7 @@ import { ConversationMarks } from './components/ConversationMarks'
 import { buildConversationMarks } from './lib/conversation-marks'
 import { chatPresentationOf } from './lib/chat-presentation'
 import { conversationUsage, formatOutputSpeed, formatTokenCount } from './lib/turn-stats'
+import { appendQuote } from './lib/quote'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
 import { ProjectDialog } from './components/dialogs/ProjectDialog'
@@ -497,6 +498,7 @@ export function Sessions(props: {
                     presentation={presentation}
                     onOpenFile={openFileInRightbar}
                     onCopyText={(text) => void copyText(text)}
+                    onQuoteText={(text) => chat.setDraft(appendQuote(chat.draft, text))}
                     onRegenerate={() => void chat.regenerate()}
                   />
                 )}

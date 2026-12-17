@@ -5,8 +5,8 @@
  * Write By: AI
  */
 
-import { CircleAlert, Copy, Square } from 'lucide-react'
-import { useEffect, useState, type ReactElement } from 'react'
+import { CircleAlert, Copy, Quote, Square } from 'lucide-react'
+import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react'
 
 import { timeLabel } from '../../../widgets/lib/format'
 import type { ConversationItem } from '../../../widgets/lib/chat-turns'
@@ -15,6 +15,13 @@ import { runningLabel } from '../lib/running-status'
 import styles from './MessageThread.module.css'
 import { RunningStatus } from './RunningStatus'
 import { TurnView } from './TurnView'
+
+/** 右键菜单：记录点击位置与待复制/引用的文本。 */
+interface MessageMenuState {
+  readonly x: number
+  readonly y: number
+  readonly text: string
+}
 
 /** 每秒刷新一次时间，仅用于进行中轮次的已用时长。 */
 function useNow(active: boolean): number {
@@ -58,12 +65,49 @@ export function MessageThread(props: {
   presentation: ChatPresentation
   onOpenFile?: (path: string, line: number | null) => void
   onCopyText: (text: string) => void
+  onQuoteText?: (text: string) => void
   onRegenerate: () => void
 }): ReactElement {
   const now = useNow(props.streaming)
   const lastKey = lastTurnKey(props.conversation)
+  const [menu, setMenu] = useState<MessageMenuState | null>(null)
+
+  useEffect(() => {
+    if (menu === null) return undefined
+    const close = (): void => setMenu(null)
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menu])
+
+  const openContextMenu = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    const selection = window.getSelection()?.toString().trim() ?? ''
+    let text = selection
+    if (text === '') {
+      const copyTarget = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+        '[data-message-copy]',
+      )
+      text = copyTarget?.dataset.messageCopy?.trim() ?? ''
+    }
+    if (text === '') return
+    event.preventDefault()
+    setMenu({
+      x: Math.min(event.clientX, Math.max(8, window.innerWidth - 160)),
+      y: Math.min(event.clientY, Math.max(8, window.innerHeight - 96)),
+      text,
+    })
+  }
+
   return (
-    <div className={`wgt-MessageThread ${styles.thread}`}>
+    <div className={`wgt-MessageThread ${styles.thread}`} onContextMenu={openContextMenu}>
       {props.hasMoreHistory && (
         <button
           type="button"
@@ -100,7 +144,9 @@ export function MessageThread(props: {
             {turn.user !== null && (
               <div className={styles.userRow}>
                 <div className={styles.userLine}>
-                  <div className={styles.userBubble}>{turn.user.text}</div>
+                  <div className={styles.userBubble} data-message-copy={turn.user.text}>
+                    {turn.user.text}
+                  </div>
                 </div>
                 <div className={styles.userMeta}>
                   <span>{timeLabel(turn.user.createdAt)}</span>
@@ -130,6 +176,42 @@ export function MessageThread(props: {
         )
       })}
       {props.streaming && <RunningStatus label={runningLabel(props.conversation, now)} />}
+      {menu !== null && (
+        <div
+          className={styles.contextMenu}
+          role="menu"
+          data-testid="message-context-menu"
+          style={{ left: menu.x, top: menu.y }}
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.contextMenuItem}
+            onClick={() => {
+              props.onCopyText(menu.text)
+              setMenu(null)
+            }}
+          >
+            <Copy />
+            复制
+          </button>
+          {props.onQuoteText !== undefined && (
+            <button
+              type="button"
+              role="menuitem"
+              className={styles.contextMenuItem}
+              onClick={() => {
+                props.onQuoteText?.(menu.text)
+                setMenu(null)
+              }}
+            >
+              <Quote />
+              引用
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

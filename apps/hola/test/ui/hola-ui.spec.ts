@@ -332,6 +332,12 @@ test.describe('AC-06 消息完成用时', () => {
       '回复页脚必须标注实际生成模型，便于确认模型切换生效',
     ).toContainText('mock-chat')
 
+    // 右键消息支持复制与引用：引用内容以 Markdown blockquote 写入输入框草稿。
+    await page.getByText('请用一句话确认 UI 冒烟链路。', { exact: true }).click({ button: 'right' })
+    await expect(page.getByTestId('message-context-menu')).toBeVisible()
+    await page.getByRole('menuitem', { name: '引用' }).click()
+    await expect(page.getByLabel('消息输入框')).toHaveValue(/> 请用一句话确认 UI 冒烟链路。/)
+
     const copyUser = page.getByRole('button', { name: '复制用户消息' }).last()
     await expect(copyUser, '最新一轮用户消息必须提供复制入口').toBeVisible()
     const userMeta = await copyUser.evaluate((element) => ({
