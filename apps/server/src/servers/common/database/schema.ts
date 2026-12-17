@@ -201,6 +201,10 @@ export const holaSessions = mysqlTable(
       'workspace-write',
       'full-access',
     ]),
+    /** 计划模式开关：开启后的助手回复保存为待审阅计划文档。 */
+    planMode: boolean('plan_mode').notNull().default(false),
+    planDocument: text('plan_document'),
+    planStatus: mysqlEnum('plan_status', ['pending', 'approved', 'rejected', 'dismissed']),
     status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
     /**
      * 软删除标记：产品会话不物理删除，误删后仍可审计；所有读取都会过滤该字段。

@@ -296,6 +296,36 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('计划模式：/plan 进入计划模式，回复生成计划文档并在右侧栏批准', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    await input.fill('/plan ')
+    await input.press('Enter')
+    await expect(page.getByText('已进入计划模式').first()).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('composer-chip-plan')).toBeVisible()
+
+    await input.fill('请制定上线计划')
+    await input.press('Enter')
+    await expect(
+      page
+        .getByRole('main')
+        .getByText('这是本地体验模型的自动回复，用于验证完成用时与消息状态。', { exact: true }),
+    ).toBeVisible({ timeout: 90_000 })
+
+    await expect(page.getByTestId('plan-panel')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByTestId('plan-status')).toContainText('待审阅')
+    await page.getByTestId('plan-approve').click()
+    await expect(page.getByTestId('plan-status')).toContainText('已批准')
+    await expect(page.getByTestId('composer-chip-plan')).toHaveCount(0)
+  })
+
   test('权限预设：输入区切换需路径确认，默认权限写入偏好', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '权限预设回归')
     createdSessionIds.push(sessionId)

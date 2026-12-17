@@ -5,7 +5,14 @@
  * Write By: AI
  */
 
-import type { SessionDetail, SessionDraft, SessionEvent, SessionItem } from '../interface/sessions'
+import type {
+  PlanStatus,
+  SessionDetail,
+  SessionDraft,
+  SessionEvent,
+  SessionItem,
+  SessionPlanState,
+} from '../interface/sessions'
 import { request } from '../lib/client'
 
 /** 会话与事件接口。 */
@@ -48,6 +55,20 @@ export const sessionsApi = {
       method: 'POST',
       body: JSON.stringify({ ids }),
     })
+  },
+
+  setPlanMode(id: string, enabled: boolean): Promise<{ plan: SessionPlanState }> {
+    return request<{ plan: SessionPlanState }>(`/sessions/${encodeURIComponent(id)}/plan/mode`, {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
+    })
+  },
+
+  decidePlan(id: string, decision: PlanStatus): Promise<{ plan: SessionPlanState }> {
+    return request<{ plan: SessionPlanState }>(
+      `/sessions/${encodeURIComponent(id)}/plan/decision`,
+      { method: 'POST', body: JSON.stringify({ decision }) },
+    )
   },
 
   listEvents(id: string): Promise<{ events: SessionEvent[] }> {

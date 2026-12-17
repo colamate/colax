@@ -20,16 +20,20 @@ import {
   BatchDeleteSessionsSchema,
   CreateSessionSchema,
   ListSessionsQuerySchema,
+  PlanDecisionSchema,
+  PlanModeSchema,
   UpdateSessionSchema,
 } from '../../../widgets/session/session.schemas.js'
 import {
   appendEvent,
   createSession,
+  decideSessionPlan,
   deleteSession,
   deleteSessions,
   getSession,
   listEvents,
   listSessions,
+  setSessionPlanMode,
   updateSession,
 } from '../../../widgets/session/session.service.js'
 
@@ -103,6 +107,18 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const query = parseInput(WorkspaceFileQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return readWorkspaceFile(session, query.path)
+  })
+
+  app.post('/:id/plan/mode', async (request) => {
+    const { id } = request.params as { id: string }
+    const input = parseInput(PlanModeSchema, request.body)
+    return { plan: await setSessionPlanMode(ownerIdOf(request), id, input.enabled) }
+  })
+
+  app.post('/:id/plan/decision', async (request) => {
+    const { id } = request.params as { id: string }
+    const input = parseInput(PlanDecisionSchema, request.body)
+    return { plan: await decideSessionPlan(ownerIdOf(request), id, input.decision) }
   })
 
   app.get('/:id/events', async (request) => {

@@ -5,13 +5,26 @@
  * Write By: AI
  */
 
-import { ChevronRight, Eye, EyeOff, File, Folder, FolderOpen, RefreshCw, X } from 'lucide-react'
+import {
+  ChevronRight,
+  Eye,
+  EyeOff,
+  File,
+  Folder,
+  FolderOpen,
+  ListChecks,
+  RefreshCw,
+  X,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 
+import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
+import { Markdown } from '@/widgets/ui/markdown'
 import { Spinner } from '@/widgets/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { api } from '../../../widgets/api/api'
+import type { PlanStatus } from '../../../widgets/api/interface/sessions'
 import type { WorkspaceEntry, WorkspaceFile } from '../../../widgets/api/interface/workspace'
 import { describe } from '../../../widgets/lib/describe-error'
 import { cx } from '../../../widgets/lib/cx'
@@ -28,12 +41,25 @@ interface PreviewTab {
   readonly path: string
 }
 
-type Tab = FilesTab | PreviewTab
+interface PlanTab {
+  readonly key: 'plan'
+  readonly title: '计划'
+}
+
+type Tab = FilesTab | PreviewTab | PlanTab
 
 const FILES_TAB: FilesTab = { key: 'files', title: '文件' }
+const PLAN_TAB: PlanTab = { key: 'plan', title: '计划' }
+
+const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
+  pending: '待审阅',
+  approved: '已批准',
+  rejected: '已驳回',
+  dismissed: '已忽略',
+}
 
 function isPreview(tab: Tab): tab is PreviewTab {
-  return tab.key !== 'files'
+  return tab.key !== 'files' && tab.key !== 'plan'
 }
 
 /**
@@ -45,6 +71,9 @@ export function RightSidebar(props: {
   sessionId: string | null
   /** 从对话文件链接发起的打开请求；seq 变化时即使路径相同也重新定位。 */
   request?: { path: string; line: number | null; seq: number } | null
+  /** 当前会话计划文档；存在时保证右侧栏有「计划」标签并自动激活。 */
+  plan?: { document: string; status: PlanStatus | null } | null
+  onPlanDecision?: (decision: PlanStatus) => void
   onClose: () => void
 }): ReactElement | null {
   const [tabs, setTabs] = useState<Tab[]>([FILES_TAB])
@@ -93,6 +122,15 @@ export function RightSidebar(props: {
     setFiles({})
     setPreviewError(null)
   }, [sessionId])
+
+  const planDocument = props.plan?.document ?? null
+  useEffect(() => {
+    if (!props.open || sessionId === null || planDocument === null || planDocument === '') return
+    setTabs((current) =>
+      current.some((tab) => tab.key === 'plan') ? current : [...current, PLAN_TAB],
+    )
+    setActiveKey('plan')
+  }, [props.open, sessionId, planDocument])
 
   const loadDirectory = useCallback(
     async (path?: string): Promise<void> => {
@@ -148,8 +186,6 @@ export function RightSidebar(props: {
     }
   }, [activeKey, tabs, files, sessionId, props.open])
 
-  if (!props.open || sessionId === null) return null
-
   const activeTab = tabs.find((tab) => tab.key === activeKey) ?? FILES_TAB
   const activePreview = isPreview(activeTab) ? files[activeTab.path] : undefined
   const activeRequestLine =
@@ -167,6 +203,8 @@ export function RightSidebar(props: {
     )
     target?.scrollIntoView({ block: 'center' })
   }, [props.open, activeRequestLine, props.request?.seq, activePreview])
+
+  if (!props.open || sessionId === null) return null
 
   const toggleDirectory = async (path: string): Promise<void> => {
     if (expanded.has(path)) {
@@ -261,7 +299,7 @@ export function RightSidebar(props: {
               className={styles.tabButton}
               onClick={() => setActiveKey(tab.key)}
             >
-              {tab.key === 'files' ? <Folder /> : <File />}
+              {tab.key === 'files' ? <Folder /> : tab.key === 'plan' ? <ListChecks /> : <File />}
               <span>{tab.title}</span>
             </button>
             {tab.key !== 'files' && (
@@ -344,6 +382,56 @@ export function RightSidebar(props: {
             )}
           </div>
         </div>
+      ) : activeTab.key === 'plan' ? (
+        <div className={styles.plan} data-testid="plan-panel">
+          <div className={styles.planHead}>
+            <span className={styles.previewName}>计划文档</span>
+            {props.plan?.status !== null && props.plan?.status !== undefined && (
+              <Badge
+                variant={
+                  props.plan.status === 'approved'
+                    ? 'default'
+                    : props.plan.status === 'rejected'
+                      ? 'destructive'
+                      : 'secondary'
+                }
+                data-testid="plan-status"
+              >
+                {PLAN_STATUS_LABELS[props.plan.status]}
+              </Badge>
+            )}
+          </div>
+          <div className={styles.planBody}>
+            <Markdown>{planDocument ?? ''}</Markdown>
+          </div>
+          {props.plan?.status === 'pending' && (
+            <div className={styles.planActions}>
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="plan-dismiss"
+                onClick={() => props.onPlanDecision?.('dismissed')}
+              >
+                忽略
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="plan-reject"
+                onClick={() => props.onPlanDecision?.('rejected')}
+              >
+                驳回
+              </Button>
+              <Button
+                size="sm"
+                data-testid="plan-approve"
+                onClick={() => props.onPlanDecision?.('approved')}
+              >
+                批准计划
+              </Button>
+            </div>
+          )}
+        </div>
       ) : (
         <div className={styles.preview}>
           <div className={styles.previewHead}>
@@ -397,5 +485,5 @@ export function RightSidebar(props: {
 }
 
 function isPreviewActive(key: string): boolean {
-  return key !== 'files'
+  return key !== 'files' && key !== 'plan'
 }

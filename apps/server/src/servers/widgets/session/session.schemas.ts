@@ -57,6 +57,14 @@ export const UpdateSessionSchema = z
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one field is required' })
 
+export const PlanModeSchema = z.object({
+  enabled: z.boolean(),
+})
+
+export const PlanDecisionSchema = z.object({
+  decision: z.enum(['approved', 'rejected', 'dismissed']),
+})
+
 export const AppendEventSchema = z.object({
   type: z.string().trim().min(1).max(64),
   payload: z.record(z.string(), z.unknown()),

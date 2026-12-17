@@ -154,6 +154,9 @@ pnpm build
 - v0.34.0 起支持权限预设（只读/工作区可写/完全访问）：`hola_sessions.permission_preset` 持久化，
   创建/更新接口接受 `permissionPreset`，`/permission <preset>` 成功后同步落库；偏好新增
   `defaultPermission`；输入区权限 chip 与设置默认权限切换，完全访问需二次确认。
+- v0.35.0 起 Plan 模式：`hola_sessions` 增加 `plan_mode` / `plan_document` / `plan_status`（迁移 0009）；
+  `/plan` 命令由 Server 本地处理并持久化，计划模式下助手回复保存为待审阅文档；
+  `POST /sessions/:id/plan/mode` 与 `/plan/decision` 管理开关与审阅；右侧栏新增计划标签与批准/驳回/忽略操作。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

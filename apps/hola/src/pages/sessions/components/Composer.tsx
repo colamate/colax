@@ -7,7 +7,7 @@
 
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
-import { ArrowUp, Cpu, Folder, Image, Paperclip, Shield, Square, X } from 'lucide-react'
+import { ArrowUp, Cpu, Folder, Image, ListChecks, Paperclip, Shield, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import { canSendMessage, type ModelReadiness } from '@/widgets/lib/model-readiness'
@@ -81,6 +81,8 @@ export function Composer(props: {
   onChooseModel: (next: ModelSelection) => void
   permission: PermissionPresetId
   onChoosePermission: (preset: PermissionPresetId) => void
+  planMode: boolean
+  onExitPlanMode: () => void
   onRunCommand: (line: string) => void
   onSend: () => void
   onStop: () => void
@@ -618,6 +620,20 @@ export function Composer(props: {
               <Shield />
               <span>{permissionPresetLabel(props.permission)}</span>
             </button>
+
+            {props.planMode && (
+              <button
+                type="button"
+                className={styles.contextChip}
+                data-testid="composer-chip-plan"
+                aria-label="退出计划模式"
+                onClick={props.onExitPlanMode}
+              >
+                <ListChecks />
+                <span>计划模式</span>
+                <X />
+              </button>
+            )}
 
             {props.readiness.state === 'unconfigured' ? (
               <button
