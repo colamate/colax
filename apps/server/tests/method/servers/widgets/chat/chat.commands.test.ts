@@ -43,7 +43,12 @@ describe('Host 斜杠命令目录', () => {
   })
 
   it('未知命令返回 unknown，调用方不得降级为普通提示词', () => {
-    expect(parseSlashCommand('/model')).toEqual({ kind: 'unknown', name: 'model' })
-    expect(parseSlashCommand('/')).toEqual({ kind: 'unknown', name: '' })
+    expect(parseSlashCommand('/model')).toEqual({ kind: 'unknown', name: 'model', args: '' })
+    expect(parseSlashCommand('/')).toEqual({ kind: 'unknown', name: '', args: '' })
+    expect(parseSlashCommand('/demo-skill 参数')).toEqual({
+      kind: 'unknown',
+      name: 'demo-skill',
+      args: '参数',
+    })
   })
 })

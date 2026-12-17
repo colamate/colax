@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
 import {
+  API_URL,
   createMockProvider,
   createSession,
   deleteAllSessions,
@@ -293,6 +294,52 @@ test.describe('AC-06 消息完成用时', () => {
 
   test.afterAll(async () => {
     mock?.kill('SIGTERM')
+  })
+
+  test('@ 引用：会话候选插入稳定 token 并关闭补全', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '引用目标会话')
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    await input.fill('参考 @引用目标')
+    await expect(page.getByTestId('reference-menu')).toBeVisible()
+    const option = page.getByTestId('reference-option').filter({ hasText: '引用目标会话' })
+    await expect(option).toBeVisible()
+    await option.click()
+    await expect(input).toHaveValue(`参考 @session:${sessionId} `)
+    await expect(page.getByTestId('reference-menu')).toHaveCount(0)
+  })
+
+  test('技能调用：/ 菜单展示技能，/name 发送后渲染可展开 Instructions 卡片', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    const created = await request.post(`${API_URL}/openbot/assets/skills`, {
+      headers: { authorization: `Bearer ${account!.accessToken}` },
+      data: { name: 'demo-skill', config: { instructions: '先检查再修改。' }, enabled: true },
+    })
+    expect(created.ok(), '创建测试技能失败').toBe(true)
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    await input.fill('/demo')
+    const skillOption = page.getByTestId('slash-skill-option')
+    await expect(skillOption).toContainText('/demo-skill')
+    await skillOption.click()
+    await expect(input).toHaveValue('/demo-skill ')
+    await input.press('Enter')
+
+    const card = page.getByTestId('skill-instructions')
+    await expect(card).toBeVisible({ timeout: 30_000 })
+    await expect(card).toContainText('Instructions')
+    await expect(card).toContainText('技能：demo-skill')
+    await card.locator('summary').click()
+    await expect(card).toContainText('先检查再修改。')
   })
 
   test('命令平台：/model 与 /permission 弹出选择器，未知命令不降级发送', async ({

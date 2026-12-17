@@ -31,6 +31,7 @@ import {
   sessionStatusView,
 } from '../lib/session-content'
 import { useContributions } from '@/widgets/plugins/react'
+import { sessionReferenceToken } from '../lib/input-references'
 import { sessionRowActions } from '../lib/sidebar-registry'
 import styles from './SessionRow.module.css'
 
@@ -93,6 +94,19 @@ export function SessionRow(props: {
         archived && styles.archived,
         menuOpen && styles.menuOpen,
       )}
+      draggable={!props.selectMode}
+      onDragStart={(event) => {
+        if (props.selectMode) {
+          event.preventDefault()
+          return
+        }
+        event.dataTransfer.effectAllowed = 'copy'
+        event.dataTransfer.setData(
+          'application/x-hola-session',
+          JSON.stringify({ id: props.item.id, title: props.item.title }),
+        )
+        event.dataTransfer.setData('text/plain', sessionReferenceToken(props.item.id))
+      }}
     >
       {props.selectMode && (
         <Checkbox

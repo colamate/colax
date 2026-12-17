@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
 import { ArrowUp, Cpu, Folder, Image, Paperclip, Square, X } from 'lucide-react'
 
@@ -14,11 +14,17 @@ import { canSendMessage, type ModelReadiness } from '@/widgets/lib/model-readine
 import { cx } from '@/widgets/lib/cx'
 import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import type { AttachmentDraft, ModelSelection } from '../interface/types'
+import type { SkillItem } from '../../../widgets/api/interface/assets'
 import type { ModelModality } from '../../../widgets/api/interface/providers'
+import type { SessionItem } from '../../../widgets/api/interface/sessions'
+import type { CommandContribution } from '@/widgets/plugins'
+import type { AttachmentDraft, ModelSelection } from '../interface/types'
 import { commandPopupOptions } from '../lib/command-popup'
+import { insertReference, mentionQuery, sessionReferenceToken } from '../lib/input-references'
 import { filterSlashCommands, resolveSlashInput, slashCommandQuery } from '../lib/slash-commands'
 import { useChatCommands } from '../module/data/useChatCommands'
+import { useReferenceCandidates } from '../module/data/useReferenceCandidates'
+import { useSkills } from '../module/data/useSkills'
 import { ModelMenu } from './ModelMenu'
 import styles from './Composer.module.css'
 
@@ -45,6 +51,8 @@ export interface ModelChoice {
 export function Composer(props: {
   /** 新会话欢迎态使用 Harness 的两行输入高度，会话内收回到单行高度。 */
   hero: boolean
+  sessionId: string | null
+  sessions: readonly SessionItem[]
   draft: string
   onDraftChange: (value: string) => void
   onComposerKey: (event: KeyboardEvent<HTMLTextAreaElement>) => void
@@ -70,15 +78,43 @@ export function Composer(props: {
   onStop: () => void
 }): ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const pendingCaretRef = useRef<number | null>(null)
   const [slashIndex, setSlashIndex] = useState(0)
   const [popupOpen, setPopupOpen] = useState(false)
   const [popupIndex, setPopupIndex] = useState(0)
   const [commandError, setCommandError] = useState<string | null>(null)
+  const [caret, setCaret] = useState(props.draft.length)
+  const [mentionIndex, setMentionIndex] = useState(0)
+  const [dismissedMention, setDismissedMention] = useState<number | null>(null)
   const commands = useChatCommands()
+  const skills = useSkills()
   const slashQuery = slashCommandQuery(props.draft)
-  const slashOptions = slashQuery === null ? [] : filterSlashCommands(slashQuery, commands)
-  const activeSlashIndex = Math.min(slashIndex, Math.max(0, slashOptions.length - 1))
+  const commandOptions = slashQuery === null ? [] : filterSlashCommands(slashQuery, commands)
+  const skillOptions =
+    slashQuery === null
+      ? []
+      : skills.filter((skill) => skill.name.toLowerCase().includes(slashQuery.toLowerCase()))
+  type SlashSuggestion =
+    | { key: string; type: 'command'; command: CommandContribution }
+    | { key: string; type: 'skill'; skill: SkillItem }
+  const suggestions: SlashSuggestion[] = [
+    ...commandOptions.map((command) => ({
+      key: `command:${command.id}`,
+      type: 'command' as const,
+      command,
+    })),
+    ...skillOptions.map((skill) => ({
+      key: `skill:${skill.id}`,
+      type: 'skill' as const,
+      skill,
+    })),
+  ]
+  const activeSlashIndex = Math.min(slashIndex, Math.max(0, suggestions.length - 1))
   const resolution = resolveSlashInput(props.draft, commands)
+  const matchingSkill =
+    resolution.kind === 'unknown' &&
+    skills.some((skill) => skill.name.toLowerCase() === resolution.name.toLowerCase())
   const popupCommand =
     resolution.kind === 'command' &&
     resolution.command.kind === 'popupSelect' &&
@@ -94,17 +130,54 @@ export function Composer(props: {
           modelSelection: props.modelSelection,
         })
   const activePopupIndex = Math.min(popupIndex, Math.max(0, popupOptions.length - 1))
+  const mentionRange = mentionQuery(props.draft, caret)
+  const mentionActive =
+    mentionRange !== null &&
+    mentionRange.start !== dismissedMention &&
+    slashQuery === null &&
+    popupCommand === null
+  const referenceState = useReferenceCandidates({
+    active: mentionActive,
+    sessionId: props.sessionId,
+    query: mentionRange?.query ?? '',
+    sessions: props.sessions,
+  })
+  const referenceRows = referenceState.groups.flatMap((group) =>
+    group.items.map((item) => ({ group: group.label, item })),
+  )
+  const activeMentionIndex = Math.min(mentionIndex, Math.max(0, referenceRows.length - 1))
 
   useEffect(() => {
     setCommandError(null)
+    setDismissedMention(null)
+    setMentionIndex(0)
     if (!props.draft.startsWith('/') || resolution.kind !== 'command') {
       setPopupOpen(false)
     }
   }, [props.draft, resolution.kind])
 
+  useEffect(() => {
+    const pending = pendingCaretRef.current
+    if (pending !== null) {
+      pendingCaretRef.current = null
+      setCaret(pending)
+      const element = textareaRef.current
+      element?.focus()
+      element?.setSelectionRange(pending, pending)
+      return
+    }
+    setCaret((current) => Math.min(current, props.draft.length))
+  }, [props.draft])
+
   const chooseSlash = (index: number): void => {
-    const command = slashOptions[index]
-    if (command === undefined) return
+    const suggestion = suggestions[index]
+    if (suggestion === undefined) return
+    if (suggestion.type === 'skill') {
+      props.onDraftChange(`/${suggestion.skill.name} `)
+      setSlashIndex(0)
+      return
+    }
+    const command = suggestion.command
     if (command.kind === 'popupSelect') {
       props.onDraftChange(`/${command.name} `)
       setPopupOpen(true)
@@ -129,8 +202,23 @@ export function Composer(props: {
     setPopupIndex(0)
   }
 
+  const chooseMention = (index: number): void => {
+    if (mentionRange === null) return
+    const row = referenceRows[index]
+    if (row === undefined) return
+    const result = insertReference(props.draft, mentionRange, row.item.insertText)
+    pendingCaretRef.current = result.caret
+    props.onDraftChange(result.value)
+    setMentionIndex(0)
+  }
+
   const submit = (): void => {
     if (resolution.kind === 'unknown') {
+      if (matchingSkill) {
+        setCommandError(null)
+        props.onSend()
+        return
+      }
       setCommandError(
         resolution.name === '' ? '无效的命令输入：/' : `未知命令：/${resolution.name}`,
       )
@@ -168,11 +256,33 @@ export function Composer(props: {
         return
       }
     }
-    if (slashOptions.length > 0) {
+    if (mentionActive && mentionRange !== null) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (referenceRows.length > 0) {
+          event.preventDefault()
+          const delta = event.key === 'ArrowDown' ? 1 : -1
+          setMentionIndex(
+            (current) => (current + delta + referenceRows.length) % referenceRows.length,
+          )
+          return
+        }
+      }
+      if ((event.key === 'Enter' || event.key === 'Tab') && referenceRows.length > 0) {
+        event.preventDefault()
+        chooseMention(activeMentionIndex)
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setDismissedMention(mentionRange.start)
+        return
+      }
+    }
+    if (suggestions.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
         const delta = event.key === 'ArrowDown' ? 1 : -1
-        setSlashIndex((current) => (current + delta + slashOptions.length) % slashOptions.length)
+        setSlashIndex((current) => (current + delta + suggestions.length) % suggestions.length)
         return
       }
       if (event.key === 'Enter' || event.key === 'Tab') {
@@ -193,6 +303,10 @@ export function Composer(props: {
       (resolution.kind === 'unknown' ||
         (resolution.kind === 'command' && resolution.command.kind === 'popupSelect'))
     ) {
+      if (resolution.kind === 'unknown' && matchingSkill) {
+        props.onComposerKey(event)
+        return
+      }
       event.preventDefault()
       submit()
       return
@@ -206,13 +320,28 @@ export function Composer(props: {
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault()
-        // 流式生成中不接新附件，避免附件与正在进行的轮次错位。
+        const rawSession = event.dataTransfer.getData('application/x-hola-session')
+        // 流式生成中不接新附件/引用，避免与正在进行的轮次错位。
+        if (!props.streaming && rawSession !== '') {
+          try {
+            const parsed = JSON.parse(rawSession) as { id?: unknown }
+            if (typeof parsed.id === 'string') {
+              const range = mentionRange ?? { start: caret, end: caret }
+              const result = insertReference(props.draft, range, sessionReferenceToken(parsed.id))
+              pendingCaretRef.current = result.caret
+              props.onDraftChange(result.value)
+              return
+            }
+          } catch {
+            // 非法拖拽载荷回落到附件处理。
+          }
+        }
         if (!props.streaming) {
           props.onAddFiles(event.dataTransfer.files)
         }
       }}
     >
-      {resolution.kind === 'unknown' && slashOptions.length === 0 && (
+      {resolution.kind === 'unknown' && suggestions.length === 0 && !matchingSkill && (
         <div className={styles.status} role="alert" data-testid="command-error">
           {commandError ??
             (resolution.name === '' ? '无效的命令输入：/' : `未知命令：/${resolution.name}`)}
@@ -255,31 +384,97 @@ export function Composer(props: {
           )}
         </div>
       )}
-      {slashOptions.length > 0 && (
+      {mentionActive && (
+        <div
+          className={styles.slashMenu}
+          role="listbox"
+          aria-label="引用候选"
+          data-testid="reference-menu"
+        >
+          {referenceState.loading && referenceRows.length === 0 ? (
+            <div className={styles.slashDescription}>正在加载引用…</div>
+          ) : referenceRows.length === 0 ? (
+            <div className={styles.slashDescription}>没有匹配的文件或会话</div>
+          ) : (
+            referenceRows.map((row, index) => (
+              <Fragment key={row.item.id}>
+                {(index === 0 || referenceRows[index - 1]?.group !== row.group) && (
+                  <div className={styles.slashMenuTitle}>{row.group}</div>
+                )}
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index === activeMentionIndex}
+                  className={cx(
+                    styles.slashItem,
+                    index === activeMentionIndex && styles.slashItemActive,
+                  )}
+                  data-testid="reference-option"
+                  data-reference-kind={row.item.kind}
+                  onMouseEnter={() => setMentionIndex(index)}
+                  onClick={() => chooseMention(index)}
+                >
+                  <span className={styles.slashName}>{row.item.label}</span>
+                  {row.item.detail !== undefined && (
+                    <span className={styles.slashDescription}>{row.item.detail}</span>
+                  )}
+                </button>
+              </Fragment>
+            ))
+          )}
+        </div>
+      )}
+      {suggestions.length > 0 && (
         <div
           className={styles.slashMenu}
           role="listbox"
           aria-label="斜杠命令"
           data-testid="slash-command-menu"
         >
-          <div className={styles.slashMenuTitle}>DSH 原生命令</div>
-          {slashOptions.map((command, index) => (
-            <button
-              key={command.id}
-              type="button"
-              role="option"
-              aria-selected={index === activeSlashIndex}
-              className={cx(styles.slashItem, index === activeSlashIndex && styles.slashItemActive)}
-              onMouseEnter={() => setSlashIndex(index)}
-              onClick={() => chooseSlash(index)}
-            >
-              <span className={styles.slashName}>/{command.name}</span>
-              {command.aliases.length > 0 && (
-                <span className={styles.slashAlias}>/{command.aliases.join(' / /')}</span>
-              )}
-              <span className={styles.slashDescription}>{command.description}</span>
-            </button>
-          ))}
+          <div className={styles.slashMenuTitle}>
+            {skillOptions.length > 0 ? '命令与技能' : 'DSH 原生命令'}
+          </div>
+          {suggestions.map((suggestion, index) => {
+            const active = index === activeSlashIndex
+            if (suggestion.type === 'skill') {
+              return (
+                <button
+                  key={suggestion.key}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  data-testid="slash-skill-option"
+                  className={cx(styles.slashItem, active && styles.slashItemActive)}
+                  onMouseEnter={() => setSlashIndex(index)}
+                  onClick={() => chooseSlash(index)}
+                >
+                  <span className={styles.slashName}>/{suggestion.skill.name}</span>
+                  <span className={styles.slashAlias}>技能</span>
+                  <span className={styles.slashDescription}>
+                    {suggestion.skill.source === 'builtin' ? '内置技能' : '自定义技能'}
+                  </span>
+                </button>
+              )
+            }
+            const command = suggestion.command
+            return (
+              <button
+                key={suggestion.key}
+                type="button"
+                role="option"
+                aria-selected={active}
+                className={cx(styles.slashItem, active && styles.slashItemActive)}
+                onMouseEnter={() => setSlashIndex(index)}
+                onClick={() => chooseSlash(index)}
+              >
+                <span className={styles.slashName}>/{command.name}</span>
+                {command.aliases.length > 0 && (
+                  <span className={styles.slashAlias}>/{command.aliases.join(' / /')}</span>
+                )}
+                <span className={styles.slashDescription}>{command.description}</span>
+              </button>
+            )
+          })}
         </div>
       )}
 
@@ -318,11 +513,14 @@ export function Composer(props: {
         />
 
         <Textarea
+          ref={textareaRef}
           value={props.draft}
           onChange={(event) => {
             setCommandError(null)
+            setCaret(event.target.selectionStart ?? event.target.value.length)
             props.onDraftChange(event.target.value)
           }}
+          onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
           onKeyDown={handleKeyDown}
           placeholder="给 Hola 发消息…"
           rows={1}

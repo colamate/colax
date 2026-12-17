@@ -503,3 +503,28 @@
 .semantic-done .semanticStatus {
   color: var(--c-success);
 }
+
+.skillCard {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-sunken);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.skillSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  cursor: pointer;
+}
+
+.skillInstructions {
+  margin: var(--sp-2) 0 0;
+  white-space: pre-wrap;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
+}

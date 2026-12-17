@@ -56,7 +56,7 @@ export const CHAT_COMMANDS: readonly ChatCommandDescriptor[] = [
 /** 斜杠输入解析结果。 */
 export type SlashCommandResolution =
   | { readonly kind: 'none' }
-  | { readonly kind: 'unknown'; readonly name: string }
+  | { readonly kind: 'unknown'; readonly name: string; readonly args: string }
   | { readonly kind: 'command'; readonly command: ChatCommandDescriptor; readonly args: string }
 
 /**
@@ -77,14 +77,15 @@ export function parseSlashCommand(text: string): SlashCommandResolution {
   const trimmed = text.trim()
   if (!trimmed.startsWith('/')) return { kind: 'none' }
   const match = /^\/(\S+)(?:\s+([\s\S]*))?$/.exec(trimmed)
-  if (match === null) return { kind: 'unknown', name: '' }
+  if (match === null) return { kind: 'unknown', name: '', args: '' }
   const name = match[1] ?? ''
+  const args = (match[2] ?? '').trim()
   const term = name.toLowerCase()
   const command = CHAT_COMMANDS.find(
     (item) =>
       item.name.toLowerCase() === term ||
       item.aliases.some((alias) => alias.toLowerCase() === term),
   )
-  if (command === undefined) return { kind: 'unknown', name }
-  return { kind: 'command', command, args: (match[2] ?? '').trim() }
+  if (command === undefined) return { kind: 'unknown', name, args }
+  return { kind: 'command', command, args }
 }
