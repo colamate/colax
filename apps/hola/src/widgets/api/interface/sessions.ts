@@ -87,6 +87,15 @@ export interface ChatNotice {
   readonly instructions?: string
 }
 
+/** 消息附件引用：fileId 指向会话上传文件，previewUrl 仅本地乐观消息使用。 */
+export interface ChatAttachment {
+  readonly fileId?: string
+  readonly name: string
+  readonly kind: 'file' | 'image' | 'link'
+  readonly size?: number
+  readonly previewUrl?: string
+}
+
 export interface ChatMessage {
   readonly id: number
   /** `error` 来自持久化的 `chat/error` 事件，用于在历史里复现失败原因。 */
@@ -104,6 +113,8 @@ export interface ChatMessage {
   readonly pending?: boolean
   /** 本地流式草稿标记；历史消息不带该字段。 */
   readonly streaming?: boolean
+  /** 用户消息携带的附件引用。 */
+  readonly attachments?: readonly ChatAttachment[]
 }
 
 /** 历史消息分页结果；nextCursor 为更早消息的游标（事件 id）。 */

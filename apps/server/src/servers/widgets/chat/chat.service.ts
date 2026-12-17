@@ -82,7 +82,15 @@ export async function streamChat(
   session: SessionLike,
   text: string,
   emit: (frame: ChatFrame) => void,
-  options: { appendUser?: boolean } = {},
+  options: {
+    appendUser?: boolean
+    attachments?: readonly {
+      fileId?: string
+      name: string
+      kind?: 'file' | 'image' | 'link'
+      size?: number
+    }[]
+  } = {},
 ): Promise<void> {
   const trimmed = text.trim()
   if (trimmed === '') {
@@ -172,8 +180,15 @@ export async function streamChat(
   runtime.lastUsed = Date.now()
   markSessionRunning(session.id, true)
   clearSessionError(session.id)
+  const attachments = options.attachments ?? []
   if (options.appendUser !== false) {
-    await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
+    await appendEvent(ownerId, session.id, {
+      type: 'chat/user',
+      payload: {
+        text: trimmed,
+        ...(attachments.length === 0 ? {} : { attachments }),
+      },
+    })
     // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题；斜杠命令不生成标题。
     if (!trimmed.startsWith('/')) {
       void suggestSessionTitle(ownerId, session.id, trimmed, {
@@ -475,7 +490,13 @@ export async function streamChat(
       skillInvocation === null
         ? trimmed
         : expandSkillPrompt(skillInvocation.skill, skillInvocation.args)
-    const promptText = withGoalContext(basePrompt, activeGoal)
+    const attachmentNote =
+      attachments.length === 0
+        ? ''
+        : `\n\n[附件]\n${attachments
+            .map((item) => `- ${item.name} (${item.kind ?? 'file'})`)
+            .join('\n')}`
+    const promptText = withGoalContext(basePrompt + attachmentNote, activeGoal)
     const contentBlocks = [{ type: 'text', text: promptText }]
     let waitFor: Promise<void> = turn
     if (slashCommand.kind === 'command') {

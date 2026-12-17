@@ -79,7 +79,7 @@ export function useSessionChat(options: {
   send: (textOverride?: string) => Promise<void>
   stopGeneration: () => Promise<void>
   regenerate: () => Promise<void>
-  addFiles: (files: FileList | null) => void
+  addFiles: (files: FileList | readonly File[] | null) => void
   removeAttachment: (index: number) => void
   onComposerKey: (event: KeyboardEvent<HTMLTextAreaElement>) => void
 } {

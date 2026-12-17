@@ -58,7 +58,7 @@ export function useChatDraft(options: { selectedId: string | null }): {
   pendingAttachments: AttachmentDraft[]
   beginTarget: (projectId: string | null, workspaceDir: string | null) => void
   clearTarget: () => void
-  addFiles: (files: FileList | null) => void
+  addFiles: (files: FileList | readonly File[] | null) => void
   removeAttachment: (index: number) => void
   replaceAttachments: (attachments: AttachmentDraft[]) => void
 } {
@@ -108,17 +108,45 @@ export function useChatDraft(options: { selectedId: string | null }): {
     setDraft('')
   }
 
-  const addFiles = (files: FileList | null): void => {
-    if (files === null || files.length === 0) {
-      return
-    }
-    const next = Array.from(files).map((file) => ({
-      name: file.name,
-      // 浏览器不暴露本地绝对路径；这里只登记文件名，明确是索引而非上传。
-      path: file.name,
-      kind: (file.type.startsWith('image/') ? 'image' : 'file') as AttachmentDraft['kind'],
-    }))
+  const addFiles = (files: FileList | readonly File[] | null): void => {
+    if (files === null) return
+    const list = Array.from(files)
+    if (list.length === 0) return
+    const next = list.map((file) => {
+      const localId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+      return {
+        localId,
+        name: file.name,
+        path: file.name,
+        kind: (file.type.startsWith('image/') ? 'image' : 'file') as AttachmentDraft['kind'],
+        mimeType: file.type || 'application/octet-stream',
+        size: file.size,
+      }
+    })
     setPendingAttachments((current) => [...current, ...next])
+    for (const [index, file] of list.entries()) {
+      const entry = next[index]
+      if (entry === undefined) continue
+      const reader = new FileReader()
+      reader.addEventListener('load', () => {
+        const result = typeof reader.result === 'string' ? reader.result : ''
+        const comma = result.indexOf(',')
+        if (comma < 0) return
+        const dataBase64 = result.slice(comma + 1)
+        setPendingAttachments((current) =>
+          current.map((item) =>
+            item.localId === entry.localId
+              ? {
+                  ...item,
+                  dataBase64,
+                  ...(item.kind === 'image' ? { previewUrl: result } : {}),
+                }
+              : item,
+          ),
+        )
+      })
+      reader.readAsDataURL(file)
+    }
   }
 
   /** 移除待发送附件。 */

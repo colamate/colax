@@ -447,6 +447,7 @@ export function Sessions(props: {
                   />
                 ) : (
                   <MessageThread
+                    sessionId={data.selectedId}
                     conversation={conversation}
                     streaming={sessionLive}
                     fallbackError={

@@ -13,6 +13,7 @@ import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
 import type {
   ApprovalDecision,
   ApprovalRequestInfo,
+  ChatAttachment,
   ChatLiveSnapshot,
   ChatMessage,
   PendingQuestionInfo,
@@ -26,6 +27,7 @@ import { createSteeringQueue } from '../../lib/steering-queue'
 import { applyChatFrame } from './chat-frame'
 import { useChatApprovals } from './useChatApprovals'
 import { useChatQuestions } from './useChatQuestions'
+import { uploadPendingAttachments } from './upload-attachments'
 
 /** 草稿域句柄：流层只读文本与目标、按需清空，不拥有草稿状态。 */
 export interface ChatDraftHandle {
@@ -327,12 +329,24 @@ export function useChatStream(options: {
     setStreaming(true)
     stickRef.current = true
     setAtBottom(true)
+    const localAttachments: ChatAttachment[] = draftApi.pendingAttachments.map((item) => ({
+      name: item.name,
+      kind: item.kind,
+      ...(item.size === undefined ? {} : { size: item.size }),
+      ...(item.previewUrl === undefined ? {} : { previewUrl: item.previewUrl }),
+    }))
     setMessages((current) =>
       queued !== undefined
         ? current.map((item) => (item.id === queued.messageId ? { ...item, pending: false } : item))
         : [
             ...current,
-            { id: -Date.now(), role: 'user', text, createdAt: new Date().toISOString() },
+            {
+              id: -Date.now(),
+              role: 'user',
+              text,
+              createdAt: new Date().toISOString(),
+              ...(localAttachments.length === 0 ? {} : { attachments: localAttachments }),
+            },
           ],
     )
 
@@ -344,33 +358,41 @@ export function useChatStream(options: {
           projectId: draftTarget.projectId,
           workspaceDir: draftTarget.workspaceDir,
           permissionPreset: defaultPermission,
-          attachments: draftApi.pendingAttachments.map((item) => ({
-            name: item.name,
-            path: item.path,
-            kind: item.kind,
-          })),
         })
         sessionId = result.session.id
         claimCreatedSession(result.session)
         // 新会话的选择态可能下一帧才写入；先同步 ref，避免丢掉首批流式帧。
         selectedIdRef.current = sessionId
         draftApi.setPendingChat(null)
-        draftApi.replaceAttachments([])
         setDetail(result.session)
-      } else if (sessionId !== null && draftApi.pendingAttachments.length > 0) {
-        const existing = (detail?.attachments ?? []).map((item) => ({
-          name: item.name,
-          path: item.path,
-          kind: item.kind,
-        }))
-        await api.updateSession(sessionId, {
-          attachments: [...existing, ...draftApi.pendingAttachments],
-        })
-        draftApi.replaceAttachments([])
       }
 
       if (sessionId === null) {
         throw new Error('会话尚未创建')
+      }
+      let attachmentRefs: ChatAttachment[] = []
+      if (draftApi.pendingAttachments.length > 0) {
+        const uploaded = await uploadPendingAttachments(sessionId, draftApi.pendingAttachments)
+        const existing = (detail?.attachments ?? []).map((item) => ({
+          name: item.name,
+          path: item.path,
+          kind: item.kind,
+          ...(item.size === null ? {} : { size: item.size }),
+        }))
+        const updated = await api.updateSession(sessionId, {
+          attachments: [
+            ...existing,
+            ...uploaded.map((item) => ({
+              name: item.name,
+              path: `file:${item.fileId ?? ''}`,
+              kind: item.kind,
+              ...(item.size === undefined ? {} : { size: item.size }),
+            })),
+          ],
+        })
+        setDetail(updated.session)
+        draftApi.replaceAttachments([])
+        attachmentRefs = uploaded
       }
       activeRef.current = { sessionId, controller }
       await api.streamChatMessage(
@@ -380,6 +402,7 @@ export function useChatStream(options: {
           if (selectedIdRef.current === sessionId) applyFrame(frame)
         },
         controller.signal,
+        attachmentRefs,
       )
     } catch (caught) {
       if (!controller.signal.aborted) {

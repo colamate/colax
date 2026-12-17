@@ -25,7 +25,9 @@ import {
   PlanModeSchema,
   SetGoalSchema,
   UpdateSessionSchema,
+  UploadSessionFileSchema,
 } from '../../../widgets/session/session.schemas.js'
+import { readSessionFile, saveSessionFile } from '../../../widgets/session/session.files.js'
 import {
   clearSessionGoal,
   setSessionGoal,
@@ -114,6 +116,31 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const query = parseInput(WorkspaceFileQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return readWorkspaceFile(session, query.path)
+  })
+
+  app.post('/:id/files', { bodyLimit: 8 * 1024 * 1024 }, async (request, reply) => {
+    const ownerId = ownerIdOf(request)
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerId, id)
+    const input = parseInput(UploadSessionFileSchema, request.body)
+    const file = await saveSessionFile(session.id, {
+      name: input.name,
+      mimeType: input.mimeType ?? 'application/octet-stream',
+      dataBase64: input.dataBase64,
+    })
+    return reply.code(201).send({ file })
+  })
+
+  app.get('/:id/files/:fileId/content', async (request, reply) => {
+    const ownerId = ownerIdOf(request)
+    const { id, fileId } = request.params as { id: string; fileId: string }
+    const session = await getSession(ownerId, id)
+    const file = await readSessionFile(session.id, fileId)
+    return reply
+      .header('content-type', file.mimeType)
+      .header('content-length', String(file.size))
+      .header('cache-control', 'private, max-age=3600')
+      .send(file.buffer)
   })
 
   app.put('/:id/goal', async (request) => {

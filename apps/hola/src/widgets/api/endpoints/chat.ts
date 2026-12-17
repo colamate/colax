@@ -9,6 +9,7 @@ import type { HostChatCommand } from '../interface/commands'
 import type {
   ApprovalDecision,
   ApprovalRequestInfo,
+  ChatAttachment,
   ChatFrame,
   ChatHistoryPage,
   ChatLiveSnapshot,
@@ -57,10 +58,23 @@ export const chatApi = {
     text: string,
     onFrame: (frame: ChatFrame) => void,
     signal?: AbortSignal,
+    attachments: readonly ChatAttachment[] = [],
   ): Promise<void> {
     return postChatStream(
       `/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
-      JSON.stringify({ text }),
+      JSON.stringify({
+        text,
+        ...(attachments.length === 0
+          ? {}
+          : {
+              attachments: attachments.map((item) => ({
+                ...(item.fileId === undefined ? {} : { fileId: item.fileId }),
+                name: item.name,
+                kind: item.kind,
+                ...(item.size === undefined ? {} : { size: item.size }),
+              })),
+            }),
+      }),
       onFrame,
       signal,
     )
