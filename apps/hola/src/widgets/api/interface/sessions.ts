@@ -60,10 +60,17 @@ export interface ChatUsage {
   readonly cacheWriteTokens?: number
 }
 
+export interface ChatNotice {
+  readonly kind: 'command' | 'compaction' | 'approval' | 'subagent'
+  readonly status: 'running' | 'done' | 'error'
+  readonly title: string
+  readonly detail?: string
+}
+
 export interface ChatMessage {
   readonly id: number
   /** `error` 来自持久化的 `chat/error` 事件，用于在历史里复现失败原因。 */
-  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error'
+  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error' | 'notice'
   readonly text: string
   readonly createdAt: string
   readonly tool?: ChatTool
@@ -71,6 +78,10 @@ export interface ChatMessage {
   readonly model?: string | null
   /** 本次助手消息的模型 token 用量。 */
   readonly usage?: ChatUsage
+  /** 语义事件卡片；role=notice 时存在。 */
+  readonly notice?: ChatNotice
+  /** 本地排队中的用户消息标记。 */
+  readonly pending?: boolean
   /** 本地流式草稿标记；历史消息不带该字段。 */
   readonly streaming?: boolean
 }
@@ -98,6 +109,7 @@ export interface ChatLiveSnapshot {
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string; model?: string; usage?: ChatUsage }
+  | { type: 'notice'; notice: ChatNotice }
   | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'reasoning-delta'; text: string }

@@ -44,6 +44,7 @@ export function SessionHeader(props: {
   needsModelConfig: boolean
   selectable: boolean
   archived: boolean
+  activityLabel?: string | null
   onOpenSidebar: () => void
   onRename: () => void
   onOpenConfig: () => void
@@ -104,6 +105,13 @@ export function SessionHeader(props: {
         </div>
       </div>
       <div className={styles.right}>
+        {props.activityLabel !== undefined &&
+          props.activityLabel !== null &&
+          props.activityLabel !== '' && (
+            <Badge variant="secondary" data-testid="session-activity">
+              {props.activityLabel}
+            </Badge>
+          )}
         {props.selectable && (
           <Tooltip>
             <TooltipTrigger asChild>

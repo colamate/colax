@@ -24,6 +24,7 @@ import {
 } from './common/config/preferences'
 import { accentTokens } from './common/config/accent'
 import { describe } from './widgets/lib/describe-error'
+import { I18nProvider } from './common/i18n'
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -133,28 +134,30 @@ export function App(): ReactElement {
 
   return (
     <TooltipProvider delayDuration={180}>
-      {auth === undefined ? (
-        <Login
-          busy={busy}
-          error={error}
-          onSubmit={(mode, values) => void submitAuth(mode, values)}
-        />
-      ) : booting && account === null ? (
-        <GlobalLoading />
-      ) : (
-        <Sessions
-          auth={auth}
-          account={account}
-          booting={booting}
-          busy={busy}
-          error={error}
-          preferences={preferences}
-          onDismissError={() => setError(null)}
-          onPreferencesChange={changePreferences}
-          onSignOut={() => void signOut()}
-        />
-      )}
-      <Toaster theme={dark ? 'dark' : 'light'} position="top-center" richColors />
+      <I18nProvider locale={preferences.locale}>
+        {auth === undefined ? (
+          <Login
+            busy={busy}
+            error={error}
+            onSubmit={(mode, values) => void submitAuth(mode, values)}
+          />
+        ) : booting && account === null ? (
+          <GlobalLoading />
+        ) : (
+          <Sessions
+            auth={auth}
+            account={account}
+            booting={booting}
+            busy={busy}
+            error={error}
+            preferences={preferences}
+            onDismissError={() => setError(null)}
+            onPreferencesChange={changePreferences}
+            onSignOut={() => void signOut()}
+          />
+        )}
+        <Toaster theme={dark ? 'dark' : 'light'} position="top-center" richColors />
+      </I18nProvider>
     </TooltipProvider>
   )
 }

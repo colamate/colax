@@ -49,6 +49,15 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
       page.getByRole('button', { name: '发送' }),
       '未配置模型时发送按钮必须存在且禁用',
     ).toBeDisabled()
+
+    // 斜杠命令面板：输入 / 展示 DSH 原生命令，点击补全命令名。
+    const input = page.getByLabel('消息输入框')
+    await input.fill('/')
+    await expect(page.getByTestId('slash-command-menu')).toBeVisible()
+    await expect(page.getByRole('option', { name: /compact/ })).toBeVisible()
+    await page.getByRole('option', { name: /compact/ }).click()
+    await expect(input).toHaveValue('/compact')
+    await input.fill('')
   })
 
   test('AC-01/AC-02 输入卡显示项目与模型 chips', async ({ page, request }) => {
@@ -194,6 +203,11 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     )
     expect(stored.transcriptMode).toBe('detailed')
     expect(stored.collapseTiming).toBe('next-input')
+
+    // 设置 → 对话能力：展示原生斜杠命令与子代理生命周期配套说明。
+    await page.getByRole('button', { name: '对话能力' }).click()
+    await expect(page.getByText('/compact', { exact: false }).first()).toBeVisible()
+    await expect(page.getByText('子代理生命周期')).toBeVisible()
   })
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
     // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。
@@ -331,6 +345,12 @@ test.describe('AC-06 消息完成用时', () => {
       page.getByTestId('message-model').last(),
       '回复页脚必须标注实际生成模型，便于确认模型切换生效',
     ).toContainText('mock-chat')
+
+    // 右键消息支持复制与引用：引用内容以 Markdown blockquote 写入输入框草稿。
+    await page.getByText('请用一句话确认 UI 冒烟链路。', { exact: true }).click({ button: 'right' })
+    await expect(page.getByTestId('message-context-menu')).toBeVisible()
+    await page.getByRole('menuitem', { name: '引用' }).click()
+    await expect(page.getByLabel('消息输入框')).toHaveValue(/> 请用一句话确认 UI 冒烟链路。/)
 
     const copyUser = page.getByRole('button', { name: '复制用户消息' }).last()
     await expect(copyUser, '最新一轮用户消息必须提供复制入口').toBeVisible()

@@ -125,6 +125,7 @@ export interface ProcessGroup {
 export type TurnPart =
   | { readonly kind: 'group'; readonly group: ProcessGroup }
   | { readonly kind: 'reply'; readonly message: ChatMessage }
+  | { readonly kind: 'notice'; readonly message: ChatMessage }
 
 /** 一轮助手工作：用户输入 + 过程组/回复 + 停止/失败标记。 */
 export interface AssistantTurn {
@@ -372,6 +373,23 @@ export function buildConversation(
   }
 
   for (const message of messages) {
+    if (message.role === 'notice') {
+      if (turn === null) {
+        turn = {
+          key: `turn-${message.id}`,
+          user: null,
+          parts: [],
+          stopped: null,
+          error: null,
+          startedAt: message.createdAt,
+          endedAt: message.createdAt,
+        }
+      }
+      flushGroup()
+      turn.parts.push({ kind: 'notice', message })
+      turn.endedAt = message.createdAt
+      continue
+    }
     if (message.role === 'user') {
       flushTurn()
       turn = {

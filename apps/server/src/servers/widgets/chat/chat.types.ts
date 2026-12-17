@@ -26,11 +26,19 @@ export interface ChatUsage {
   cacheWriteTokens?: number
 }
 
+/** DSH 语义事件卡片：命令 / 压缩 / 审批 / 子代理。 */
+export interface ChatNotice {
+  kind: 'command' | 'compaction' | 'approval' | 'subagent'
+  status: 'running' | 'done' | 'error'
+  title: string
+  detail?: string
+}
+
 /** One persisted chat bubble / reasoning block / tool card. */
 export interface ChatMessage {
   id: number
   /** `error` 来自 `chat/error` 事件，用于在历史里复现失败原因。 */
-  role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error'
+  role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error' | 'notice'
   text: string
   createdAt: string
   tool?: ChatTool
@@ -38,12 +46,15 @@ export interface ChatMessage {
   model?: string
   /** 本次助手消息对应的模型 token 用量。 */
   usage?: ChatUsage
+  /** 语义事件卡片内容；仅 role=notice 时存在。 */
+  notice?: ChatNotice
 }
 
 /** Frames the SSE route forwards to the browser. */
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string; model?: string; usage?: ChatUsage }
+  | { type: 'notice'; notice: ChatNotice }
   | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'reasoning-delta'; text: string }

@@ -39,7 +39,14 @@ export interface PendingConfirm {
 
 /** 设置抽屉的六个分区。 */
 export type SettingsTab =
-  'account' | 'appearance' | 'providers' | 'models' | 'extensions' | 'programs' | 'about'
+  | 'account'
+  | 'appearance'
+  | 'capabilities'
+  | 'providers'
+  | 'models'
+  | 'extensions'
+  | 'programs'
+  | 'about'
 
 /** 表单中的模型目录条目：名称 + 容量、价格、启停与输入类型（null 表示继承/未设置）。 */
 export interface ProviderModelFormItem {

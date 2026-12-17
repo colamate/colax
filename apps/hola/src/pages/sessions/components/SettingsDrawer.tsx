@@ -23,6 +23,7 @@ import type { Preferences } from '../../../common/config/preferences'
 import { AboutPanel } from './settings/AboutPanel'
 import { AccountPanel } from './settings/AccountPanel'
 import { AppearancePanel } from './settings/AppearancePanel'
+import { CapabilitiesPanel } from './settings/CapabilitiesPanel'
 import { ExtensionsPanel } from './settings/ExtensionsPanel'
 import { ModelPanel } from './settings/ModelPanel'
 import { ProgramsPanel } from './settings/ProgramsPanel'
@@ -32,6 +33,7 @@ import styles from './SettingsDrawer.module.css'
 const TABS: Array<{ key: SettingsTab; label: string; icon: ReactElement }> = [
   { key: 'account', label: '用户中心', icon: <UserRound /> },
   { key: 'appearance', label: '外观主题', icon: <AppWindow /> },
+  { key: 'capabilities', label: '对话能力', icon: <Blocks /> },
   { key: 'providers', label: '供应商', icon: <Plug /> },
   { key: 'models', label: '模型管理', icon: <Boxes /> },
   { key: 'extensions', label: '扩展', icon: <Blocks /> },
@@ -95,6 +97,7 @@ export function SettingsDrawer(props: {
                 onChange={props.onPreferencesChange}
               />
             )}
+            {props.tab === 'capabilities' && <CapabilitiesPanel />}
             {props.tab === 'providers' && <ProviderPanel onSaved={props.onProviderSaved} />}
             {props.tab === 'models' && <ModelPanel />}
             {props.tab === 'extensions' && <ExtensionsPanel onOpenAssets={props.onOpenAssets} />}

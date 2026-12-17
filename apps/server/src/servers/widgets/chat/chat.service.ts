@@ -28,7 +28,7 @@ import { badRequest, conflict } from '../../common/libs/app-error.js'
 import { appendEvent } from '../session/session.service.js'
 import { ensureRuntime } from './chat.runtime.js'
 import { suggestSessionTitle } from './title.service.js'
-import type { ChatFrame, ChatMessage, ChatUsage, SessionLike } from './chat.types.js'
+import type { ChatFrame, ChatMessage, ChatNotice, ChatUsage, SessionLike } from './chat.types.js'
 
 export {
   startChatRuntimeSweeper,
@@ -54,7 +54,125 @@ const CHAT_EVENT_TYPES = [
   'chat/stop',
   // 失败原因必须随历史返回，否则刷新后只剩一个空白轮次。
   'chat/error',
+  'chat/notice',
 ] as const
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+}
+
+function str(data: Record<string, unknown>, key: string): string {
+  const value = data[key]
+  return typeof value === 'string' ? value : ''
+}
+
+/** 将 DSH 的命令/压缩/审批/子代理事件投影为可展示的语义卡片。 */
+export function noticeFromEvent(type: string, rawData: unknown): ChatNotice | null {
+  const data = asRecord(rawData)
+  if (type === 'command/run') {
+    const name = str(data, 'name')
+    return {
+      kind: 'command',
+      status: 'running',
+      title: name === '' ? '执行命令' : `/${name}`,
+      detail: str(data, 'args') || undefined,
+    }
+  }
+  if (type === 'command/done') {
+    const kind = str(data, 'kind')
+    return {
+      kind: 'command',
+      status: kind === 'error' ? 'error' : 'done',
+      title: '命令执行完成',
+      detail: str(data, 'text') || undefined,
+    }
+  }
+  if (type === 'compaction/start') {
+    return { kind: 'compaction', status: 'running', title: '正在压缩上下文' }
+  }
+  if (type === 'compaction/end') {
+    const error = asRecord(data.error)
+    return {
+      kind: 'compaction',
+      status: Object.keys(error).length > 0 ? 'error' : 'done',
+      title: Object.keys(error).length > 0 ? '上下文压缩失败' : '上下文已压缩',
+      detail: str(error, 'message') || undefined,
+    }
+  }
+  if (type === 'approval/asked') {
+    const toolName = str(data, 'toolName')
+    return {
+      kind: 'approval',
+      status: 'running',
+      title: `等待审批：${toolName === '' ? '工具调用' : toolName}`,
+      detail: str(data, 'reason') || undefined,
+    }
+  }
+  if (type === 'approval/decided') {
+    return {
+      kind: 'approval',
+      status: 'done',
+      title: '审批已处理',
+      detail: str(data, 'outcome') || undefined,
+    }
+  }
+  if (type === 'subagent/descriptor') {
+    const name = str(data, 'name') || str(data, 'label') || str(data, 'description')
+    return {
+      kind: 'subagent',
+      status: 'running',
+      title: name === '' ? '子代理运行中' : `子代理：${name}`,
+    }
+  }
+  if (type === 'subagent/settled') {
+    return {
+      kind: 'subagent',
+      status: 'done',
+      title: '子代理已结束',
+      detail: str(data, 'outcome') || undefined,
+    }
+  }
+  return null
+}
+
+/**
+ * 将顶层 `subagent.started` / `subagent.finished` 通知映射为语义卡片。
+ *
+ * @param method JSON-RPC 通知方法名
+ * @param rawParams 通知参数
+ * @param rootSessionId 当前流所属的根会话 id；只接受委派给本会话的通知
+ * @returns 卡片内容；无关或参数不全时返回 null
+ */
+export function subagentNotice(
+  method: string,
+  rawParams: unknown,
+  rootSessionId: string,
+): ChatNotice | null {
+  const params = asRecord(rawParams)
+  if (str(params, 'parentSessionId') !== rootSessionId) return null
+  const child = str(params, 'childSessionId')
+  if (method === 'subagent.started') {
+    return {
+      kind: 'subagent',
+      status: 'running',
+      title: '子代理运行中',
+      detail: child === '' ? undefined : `会话 ${child.slice(0, 8)}`,
+    }
+  }
+  if (method === 'subagent.finished') {
+    const failed = str(params, 'status') === 'error'
+    const provider = str(params, 'provider')
+    const stopReason = str(params, 'stopReason')
+    const detail = [provider, stopReason].filter((item) => item !== '').join(' · ')
+    return {
+      kind: 'subagent',
+      status: failed ? 'error' : 'done',
+      title: failed ? '子代理运行失败' : '子代理已结束',
+      ...(detail === '' ? {} : { detail }),
+    }
+  }
+  return null
+}
 
 function readUsage(value: unknown): ChatUsage | undefined {
   if (typeof value !== 'object' || value === null) return undefined
@@ -190,6 +308,17 @@ function buildChatMessages(
       })
       continue
     }
+    if (row.type === 'chat/notice') {
+      const notice = row.payload as unknown as ChatNotice
+      messages.push({
+        id: row.id,
+        role: 'notice',
+        text: typeof notice.title === 'string' ? notice.title : '',
+        createdAt: row.createdAt.toISOString(),
+        notice,
+      })
+      continue
+    }
     const model =
       row.type === 'chat/assistant' && typeof row.payload.model === 'string'
         ? row.payload.model
@@ -278,11 +407,13 @@ export async function streamChat(
   clearSessionError(session.id)
   if (options.appendUser !== false) {
     await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
-    // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题。
-    void suggestSessionTitle(ownerId, session.id, trimmed, {
-      providerKind: session.providerKind,
-      model: session.model,
-    }).catch(() => undefined)
+    // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题；斜杠命令不生成标题。
+    if (!trimmed.startsWith('/')) {
+      void suggestSessionTitle(ownerId, session.id, trimmed, {
+        providerKind: session.providerKind,
+        model: session.model,
+      }).catch(() => undefined)
+    }
   }
 
   let settled = false
@@ -335,6 +466,11 @@ export async function streamChat(
     resolveTurn?.()
   }
 
+  let resolveCommand: (() => void) | undefined
+  const commandDone = new Promise<void>((resolve) => {
+    resolveCommand = resolve
+  })
+
   const offStream = runtime.onAssistantStream((payload) => {
     if (payload.sessionId !== session.id || payload.frame.type !== 'chunk') {
       return
@@ -355,6 +491,19 @@ export async function streamChat(
       const status = (frame.params as { status?: 'idle' | 'running' } | undefined)?.status
       if (status !== undefined) {
         send({ type: 'status', status })
+      }
+      return
+    }
+    if (frame.method === 'session.query.completed') {
+      const params = frame.params as { sessionId?: string } | undefined
+      if (params?.sessionId === session.id) resolveCommand?.()
+      return
+    }
+    if (frame.method === 'subagent.started' || frame.method === 'subagent.finished') {
+      const notice = subagentNotice(frame.method, frame.params, session.id)
+      if (notice !== null) {
+        persist('chat/notice', { ...notice })
+        send({ type: 'notice', notice })
       }
       return
     }
@@ -431,6 +580,12 @@ export async function streamChat(
       } else {
         finish()
       }
+      return
+    }
+    const notice = noticeFromEvent(typeof type === 'string' ? type : '', event.data)
+    if (notice !== null) {
+      persist('chat/notice', { ...notice })
+      send({ type: 'notice', notice })
     }
   })
   const offExit = runtime.onExit((message) => {
@@ -443,10 +598,28 @@ export async function streamChat(
 
   let timer: NodeJS.Timeout | undefined
   try {
-    await runtime.request('session/prompt', {
-      sessionId: session.id,
-      contentBlocks: [{ type: 'text', text: trimmed }],
-    })
+    const contentBlocks = [{ type: 'text', text: trimmed }]
+    let waitFor: Promise<void> = turn
+    if (trimmed.startsWith('/')) {
+      // 斜杠输入走 DSH 原生命令入口；未识别的命令会回落为普通 prompt。
+      const result = await runtime.request('session/query', {
+        sessionId: session.id,
+        contentBlocks,
+      })
+      if (
+        typeof result === 'object' &&
+        result !== null &&
+        'kind' in result &&
+        result.kind === 'command'
+      ) {
+        waitFor = commandDone
+      }
+    } else {
+      await runtime.request('session/prompt', {
+        sessionId: session.id,
+        contentBlocks,
+      })
+    }
     const timeout = new Promise<void>((_, reject) => {
       timer = setTimeout(
         () => reject(new Error('模型响应超时，请稍后重试')),
@@ -454,7 +627,7 @@ export async function streamChat(
       )
       timer.unref()
     })
-    await Promise.race([turn, timeout])
+    await Promise.race([waitFor, timeout])
     await persistQueue
     if (!wasStopped) {
       send({ type: 'done' })
