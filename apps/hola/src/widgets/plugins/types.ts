@@ -63,12 +63,16 @@ export interface SettingsSectionContribution extends ContributionBase {
   readonly component: ComponentType<SettingsSectionProps>
 }
 
+/** 命令分发类型：直接交 Host 执行、客户端动作或弹出选择器。 */
+export type CommandKind = 'execute' | 'action' | 'popupSelect'
+
 /** DSH 原生斜杠命令的入口元数据。 */
 export interface CommandContribution extends ContributionBase {
   readonly point: 'command'
   readonly name: string
   readonly aliases: readonly string[]
   readonly description: string
+  readonly kind: CommandKind
 }
 
 /** 消息右键菜单项；动作语义由消息组件解释。 */

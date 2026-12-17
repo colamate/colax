@@ -9,7 +9,7 @@ import type { ReactElement } from 'react'
 
 import { Badge } from '@/widgets/ui/badge'
 import { Card, CardContent } from '@/widgets/ui/card'
-import { useContributions } from '@/widgets/plugins/react'
+import { useChatCommands } from '../../module/data/useChatCommands'
 import { useHarnessCapabilities } from '../../module/data/useHarnessCapabilities'
 import styles from './ProgramsPanel.module.css'
 
@@ -21,7 +21,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 /** 对话能力设置：展示并说明已接入的 DSH 原生命令、子代理事件与 Host 能力面。 */
 export function CapabilitiesPanel(): ReactElement {
-  const commands = useContributions('command')
+  const commands = useChatCommands()
   const harness = useHarnessCapabilities()
   return (
     <div className={`wgt-CapabilitiesPanel ${styles.panel}`}>
@@ -39,7 +39,9 @@ export function CapabilitiesPanel(): ReactElement {
                 </div>
                 <div className={styles.description}>{command.description}</div>
               </div>
-              <Badge variant="secondary">可用</Badge>
+              <Badge variant="secondary">
+                {command.kind === 'popupSelect' ? '交互选择' : 'Host 命令'}
+              </Badge>
             </CardContent>
           </Card>
         ))}

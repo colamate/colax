@@ -9,6 +9,7 @@ export { PluginRegistry } from './registry'
 export type {
   AnyContribution,
   CommandContribution,
+  CommandKind,
   ContributionBase,
   ContributionFor,
   ContributionMap,

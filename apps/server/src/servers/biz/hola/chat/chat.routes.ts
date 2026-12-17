@@ -15,6 +15,7 @@ import { getSession } from '../../../widgets/session/session.service.js'
 import { resolveChatProvider } from '../../../widgets/openbot/providers/providers.service.js'
 import { friendlyChatError } from '../../../widgets/chat/chat-errors.js'
 import { liveActivity } from '../../../widgets/chat/chat-live.js'
+import { listChatCommands } from '../../../widgets/chat/chat.commands.js'
 import { SendChatMessageSchema } from './chat.schemas.js'
 import {
   lastUserText,
@@ -78,6 +79,8 @@ function ownerIdOf(request: { auth?: { sub: string } }): string {
  */
 export async function chatRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
+
+  app.get('/commands', async () => ({ commands: listChatCommands() }))
 
   app.post('/sessions/:id/stop', async (request) => {
     const { id } = request.params as { id: string }
