@@ -34,6 +34,8 @@ export const CONVERSATION_MARKS_THRESHOLD = 3
 function summaryOf(turn: AssistantTurn): string {
   const reply = compactText(turnText(turn))
   if (reply !== '') return reply
+  const noticeTitle = turn.parts.find((part) => part.kind === 'notice')?.message.notice?.title
+  if (noticeTitle !== undefined && noticeTitle !== '') return noticeTitle
   if (turn.error !== null) return compactText(turn.error.text) || '本轮运行失败'
   if (turn.stopped !== null) return compactText(turn.stopped.text) || '已停止生成'
   return turn.completed ? '本轮没有返回正文' : '正在生成回复…'

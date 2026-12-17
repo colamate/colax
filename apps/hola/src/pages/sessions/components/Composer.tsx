@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { useRef, type KeyboardEvent, type ReactElement } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
 import { ArrowUp, Cpu, Folder, Image, Paperclip, Square, X } from 'lucide-react'
 
@@ -16,6 +16,7 @@ import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import type { AttachmentDraft, ModelSelection } from '../interface/types'
 import type { ModelModality } from '../../../widgets/api/interface/providers'
+import { filterSlashCommands, slashCommandQuery } from '../lib/slash-commands'
 import { ModelMenu } from './ModelMenu'
 import styles from './Composer.module.css'
 
@@ -66,6 +67,39 @@ export function Composer(props: {
   onStop: () => void
 }): ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [slashIndex, setSlashIndex] = useState(0)
+  const slashQuery = slashCommandQuery(props.draft)
+  const slashOptions = slashQuery === null ? [] : filterSlashCommands(slashQuery)
+  const activeSlashIndex = Math.min(slashIndex, Math.max(0, slashOptions.length - 1))
+
+  const chooseSlash = (index: number): void => {
+    const command = slashOptions[index]
+    if (command === undefined) return
+    props.onDraftChange(`/${command.name}${command.id === 'compact' ? '' : ' '}`)
+    setSlashIndex(0)
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (slashOptions.length > 0) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        const delta = event.key === 'ArrowDown' ? 1 : -1
+        setSlashIndex((current) => (current + delta + slashOptions.length) % slashOptions.length)
+        return
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault()
+        chooseSlash(activeSlashIndex)
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        props.onDraftChange('')
+        return
+      }
+    }
+    props.onComposerKey(event)
+  }
 
   return (
     <div
@@ -79,6 +113,34 @@ export function Composer(props: {
         }
       }}
     >
+      {slashOptions.length > 0 && (
+        <div
+          className={styles.slashMenu}
+          role="listbox"
+          aria-label="斜杠命令"
+          data-testid="slash-command-menu"
+        >
+          <div className={styles.slashMenuTitle}>DSH 原生命令</div>
+          {slashOptions.map((command, index) => (
+            <button
+              key={command.id}
+              type="button"
+              role="option"
+              aria-selected={index === activeSlashIndex}
+              className={cx(styles.slashItem, index === activeSlashIndex && styles.slashItemActive)}
+              onMouseEnter={() => setSlashIndex(index)}
+              onClick={() => chooseSlash(index)}
+            >
+              <span className={styles.slashName}>/{command.name}</span>
+              {command.aliases.length > 0 && (
+                <span className={styles.slashAlias}>/{command.aliases.join(' / /')}</span>
+              )}
+              <span className={styles.slashDescription}>{command.description}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className={cx(styles.composer, props.hero && styles.composerHero)}>
         {props.pendingAttachments.length > 0 && (
           <div className={styles.attachments}>
@@ -116,7 +178,7 @@ export function Composer(props: {
         <Textarea
           value={props.draft}
           onChange={(event) => props.onDraftChange(event.target.value)}
-          onKeyDown={props.onComposerKey}
+          onKeyDown={handleKeyDown}
           placeholder="给 Hola 发消息…"
           rows={1}
           aria-label="消息输入框"

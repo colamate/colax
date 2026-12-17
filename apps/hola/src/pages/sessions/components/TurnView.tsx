@@ -97,7 +97,9 @@ export function TurnView(props: {
       part.kind === 'notice',
   )
   const hasProcess = groups.length > 0
-  const outcome = turnOutcome(turn)
+  const rawOutcome = turnOutcome(turn)
+  // 仅含语义卡片（如斜杠命令）的轮次属于已完成，不呈现“未返回正文”错误态。
+  const outcome = rawOutcome === 'empty' && notices.length > 0 ? 'reply' : rawOutcome
   const replyParts = turn.parts.filter(
     (part): part is Extract<(typeof turn.parts)[number], { kind: 'reply' }> =>
       part.kind === 'reply',

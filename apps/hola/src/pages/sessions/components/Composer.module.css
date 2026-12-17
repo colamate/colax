@@ -6,6 +6,7 @@
  */
 
 .wrapper {
+  position: relative;
   width: 100%;
 }
 
@@ -288,4 +289,67 @@
   .modelChip .modelTrigger {
     padding-inline: var(--sp-2);
   }
+}
+
+/* 斜杠命令面板：向上浮在输入卡上方，保持输入卡同宽。 */
+.slashMenu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + var(--sp-2));
+  z-index: var(--z-overlay);
+  display: flex;
+  max-height: 300px;
+  flex-direction: column;
+  gap: var(--sp-0);
+  overflow-y: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-popover);
+  padding: var(--sp-1-5);
+  box-shadow: var(--shadow-lg);
+}
+
+.slashMenuTitle {
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.slashItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2);
+  text-align: left;
+  color: var(--c-fg);
+}
+
+.slashItemActive,
+.slashItem:hover {
+  background: var(--c-hover);
+}
+
+.slashName {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--c-accent);
+}
+
+.slashAlias {
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.slashDescription {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
 }

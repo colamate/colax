@@ -192,6 +192,19 @@ export function Sessions(props: {
   const conversationMarks = useMemo(() => buildConversationMarks(conversation), [conversation])
   const presentation = useMemo(() => chatPresentationOf(props.preferences), [props.preferences])
   const sessionUsage = useMemo(() => conversationUsage(conversation), [conversation])
+  const activeNotice = useMemo(() => {
+    for (let index = conversation.length - 1; index >= 0; index -= 1) {
+      const entry = conversation[index]
+      if (entry?.kind !== 'turn') continue
+      for (let partIndex = entry.turn.parts.length - 1; partIndex >= 0; partIndex -= 1) {
+        const part = entry.turn.parts[partIndex]
+        if (part?.kind === 'notice' && part.message.notice?.status === 'running') {
+          return part.message.notice.title
+        }
+      }
+    }
+    return null
+  }, [conversation])
   const openFileInRightbar = (path: string, line: number | null): void => {
     setRightbarFile({ path, line, seq: Date.now() })
     setRightbarOpen(true)
@@ -410,6 +423,7 @@ export function Sessions(props: {
             needsModelConfig={data.selected !== null && readiness.state === 'unconfigured'}
             selectable={data.selected !== null || data.selectedId !== null}
             archived={data.selected?.status === 'archived'}
+            activityLabel={activeNotice}
             onOpenSidebar={() => data.setSidebarOpen(true)}
             onRename={() => mutations.openRename()}
             onOpenConfig={() => mutations.setConfigOpen(true)}
