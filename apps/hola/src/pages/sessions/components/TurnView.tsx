@@ -31,6 +31,7 @@ import {
 } from '../../../widgets/lib/chat-turns'
 import { formatDurationMs, timeLabel } from '../../../widgets/lib/format'
 import { useI18n } from '../../../common/i18n'
+import { DeliverablesCard } from './DeliverablesCard'
 import {
   canCollapseTurn,
   defaultGroupExpanded,
@@ -200,6 +201,15 @@ export function TurnView(props: {
       {notices.map((part) => {
         const notice = part.message.notice
         if (notice === undefined) return null
+        if (notice.kind === 'deliverables') {
+          return (
+            <DeliverablesCard
+              key={`notice-${String(part.message.id)}`}
+              notice={notice}
+              onOpenFile={props.onOpenFile}
+            />
+          )
+        }
         if (notice.kind === 'skill') {
           return (
             <details

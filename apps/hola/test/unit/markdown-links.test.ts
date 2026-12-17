@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { parseFileLink } from '@/widgets/lib/markdown-links'
+import { parseInlineCodeFile, parseFileLink } from '@/widgets/lib/markdown-links'
 
 describe('Markdown 文件链接解析', () => {
   it('支持相对路径与 #L 行号', () => {
@@ -29,5 +29,15 @@ describe('Markdown 文件链接解析', () => {
 
   it('Windows 盘符不被误判为冒号行号', () => {
     expect(parseFileLink('C:\\repo\\a.ts')).toEqual({ path: 'C:\\repo\\a.ts', line: null })
+  })
+})
+
+describe('行内代码文件引用', () => {
+  it('识别带目录或扩展名的文件 token，忽略普通代码词与 URL', () => {
+    expect(parseInlineCodeFile('src/index.ts')).toEqual({ path: 'src/index.ts', line: null })
+    expect(parseInlineCodeFile('README.md:12')).toEqual({ path: 'README.md', line: 12 })
+    expect(parseInlineCodeFile('npm install')).toBeNull()
+    expect(parseInlineCodeFile('const')).toBeNull()
+    expect(parseInlineCodeFile('https://example.com/a.ts')).toBeNull()
   })
 })

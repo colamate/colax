@@ -14,7 +14,7 @@ import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
 
 import { cx } from '@/widgets/lib/cx'
-import { parseFileLink } from '@/widgets/lib/markdown-links'
+import { parseFileLink, parseInlineCodeFile } from '@/widgets/lib/markdown-links'
 import { copyText } from '@/widgets/lib/clipboard'
 import styles from './markdown.module.css'
 
@@ -135,6 +135,26 @@ export function Markdown({
           input: ({ checked, ...props }) => (
             <input type="checkbox" checked={checked} readOnly {...props} />
           ),
+          code: ({ className, children: content }) => {
+            if (className === undefined && onOpenFile !== undefined) {
+              const text = nodeText(content)
+              const file = parseInlineCodeFile(text)
+              if (file !== null) {
+                return (
+                  <button
+                    type="button"
+                    className={styles.fileLink}
+                    data-testid="inline-file-link"
+                    title={file.line === null ? file.path : `${file.path}:${String(file.line)}`}
+                    onClick={() => onOpenFile(file.path, file.line)}
+                  >
+                    {text}
+                  </button>
+                )
+              }
+            }
+            return <code className={className}>{content}</code>
+          },
           pre: ({ children: content }) => <CodeBlock>{content}</CodeBlock>,
           table: ({ children: content }) => (
             <div className={styles.tableWrap}>

@@ -296,6 +296,54 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('交付物卡片：变更文件行数展示，点击文件与正文行内代码打开右侧栏审阅', async ({
+    page,
+    request,
+  }) => {
+    const sessionId = await createSession(request, account!, '交付物卡片回归')
+    createdSessionIds.push(sessionId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    const append = async (type: string, payload: Record<string, unknown>): Promise<void> => {
+      const response = await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+        headers,
+        data: { type, payload },
+      })
+      expect(response.status(), '追加会话事件失败').toBe(201)
+    }
+    await append('chat/user', { text: '请修改代码' })
+    await append('chat/assistant', {
+      text: '已完成修改，可查看 `src/index.ts`。',
+      model: 'mock-chat',
+    })
+    await append('chat/notice', {
+      kind: 'deliverables',
+      status: 'done',
+      title: '变更文件',
+      files: [{ path: 'src/index.ts', added: 12, removed: 3 }],
+      delivered: [{ path: 'dist/app.zip', added: 0, removed: 0 }],
+    })
+
+    await page.goto(`/?session_id=${sessionId}`)
+    const card = page.getByTestId('deliverables-card')
+    await expect(card).toBeVisible()
+    await expect(page.getByTestId('deliverable-file')).toContainText('src/index.ts')
+    await expect(page.getByTestId('deliverable-file')).toContainText('+12')
+    await expect(page.getByTestId('deliverable-file')).toContainText('-3')
+    await expect(page.getByTestId('delivered-file')).toContainText('dist/app.zip')
+
+    await page.getByTestId('deliverable-file').click()
+    await expect(page.getByRole('button', { name: /index\.ts/ }).first()).toBeVisible()
+    await page
+      .getByRole('complementary', { name: '右侧边栏' })
+      .getByRole('button', { name: '收起右侧边栏' })
+      .click()
+
+    const inline = page.getByTestId('inline-file-link').filter({ hasText: 'src/index.ts' })
+    await expect(inline).toBeVisible()
+    await inline.click()
+    await expect(page.getByRole('button', { name: /index\.ts/ }).first()).toBeVisible()
+  })
+
   test('消息反馈：赞/踩打开弹窗提交分类与说明，裸 /feedback 打开且不发送', async ({
     page,
     request,

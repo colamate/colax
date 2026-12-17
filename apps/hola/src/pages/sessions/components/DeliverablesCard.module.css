@@ -1,0 +1,77 @@
+/* Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 交付物卡片：安静描边卡片，文件行可点击打开右侧栏审阅。 */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-sunken);
+  padding: var(--sp-3);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-fg-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  padding: var(--sp-1) var(--sp-2);
+  text-align: left;
+  color: var(--c-fg);
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--c-hover);
+}
+
+.row svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.path {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.counts {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+.added {
+  color: var(--c-success);
+}
+
+.removed {
+  color: var(--c-danger);
+}

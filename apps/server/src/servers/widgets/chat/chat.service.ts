@@ -33,6 +33,12 @@ import { suggestSessionTitle } from './title.service.js'
 import { parseSlashCommand } from './chat.commands.js'
 import { parseGoalCommand, withGoalContext } from './chat.goal.js'
 import {
+  mergeDeliverable,
+  toolCallDeliverable,
+  toolCallDelivered,
+  type DeliverableFile,
+} from './chat.deliverables.js'
+import {
   clearSessionGoal,
   readSessionGoal,
   setSessionGoal,
@@ -357,6 +363,9 @@ export async function streamChat(
     resolveCommand = resolve
   })
   let latestAssistantText = ''
+  const toolArgs = new Map<string, { name: string; arguments: string }>()
+  const changedFiles = new Map<string, DeliverableFile>()
+  const deliveredFiles = new Map<string, DeliverableFile>()
 
   const offStream = runtime.onAssistantStream((payload) => {
     if (payload.sessionId !== session.id || payload.frame.type !== 'chunk') {
@@ -438,6 +447,7 @@ export async function streamChat(
           typeof block.name === 'string'
         ) {
           const call = { callId: block.id, name: block.name, arguments: block.arguments ?? '' }
+          toolArgs.set(call.callId, { name: call.name, arguments: call.arguments })
           persist('chat/tool-call', call)
           send({ type: 'tool-call', ...call })
         }
@@ -455,6 +465,15 @@ export async function streamChat(
       if (typeof callId === 'string') {
         const output = textOfBlocks(eventBlocks(event))
         const isError = data?.message?.isError === true || data?.error !== undefined
+        const call = toolArgs.get(callId)
+        if (call !== undefined && !isError) {
+          const change = toolCallDeliverable(call.name, call.arguments, output, isError)
+          if (change !== null) mergeDeliverable(changedFiles, change)
+          const delivered = toolCallDelivered(call.name, call.arguments)
+          if (delivered !== null) {
+            mergeDeliverable(deliveredFiles, { path: delivered, added: 0, removed: 0 })
+          }
+        }
         persist('chat/tool-result', { callId, output, isError })
         send({ type: 'tool-result', callId, output, isError })
       }
@@ -531,6 +550,17 @@ export async function streamChat(
       timer.unref()
     })
     await Promise.race([waitFor, timeout])
+    if ((changedFiles.size > 0 || deliveredFiles.size > 0) && !wasStopped) {
+      const notice: ChatNotice = {
+        kind: 'deliverables',
+        status: 'done',
+        title: changedFiles.size > 0 ? '变更文件' : '交付文件',
+        ...(changedFiles.size === 0 ? {} : { files: [...changedFiles.values()] }),
+        ...(deliveredFiles.size === 0 ? {} : { delivered: [...deliveredFiles.values()] }),
+      }
+      persist('chat/notice', { ...notice })
+      send({ type: 'notice', notice })
+    }
     if (planModeActive && latestAssistantText.trim() !== '' && !wasStopped) {
       await saveSessionPlan(ownerId, session.id, latestAssistantText.trim())
       const notice: ChatNotice = {
