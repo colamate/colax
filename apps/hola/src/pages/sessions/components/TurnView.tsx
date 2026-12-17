@@ -195,6 +195,25 @@ export function TurnView(props: {
       {notices.map((part) => {
         const notice = part.message.notice
         if (notice === undefined) return null
+        if (notice.kind === 'skill') {
+          return (
+            <details
+              key={`notice-${String(part.message.id)}`}
+              className={styles.skillCard}
+              data-testid="skill-instructions"
+              data-notice-kind="skill"
+            >
+              <summary className={styles.skillSummary}>
+                <span className={styles.semanticKind}>技能</span>
+                <span className={styles.semanticTitle}>{notice.title}</span>
+                {notice.detail !== undefined && notice.detail !== '' && (
+                  <span className={styles.semanticDetail}>{notice.detail}</span>
+                )}
+              </summary>
+              <pre className={styles.skillInstructions}>{notice.instructions ?? ''}</pre>
+            </details>
+          )
+        }
         return (
           <div
             key={`notice-${String(part.message.id)}`}

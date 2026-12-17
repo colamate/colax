@@ -26,7 +26,8 @@ import { suggestSessionTitle } from './title.service.js'
 import { parseSlashCommand } from './chat.commands.js'
 import { eventBlocks, readUsage, textOfBlocks } from './chat.content.js'
 import { noticeFromEvent, subagentNotice } from './chat.notices.js'
-import type { ChatFrame, SessionLike } from './chat.types.js'
+import { expandSkillPrompt, resolveSkillCommand, type SkillInvocation } from './chat.skills.js'
+import type { ChatFrame, ChatNotice, SessionLike } from './chat.types.js'
 
 export {
   startChatRuntimeSweeper,
@@ -62,12 +63,17 @@ export async function streamChat(
     throw badRequest('消息不能为空', 'CHAT_EMPTY_MESSAGE')
   }
   const slashCommand = parseSlashCommand(trimmed)
+  let skillInvocation: { skill: SkillInvocation; args: string } | null = null
   if (slashCommand.kind === 'unknown') {
-    // 斜杠输入必须是已知命令，绝不静默降级为普通提示词发给模型。
-    throw badRequest(
-      slashCommand.name === '' ? '无效的命令输入：/' : `未知命令：/${slashCommand.name}`,
-      'CHAT_UNKNOWN_COMMAND',
-    )
+    // 未知斜杠命令先尝试按已启用技能解析；仍无匹配则拒绝，绝不降级为普通提示词。
+    const skill = await resolveSkillCommand(ownerId, slashCommand.name)
+    if (skill === null) {
+      throw badRequest(
+        slashCommand.name === '' ? '无效的命令输入：/' : `未知命令：/${slashCommand.name}`,
+        'CHAT_UNKNOWN_COMMAND',
+      )
+    }
+    skillInvocation = { skill, args: slashCommand.args }
   }
   // 并发提交先拒绝，避免 reject 的 starting 帧覆盖正在运行回合的实时快照。
   if (isSessionRunning(session.id)) {
@@ -96,6 +102,17 @@ export async function streamChat(
         providerKind: session.providerKind,
         model: session.model,
       }).catch(() => undefined)
+    }
+    if (skillInvocation !== null) {
+      const notice: ChatNotice = {
+        kind: 'skill',
+        status: 'done',
+        title: 'Instructions',
+        detail: `技能：${skillInvocation.skill.name}`,
+        instructions: skillInvocation.skill.instructions,
+      }
+      await appendEvent(ownerId, session.id, { type: 'chat/notice', payload: { ...notice } })
+      send({ type: 'notice', notice })
     }
   }
 
@@ -281,7 +298,11 @@ export async function streamChat(
 
   let timer: NodeJS.Timeout | undefined
   try {
-    const contentBlocks = [{ type: 'text', text: trimmed }]
+    const promptText =
+      skillInvocation === null
+        ? trimmed
+        : expandSkillPrompt(skillInvocation.skill, skillInvocation.args)
+    const contentBlocks = [{ type: 'text', text: promptText }]
     let waitFor: Promise<void> = turn
     if (slashCommand.kind === 'command') {
       // 斜杠输入只走 DSH 原生命令入口；Host 未按命令受理时报错，不回落为普通 prompt。

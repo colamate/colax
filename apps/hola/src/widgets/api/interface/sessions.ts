@@ -61,10 +61,12 @@ export interface ChatUsage {
 }
 
 export interface ChatNotice {
-  readonly kind: 'command' | 'compaction' | 'approval' | 'subagent'
+  readonly kind: 'command' | 'compaction' | 'approval' | 'subagent' | 'skill'
   readonly status: 'running' | 'done' | 'error'
   readonly title: string
   readonly detail?: string
+  /** 技能 Instructions 卡片正文；仅 kind=skill 时存在。 */
+  readonly instructions?: string
 }
 
 export interface ChatMessage {

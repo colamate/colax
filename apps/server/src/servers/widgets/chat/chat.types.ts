@@ -26,12 +26,14 @@ export interface ChatUsage {
   cacheWriteTokens?: number
 }
 
-/** DSH 语义事件卡片：命令 / 压缩 / 审批 / 子代理。 */
+/** DSH 语义事件卡片：命令 / 压缩 / 审批 / 子代理 / 技能指令。 */
 export interface ChatNotice {
-  kind: 'command' | 'compaction' | 'approval' | 'subagent'
+  kind: 'command' | 'compaction' | 'approval' | 'subagent' | 'skill'
   status: 'running' | 'done' | 'error'
   title: string
   detail?: string
+  /** 技能 Instructions 卡片正文；仅 kind=skill 时存在。 */
+  instructions?: string
 }
 
 /** One persisted chat bubble / reasoning block / tool card. */

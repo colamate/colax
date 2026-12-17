@@ -8,7 +8,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
-import { badRequest } from '../../../common/libs/app-error.js'
+import { AppError, badRequest } from '../../../common/libs/app-error.js'
 import { env } from '../../../common/libs/env.js'
 import { parseInput } from '../../../common/libs/validation.js'
 import { getSession } from '../../../widgets/session/session.service.js'
@@ -169,7 +169,9 @@ async function streamSse(
   } catch (caught) {
     emit({
       type: 'error',
-      ...friendlyChatError(caught instanceof Error ? caught.message : '会话失败'),
+      ...(caught instanceof AppError
+        ? { code: caught.code, message: caught.message }
+        : friendlyChatError(caught instanceof Error ? caught.message : '会话失败')),
     })
   } finally {
     if (!reply.raw.writableEnded) {

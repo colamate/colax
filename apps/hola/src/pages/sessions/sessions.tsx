@@ -137,6 +137,13 @@ export function Sessions(props: {
     () => expandModelChoices(data.providers),
     [data.providers],
   )
+  const composerSessions = useMemo(() => {
+    const selected = data.selected
+    if (selected === null || data.sessions.some((item) => item.id === selected.id)) {
+      return data.sessions
+    }
+    return [selected, ...data.sessions]
+  }, [data.selected, data.sessions])
 
   /** 新会话与服务端一致：未绑定时展示默认供应商的真实模型。 */
   const defaultModelLabel = useMemo(
@@ -200,6 +207,8 @@ export function Sessions(props: {
   const composer = (
     <Composer
       hero={data.selected === null}
+      sessionId={data.selectedId}
+      sessions={composerSessions}
       draft={chat.draft}
       onDraftChange={chat.setDraft}
       onComposerKey={chat.onComposerKey}

@@ -139,6 +139,10 @@ pnpm build
   `streamChat` 只把已知命令交给 `session/query`，未知命令返回 `CHAT_UNKNOWN_COMMAND` 且不降级为提示词；
   客户端命令贡献带 `kind`（execute / action / popupSelect），`/model` 与 `/permission` 使用选择器，
   `useChatCommands` 合并本地贡献与 Host 目录。
+- v0.31.0 起输入区支持 `@` 文件/目录/会话引用（`lib/input-references.ts`、`useReferenceCandidates`，
+  目录可下钻，会话行为稳定 token `@session:<id>` 并支持拖入输入区）；`/` 菜单合并已启用技能与命令，
+  `streamChat` 的未知命令分支可解析用户技能并通过 `chat/notice`（`kind=skill`）写 Instructions 卡片，
+  技能指令展开后作为 prompt 发送；SSE error 帧保留 `AppError` 稳定错误码。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
