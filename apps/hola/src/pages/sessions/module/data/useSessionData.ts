@@ -13,6 +13,7 @@ import { describe } from '../../../../widgets/lib/describe-error'
 import { modelLabel } from '../../../../widgets/lib/model-label'
 import { filterSessions, groupSessions } from '../../../../widgets/lib/session-groups'
 import { readSessionIdFromSearch, sessionUrl } from '../../../../widgets/lib/session-link'
+import { resolveLoadedSelectedId } from '../../lib/session-selection'
 import type { AgentItem } from '../../../../widgets/api/interface/assets'
 import type { ProjectItem } from '../../../../widgets/api/interface/projects'
 import type { ProviderItem } from '../../../../widgets/api/interface/providers'
@@ -71,6 +72,7 @@ export function useSessionData(): {
   setSidebarOpen: (open: boolean) => void
   selectedId: string | null
   setSelectedId: (id: string | null) => void
+  beginNewChat: () => void
   detail: SessionDetail | null
   setDetail: (detail: SessionDetail | null) => void
   selected: SessionItem | SessionDetail | null
@@ -106,9 +108,20 @@ export function useSessionData(): {
   const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed())
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(() =>
+  const [selectedId, setSelectedIdState] = useState<string | null>(() =>
     readSessionIdFromSearch(window.location.search),
   )
+  /** 用户显式新建会话草稿态：后台列表刷新时保持未选中，不自动跳回旧会话。 */
+  const draftNewChatRef = useRef(false)
+  const setSelectedId = useCallback((id: string | null) => {
+    if (id !== null) draftNewChatRef.current = false
+    setSelectedIdState(id)
+  }, [])
+  const beginNewChat = useCallback(() => {
+    draftNewChatRef.current = true
+    setSelectedIdState(null)
+    setDetail(null)
+  }, [])
   const [detail, setDetail] = useState<SessionDetail | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -137,21 +150,16 @@ export function useSessionData(): {
       setSessions(sessionResult.sessions)
       setProjects(projectResult.projects)
       setAgents(agentResult.agents)
-      setSelectedId((current) => {
-        if (
-          current !== null &&
-          (sessionResult.sessions.some((item) => item.id === current) ||
-            current === createdSessionRef.current)
-        ) {
-          return current
-        }
-        // 登录过期后回到原会话：上次选中的 id 仍存在时优先恢复。
-        const remembered = readLastSessionId()
-        if (remembered !== null && sessionResult.sessions.some((item) => item.id === remembered)) {
-          return remembered
-        }
-        return sessionResult.sessions[0]?.id ?? null
-      })
+      setSelectedIdState((current) =>
+        resolveLoadedSelectedId({
+          current,
+          sessionIds: sessionResult.sessions.map((item) => item.id),
+          // 登录过期后回到原会话：上次选中的 id 仍存在时优先恢复。
+          remembered: readLastSessionId(),
+          draftNewChat: draftNewChatRef.current,
+          createdSessionId: createdSessionRef.current,
+        }),
+      )
     } catch (caught) {
       setError(describe(caught))
     } finally {
@@ -289,6 +297,7 @@ export function useSessionData(): {
     skipDetailFor.current = session.id
     skipMessagesFor.current = session.id
     createdSessionRef.current = session.id
+    draftNewChatRef.current = false
     // 先插入本地会话，避免等待 load 才从欢迎页切换到对话。
     setSessions((current) => [session, ...current.filter((item) => item.id !== session.id)])
     setSelectedId(session.id)
@@ -497,6 +506,7 @@ export function useSessionData(): {
     setSidebarOpen,
     selectedId,
     setSelectedId,
+    beginNewChat,
     detail,
     setDetail,
     selected,
