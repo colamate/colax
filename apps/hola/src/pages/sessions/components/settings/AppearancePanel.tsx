@@ -10,11 +10,14 @@ import type { ReactElement } from 'react'
 import { Separator } from '@/widgets/ui/separator'
 import { cx } from '@/widgets/lib/cx'
 import type {
+  CollapseTiming,
   Density,
+  FoldedReplies,
   FontSize,
   Preferences,
   RadiusScale,
   ThemeMode,
+  TranscriptViewMode,
 } from '../../../../common/config/preferences'
 import styles from './AppearancePanel.module.css'
 
@@ -132,6 +135,47 @@ export function AppearancePanel(props: {
             { value: 'relaxed', label: '宽松' },
           ]}
         />
+      </section>
+
+      <Separator />
+
+      <section className={styles.section}>
+        <div className={styles.title}>对话展示</div>
+        <p className={styles.hint}>控制思考、工具与过程组在工作轮次中的展示与收起方式。</p>
+        <OptionGroup<TranscriptViewMode>
+          value={preferences.transcriptMode}
+          onChange={(transcriptMode) => patch({ transcriptMode })}
+          options={[
+            { value: 'compact', label: '精简' },
+            { value: 'standard', label: '标准' },
+            { value: 'detailed', label: '详细' },
+            { value: 'verbose', label: '完全展开' },
+          ]}
+        />
+        <div className={styles.subGroup}>
+          <div className={styles.subTitle}>收起时机</div>
+          <OptionGroup<CollapseTiming>
+            value={preferences.collapseTiming}
+            onChange={(collapseTiming) => patch({ collapseTiming })}
+            options={[
+              { value: 'completion', label: '完成时' },
+              { value: 'next-input', label: '下次输入时' },
+            ]}
+          />
+        </div>
+        {preferences.transcriptMode !== 'verbose' && (
+          <div className={styles.subGroup}>
+            <div className={styles.subTitle}>折叠时保留的回复</div>
+            <OptionGroup<FoldedReplies>
+              value={preferences.foldedReplies}
+              onChange={(foldedReplies) => patch({ foldedReplies })}
+              options={[
+                { value: 'all', label: '全部回复' },
+                { value: 'final', label: '仅最终回复' },
+              ]}
+            />
+          </div>
+        )}
       </section>
 
       <Separator />

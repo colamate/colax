@@ -32,6 +32,7 @@ export function ProcessRowView(props: {
   row: ProcessRow
   open: boolean
   onToggle: () => void
+  onOpenFile?: (path: string, line: number | null) => void
 }): ReactElement {
   const { row } = props
   const tool = row.message.tool
@@ -77,7 +78,9 @@ export function ProcessRowView(props: {
       {props.open && (
         <div className={styles.processBody}>
           {row.kind === 'reasoning' ? (
-            <Markdown className={styles.reasoningMarkdown}>{row.message.text}</Markdown>
+            <Markdown className={styles.reasoningMarkdown} onOpenFile={props.onOpenFile}>
+              {row.message.text}
+            </Markdown>
           ) : tool === undefined ? (
             <pre className={styles.toolPre}>{compactText(row.message.text)}</pre>
           ) : (

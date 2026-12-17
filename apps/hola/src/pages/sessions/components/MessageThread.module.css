@@ -16,6 +16,28 @@
   padding: var(--sp-4) 0;
 }
 
+.loadOlder {
+  align-self: center;
+  border-radius: var(--r-full);
+  border: 1px solid var(--c-border);
+  background: var(--c-bg);
+  padding: var(--sp-1-5) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.loadOlder:hover:not(:disabled) {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.loadOlder:disabled {
+  opacity: 0.6;
+}
+
 .turnBlock {
   display: flex;
   flex-direction: column;

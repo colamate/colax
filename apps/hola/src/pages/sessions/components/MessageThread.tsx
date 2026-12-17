@@ -10,6 +10,7 @@ import { useEffect, useState, type ReactElement } from 'react'
 
 import { timeLabel } from '../../../widgets/lib/format'
 import type { ConversationItem } from '../../../widgets/lib/chat-turns'
+import type { ChatPresentation } from '../lib/chat-presentation'
 import { runningLabel } from '../lib/running-status'
 import styles from './MessageThread.module.css'
 import { RunningStatus } from './RunningStatus'
@@ -51,6 +52,11 @@ export function MessageThread(props: {
   streaming: boolean
   /** 会话级失败原因：用于解释最后一轮为何没有正文。 */
   fallbackError: string | null
+  hasMoreHistory: boolean
+  loadingOlder: boolean
+  onLoadOlder: () => void
+  presentation: ChatPresentation
+  onOpenFile?: (path: string, line: number | null) => void
   onCopyText: (text: string) => void
   onRegenerate: () => void
 }): ReactElement {
@@ -58,6 +64,16 @@ export function MessageThread(props: {
   const lastKey = lastTurnKey(props.conversation)
   return (
     <div className={`wgt-MessageThread ${styles.thread}`}>
+      {props.hasMoreHistory && (
+        <button
+          type="button"
+          className={styles.loadOlder}
+          disabled={props.loadingOlder}
+          onClick={props.onLoadOlder}
+        >
+          {props.loadingOlder ? '正在加载更早消息…' : '加载更早消息'}
+        </button>
+      )}
       {props.conversation.map((entry, index) => {
         if (entry.kind === 'notice') {
           const failed = entry.message.role === 'error'
@@ -105,6 +121,8 @@ export function MessageThread(props: {
               streaming={props.streaming}
               isLast={isLast}
               fallbackError={isLast ? props.fallbackError : null}
+              presentation={props.presentation}
+              onOpenFile={props.onOpenFile}
               onCopyText={props.onCopyText}
               onRegenerate={props.onRegenerate}
             />

@@ -5,14 +5,21 @@
  * Write By: AI
  */
 
-import type { ChatFrame, ChatLiveSnapshot, ChatMessage } from '../interface/sessions'
+import type { ChatFrame, ChatHistoryPage, ChatLiveSnapshot } from '../interface/sessions'
 import { postChatStream, request } from '../lib/client'
 
 /** 会话内 AI 对话接口（含 SSE 流）。 */
 export const chatApi = {
-  listChatMessages(id: string): Promise<{ messages: ChatMessage[] }> {
-    return request<{ messages: ChatMessage[] }>(
-      `/openbot/chat/sessions/${encodeURIComponent(id)}/messages`,
+  listChatMessages(
+    id: string,
+    options: { before?: number; limit?: number } = {},
+  ): Promise<ChatHistoryPage> {
+    const query = new URLSearchParams()
+    if (options.before !== undefined) query.set('before', String(options.before))
+    if (options.limit !== undefined) query.set('limit', String(options.limit))
+    const suffix = query.toString() === '' ? '' : `?${query.toString()}`
+    return request<ChatHistoryPage>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/messages${suffix}`,
       { method: 'GET' },
     )
   },

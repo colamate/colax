@@ -28,6 +28,15 @@ import {
   type TurnOutcome,
 } from '../../../widgets/lib/chat-turns'
 import { formatDurationMs, timeLabel } from '../../../widgets/lib/format'
+import {
+  canCollapseTurn,
+  defaultGroupExpanded,
+  defaultTurnExpanded,
+  shouldShowProcess,
+  visibleReplies,
+  type ChatPresentation,
+} from '../lib/chat-presentation'
+import { formatOutputSpeed, formatTokenCount, turnUsage } from '../lib/turn-stats'
 import styles from './ProcessRows.module.css'
 import { ProcessGroupView } from './ProcessGroupView'
 
@@ -67,6 +76,8 @@ export function TurnView(props: {
   isLast: boolean
   /** 会话级失败原因：本轮没有正文时用来解释发生了什么。 */
   fallbackError: string | null
+  presentation: ChatPresentation
+  onOpenFile?: (path: string, line: number | null) => void
   onCopyText: (text: string) => void
   onRegenerate: () => void
 }): ReactElement {
@@ -81,19 +92,30 @@ export function TurnView(props: {
   )
   const hasProcess = groups.length > 0
   const outcome = turnOutcome(turn)
-  const hasReply = turn.parts.some((part) => part.kind === 'reply')
+  const replyParts = turn.parts.filter(
+    (part): part is Extract<(typeof turn.parts)[number], { kind: 'reply' }> =>
+      part.kind === 'reply',
+  )
+  const hasReply = replyParts.length > 0
   let replyModel: string | null = null
-  for (const part of turn.parts) {
-    if (part.kind === 'reply' && part.message.model !== undefined && part.message.model !== null) {
+  for (const part of replyParts) {
+    if (part.message.model !== undefined && part.message.model !== null) {
       replyModel = part.message.model
     }
   }
+  const usage = turnUsage(turn)
+  const processVisible = shouldShowProcess(turn, outcome, props.presentation)
+  const defaultExpanded = defaultTurnExpanded(turn, props.presentation, props.isLast)
+  // verbose 强制展开；其余档位允许用户覆盖轮次展开状态。
+  const turnOpen = canCollapseTurn(props.presentation) ? (turnOverride ?? defaultExpanded) : true
+  const folded = turn.completed && !turnOpen
+  const shownReplies = visibleReplies(replyParts, folded, props.presentation)
   // 与 Harness 一致：运行中只保留尾部单一状态；过程头在轮次结束后才出现。
-  const showHead = turn.completed && (hasProcess || (outcome !== 'reply' && turn.user !== null))
-  // 失败与空结果默认展开过程，让用户能直接看到最后一轮实际发生了什么。
-  const turnOpen = turnOverride ?? (!turn.completed || outcome === 'empty' || outcome === 'error')
+  const showHead =
+    turn.completed && processVisible && (hasProcess || (outcome !== 'reply' && turn.user !== null))
   const duration = turnDuration(turn, now)
   const conclusion = turnText(turn)
+  const groupFallback = defaultGroupExpanded(turn, outcome, props.presentation, props.isLast)
   const completionSeconds =
     turn.completed &&
     turn.user !== null &&
@@ -129,24 +151,27 @@ export function TurnView(props: {
               {statusLabel(outcome)}
               {duration !== null && `，用时 ${duration}`}
             </span>
-            <span className={styles.turnChevron}>
-              {turnOpen ? <ChevronDown /> : <ChevronRight />}
-            </span>
+            {canCollapseTurn(props.presentation) && (
+              <span className={styles.turnChevron}>
+                {turnOpen ? <ChevronDown /> : <ChevronRight />}
+              </span>
+            )}
           </button>
         </div>
       )}
 
       {turnOpen &&
+        processVisible &&
         groups.map((part) => (
           <ProcessGroupView
             key={part.group.key}
             group={part.group}
-            open={groupOverrides[part.group.key] ?? !turn.completed}
+            open={groupOverrides[part.group.key] ?? groupFallback}
             rowOpen={(key) => rowOverrides[key] ?? false}
             onToggle={() =>
               setGroupOverrides((current) => ({
                 ...current,
-                [part.group.key]: !(current[part.group.key] ?? !turn.completed),
+                [part.group.key]: !(current[part.group.key] ?? groupFallback),
               }))
             }
             onToggleRow={(row: ProcessRow) =>
@@ -155,16 +180,15 @@ export function TurnView(props: {
                 [row.key]: !(current[row.key] ?? false),
               }))
             }
+            onOpenFile={props.onOpenFile}
           />
         ))}
 
-      {turn.parts.map((part) =>
-        part.kind === 'reply' ? (
-          <div key={`reply-${part.message.id}`} className={styles.reply}>
-            <Markdown>{part.message.text}</Markdown>
-          </div>
-        ) : null,
-      )}
+      {shownReplies.map((part) => (
+        <div key={`reply-${part.message.id}`} className={styles.reply}>
+          <Markdown onOpenFile={props.onOpenFile}>{part.message.text}</Markdown>
+        </div>
+      ))}
 
       {turn.stopped !== null && (
         <div className={styles.stopped}>
@@ -198,6 +222,17 @@ export function TurnView(props: {
             <span data-testid="message-model" title="本轮回答实际使用的模型">
               模型 {replyModel}
             </span>
+          )}
+          {usage.totalTokens > 0 && (
+            <span
+              data-testid="message-usage"
+              title={`输入 ${String(usage.inputTokens)} · 输出 ${String(usage.outputTokens)} · 缓存读取 ${String(usage.cacheReadTokens)}`}
+            >
+              Token {formatTokenCount(usage.totalTokens)}
+            </span>
+          )}
+          {usage.outputSpeed !== null && (
+            <span data-testid="message-speed">输出 {formatOutputSpeed(usage.outputSpeed)}</span>
           )}
           {turn.toolCount > 0 && <span>{turn.toolCount} 个工具</span>}
           {conclusion !== '' && (
