@@ -1,0 +1,37 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/** 列表刷新后决定当前选中会话的依据。 */
+export interface SessionSelectionInput {
+  readonly current: string | null
+  readonly sessionIds: readonly string[]
+  readonly remembered: string | null
+  /** 用户显式点击「新建会话」进入的草稿态；刷新列表时不得自动跳回旧会话。 */
+  readonly draftNewChat: boolean
+  /** 新建会话刚落库、暂未进入列表时的兜底 id。 */
+  readonly createdSessionId: string | null
+}
+
+/**
+ * 根据列表刷新结果计算当前选中会话。
+ * 新建会话草稿态必须保持 null；否则保留现有/上次/首条会话。
+ *
+ * @param input 当前选择、列表与草稿态
+ * @returns 下一次选中的会话 id；无会话时为 null
+ */
+export function resolveLoadedSelectedId(input: SessionSelectionInput): string | null {
+  const { current, sessionIds, remembered, draftNewChat, createdSessionId } = input
+  if (
+    current !== null &&
+    (sessionIds.includes(current) || current === createdSessionId)
+  ) {
+    return current
+  }
+  if (draftNewChat && current === null) return null
+  if (remembered !== null && sessionIds.includes(remembered)) return remembered
+  return sessionIds[0] ?? null
+}

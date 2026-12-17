@@ -95,8 +95,7 @@ export function useSessionMutations(options: {
   const newChat = (project?: ProjectItem | null): void => {
     // 草稿不落库：首次发送时才创建会话，避免误点产生空记录。
     chat.startDraft(project?.id ?? null, project?.path ?? null)
-    data.setSelectedId(null)
-    data.setDetail(null)
+    data.beginNewChat()
     data.setSidebarOpen(false)
     setConfigOpen(false)
   }
