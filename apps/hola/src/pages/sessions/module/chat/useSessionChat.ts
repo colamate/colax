@@ -12,6 +12,8 @@ import type {
   ApprovalRequestInfo,
   ChatLiveSnapshot,
   ChatMessage,
+  PendingQuestionInfo,
+  QuestionAnswer,
   SessionDetail,
 } from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
@@ -66,6 +68,9 @@ export function useSessionChat(options: {
   refreshHistory: () => void
   approvals: readonly ApprovalRequestInfo[]
   decideApproval: (approvalId: string, decision: ApprovalDecision) => Promise<void>
+  questions: readonly PendingQuestionInfo[]
+  answerQuestion: (questionId: string, answers: readonly QuestionAnswer[]) => Promise<void>
+  holdQuestion: (questionId: string) => Promise<void>
   startDraft: (projectId: string | null, workspaceDir: string | null) => void
   resetForSelect: () => void
   send: (textOverride?: string) => Promise<void>
@@ -221,6 +226,9 @@ export function useSessionChat(options: {
     refreshHistory: stream.refreshHistory,
     approvals: stream.approvals,
     decideApproval: stream.decideApproval,
+    questions: stream.questions,
+    answerQuestion: stream.answerQuestion,
+    holdQuestion: stream.holdQuestion,
     startDraft,
     resetForSelect,
     send: stream.send,

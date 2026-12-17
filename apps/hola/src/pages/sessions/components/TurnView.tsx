@@ -233,7 +233,9 @@ export function TurnView(props: {
                   ? '压缩'
                   : notice.kind === 'approval'
                     ? '审批'
-                    : '子代理'}
+                    : notice.kind === 'question'
+                      ? '提问'
+                      : '子代理'}
             </span>
             <span className={styles.semanticTitle}>{notice.title}</span>
             {notice.detail !== undefined && notice.detail !== '' && (
