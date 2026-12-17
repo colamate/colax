@@ -167,6 +167,9 @@ pnpm build
 - v0.38.0 起消息反馈：`chat.feedback.ts` 读写 `chat/feedback` 日志事件（不进入 `/messages` 历史与模型上下文），
   `GET/POST /openbot/chat/sessions/:id/feedback` 提供列表与提交；最终回复 action strip 增加赞/踩，
   `FeedbackDialog` 支持评分切换、分类与说明；裸 `/feedback` 客户端打开弹窗且不发消息。
+- v0.39.0 起交付物：`chat.deliverables.ts` 从写/编辑/交付类工具调用统计变更与交付文件，回合结束写
+  `chat/notice`（`kind=deliverables`）；`DeliverablesCard` 展示路径与增删行数，点击文件或正文行内代码
+  文件引用在右侧栏打开审阅。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

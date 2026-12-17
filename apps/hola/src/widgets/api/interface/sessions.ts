@@ -78,13 +78,24 @@ export interface ChatUsage {
   readonly cacheWriteTokens?: number
 }
 
+export interface DeliverableFile {
+  readonly path: string
+  readonly added: number
+  readonly removed: number
+}
+
 export interface ChatNotice {
-  readonly kind: 'command' | 'compaction' | 'approval' | 'question' | 'subagent' | 'skill'
+  readonly kind:
+    'command' | 'compaction' | 'approval' | 'question' | 'subagent' | 'skill' | 'deliverables'
   readonly status: 'running' | 'done' | 'error'
   readonly title: string
   readonly detail?: string
   /** 技能 Instructions 卡片正文；仅 kind=skill 时存在。 */
   readonly instructions?: string
+  /** 本轮变更文件；仅 kind=deliverables 时存在。 */
+  readonly files?: readonly DeliverableFile[]
+  /** 显式交付文件；仅 kind=deliverables 时存在。 */
+  readonly delivered?: readonly DeliverableFile[]
 }
 
 /** 消息反馈记录（只写日志事件，不进入模型上下文）。 */

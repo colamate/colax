@@ -1,0 +1,80 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { FileText } from 'lucide-react'
+import type { ReactElement } from 'react'
+
+import type { ChatNotice, DeliverableFile } from '../../../widgets/api/interface/sessions'
+import styles from './DeliverablesCard.module.css'
+
+function FileRows(props: {
+  files: readonly DeliverableFile[]
+  testId: string
+  showCounts: boolean
+  onOpenFile?: (path: string, line: number | null) => void
+}): ReactElement {
+  return (
+    <>
+      {props.files.map((file) => (
+        <button
+          key={`${props.testId}-${file.path}`}
+          type="button"
+          className={styles.row}
+          data-testid={props.testId}
+          onClick={() => props.onOpenFile?.(file.path, 1)}
+        >
+          <FileText />
+          <span className={styles.path}>{file.path}</span>
+          {props.showCounts && (
+            <span className={styles.counts}>
+              <span className={styles.added}>+{file.added}</span>
+              <span className={styles.removed}>-{file.removed}</span>
+            </span>
+          )}
+        </button>
+      ))}
+    </>
+  )
+}
+
+/**
+ * 交付物卡片：展示本轮变更文件（增删行数）与显式交付文件；
+ * 点击任意条目在右侧栏打开对应文件审阅。
+ */
+export function DeliverablesCard(props: {
+  notice: ChatNotice
+  onOpenFile?: (path: string, line: number | null) => void
+}): ReactElement {
+  const files = props.notice.files ?? []
+  const delivered = props.notice.delivered ?? []
+  return (
+    <section className={styles.card} data-testid="deliverables-card" aria-label="交付物">
+      {files.length > 0 && (
+        <div className={styles.group}>
+          <div className={styles.title}>变更文件 · {files.length}</div>
+          <FileRows
+            files={files}
+            testId="deliverable-file"
+            showCounts
+            onOpenFile={props.onOpenFile}
+          />
+        </div>
+      )}
+      {delivered.length > 0 && (
+        <div className={styles.group}>
+          <div className={styles.title}>交付文件 · {delivered.length}</div>
+          <FileRows
+            files={delivered}
+            testId="delivered-file"
+            showCounts={false}
+            onOpenFile={props.onOpenFile}
+          />
+        </div>
+      )}
+    </section>
+  )
+}

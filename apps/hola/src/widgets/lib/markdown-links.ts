@@ -49,3 +49,19 @@ export function parseFileLink(href: string): FileLinkTarget | null {
     line: line !== null && Number.isFinite(line) && line > 0 ? line : null,
   }
 }
+
+/**
+ * 判断正文行内代码是否像工作区文件引用（如 `src/index.ts`、`README.md:12`）。
+ * 只接受无空白、带路径分隔符或文件扩展名的 token，避免把普通代码词变成链接。
+ *
+ * @param text 行内 code 文本
+ * @returns 文件路径与可选行号；不像文件引用时返回 null
+ */
+export function parseInlineCodeFile(text: string): FileLinkTarget | null {
+  const value = text.trim()
+  if (value === '' || /\s/.test(value) || EXTERNAL.test(value)) return null
+  const hasSlash = value.includes('/')
+  const hasExtension = /\.[A-Za-z0-9]{1,12}(?::\d+)?$/.test(value)
+  if (!hasSlash && !hasExtension) return null
+  return parseFileLink(value)
+}

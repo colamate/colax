@@ -32,15 +32,20 @@ import type {
   ApprovalResolutionSource,
 } from './chat.approvals.js'
 import type { PendingQuestionInfo } from './chat.questions.js'
+import type { DeliverableFile } from './chat.deliverables.js'
 
-/** DSH 语义事件卡片：命令 / 压缩 / 审批 / 提问 / 子代理 / 技能指令。 */
+/** DSH 语义事件卡片：命令 / 压缩 / 审批 / 提问 / 子代理 / 技能指令 / 交付物。 */
 export interface ChatNotice {
-  kind: 'command' | 'compaction' | 'approval' | 'question' | 'subagent' | 'skill'
+  kind: 'command' | 'compaction' | 'approval' | 'question' | 'subagent' | 'skill' | 'deliverables'
   status: 'running' | 'done' | 'error'
   title: string
   detail?: string
   /** 技能 Instructions 卡片正文；仅 kind=skill 时存在。 */
   instructions?: string
+  /** 本轮变更文件；仅 kind=deliverables 时存在。 */
+  files?: readonly DeliverableFile[]
+  /** 显式交付文件路径；仅 kind=deliverables 时存在。 */
+  delivered?: readonly DeliverableFile[]
 }
 
 /** 用户消息携带的已上传附件引用。 */
