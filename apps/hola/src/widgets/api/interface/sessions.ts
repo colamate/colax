@@ -36,6 +36,8 @@ export interface SessionItem {
   readonly planMode?: boolean
   readonly planDocument?: string | null
   readonly planStatus?: PlanStatus | null
+  readonly goalText?: string | null
+  readonly goalStatus?: 'active' | 'paused' | null
   readonly createdAt: string
   readonly updatedAt: string
   /** 运行时状态：正在生成 / 最近一次失败 / 空闲。 */

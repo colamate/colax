@@ -71,6 +71,13 @@
       "when": 1797498305089,
       "tag": "0009_small_whizzer",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797502115231,
+      "tag": "0010_magical_martin_li",
+      "breakpoints": true
     }
   ]
 }

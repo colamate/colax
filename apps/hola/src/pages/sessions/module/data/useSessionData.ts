@@ -90,6 +90,9 @@ export function useSessionData(): {
   choosePermission: (preset: PermissionPresetId) => Promise<void>
   setPlanMode: (enabled: boolean) => Promise<void>
   decidePlan: (decision: PlanStatus) => Promise<void>
+  saveGoal: (text: string) => Promise<string | null>
+  setGoalStatus: (status: 'active' | 'paused') => Promise<string | null>
+  clearGoal: () => Promise<string | null>
 } {
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [projects, setProjects] = useState<ProjectItem[]>([])
@@ -426,6 +429,47 @@ export function useSessionData(): {
     }
   }
 
+  const saveGoal = async (text: string): Promise<string | null> => {
+    if (selectedId === null) return '会话尚未选择'
+    const trimmed = text.trim()
+    if (trimmed === '') return '目标内容不能为空'
+    try {
+      await api.setGoal(selectedId, trimmed)
+      await refreshSelected()
+      return null
+    } catch (caught) {
+      const message = describe(caught)
+      setError(message)
+      return message
+    }
+  }
+
+  const setGoalStatus = async (status: 'active' | 'paused'): Promise<string | null> => {
+    if (selectedId === null) return '会话尚未选择'
+    try {
+      await api.setGoalStatus(selectedId, status)
+      await refreshSelected()
+      return null
+    } catch (caught) {
+      const message = describe(caught)
+      setError(message)
+      return message
+    }
+  }
+
+  const clearGoal = async (): Promise<string | null> => {
+    if (selectedId === null) return '会话尚未选择'
+    try {
+      await api.clearGoal(selectedId)
+      await refreshSelected()
+      return null
+    } catch (caught) {
+      const message = describe(caught)
+      setError(message)
+      return message
+    }
+  }
+
   return {
     sessions,
     projects,
@@ -472,5 +516,8 @@ export function useSessionData(): {
     choosePermission,
     setPlanMode,
     decidePlan,
+    saveGoal,
+    setGoalStatus,
+    clearGoal,
   }
 }

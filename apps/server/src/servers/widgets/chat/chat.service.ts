@@ -31,6 +31,13 @@ import { isPermissionPresetId } from './chat.permissions.js'
 import { ensureRuntime } from './chat.runtime.js'
 import { suggestSessionTitle } from './title.service.js'
 import { parseSlashCommand } from './chat.commands.js'
+import { parseGoalCommand, withGoalContext } from './chat.goal.js'
+import {
+  clearSessionGoal,
+  readSessionGoal,
+  setSessionGoal,
+  setSessionGoalStatus,
+} from '../session/session.goal.js'
 import { eventBlocks, readUsage, textOfBlocks } from './chat.content.js'
 import {
   cancelSessionApprovals,
@@ -120,7 +127,42 @@ export async function streamChat(
     clearLiveActivity(session.id)
     return
   }
+  if (slashCommand.kind === 'command' && slashCommand.command.name === 'goal') {
+    const parsed = parseGoalCommand(slashCommand.args)
+    let goal = await readSessionGoal(session.id)
+    if (parsed.action === 'set') goal = await setSessionGoal(ownerId, session.id, parsed.text)
+    else if (parsed.action === 'pause')
+      goal = await setSessionGoalStatus(ownerId, session.id, 'paused')
+    else if (parsed.action === 'resume')
+      goal = await setSessionGoalStatus(ownerId, session.id, 'active')
+    else if (parsed.action === 'clear') goal = await clearSessionGoal(ownerId, session.id)
+    await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
+    const title =
+      parsed.action === 'set'
+        ? '已设置目标'
+        : parsed.action === 'pause'
+          ? '已暂停目标'
+          : parsed.action === 'resume'
+            ? '已恢复目标'
+            : parsed.action === 'clear'
+              ? '已清除目标'
+              : '当前目标'
+    const notice: ChatNotice = {
+      kind: 'command',
+      status: 'done',
+      title,
+      ...(goal.goalText === null
+        ? { detail: '尚未设置目标' }
+        : { detail: `${goal.goalText}${goal.goalStatus === 'paused' ? '（已暂停）' : ''}` }),
+    }
+    await appendEvent(ownerId, session.id, { type: 'chat/notice', payload: { ...notice } })
+    send({ type: 'notice', notice })
+    send({ type: 'done' })
+    clearLiveActivity(session.id)
+    return
+  }
   const planModeActive = await getSessionPlanMode(session.id)
+  const activeGoal = await readSessionGoal(session.id)
   const runtime = await ensureRuntime(ownerId, session)
   const responseModel = runtime.model
   if (runtime.busy) {
@@ -429,10 +471,11 @@ export async function streamChat(
 
   let timer: NodeJS.Timeout | undefined
   try {
-    const promptText =
+    const basePrompt =
       skillInvocation === null
         ? trimmed
         : expandSkillPrompt(skillInvocation.skill, skillInvocation.args)
+    const promptText = withGoalContext(basePrompt, activeGoal)
     const contentBlocks = [{ type: 'text', text: promptText }]
     let waitFor: Promise<void> = turn
     if (slashCommand.kind === 'command') {
