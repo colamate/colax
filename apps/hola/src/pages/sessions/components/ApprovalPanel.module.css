@@ -1,0 +1,98 @@
+/* Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 审批接管卡：沿用输入区圆角与描边，浮起阴影仅用于聚焦态。 */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-panel);
+  background: var(--c-bg);
+  padding: var(--sp-4);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
+  border-radius: var(--r-full);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.icon svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.heading {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  color: var(--c-fg);
+}
+
+.subtitle {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+}
+
+.input {
+  max-height: 160px;
+  overflow: auto;
+  margin: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-sunken);
+  padding: var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.error {
+  border: 1px solid var(--c-danger);
+  border-radius: var(--r-sm);
+  background: var(--c-danger-soft);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.hint {
+  margin-right: auto;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}

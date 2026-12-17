@@ -43,6 +43,14 @@ export function parseStreamLine(
 }
 
 /**
+ * Host 发起的 server-to-client 请求处理器。
+ * 返回应答 result；返回 undefined 时走 `serverRequestResult` 的 fail-closed 默认应答。
+ */
+export type ServerRequestHandler = (
+  frame: RpcFrame,
+) => Promise<Record<string, unknown> | undefined> | Record<string, unknown> | undefined
+
+/**
  * 解析 Harness SDK 的单行 JSON-RPC 帧。
  *
  * @param line 子进程 stdout 的一行文本
@@ -100,6 +108,7 @@ export class JsonRpcTransport {
   constructor(
     private readonly child: ChildProcess,
     onStream?: (payload: AssistantStreamPayload) => void,
+    private readonly onServerRequest?: ServerRequestHandler,
   ) {
     this.lines = readline.createInterface({ input: child.stdout! })
     this.lines.on('line', (line) => this.handleLine(line))
@@ -136,7 +145,7 @@ export class JsonRpcTransport {
     }
 
     if (frame.id !== undefined && frame.method !== undefined) {
-      this.write({ jsonrpc: '2.0', id: frame.id, result: serverRequestResult(frame.method) })
+      void this.handleServerRequest(frame)
       return
     }
     if (frame.id !== undefined) {
@@ -160,8 +169,23 @@ export class JsonRpcTransport {
     }
   }
 
+  private async handleServerRequest(frame: RpcFrame): Promise<void> {
+    let result: Record<string, unknown> | undefined
+    try {
+      result = await this.onServerRequest?.(frame)
+    } catch {
+      result = undefined
+    }
+    this.write({
+      jsonrpc: '2.0',
+      id: frame.id,
+      result: result ?? serverRequestResult(frame.method ?? ''),
+    })
+  }
+
   private write(frame: Record<string, unknown>): void {
-    this.child.stdin?.write(`${JSON.stringify(frame)}\n`)
+    if (!this.child.stdin?.writable) return
+    this.child.stdin.write(`${JSON.stringify(frame)}\n`)
   }
 
   /**

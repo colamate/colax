@@ -44,6 +44,7 @@ import { conversationUsage, formatOutputSpeed, formatTokenCount } from './lib/tu
 import { appendQuote } from './lib/quote'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
+import { ApprovalPanel } from './components/ApprovalPanel'
 import styles from './sessions.module.css'
 
 /**
@@ -237,6 +238,18 @@ export function Sessions(props: {
     />
   )
 
+  const activeApproval = chat.approvals[0] ?? null
+  const composerSlot =
+    activeApproval === null ? (
+      composer
+    ) : (
+      <ApprovalPanel
+        approval={activeApproval}
+        pendingCount={chat.approvals.length}
+        onDecide={chat.decideApproval}
+      />
+    )
+
   return (
     <div className={cx('compt-Sessions', styles.root)}>
       {shell.mobile ? (
@@ -347,7 +360,7 @@ export function Sessions(props: {
         {data.selected === null ? (
           <EmptyStates
             mode="welcome"
-            composer={composer}
+            composer={composerSlot}
             onUseSuggestion={(text) => chat.setDraft(text)}
           />
         ) : shell.view === 'trajectory' ? (
@@ -421,7 +434,7 @@ export function Sessions(props: {
                     )}
                   </div>
                 )}
-                {composer}
+                {composerSlot}
               </div>
             </footer>
           </>

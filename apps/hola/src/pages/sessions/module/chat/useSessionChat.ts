@@ -8,6 +8,8 @@
 import { useRef, type KeyboardEvent, type RefObject } from 'react'
 
 import type {
+  ApprovalDecision,
+  ApprovalRequestInfo,
   ChatLiveSnapshot,
   ChatMessage,
   SessionDetail,
@@ -62,6 +64,8 @@ export function useSessionChat(options: {
   onScroll: () => void
   scrollToBottom: () => void
   refreshHistory: () => void
+  approvals: readonly ApprovalRequestInfo[]
+  decideApproval: (approvalId: string, decision: ApprovalDecision) => Promise<void>
   startDraft: (projectId: string | null, workspaceDir: string | null) => void
   resetForSelect: () => void
   send: (textOverride?: string) => Promise<void>
@@ -215,6 +219,8 @@ export function useSessionChat(options: {
     onScroll: stream.onScroll,
     scrollToBottom: stream.scrollToBottom,
     refreshHistory: stream.refreshHistory,
+    approvals: stream.approvals,
+    decideApproval: stream.decideApproval,
     startDraft,
     resetForSelect,
     send: stream.send,

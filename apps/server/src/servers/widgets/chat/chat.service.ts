@@ -25,6 +25,12 @@ import { ensureRuntime } from './chat.runtime.js'
 import { suggestSessionTitle } from './title.service.js'
 import { parseSlashCommand } from './chat.commands.js'
 import { eventBlocks, readUsage, textOfBlocks } from './chat.content.js'
+import {
+  cancelSessionApprovals,
+  onApprovalEvent,
+  parseApprovalRequest,
+  requestApproval,
+} from './chat.approvals.js'
 import { noticeFromEvent, subagentNotice } from './chat.notices.js'
 import { expandSkillPrompt, resolveSkillCommand, type SkillInvocation } from './chat.skills.js'
 import type { ChatFrame, ChatNotice, SessionLike } from './chat.types.js'
@@ -131,6 +137,49 @@ export async function streamChat(
       .then(() => appendEvent(ownerId, session.id, { type, payload }))
       .catch(() => undefined)
   }
+
+  // 审批请求由 Host 经 JSON-RPC 发起：SSE 下发待审批卡，用户决定经 HTTP 接口回传并结算。
+  const offApproval = onApprovalEvent(session.id, (event) => {
+    if (event.type === 'approval-requested') {
+      const notice: ChatNotice = {
+        kind: 'approval',
+        status: 'running',
+        title: `等待审批：${event.approval.toolName}`,
+        ...(event.approval.reason === undefined ? {} : { detail: event.approval.reason }),
+      }
+      persist('chat/notice', { ...notice })
+      send({ type: 'approval-requested', approval: event.approval })
+      send({ type: 'notice', notice })
+      return
+    }
+    const approved = event.decision === 'approved'
+    const title = approved
+      ? '已允许工具调用'
+      : event.source === 'timeout'
+        ? '审批超时，已自动拒绝'
+        : event.source === 'cancelled'
+          ? '审批已取消，已自动拒绝'
+          : '已拒绝工具调用'
+    const notice: ChatNotice = {
+      kind: 'approval',
+      status: approved ? 'done' : 'error',
+      title,
+    }
+    persist('chat/notice', { ...notice })
+    send({
+      type: 'approval-resolved',
+      approvalId: event.approvalId,
+      decision: event.decision,
+      source: event.source,
+    })
+    send({ type: 'notice', notice })
+  })
+  runtime.setServerRequestHandler(async (frame) => {
+    if (frame.method !== 'approval/request') return undefined
+    const parsed = parseApprovalRequest(frame.params)
+    const result = await requestApproval(session.id, parsed)
+    return { outcome: result.decision }
+  })
 
   const finish = (): void => {
     if (!settled) {
@@ -346,6 +395,9 @@ export async function streamChat(
     if (timer !== undefined) {
       clearTimeout(timer)
     }
+    cancelSessionApprovals(session.id)
+    runtime.setServerRequestHandler(undefined)
+    offApproval()
     offStream()
     offNotification()
     offExit()
