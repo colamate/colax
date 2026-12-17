@@ -179,7 +179,10 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     const session = await getSession(ownerId, id)
     const input = parseInput(SendChatMessageSchema, request.body)
     await assertChatConfigured(ownerId, session)
-    await streamSse(request, reply, (emit) => streamChat(ownerId, session, input.text, emit))
+    const options = input.attachments === undefined ? {} : { attachments: input.attachments }
+    await streamSse(request, reply, (emit) =>
+      streamChat(ownerId, session, input.text, emit, options),
+    )
   })
 
   app.post('/sessions/:id/regenerate', async (request, reply) => {

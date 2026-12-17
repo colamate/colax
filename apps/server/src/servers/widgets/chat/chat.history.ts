@@ -150,6 +150,10 @@ function buildChatMessages(
         ? row.payload.model
         : ''
     const usage = row.type === 'chat/assistant' ? readUsage(row.payload.usage) : undefined
+    const attachments =
+      row.type === 'chat/user' && Array.isArray(row.payload.attachments)
+        ? (row.payload.attachments as ChatMessage['attachments'])
+        : undefined
     messages.push({
       id: row.id,
       role:
@@ -162,6 +166,7 @@ function buildChatMessages(
       createdAt: row.createdAt.toISOString(),
       ...(model === '' ? {} : { model }),
       ...(usage === undefined ? {} : { usage }),
+      ...(attachments === undefined ? {} : { attachments }),
     })
   }
   return messages

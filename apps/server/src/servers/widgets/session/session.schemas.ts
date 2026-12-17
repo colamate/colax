@@ -61,6 +61,12 @@ export const PlanModeSchema = z.object({
   enabled: z.boolean(),
 })
 
+export const UploadSessionFileSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().min(1).max(128).optional(),
+  dataBase64: z.string().min(1),
+})
+
 export const SetGoalSchema = z.object({
   text: z.string().trim().min(1).max(2000),
 })

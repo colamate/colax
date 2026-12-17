@@ -15,6 +15,7 @@ import type { ConversationItem } from '../../../widgets/lib/chat-turns'
 import type { ChatPresentation } from '../lib/chat-presentation'
 import { runningLabel } from '../lib/running-status'
 import styles from './MessageThread.module.css'
+import { AttachmentImages } from './AttachmentImages'
 import { RunningStatus } from './RunningStatus'
 import { TurnView } from './TurnView'
 
@@ -57,6 +58,7 @@ function lastTurnKey(conversation: readonly ConversationItem[]): string | null {
  * 具体渲染下沉到 TurnView，本组件只做装配、通知与流式指示。
  */
 export function MessageThread(props: {
+  sessionId: string | null
   conversation: ConversationItem[]
   streaming: boolean
   /** 会话级失败原因：用于解释最后一轮为何没有正文。 */
@@ -151,6 +153,10 @@ export function MessageThread(props: {
                   <div className={styles.userBubble} data-message-copy={turn.user.text}>
                     {turn.user.text}
                   </div>
+                  <AttachmentImages
+                    sessionId={props.sessionId}
+                    attachments={turn.user.attachments}
+                  />
                 </div>
                 <div className={styles.userMeta}>
                   {turn.user.pending === true && (

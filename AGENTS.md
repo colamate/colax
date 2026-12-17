@@ -160,6 +160,10 @@ pnpm build
 - v0.36.0 起 Goal 目标：`hola_sessions` 增加 `goal_text` / `goal_status`（迁移 0010）；`PUT/DELETE /sessions/:id/goal`
   与 `/goal/status` 管理目标；`/goal` 命令本地处理并持久化消息/notice，活跃目标通过 `withGoalContext` 注入提示词；
   输入区上方 `GoalPanel` 支持编辑、暂停/继续、清除。
+- v0.37.0 起附件真正上传：`hola_session_files` 表（迁移 0011）保存 base64 内容，`POST /sessions/:id/files`
+  与 `GET /sessions/:id/files/:fileId/content` 提供上传与鉴权读取；消息附件引用写入 `chat/user` 事件并进入历史，
+  前端草稿显示缩略图、发送时上传（失败保留草稿可重试）、消息图片走鉴权 object URL 与灯箱，
+  当前模型不支持图片时拒绝图片附件。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

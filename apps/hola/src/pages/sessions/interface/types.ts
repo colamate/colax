@@ -13,6 +13,12 @@ export interface AttachmentDraft {
   name: string
   path: string
   kind: 'file' | 'image' | 'link'
+  /** 本地临时 id：异步读取文件字节后用于回填。 */
+  localId?: string
+  mimeType?: string
+  size?: number
+  dataBase64?: string
+  previewUrl?: string
 }
 
 /** 会话模型参数：模型 + 推理等级 + 上下文 + 输出上限。 */

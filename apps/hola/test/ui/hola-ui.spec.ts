@@ -296,6 +296,63 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('附件上传：草稿预览、发送上传、图片消息展示与灯箱、刷新后仍可见', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    const provider = await request.post(`${API_URL}/openbot/providers`, {
+      headers: { authorization: `Bearer ${account!.accessToken}` },
+      data: {
+        kind: 'custom',
+        label: '图片冒烟模型',
+        baseUrl: MOCK_BASE,
+        apiKey: 'ui-test-key',
+        model: 'mock-chat',
+        models: [{ model: 'mock-chat', modalities: ['text', 'image'] }],
+        isDefault: true,
+        enabled: true,
+      },
+    })
+    expect(provider.ok(), '创建图片能力测试供应商失败').toBe(true)
+    providerId = ((await provider.json()) as { provider: { id: string } }).provider.id
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    const pixel = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64',
+    )
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'pixel.png',
+      mimeType: 'image/png',
+      buffer: pixel,
+    })
+    await expect(page.getByTestId('attachment-rail')).toContainText('pixel.png')
+    await expect(page.getByTestId('attachment-preview')).toBeVisible()
+
+    await input.fill('请看这张图片')
+    await input.press('Enter')
+    await expect(
+      page
+        .getByRole('main')
+        .getByText('这是本地体验模型的自动回复，用于验证完成用时与消息状态。', { exact: true }),
+    ).toBeVisible({ timeout: 90_000 })
+
+    const thumb = page.getByTestId('message-attachment-image').first()
+    await expect(thumb, '发送后用户消息展示图片缩略图').toBeVisible()
+    await thumb.click()
+    await expect(page.getByTestId('attachment-lightbox')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('attachment-lightbox')).toHaveCount(0)
+
+    await page.reload()
+    await expect(page.getByTestId('message-attachment-image').first()).toBeVisible({
+      timeout: 15_000,
+    })
+  })
+
   test('Goal 目标：/goal 设置后展示目标条，可暂停、恢复、编辑与清除', async ({ page, request }) => {
     test.setTimeout(60_000)
     providerId = await createMockProvider(request, account!, MOCK_BASE)

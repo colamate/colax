@@ -43,6 +43,14 @@ export interface ChatNotice {
   instructions?: string
 }
 
+/** 用户消息携带的已上传附件引用。 */
+export interface ChatAttachment {
+  readonly fileId?: string
+  readonly name: string
+  readonly kind?: 'file' | 'image' | 'link'
+  readonly size?: number
+}
+
 /** One persisted chat bubble / reasoning block / tool card. */
 export interface ChatMessage {
   id: number
@@ -57,6 +65,7 @@ export interface ChatMessage {
   usage?: ChatUsage
   /** 语义事件卡片内容；仅 role=notice 时存在。 */
   notice?: ChatNotice
+  attachments?: readonly ChatAttachment[]
 }
 
 /** Frames the SSE route forwards to the browser. */

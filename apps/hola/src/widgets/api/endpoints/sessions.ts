@@ -13,7 +13,14 @@ import type {
   SessionItem,
   SessionPlanState,
 } from '../interface/sessions'
-import { request } from '../lib/client'
+import { request, requestBlob } from '../lib/client'
+
+export interface UploadedSessionFile {
+  readonly id: string
+  readonly name: string
+  readonly mimeType: string
+  readonly size: number
+}
 
 /** 会话与事件接口。 */
 export const sessionsApi = {
@@ -55,6 +62,22 @@ export const sessionsApi = {
       method: 'POST',
       body: JSON.stringify({ ids }),
     })
+  },
+
+  uploadSessionFile(
+    id: string,
+    input: { name: string; mimeType: string; dataBase64: string },
+  ): Promise<{ file: UploadedSessionFile }> {
+    return request<{ file: UploadedSessionFile }>(`/sessions/${encodeURIComponent(id)}/files`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  fetchSessionFileBlob(id: string, fileId: string): Promise<Blob> {
+    return requestBlob(
+      `/sessions/${encodeURIComponent(id)}/files/${encodeURIComponent(fileId)}/content`,
+    )
   },
 
   setGoal(

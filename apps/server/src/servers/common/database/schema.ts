@@ -10,6 +10,7 @@ import {
   bigint,
   boolean,
   char,
+  customType,
   decimal,
   index,
   int,
@@ -22,6 +23,12 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/mysql-core'
+
+const longText = customType<{ data: string; driverData: string }>({
+  dataType() {
+    return 'longtext'
+  },
+})
 
 const timestamps = {
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -433,6 +440,23 @@ export const holaSessionAgents = mysqlTable(
 )
 
 /** Session attachments: references only; file bytes stay on disk. */
+/** Uploaded attachment bytes stored per session; content is base64 for portability. */
+export const holaSessionFiles = mysqlTable(
+  'hola_session_files',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    sessionId: varchar('session_id', { length: 36 })
+      .notNull()
+      .references(() => holaSessions.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 255 }).notNull(),
+    mimeType: varchar('mime_type', { length: 128 }).notNull(),
+    size: int('size', { unsigned: true }).notNull(),
+    content: longText('content').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('hola_session_files_session_idx').on(table.sessionId)],
+)
+
 export const holaSessionAttachments = mysqlTable(
   'hola_session_attachments',
   {

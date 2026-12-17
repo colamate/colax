@@ -69,6 +69,32 @@ export async function request<T>(
   }
 }
 
+/** 带登录态的二进制请求：自动附带 access token，401 时续期一次。 */
+export async function requestBlob(path: string, retried = false): Promise<Blob> {
+  const auth = readAuth()
+  let response: Response
+  try {
+    response = await fetch(`${platform.apiBase}${path}`, {
+      headers: auth === undefined ? {} : { authorization: `Bearer ${auth.accessToken}` },
+    })
+  } catch {
+    throw new ApiError('NETWORK_ERROR', '无法连接 Server，请确认它已在运行', 0)
+  }
+  if (response.status === 401) {
+    if (!retried && auth !== undefined) {
+      const next = await refresh(auth)
+      if (next !== undefined) return requestBlob(path, true)
+    }
+    clearAuth()
+    notifyAuthExpired()
+    throw new ApiError('AUTH_EXPIRED', '登录已过期，请重新登录', 401)
+  }
+  if (!response.ok) {
+    throw new ApiError('HTTP_ERROR', `附件读取失败（HTTP ${response.status}）`, response.status)
+  }
+  return response.blob()
+}
+
 /**
  * 以 SSE 方式提交并逐帧回调；EventSource 无法携带 bearer token，故用 fetch 读流。
  *

@@ -54,6 +54,13 @@
   color: var(--c-fg-2);
 }
 
+.chipThumb {
+  width: var(--sp-5);
+  height: var(--sp-5);
+  border-radius: var(--r-xs);
+  object-fit: cover;
+}
+
 .chipName {
   max-width: 160px;
   overflow: hidden;

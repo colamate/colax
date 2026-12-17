@@ -77,7 +77,7 @@ export function Composer(props: {
   onConfigureProject: () => void
   pendingAttachments: AttachmentDraft[]
   onRemoveAttachment: (index: number) => void
-  onAddFiles: (files: FileList | null) => void
+  onAddFiles: (files: FileList | readonly File[] | null) => void
   onChooseModel: (next: ModelSelection) => void
   permission: PermissionPresetId
   onChoosePermission: (preset: PermissionPresetId) => void
@@ -95,6 +95,7 @@ export function Composer(props: {
   const [popupIndex, setPopupIndex] = useState(0)
   const [permissionOpen, setPermissionOpen] = useState(false)
   const [commandError, setCommandError] = useState<string | null>(null)
+  const [attachmentError, setAttachmentError] = useState<string | null>(null)
   const [caret, setCaret] = useState(props.draft.length)
   const [mentionIndex, setMentionIndex] = useState(0)
   const [dismissedMention, setDismissedMention] = useState<number | null>(null)
@@ -213,6 +214,30 @@ export function Composer(props: {
     props.onDraftChange('')
     setPopupOpen(false)
     setPopupIndex(0)
+  }
+
+  const acceptFiles = (files: FileList | readonly File[] | null): void => {
+    if (files === null) return
+    const list = Array.from(files)
+    if (list.length === 0) return
+    const activeChoice =
+      props.modelChoices.find(
+        (choice) =>
+          choice.model === props.modelSelection.model &&
+          choice.kind === props.modelSelection.providerKind,
+      ) ??
+      props.modelChoices.find((choice) => choice.label === props.defaultModelLabel) ??
+      props.modelChoices[0]
+    const supportsImages = activeChoice === undefined || activeChoice.modalities.includes('image')
+    const images = list.filter((file) => file.type.startsWith('image/'))
+    if (!supportsImages && images.length > 0) {
+      setAttachmentError('当前模型不支持图片输入，已跳过图片附件')
+      const allowed = list.filter((file) => !file.type.startsWith('image/'))
+      if (allowed.length > 0) props.onAddFiles(allowed)
+      return
+    }
+    setAttachmentError(null)
+    props.onAddFiles(list)
   }
 
   const chooseMention = (index: number): void => {
@@ -355,7 +380,7 @@ export function Composer(props: {
           }
         }
         if (!props.streaming) {
-          props.onAddFiles(event.dataTransfer.files)
+          acceptFiles(event.dataTransfer.files)
         }
       }}
     >
@@ -533,10 +558,21 @@ export function Composer(props: {
       <div className={cx(styles.composer, props.hero && styles.composerHero)}>
         {props.pendingAttachments.length > 0 && (
           <div className={styles.attachments}>
-            <div className={styles.chips}>
+            <div className={styles.chips} data-testid="attachment-rail">
               {props.pendingAttachments.map((item, index) => (
-                <span key={`${item.name}-${index}`} className={styles.chip}>
-                  {item.kind === 'image' ? <Image /> : <Paperclip />}
+                <span key={`${item.localId ?? item.name}-${index}`} className={styles.chip}>
+                  {item.kind === 'image' && item.previewUrl !== undefined ? (
+                    <img
+                      className={styles.chipThumb}
+                      src={item.previewUrl}
+                      alt=""
+                      data-testid="attachment-preview"
+                    />
+                  ) : item.kind === 'image' ? (
+                    <Image />
+                  ) : (
+                    <Paperclip />
+                  )}
                   <span className={styles.chipName}>{item.name}</span>
                   <button
                     type="button"
@@ -549,7 +585,12 @@ export function Composer(props: {
                 </span>
               ))}
             </div>
-            <p className={styles.chipNote}>仅索引，尚未进入上下文；发送后可在会话配置中查看。</p>
+            <p className={styles.chipNote}>发送时上传到会话上下文；图片将随消息展示。</p>
+          </div>
+        )}
+        {attachmentError !== null && (
+          <div className={styles.status} role="alert" data-testid="attachment-error">
+            {attachmentError}
           </div>
         )}
 
@@ -559,7 +600,7 @@ export function Composer(props: {
           multiple
           className={styles.fileInput}
           onChange={(event) => {
-            props.onAddFiles(event.target.files)
+            acceptFiles(event.target.files)
             event.target.value = ''
           }}
         />
@@ -594,7 +635,7 @@ export function Composer(props: {
                 <Paperclip />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>添加附件（仅索引，不上传）</TooltipContent>
+            <TooltipContent>添加附件（发送时上传）</TooltipContent>
           </Tooltip>
 
           <div className={styles.chipsRow} data-testid="composer-chips">
