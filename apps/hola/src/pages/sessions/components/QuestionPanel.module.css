@@ -1,0 +1,155 @@
+/* Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+/* 代理提问卡：位于输入区上方，沿用描边与圆角令牌，不叠加常驻阴影。 */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-panel);
+  background: var(--c-bg);
+  padding: var(--sp-4);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
+  border-radius: var(--r-full);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.icon svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.heading {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  color: var(--c-fg);
+}
+
+.subtitle {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-3);
+}
+
+.question {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: var(--lh-normal);
+  color: var(--c-fg);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-2);
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+  color: var(--c-fg);
+}
+
+.option:hover {
+  background: var(--c-hover);
+}
+
+.optionActive {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.optionLabel {
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+.optionDesc {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+}
+
+.textarea {
+  min-height: var(--ctrl-h-lg);
+}
+
+.itemActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.error {
+  border: 1px solid var(--c-danger);
+  border-radius: var(--r-sm);
+  background: var(--c-danger-soft);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-danger);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+
+.countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-right: auto;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-3);
+}
+
+.countdown svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}

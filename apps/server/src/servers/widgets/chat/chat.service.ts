@@ -31,6 +31,12 @@ import {
   parseApprovalRequest,
   requestApproval,
 } from './chat.approvals.js'
+import {
+  cancelSessionQuestions,
+  onQuestionEvent,
+  parseQuestionRequest,
+  requestQuestion,
+} from './chat.questions.js'
 import { noticeFromEvent, subagentNotice } from './chat.notices.js'
 import { expandSkillPrompt, resolveSkillCommand, type SkillInvocation } from './chat.skills.js'
 import type { ChatFrame, ChatNotice, SessionLike } from './chat.types.js'
@@ -174,11 +180,61 @@ export async function streamChat(
     })
     send({ type: 'notice', notice })
   })
+  const offQuestion = onQuestionEvent(session.id, (event) => {
+    if (event.type === 'question-requested') {
+      const first = event.question.items[0]
+      const notice: ChatNotice = {
+        kind: 'question',
+        status: 'running',
+        title: `等待回答：${first?.header ?? first?.question.slice(0, 30) ?? '代理提问'}`,
+        detail: event.question.items.map((item) => item.question).join(' / '),
+      }
+      persist('chat/notice', { ...notice })
+      send({ type: 'question-requested', question: event.question })
+      send({ type: 'notice', notice })
+      return
+    }
+    if (event.type === 'question-updated') {
+      send({ type: 'question-updated', question: event.question })
+      return
+    }
+    if (event.type === 'question-expired') {
+      send({ type: 'question-expired', questionId: event.questionId })
+      return
+    }
+    const detail = event.answers
+      .map((answer) => {
+        if (answer.skipped === true) return '已跳过'
+        const selected = answer.selected.join('、')
+        return [selected, answer.text ?? ''].filter((part) => part !== '').join(' ') || '已提交'
+      })
+      .join('；')
+    const notice: ChatNotice = {
+      kind: 'question',
+      status: 'done',
+      title: event.late ? '已补充回答' : '已回答提问',
+      ...(detail === '' ? {} : { detail }),
+    }
+    persist('chat/notice', { ...notice })
+    send({ type: 'question-resolved', questionId: event.questionId, late: event.late })
+    send({ type: 'notice', notice })
+  })
   runtime.setServerRequestHandler(async (frame) => {
-    if (frame.method !== 'approval/request') return undefined
-    const parsed = parseApprovalRequest(frame.params)
-    const result = await requestApproval(session.id, parsed)
-    return { outcome: result.decision }
+    if (frame.method === 'approval/request') {
+      const parsed = parseApprovalRequest(frame.params)
+      const result = await requestApproval(session.id, parsed)
+      return { outcome: result.decision }
+    }
+    if (frame.method === 'user-question/ask') {
+      const parsed = parseQuestionRequest(frame.params)
+      const result = await requestQuestion(session.id, parsed)
+      return {
+        cancelled: result.cancelled,
+        ...(result.timedOut === true ? { timedOut: true } : {}),
+        ...(result.answers === undefined ? {} : { answers: result.answers }),
+      }
+    }
+    return undefined
   })
 
   const finish = (): void => {
@@ -396,8 +452,10 @@ export async function streamChat(
       clearTimeout(timer)
     }
     cancelSessionApprovals(session.id)
+    cancelSessionQuestions(session.id)
     runtime.setServerRequestHandler(undefined)
     offApproval()
+    offQuestion()
     offStream()
     offNotification()
     offExit()

@@ -15,6 +15,8 @@ import type {
   ApprovalRequestInfo,
   ChatLiveSnapshot,
   ChatMessage,
+  PendingQuestionInfo,
+  QuestionAnswer,
   SessionDetail,
 } from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
@@ -22,6 +24,7 @@ import { finishStreaming } from '../../lib/chat-stream'
 import { createSteeringQueue } from '../../lib/steering-queue'
 import { applyChatFrame } from './chat-frame'
 import { useChatApprovals } from './useChatApprovals'
+import { useChatQuestions } from './useChatQuestions'
 
 /** 草稿域句柄：流层只读文本与目标、按需清空，不拥有草稿状态。 */
 export interface ChatDraftHandle {
@@ -69,6 +72,9 @@ export function useChatStream(options: {
   refreshHistory: () => void
   approvals: readonly ApprovalRequestInfo[]
   decideApproval: (approvalId: string, decision: ApprovalDecision) => Promise<void>
+  questions: readonly PendingQuestionInfo[]
+  answerQuestion: (questionId: string, answers: readonly QuestionAnswer[]) => Promise<void>
+  holdQuestion: (questionId: string) => Promise<void>
   send: (textOverride?: string) => Promise<void>
   stopGeneration: () => Promise<void>
   regenerate: () => Promise<void>
@@ -106,6 +112,7 @@ export function useChatStream(options: {
   const steeringQueueRef = useRef(createSteeringQueue())
   const loadOlderRef = useRef<() => Promise<void>>(async () => undefined)
   const approvals = useChatApprovals(selectedId, running)
+  const questions = useChatQuestions(selectedId, running)
 
   const scrollToBottom = useCallback(() => {
     const node = scrollRef.current
@@ -269,6 +276,15 @@ export function useChatStream(options: {
   const applyFrame = (frame: Parameters<typeof applyChatFrame>[0]): void => {
     if (frame.type === 'approval-requested' || frame.type === 'approval-resolved') {
       approvals.handleFrame(frame)
+      return
+    }
+    if (
+      frame.type === 'question-requested' ||
+      frame.type === 'question-updated' ||
+      frame.type === 'question-expired' ||
+      frame.type === 'question-resolved'
+    ) {
+      questions.handleFrame(frame)
       return
     }
     applyChatFrame(frame, { setMessages, setError, setStreaming, setStopped })
@@ -469,6 +485,9 @@ export function useChatStream(options: {
     refreshHistory,
     approvals: approvals.approvals,
     decideApproval: approvals.decideApproval,
+    questions: questions.questions,
+    answerQuestion: questions.answerQuestion,
+    holdQuestion: questions.holdQuestion,
     send,
     stopGeneration,
     regenerate,

@@ -12,6 +12,8 @@ import type {
   ChatFrame,
   ChatHistoryPage,
   ChatLiveSnapshot,
+  PendingQuestionInfo,
+  QuestionAnswer,
 } from '../interface/sessions'
 import { postChatStream, request } from '../lib/client'
 
@@ -93,6 +95,32 @@ export const chatApi = {
     return request<{ resolved: boolean; decision: ApprovalDecision }>(
       `/openbot/chat/sessions/${encodeURIComponent(id)}/approvals/${encodeURIComponent(approvalId)}`,
       { method: 'POST', body: JSON.stringify({ decision }) },
+    )
+  },
+
+  /** 读取会话当前待回答提问（含超时可补答）。 */
+  listPendingQuestions(id: string): Promise<{ questions: PendingQuestionInfo[] }> {
+    return request<{ questions: PendingQuestionInfo[] }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/questions`,
+      { method: 'GET' },
+    )
+  },
+
+  answerQuestion(
+    id: string,
+    questionId: string,
+    answers: readonly QuestionAnswer[],
+  ): Promise<{ resolved: boolean; expired: boolean }> {
+    return request<{ resolved: boolean; expired: boolean }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}`,
+      { method: 'POST', body: JSON.stringify({ answers }) },
+    )
+  },
+
+  holdQuestion(id: string, questionId: string): Promise<{ question: PendingQuestionInfo }> {
+    return request<{ question: PendingQuestionInfo }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/hold`,
+      { method: 'POST' },
     )
   },
 

@@ -17,6 +17,11 @@ import { friendlyChatError } from '../../../widgets/chat/chat-errors.js'
 import { liveActivity } from '../../../widgets/chat/chat-live.js'
 import { listChatCommands } from '../../../widgets/chat/chat.commands.js'
 import { listPendingApprovals, resolveApproval } from '../../../widgets/chat/chat.approvals.js'
+import {
+  answerQuestion,
+  holdQuestion,
+  listPendingQuestions,
+} from '../../../widgets/chat/chat.questions.js'
 import { SendChatMessageSchema } from './chat.schemas.js'
 import {
   lastUserText,
@@ -69,6 +74,17 @@ const ApprovalDecisionSchema = z.object({
   decision: z.enum(['approved', 'rejected']),
 })
 
+const QuestionAnswerSchema = z.object({
+  questionId: z.string().min(1),
+  selected: z.array(z.string()).default([]),
+  text: z.string().max(5000).optional(),
+  skipped: z.boolean().optional(),
+})
+
+const QuestionAnswersSchema = z.object({
+  answers: z.array(QuestionAnswerSchema).min(1).max(20),
+})
+
 function ownerIdOf(request: { auth?: { sub: string } }): string {
   const ownerId = request.auth?.sub
   if (ownerId === undefined) {
@@ -102,6 +118,35 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
       throw notFound('审批不存在或已处理', 'CHAT_APPROVAL_NOT_FOUND')
     }
     return { resolved: true, decision: input.decision }
+  })
+
+  app.get('/sessions/:id/questions', async (request) => {
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerIdOf(request), id)
+    return { questions: listPendingQuestions(session.id) }
+  })
+
+  app.post('/sessions/:id/questions/:questionId', async (request) => {
+    const ownerId = ownerIdOf(request)
+    const { id, questionId } = request.params as { id: string; questionId: string }
+    const session = await getSession(ownerId, id)
+    const input = parseInput(QuestionAnswersSchema, request.body)
+    const result = answerQuestion(session.id, questionId, input.answers)
+    if (result === null) {
+      throw notFound('提问不存在或已处理', 'CHAT_QUESTION_NOT_FOUND')
+    }
+    return { resolved: true, expired: result.expired }
+  })
+
+  app.post('/sessions/:id/questions/:questionId/hold', async (request) => {
+    const ownerId = ownerIdOf(request)
+    const { id, questionId } = request.params as { id: string; questionId: string }
+    const session = await getSession(ownerId, id)
+    const question = holdQuestion(session.id, questionId)
+    if (question === null) {
+      throw notFound('提问不存在或已过期', 'CHAT_QUESTION_NOT_FOUND')
+    }
+    return { question }
   })
 
   app.post('/sessions/:id/stop', async (request) => {

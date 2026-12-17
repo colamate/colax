@@ -348,6 +348,80 @@ test.describe('AC-06 消息完成用时', () => {
     expect(decision).toEqual({ decision: 'approved' })
   })
 
+  test('代理提问：选项、补充文本、刷新草稿恢复、延时与批量提交', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '提问面板回归')
+    createdSessionIds.push(sessionId)
+    let submitted: unknown = null
+    const now = Date.now()
+    const question = {
+      id: 'q_test',
+      sessionId,
+      requestId: 'req-q1',
+      items: [
+        {
+          id: 'env',
+          header: '部署',
+          question: '选择部署环境',
+          options: [
+            { label: '测试', value: 'test' },
+            { label: '生产', value: 'prod' },
+          ],
+          multiSelect: false,
+        },
+      ],
+      createdAt: now,
+      timeoutAt: now + 120_000,
+      expired: false,
+    }
+    await page.route('**/openbot/chat/sessions/*/questions**', async (route) => {
+      const requestUrl = route.request().url()
+      if (route.request().method() === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ questions: [question] }),
+        })
+        return
+      }
+      if (requestUrl.endsWith('/hold')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ question: { ...question, timeoutAt: Date.now() + 240_000 } }),
+        })
+        return
+      }
+      submitted = route.request().postDataJSON()
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ resolved: true, expired: false }),
+      })
+    })
+
+    await page.goto(`/?session_id=${sessionId}`)
+    const panel = page.getByTestId('question-panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toContainText('选择部署环境')
+    await expect(page.getByLabel('消息输入框')).toBeVisible()
+
+    await page.getByTestId('question-option').filter({ hasText: '测试' }).click()
+    await page.getByTestId('question-text').fill('先验证')
+    const storedDraft = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('colax.hola.question-drafts.v1') ?? '{}'),
+    )
+    expect(storedDraft.q_test.selected.env).toEqual(['test'])
+    expect(storedDraft.q_test.text.env).toBe('先验证')
+
+    await page.getByTestId('question-hold').click()
+    await expect(page.getByTestId('question-countdown')).toContainText('已延长等待时间')
+    await page.getByTestId('question-submit').click()
+    await expect(panel).toHaveCount(0)
+    expect(submitted).toEqual({
+      answers: [{ questionId: 'env', selected: ['test'], text: '先验证' }],
+    })
+  })
+
   test('@ 引用：会话候选插入稳定 token 并关闭补全', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '引用目标会话')
     createdSessionIds.push(sessionId)

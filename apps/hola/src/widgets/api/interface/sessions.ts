@@ -61,7 +61,7 @@ export interface ChatUsage {
 }
 
 export interface ChatNotice {
-  readonly kind: 'command' | 'compaction' | 'approval' | 'subagent' | 'skill'
+  readonly kind: 'command' | 'compaction' | 'approval' | 'question' | 'subagent' | 'skill'
   readonly status: 'running' | 'done' | 'error'
   readonly title: string
   readonly detail?: string
@@ -123,6 +123,41 @@ export interface ApprovalRequestInfo {
 export type ApprovalDecision = 'approved' | 'rejected'
 export type ApprovalResolutionSource = 'user' | 'timeout' | 'cancelled'
 
+/** 单个提问的选项与条目。 */
+export interface QuestionOption {
+  readonly label: string
+  readonly value: string
+  readonly description?: string
+}
+
+export interface QuestionItem {
+  readonly id: string
+  readonly question: string
+  readonly header?: string
+  readonly options: readonly QuestionOption[]
+  readonly multiSelect: boolean
+}
+
+/** 等待用户回答的提问卡片数据。 */
+export interface PendingQuestionInfo {
+  readonly id: string
+  readonly sessionId: string
+  readonly requestId: string
+  readonly items: readonly QuestionItem[]
+  readonly toolCallId?: string
+  readonly createdAt: number
+  readonly timeoutAt: number
+  readonly expired: boolean
+}
+
+/** 批量提交中的单题回答。 */
+export interface QuestionAnswer {
+  readonly questionId: string
+  readonly selected: readonly string[]
+  readonly text?: string
+  readonly skipped?: boolean
+}
+
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string; model?: string; usage?: ChatUsage }
@@ -140,6 +175,10 @@ export type ChatFrame =
       decision: ApprovalDecision
       source: ApprovalResolutionSource
     }
+  | { type: 'question-requested'; question: PendingQuestionInfo }
+  | { type: 'question-updated'; question: PendingQuestionInfo }
+  | { type: 'question-expired'; questionId: string }
+  | { type: 'question-resolved'; questionId: string; late: boolean }
   | { type: 'stopped' }
   | { type: 'done' }
 

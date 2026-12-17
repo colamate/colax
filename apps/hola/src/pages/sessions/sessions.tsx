@@ -45,6 +45,7 @@ import { appendQuote } from './lib/quote'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
 import { ApprovalPanel } from './components/ApprovalPanel'
+import { QuestionPanel } from './components/QuestionPanel'
 import styles from './sessions.module.css'
 
 /**
@@ -241,7 +242,17 @@ export function Sessions(props: {
   const activeApproval = chat.approvals[0] ?? null
   const composerSlot =
     activeApproval === null ? (
-      composer
+      <>
+        {chat.questions.map((question) => (
+          <QuestionPanel
+            key={question.id}
+            question={question}
+            onAnswer={chat.answerQuestion}
+            onHold={chat.holdQuestion}
+          />
+        ))}
+        {composer}
+      </>
     ) : (
       <ApprovalPanel
         approval={activeApproval}

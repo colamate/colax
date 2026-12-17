@@ -147,6 +147,10 @@ pnpm build
   `JsonRpcTransport` 支持异步 Host 请求处理器；`GET/POST /openbot/chat/sessions/:id/approvals` 读取与提交决定，
   SSE 增加 `approval-requested` / `approval-resolved` 帧；前端 `useChatApprovals` 恢复未决审批，
   `ApprovalPanel` 在待审批时接管输入区。
+- v0.33.0 起代理提问：`chat.questions.ts` 管理待回答提问（选项/补充文本/跳过批量提交、2 分钟超时放行 Host
+  但保留补答、延时续期、回合取消清理）；`GET/POST /openbot/chat/sessions/:id/questions` 提供读取、回答与 hold；
+  SSE 增加 question-* 帧；前端 `useChatQuestions` + `QuestionPanel` 与输入区并存，草稿存
+  `colax.hola.question-drafts.v1`。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

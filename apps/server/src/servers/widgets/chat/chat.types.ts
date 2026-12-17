@@ -31,10 +31,11 @@ import type {
   ApprovalRequestInfo,
   ApprovalResolutionSource,
 } from './chat.approvals.js'
+import type { PendingQuestionInfo } from './chat.questions.js'
 
-/** DSH 语义事件卡片：命令 / 压缩 / 审批 / 子代理 / 技能指令。 */
+/** DSH 语义事件卡片：命令 / 压缩 / 审批 / 提问 / 子代理 / 技能指令。 */
 export interface ChatNotice {
-  kind: 'command' | 'compaction' | 'approval' | 'subagent' | 'skill'
+  kind: 'command' | 'compaction' | 'approval' | 'question' | 'subagent' | 'skill'
   status: 'running' | 'done' | 'error'
   title: string
   detail?: string
@@ -76,6 +77,10 @@ export type ChatFrame =
       decision: ApprovalDecision
       source: ApprovalResolutionSource
     }
+  | { type: 'question-requested'; question: PendingQuestionInfo }
+  | { type: 'question-updated'; question: PendingQuestionInfo }
+  | { type: 'question-expired'; questionId: string }
+  | { type: 'question-resolved'; questionId: string; late: boolean }
   | { type: 'stopped' }
   | { type: 'done' }
 
