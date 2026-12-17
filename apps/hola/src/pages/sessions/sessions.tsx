@@ -112,6 +112,15 @@ export function Sessions(props: {
     if (shell.view === 'chat') scrollToBottom()
   }, [shell.view, scrollToBottom])
 
+  const planDocument = data.selected?.planDocument ?? null
+  const planStatus = data.selected?.planStatus ?? null
+  const setRightbarOpen = shell.setRightbarOpen
+  useEffect(() => {
+    if (planDocument !== null && planStatus === 'pending') {
+      setRightbarOpen(true)
+    }
+  }, [planDocument, planStatus, setRightbarOpen])
+
   // 本地流式与后端运行任一成立，都视为「这一轮还没结束」，避免误标已完成。
   const sessionLive = chat.streaming || sessionRunning
   // 已落库消息叠加实时增量；切换会话后即便 SSE 已断开也能继续看到流式内容。
@@ -256,6 +265,8 @@ export function Sessions(props: {
       onChooseModel={(next) => void data.chooseModel(next)}
       permission={currentPermission}
       onChoosePermission={requestPermission}
+      planMode={data.selected?.planMode === true}
+      onExitPlanMode={() => void data.setPlanMode(false)}
       onRunCommand={(line) => void chat.send(line)}
       onSend={() => void chat.send()}
       onStop={() => void chat.stopGeneration()}
@@ -479,6 +490,17 @@ export function Sessions(props: {
         open={shell.rightbarOpen}
         sessionId={data.selectedId}
         request={shell.rightbarFile}
+        plan={
+          data.selected?.planDocument !== null &&
+          data.selected?.planDocument !== undefined &&
+          data.selected.planDocument !== ''
+            ? {
+                document: data.selected.planDocument,
+                status: data.selected.planStatus ?? null,
+              }
+            : null
+        }
+        onPlanDecision={(decision) => void data.decidePlan(decision)}
         onClose={() => shell.setRightbarOpen(false)}
       />
 

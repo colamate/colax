@@ -20,7 +20,13 @@ import {
   markSessionRunning,
 } from './chat-status.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
-import { appendEvent, setSessionPermissionPreset } from '../session/session.service.js'
+import {
+  appendEvent,
+  getSessionPlanMode,
+  saveSessionPlan,
+  setSessionPermissionPreset,
+  toggleSessionPlanMode,
+} from '../session/session.service.js'
 import { isPermissionPresetId } from './chat.permissions.js'
 import { ensureRuntime } from './chat.runtime.js'
 import { suggestSessionTitle } from './title.service.js'
@@ -98,6 +104,23 @@ export async function streamChat(
     emit(frame)
   }
   send({ type: 'status', status: 'starting' })
+  if (slashCommand.kind === 'command' && slashCommand.command.name === 'plan') {
+    // 计划模式由产品侧管理：不依赖模型即可进入/退出，下一条普通回复将保存为计划文档。
+    const enabled = await toggleSessionPlanMode(ownerId, session.id, slashCommand.args)
+    await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
+    const notice: ChatNotice = {
+      kind: 'command',
+      status: 'done',
+      title: enabled ? '已进入计划模式' : '已退出计划模式',
+      detail: enabled ? '下一条回复将作为计划文档等待审阅' : '继续普通对话',
+    }
+    await appendEvent(ownerId, session.id, { type: 'chat/notice', payload: { ...notice } })
+    send({ type: 'notice', notice })
+    send({ type: 'done' })
+    clearLiveActivity(session.id)
+    return
+  }
+  const planModeActive = await getSessionPlanMode(session.id)
   const runtime = await ensureRuntime(ownerId, session)
   const responseModel = runtime.model
   if (runtime.busy) {
@@ -276,6 +299,7 @@ export async function streamChat(
   const commandDone = new Promise<void>((resolve) => {
     resolveCommand = resolve
   })
+  let latestAssistantText = ''
 
   const offStream = runtime.onAssistantStream((payload) => {
     if (payload.sessionId !== session.id || payload.frame.type !== 'chunk') {
@@ -335,6 +359,7 @@ export async function streamChat(
       }
       const content = textOfBlocks(blocks)
       if (content !== '') {
+        latestAssistantText = content
         const rawUsage = (event.data as { usage?: unknown } | undefined)?.usage
         const usage = readUsage(rawUsage)
         persist('chat/assistant', {
@@ -442,6 +467,17 @@ export async function streamChat(
       timer.unref()
     })
     await Promise.race([waitFor, timeout])
+    if (planModeActive && latestAssistantText.trim() !== '' && !wasStopped) {
+      await saveSessionPlan(ownerId, session.id, latestAssistantText.trim())
+      const notice: ChatNotice = {
+        kind: 'command',
+        status: 'done',
+        title: '计划已提交审阅',
+        detail: '请在右侧栏审阅计划，可批准、驳回或忽略',
+      }
+      persist('chat/notice', { ...notice })
+      send({ type: 'notice', notice })
+    }
     await persistQueue
     if (!wasStopped) {
       send({ type: 'done' })

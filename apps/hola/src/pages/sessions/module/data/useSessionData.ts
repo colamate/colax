@@ -16,7 +16,11 @@ import { readSessionIdFromSearch, sessionUrl } from '../../../../widgets/lib/ses
 import type { AgentItem } from '../../../../widgets/api/interface/assets'
 import type { ProjectItem } from '../../../../widgets/api/interface/projects'
 import type { ProviderItem } from '../../../../widgets/api/interface/providers'
-import type { SessionDetail, SessionItem } from '../../../../widgets/api/interface/sessions'
+import type {
+  PlanStatus,
+  SessionDetail,
+  SessionItem,
+} from '../../../../widgets/api/interface/sessions'
 import type { ModelSelection } from '../../interface/types'
 import { refreshProviders, useProviders } from './provider-store'
 import {
@@ -84,6 +88,8 @@ export function useSessionData(): {
   toggleCheck: (id: string, on?: boolean) => void
   chooseModel: (next: ModelSelection) => Promise<void>
   choosePermission: (preset: PermissionPresetId) => Promise<void>
+  setPlanMode: (enabled: boolean) => Promise<void>
+  decidePlan: (decision: PlanStatus) => Promise<void>
 } {
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [projects, setProjects] = useState<ProjectItem[]>([])
@@ -393,6 +399,33 @@ export function useSessionData(): {
     }
   }
 
+  const refreshSelected = async (): Promise<void> => {
+    if (selectedId === null) return
+    await load()
+    const result = await api.getSession(selectedId)
+    setDetail(result.session)
+  }
+
+  const setPlanMode = async (enabled: boolean): Promise<void> => {
+    if (selectedId === null) return
+    try {
+      await api.setPlanMode(selectedId, enabled)
+      await refreshSelected()
+    } catch (caught) {
+      setError(describe(caught))
+    }
+  }
+
+  const decidePlan = async (decision: PlanStatus): Promise<void> => {
+    if (selectedId === null) return
+    try {
+      await api.decidePlan(selectedId, decision)
+      await refreshSelected()
+    } catch (caught) {
+      setError(describe(caught))
+    }
+  }
+
   return {
     sessions,
     projects,
@@ -437,5 +470,7 @@ export function useSessionData(): {
     toggleCheck,
     chooseModel,
     choosePermission,
+    setPlanMode,
+    decidePlan,
   }
 }

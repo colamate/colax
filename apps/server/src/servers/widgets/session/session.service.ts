@@ -17,7 +17,8 @@ import {
   holaSessionEvents,
   holaSessions,
 } from '../../common/database/schema.js'
-import { notFound } from '../../common/libs/app-error.js'
+import { badRequest, notFound } from '../../common/libs/app-error.js'
+import { nextPlanMode } from '../chat/chat.plan.js'
 import { assertAgentRefs, assertProjectRef } from '../openbot/shared.js'
 import type {
   AppendEventSchema,
@@ -205,6 +206,104 @@ export async function createSession(ownerId: string, input: CreateInput) {
   })
 
   return getSession(ownerId, id)
+}
+
+export type SessionPlanStatus = 'pending' | 'approved' | 'rejected' | 'dismissed'
+
+export interface SessionPlanState {
+  readonly planMode: boolean
+  readonly planDocument: string | null
+  readonly planStatus: SessionPlanStatus | null
+}
+
+async function readPlanState(sessionId: string): Promise<SessionPlanState> {
+  const [row] = await db
+    .select({
+      planMode: holaSessions.planMode,
+      planDocument: holaSessions.planDocument,
+      planStatus: holaSessions.planStatus,
+    })
+    .from(holaSessions)
+    .where(eq(holaSessions.id, sessionId))
+    .limit(1)
+  return {
+    planMode: row?.planMode ?? false,
+    planDocument: row?.planDocument ?? null,
+    planStatus: row?.planStatus ?? null,
+  }
+}
+
+/** 读取会话的当前计划模式开关（streamChat 判断是否需要保存计划文档）。 */
+export async function getSessionPlanMode(sessionId: string): Promise<boolean> {
+  return (await readPlanState(sessionId)).planMode
+}
+
+/**
+ * 切换/设置会话计划模式；`/plan` 无参数时翻转，有 on/off 时显式设置。
+ *
+ * @returns 更新后的计划模式
+ */
+export async function toggleSessionPlanMode(
+  ownerId: string,
+  sessionId: string,
+  args: string,
+): Promise<boolean> {
+  const current = await readPlanState(sessionId)
+  const next = nextPlanMode(args, current.planMode)
+  await db
+    .update(holaSessions)
+    .set({ planMode: next })
+    .where(and(eq(holaSessions.id, sessionId), eq(holaSessions.ownerId, ownerId)))
+  return next
+}
+
+/** 显式设置会话计划模式（供输入区 chip 退出使用）。 */
+export async function setSessionPlanMode(
+  ownerId: string,
+  sessionId: string,
+  enabled: boolean,
+): Promise<SessionPlanState> {
+  await ownedSession(ownerId, sessionId)
+  await db
+    .update(holaSessions)
+    .set({ planMode: enabled })
+    .where(and(eq(holaSessions.id, sessionId), eq(holaSessions.ownerId, ownerId)))
+  return readPlanState(sessionId)
+}
+
+/** 保存助手回复为待审阅计划文档。 */
+export async function saveSessionPlan(
+  ownerId: string,
+  sessionId: string,
+  document: string,
+): Promise<SessionPlanState> {
+  await ownedSession(ownerId, sessionId)
+  await db
+    .update(holaSessions)
+    .set({ planDocument: document, planStatus: 'pending' })
+    .where(and(eq(holaSessions.id, sessionId), eq(holaSessions.ownerId, ownerId)))
+  return readPlanState(sessionId)
+}
+
+/** 提交计划审阅决定；批准后自动退出计划模式。 */
+export async function decideSessionPlan(
+  ownerId: string,
+  sessionId: string,
+  decision: SessionPlanStatus,
+): Promise<SessionPlanState> {
+  await ownedSession(ownerId, sessionId)
+  const current = await readPlanState(sessionId)
+  if (current.planDocument === null || current.planDocument.trim() === '') {
+    throw badRequest('当前没有可审阅的计划', 'PLAN_NOT_READY')
+  }
+  await db
+    .update(holaSessions)
+    .set({
+      planStatus: decision,
+      ...(decision === 'approved' ? { planMode: false } : {}),
+    })
+    .where(and(eq(holaSessions.id, sessionId), eq(holaSessions.ownerId, ownerId)))
+  return readPlanState(sessionId)
 }
 
 /** 直接更新会话权限预设（供 `/permission <preset>` 命令同步产品状态）。 */
