@@ -54,6 +54,9 @@ export function useChatStream(options: {
   canRetry: boolean
   retry: () => void
   historyLoading: boolean
+  hasMoreHistory: boolean
+  loadingOlder: boolean
+  loadOlder: () => Promise<void>
   atBottom: boolean
   scrollRef: RefObject<HTMLDivElement>
   onScroll: () => void
@@ -81,6 +84,11 @@ export function useChatStream(options: {
   const [stopped, setStopped] = useState(false)
   const [streaming, setStreaming] = useState(false)
   const [historyLoading, setHistoryLoading] = useState(false)
+  const [hasMoreHistory, setHasMoreHistory] = useState(false)
+  const [nextCursor, setNextCursor] = useState<number | null>(null)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  /** 前插更早消息前记录滚动高度，绘制后按差值恢复阅读位置。 */
+  const scrollAnchorRef = useRef<{ height: number; top: number } | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const messageSeq = useRef(0)
   const stickRef = useRef(true)
@@ -89,6 +97,7 @@ export function useChatStream(options: {
   const selectedIdRef = useRef(selectedId)
   selectedIdRef.current = selectedId
   const activeRef = useRef<{ sessionId: string; controller: AbortController } | null>(null)
+  const loadOlderRef = useRef<() => Promise<void>>(async () => undefined)
 
   const scrollToBottom = useCallback(() => {
     const node = scrollRef.current
@@ -105,14 +114,23 @@ export function useChatStream(options: {
     const near = node.scrollHeight - node.scrollTop - node.clientHeight < 64
     stickRef.current = near
     setAtBottom(near)
+    // 滚到顶部附近自动拉取更早历史；进行中的请求由 loadOlder 内部去重。
+    if (node.scrollTop < 80) void loadOlderRef.current()
   }, [])
 
   // 绘制前贴住尾部：后台运行时的 live 快照更新与本地增量都走同一套跟随，
   // 避免内容先长高、下一帧再滚动导致「正在处理」上下跳动。
   useLayoutEffect(() => {
+    const node = scrollRef.current
+    if (node === null) return
+    const anchor = scrollAnchorRef.current
+    if (anchor !== null) {
+      scrollAnchorRef.current = null
+      node.scrollTop = anchor.top + (node.scrollHeight - anchor.height)
+      return
+    }
     if (stickRef.current) {
-      const node = scrollRef.current
-      if (node !== null) node.scrollTop = node.scrollHeight
+      node.scrollTop = node.scrollHeight
     }
   }, [live, messages, streaming])
 
@@ -125,6 +143,8 @@ export function useChatStream(options: {
         const history = await api.listChatMessages(id)
         if (token === messageSeq.current) {
           setMessages(history.messages)
+          setHasMoreHistory(history.hasMore)
+          setNextCursor(history.nextCursor)
         }
       } catch (caught: unknown) {
         if (token === messageSeq.current) {
@@ -145,14 +165,47 @@ export function useChatStream(options: {
     }
   }, [loadHistory, selectedId])
 
+  const loadOlder = useCallback(async (): Promise<void> => {
+    if (selectedId === null || nextCursor === null || loadingOlder || !hasMoreHistory) {
+      return
+    }
+    const node = scrollRef.current
+    if (node !== null) {
+      scrollAnchorRef.current = { height: node.scrollHeight, top: node.scrollTop }
+    }
+    const sessionId = selectedId
+    setLoadingOlder(true)
+    try {
+      const page = await api.listChatMessages(sessionId, { before: nextCursor })
+      if (selectedIdRef.current !== sessionId) return
+      setMessages((current) => [...page.messages, ...current])
+      setHasMoreHistory(page.hasMore)
+      setNextCursor(page.nextCursor)
+    } catch (caught: unknown) {
+      scrollAnchorRef.current = null
+      setError(describe(caught))
+    } finally {
+      setLoadingOlder(false)
+    }
+  }, [selectedId, nextCursor, loadingOlder, hasMoreHistory, setError])
+  loadOlderRef.current = loadOlder
+
   useEffect(() => {
     if (selectedId === null) {
       setMessages([])
       setHistoryLoading(false)
+      setHasMoreHistory(false)
+      setNextCursor(null)
+      setLoadingOlder(false)
+      scrollAnchorRef.current = null
       stickRef.current = true
       setAtBottom(true)
       return
     }
+    setHasMoreHistory(false)
+    setNextCursor(null)
+    setLoadingOlder(false)
+    scrollAnchorRef.current = null
     if (consumeSkipHistory(selectedId)) {
       // 新建会话：消息已在本地（乐观用户消息 + 流式回复），跳过一次拉取。
       setHistoryLoading(false)
@@ -209,7 +262,9 @@ export function useChatStream(options: {
       return
     }
     if (frame.type === 'assistant') {
-      setMessages((current) => settleMessage(current, 'assistant', frame.text, frame.model))
+      setMessages((current) =>
+        settleMessage(current, 'assistant', frame.text, frame.model, frame.usage),
+      )
     } else if (frame.type === 'assistant-delta') {
       setMessages((current) => appendDelta(current, 'assistant', frame.text))
     } else if (frame.type === 'reasoning') {
@@ -428,6 +483,9 @@ export function useChatStream(options: {
     canRetry: failedPrompt !== null && !streaming,
     retry,
     historyLoading,
+    hasMoreHistory,
+    loadingOlder,
+    loadOlder,
     atBottom,
     scrollRef,
     onScroll,

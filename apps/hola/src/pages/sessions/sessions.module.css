@@ -113,6 +113,17 @@
   pointer-events: auto;
 }
 
+.sessionStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2) var(--sp-1-5);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
 .mobileSheet {
   width: var(--sidebar-w);
   max-width: var(--sidebar-w);

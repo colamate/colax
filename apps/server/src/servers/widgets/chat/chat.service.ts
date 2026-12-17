@@ -11,7 +11,7 @@
  * 运行时进程与模型路由见 `chat.runtime.ts` / `chat.route.ts`；
  * 本文件只负责消息历史读取与单轮对话的流式编排。
  */
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray, lt } from 'drizzle-orm'
 
 import { env } from '../../common/libs/env.js'
 import { friendlyChatError } from './chat-errors.js'
@@ -28,7 +28,7 @@ import { badRequest, conflict } from '../../common/libs/app-error.js'
 import { appendEvent } from '../session/session.service.js'
 import { ensureRuntime } from './chat.runtime.js'
 import { suggestSessionTitle } from './title.service.js'
-import type { ChatFrame, ChatMessage, SessionLike } from './chat.types.js'
+import type { ChatFrame, ChatMessage, ChatUsage, SessionLike } from './chat.types.js'
 
 export {
   startChatRuntimeSweeper,
@@ -38,31 +38,99 @@ export {
 } from './chat.runtime.js'
 export type { ChatFrame, ChatMessage, ChatTool } from './chat.types.js'
 
-/** Persisted conversation, oldest first. */
+/** 历史消息分页结果；nextCursor 是最早一条消息的事件 id，用于向前翻页。 */
+export interface ChatHistoryPage {
+  messages: ChatMessage[]
+  hasMore: boolean
+  nextCursor: number | null
+}
+
+const CHAT_EVENT_TYPES = [
+  'chat/user',
+  'chat/assistant',
+  'chat/reasoning',
+  'chat/tool-call',
+  'chat/tool-result',
+  'chat/stop',
+  // 失败原因必须随历史返回，否则刷新后只剩一个空白轮次。
+  'chat/error',
+] as const
+
+function readUsage(value: unknown): ChatUsage | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const raw = value as Record<string, unknown>
+  const input = raw.inputTokens
+  const output = raw.outputTokens
+  const total = raw.totalTokens
+  if (
+    typeof input !== 'number' ||
+    typeof output !== 'number' ||
+    typeof total !== 'number' ||
+    !Number.isFinite(input) ||
+    !Number.isFinite(output) ||
+    !Number.isFinite(total)
+  ) {
+    return undefined
+  }
+  const cacheRead = raw.cacheReadTokens
+  const cacheWrite = raw.cacheWriteTokens
+  return {
+    inputTokens: input,
+    outputTokens: output,
+    totalTokens: total,
+    ...(typeof cacheRead === 'number' && Number.isFinite(cacheRead)
+      ? { cacheReadTokens: cacheRead }
+      : {}),
+    ...(typeof cacheWrite === 'number' && Number.isFinite(cacheWrite)
+      ? { cacheWriteTokens: cacheWrite }
+      : {}),
+  }
+}
+
+/**
+ * 读取持久化对话消息，支持按事件 id 向前分页。
+ *
+ * @param ownerId 会话归属用户（仅用于审计语义，事件按 sessionId 查询）
+ * @param session 会话投影
+ * @param options.before 只返回 id 小于该事件 id 的更早消息
+ * @param options.limit 单页最大消息事件数；默认 50，最大 200
+ * @returns 按时间升序排列的一页消息、是否还有更早消息与下一页游标
+ */
 export async function listChatMessages(
   ownerId: string,
   session: SessionLike,
-): Promise<ChatMessage[]> {
+  options: { before?: number; limit?: number } = {},
+): Promise<ChatHistoryPage> {
+  void ownerId
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200)
+  const conditions = [
+    eq(holaSessionEvents.sessionId, session.id),
+    inArray(holaSessionEvents.type, [...CHAT_EVENT_TYPES]),
+  ]
+  if (options.before !== undefined) {
+    conditions.push(lt(holaSessionEvents.id, options.before))
+  }
+  // 先按 id 倒序多取一条判断是否还有更早页，再反转为正序整理成消息。
   const rows = await db
     .select()
     .from(holaSessionEvents)
-    .where(
-      and(
-        eq(holaSessionEvents.sessionId, session.id),
-        inArray(holaSessionEvents.type, [
-          'chat/user',
-          'chat/assistant',
-          'chat/reasoning',
-          'chat/tool-call',
-          'chat/tool-result',
-          'chat/stop',
-          // 失败原因必须随历史返回，否则刷新后只剩一个空白轮次。
-          'chat/error',
-        ]),
-      ),
-    )
-    .orderBy(asc(holaSessionEvents.seq))
+    .where(and(...conditions))
+    .orderBy(desc(holaSessionEvents.id))
+    .limit(limit + 1)
+  const hasMore = rows.length > limit
+  const pageRows = (hasMore ? rows.slice(0, limit) : rows).toReversed()
+  const messages = buildChatMessages(pageRows)
 
+  return {
+    messages,
+    hasMore,
+    nextCursor: hasMore ? (pageRows[0]?.id ?? null) : null,
+  }
+}
+
+function buildChatMessages(
+  rows: ReadonlyArray<typeof holaSessionEvents.$inferSelect>,
+): ChatMessage[] {
   const messages: ChatMessage[] = []
   for (const row of rows) {
     if (row.type === 'chat/tool-result') {
@@ -126,6 +194,7 @@ export async function listChatMessages(
       row.type === 'chat/assistant' && typeof row.payload.model === 'string'
         ? row.payload.model
         : ''
+    const usage = row.type === 'chat/assistant' ? readUsage(row.payload.usage) : undefined
     messages.push({
       id: row.id,
       role:
@@ -137,6 +206,7 @@ export async function listChatMessages(
       text: typeof row.payload.text === 'string' ? row.payload.text : '',
       createdAt: row.createdAt.toISOString(),
       ...(model === '' ? {} : { model }),
+      ...(usage === undefined ? {} : { usage }),
     })
   }
   return messages
@@ -310,14 +380,18 @@ export async function streamChat(
       }
       const content = textOfBlocks(blocks)
       if (content !== '') {
+        const rawUsage = (event.data as { usage?: unknown } | undefined)?.usage
+        const usage = readUsage(rawUsage)
         persist('chat/assistant', {
           text: content,
           ...(responseModel === '' ? {} : { model: responseModel }),
+          ...(usage === undefined ? {} : { usage }),
         })
         send({
           type: 'assistant',
           text: content,
           ...(responseModel === '' ? {} : { model: responseModel }),
+          ...(usage === undefined ? {} : { usage }),
         })
       }
       for (const block of blocks) {

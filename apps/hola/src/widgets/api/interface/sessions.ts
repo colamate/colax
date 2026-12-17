@@ -52,6 +52,14 @@ export interface ChatTool {
   readonly finishedAt?: string
 }
 
+export interface ChatUsage {
+  readonly inputTokens: number
+  readonly outputTokens: number
+  readonly totalTokens: number
+  readonly cacheReadTokens?: number
+  readonly cacheWriteTokens?: number
+}
+
 export interface ChatMessage {
   readonly id: number
   /** `error` 来自持久化的 `chat/error` 事件，用于在历史里复现失败原因。 */
@@ -61,8 +69,17 @@ export interface ChatMessage {
   readonly tool?: ChatTool
   /** 实际生成该回复的模型 id；旧事件缺省时不伪造。 */
   readonly model?: string | null
+  /** 本次助手消息的模型 token 用量。 */
+  readonly usage?: ChatUsage
   /** 本地流式草稿标记；历史消息不带该字段。 */
   readonly streaming?: boolean
+}
+
+/** 历史消息分页结果；nextCursor 为更早消息的游标（事件 id）。 */
+export interface ChatHistoryPage {
+  readonly messages: ChatMessage[]
+  readonly hasMore: boolean
+  readonly nextCursor: number | null
 }
 
 /** 运行中会话的实时快照：SSE 断开后前端靠它继续显示进度。 */
@@ -80,7 +97,7 @@ export interface ChatLiveSnapshot {
 
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
-  | { type: 'assistant'; text: string; model?: string }
+  | { type: 'assistant'; text: string; model?: string; usage?: ChatUsage }
   | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'reasoning-delta'; text: string }

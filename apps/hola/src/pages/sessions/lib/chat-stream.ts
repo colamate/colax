@@ -5,7 +5,11 @@
  * Write By: AI
  */
 
-import type { ChatLiveSnapshot, ChatMessage } from '../../../widgets/api/interface/sessions'
+import type {
+  ChatLiveSnapshot,
+  ChatMessage,
+  ChatUsage,
+} from '../../../widgets/api/interface/sessions'
 
 export type StreamRole = 'assistant' | 'reasoning'
 
@@ -48,6 +52,7 @@ export function appendDelta(
  * @param role 角色
  * @param text 最终全文
  * @param model 实际生成该回复的模型 id；缺省时不覆盖
+ * @param usage 本次助手消息的 token 用量；缺省时不覆盖
  * @returns 新列表
  */
 export function settleMessage(
@@ -55,6 +60,7 @@ export function settleMessage(
   role: StreamRole,
   text: string,
   model?: string,
+  usage?: ChatUsage,
 ): ChatMessage[] {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const item = messages[index]
@@ -65,6 +71,7 @@ export function settleMessage(
         text,
         streaming: false,
         ...(model === undefined || model === '' ? {} : { model }),
+        ...(usage === undefined ? {} : { usage }),
       }
       return next
     }
@@ -77,6 +84,7 @@ export function settleMessage(
       text,
       createdAt: new Date().toISOString(),
       ...(model === undefined || model === '' ? {} : { model }),
+      ...(usage === undefined ? {} : { usage }),
     },
   ]
 }

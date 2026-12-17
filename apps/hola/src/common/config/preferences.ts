@@ -25,6 +25,13 @@ export type SessionArchiveFilter = 'all' | 'active' | 'archived'
 /** 工作区归档筛选的存储键。 */
 export const SESSION_ARCHIVE_FILTER_KEY = 'colax.hola.session-archive-filter.v1'
 
+/** 对话工作步骤展示档位，对齐 DSH ui-chat 的 transcriptView。 */
+export type TranscriptViewMode = 'compact' | 'standard' | 'detailed' | 'verbose'
+/** 已完成轮次的过程自动收起时机。 */
+export type CollapseTiming = 'completion' | 'next-input'
+/** 折叠时保留的助手回复范围。 */
+export type FoldedReplies = 'all' | 'final'
+
 /** 浏览器本地保存的外观与会话列表偏好。 */
 export interface Preferences {
   themeMode: ThemeMode
@@ -32,6 +39,9 @@ export interface Preferences {
   primaryColor: string
   fontSize: FontSize
   radius: RadiusScale
+  transcriptMode: TranscriptViewMode
+  collapseTiming: CollapseTiming
+  foldedReplies: FoldedReplies
 }
 
 /** 首次访问或存储损坏时使用的默认偏好。 */
@@ -41,6 +51,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   primaryColor: '#4176e6',
   fontSize: 'standard',
   radius: 'standard',
+  transcriptMode: 'standard',
+  collapseTiming: 'completion',
+  foldedReplies: 'all',
 }
 
 /**
@@ -53,6 +66,26 @@ const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system']
 const DENSITIES: readonly Density[] = ['compact', 'standard', 'relaxed']
 const FONT_SIZES: readonly FontSize[] = ['small', 'standard', 'large']
 const RADIUS_SCALES: readonly RadiusScale[] = ['small', 'standard', 'large']
+const TRANSCRIPT_MODES: readonly TranscriptViewMode[] = [
+  'compact',
+  'standard',
+  'detailed',
+  'verbose',
+]
+const COLLAPSE_TIMINGS: readonly CollapseTiming[] = ['completion', 'next-input']
+const FOLDED_REPLIES_OPTIONS: readonly FoldedReplies[] = ['all', 'final']
+
+function isTranscriptMode(value: unknown): value is TranscriptViewMode {
+  return typeof value === 'string' && TRANSCRIPT_MODES.includes(value as TranscriptViewMode)
+}
+
+function isCollapseTiming(value: unknown): value is CollapseTiming {
+  return typeof value === 'string' && COLLAPSE_TIMINGS.includes(value as CollapseTiming)
+}
+
+function isFoldedReplies(value: unknown): value is FoldedReplies {
+  return typeof value === 'string' && FOLDED_REPLIES_OPTIONS.includes(value as FoldedReplies)
+}
 
 function isThemeMode(value: unknown): value is ThemeMode {
   return typeof value === 'string' && THEME_MODES.includes(value as ThemeMode)
@@ -89,6 +122,15 @@ export function parsePreferences(raw: string | null | undefined): Preferences {
           : DEFAULT_PREFERENCES.primaryColor,
       fontSize: isFontSize(parsed.fontSize) ? parsed.fontSize : DEFAULT_PREFERENCES.fontSize,
       radius: isRadiusScale(parsed.radius) ? parsed.radius : DEFAULT_PREFERENCES.radius,
+      transcriptMode: isTranscriptMode(parsed.transcriptMode)
+        ? parsed.transcriptMode
+        : DEFAULT_PREFERENCES.transcriptMode,
+      collapseTiming: isCollapseTiming(parsed.collapseTiming)
+        ? parsed.collapseTiming
+        : DEFAULT_PREFERENCES.collapseTiming,
+      foldedReplies: isFoldedReplies(parsed.foldedReplies)
+        ? parsed.foldedReplies
+        : DEFAULT_PREFERENCES.foldedReplies,
     }
   } catch {
     return DEFAULT_PREFERENCES

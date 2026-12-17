@@ -36,6 +36,17 @@
   padding: var(--sp-1);
 }
 
+.subGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+}
+
+.subTitle {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
 .swatches {
   display: flex;
   flex-wrap: wrap;

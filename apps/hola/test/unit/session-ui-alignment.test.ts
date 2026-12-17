@@ -102,7 +102,7 @@ describe('会话主区对齐 Harness conversation.session', () => {
 
   it('运行中只保留一个稳定状态，过程进度不重复播报', () => {
     // 轮次未完成时不显示过程头、耗时页脚与工具计数，避免与尾部状态互相覆盖。
-    expect(turnViewTsx).toContain('const showHead = turn.completed &&')
+    expect(turnViewTsx).toMatch(/const showHead\s*=\s*turn\.completed &&/s)
     expect(turnViewTsx).toContain('{turn.completed && (')
     // 过程行不再渲染“运行中”chip；失败标记仍然保留。
     expect(processRowTsx).not.toContain('runningChip')

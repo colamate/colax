@@ -23,6 +23,7 @@ export function ProcessGroupView(props: {
   rowOpen: (key: string) => boolean
   onToggle: () => void
   onToggleRow: (row: ProcessRow) => void
+  onOpenFile?: (path: string, line: number | null) => void
 }): ReactElement {
   let runningRow: ProcessRow | undefined
   for (let index = props.group.rows.length - 1; index >= 0; index -= 1) {
@@ -64,6 +65,7 @@ export function ProcessGroupView(props: {
               row={row}
               open={props.rowOpen(row.key)}
               onToggle={() => props.onToggleRow(row)}
+              onOpenFile={props.onOpenFile}
             />
           ))}
         </div>

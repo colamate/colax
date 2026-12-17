@@ -38,6 +38,8 @@ import { expandModelChoices } from './lib/provider-models'
 import { MessageThread } from './components/MessageThread'
 import { ConversationMarks } from './components/ConversationMarks'
 import { buildConversationMarks } from './lib/conversation-marks'
+import { chatPresentationOf } from './lib/chat-presentation'
+import { conversationUsage, formatOutputSpeed, formatTokenCount } from './lib/turn-stats'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
 import { ProjectDialog } from './components/dialogs/ProjectDialog'
@@ -100,6 +102,11 @@ export function Sessions(props: {
       return false
     }
   })
+  const [rightbarFile, setRightbarFile] = useState<{
+    path: string
+    line: number | null
+    seq: number
+  } | null>(null)
 
   useEffect(() => {
     try {
@@ -182,6 +189,12 @@ export function Sessions(props: {
     [threadMessages, sessionLive],
   )
   const conversationMarks = useMemo(() => buildConversationMarks(conversation), [conversation])
+  const presentation = useMemo(() => chatPresentationOf(props.preferences), [props.preferences])
+  const sessionUsage = useMemo(() => conversationUsage(conversation), [conversation])
+  const openFileInRightbar = (path: string, line: number | null): void => {
+    setRightbarFile({ path, line, seq: Date.now() })
+    setRightbarOpen(true)
+  }
   const modelChoices = useMemo<ModelChoice[]>(
     () => expandModelChoices(data.providers),
     [data.providers],
@@ -478,6 +491,11 @@ export function Sessions(props: {
                         ? (data.selected.lastError ?? null)
                         : null
                     }
+                    hasMoreHistory={chat.hasMoreHistory}
+                    loadingOlder={chat.loadingOlder}
+                    onLoadOlder={() => void chat.loadOlder()}
+                    presentation={presentation}
+                    onOpenFile={openFileInRightbar}
                     onCopyText={(text) => void copyText(text)}
                     onRegenerate={() => void chat.regenerate()}
                   />
@@ -501,7 +519,21 @@ export function Sessions(props: {
             </div>
 
             <footer className={styles.composerFooter}>
-              <div className={styles.composerInner}>{composer}</div>
+              <div className={styles.composerInner}>
+                {sessionUsage.totalTokens > 0 && (
+                  <div className={styles.sessionStats} data-testid="session-stats">
+                    <span>{sessionUsage.calls} 次模型调用</span>
+                    <span>Token {formatTokenCount(sessionUsage.totalTokens)}</span>
+                    {sessionUsage.outputSpeed !== null && (
+                      <span>输出 {formatOutputSpeed(sessionUsage.outputSpeed)}</span>
+                    )}
+                    {sessionUsage.cacheRate !== null && sessionUsage.cacheReadTokens > 0 && (
+                      <span>缓存命中 {Math.round(sessionUsage.cacheRate * 100)}%</span>
+                    )}
+                  </div>
+                )}
+                {composer}
+              </div>
             </footer>
           </>
         )}
@@ -510,6 +542,7 @@ export function Sessions(props: {
       <RightSidebar
         open={rightbarOpen}
         sessionId={data.selectedId}
+        request={rightbarFile}
         onClose={() => setRightbarOpen(false)}
       />
 

@@ -185,6 +185,15 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
       preview.locator('[data-role="composer"]'),
       '预览必须包含输入卡样例（data-role=composer）',
     ).toBeVisible()
+
+    // 对话展示档位与折叠策略保存到统一偏好，供 TurnView 使用。
+    await page.getByRole('button', { name: '详细', exact: true }).click()
+    await page.getByRole('button', { name: '下次输入时', exact: true }).click()
+    const stored = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('colax.hola.preferences.v1') ?? '{}'),
+    )
+    expect(stored.transcriptMode).toBe('detailed')
+    expect(stored.collapseTiming).toBe('next-input')
   })
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
     // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。

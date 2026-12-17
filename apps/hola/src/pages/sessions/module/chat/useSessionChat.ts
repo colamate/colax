@@ -54,6 +54,9 @@ export function useSessionChat(options: {
   canRetry: boolean
   retry: () => void
   historyLoading: boolean
+  hasMoreHistory: boolean
+  loadingOlder: boolean
+  loadOlder: () => Promise<void>
   atBottom: boolean
   scrollRef: RefObject<HTMLDivElement>
   onScroll: () => void
@@ -204,6 +207,9 @@ export function useSessionChat(options: {
     canRetry: stream.canRetry,
     retry: stream.retry,
     historyLoading: stream.historyLoading,
+    hasMoreHistory: stream.hasMoreHistory,
+    loadingOlder: stream.loadingOlder,
+    loadOlder: stream.loadOlder,
     atBottom: stream.atBottom,
     scrollRef: stream.scrollRef,
     onScroll: stream.onScroll,

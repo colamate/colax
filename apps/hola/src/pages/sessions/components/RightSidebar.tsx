@@ -6,7 +6,7 @@
  */
 
 import { ChevronRight, Eye, EyeOff, File, Folder, FolderOpen, RefreshCw, X } from 'lucide-react'
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Button } from '@/widgets/ui/button'
 import { Spinner } from '@/widgets/ui/spinner'
@@ -43,6 +43,8 @@ function isPreview(tab: Tab): tab is PreviewTab {
 export function RightSidebar(props: {
   open: boolean
   sessionId: string | null
+  /** 从对话文件链接发起的打开请求；seq 变化时即使路径相同也重新定位。 */
+  request?: { path: string; line: number | null; seq: number } | null
   onClose: () => void
 }): ReactElement | null {
   const [tabs, setTabs] = useState<Tab[]>([FILES_TAB])
@@ -57,8 +59,29 @@ export function RightSidebar(props: {
   const [files, setFiles] = useState<Record<string, WorkspaceFile>>({})
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
+  const codeRef = useRef<HTMLDivElement>(null)
 
   const sessionId = props.sessionId
+
+  // 对话中的文件链接请求：追加/激活对应预览标签页并记录目标行号。
+  useEffect(() => {
+    if (
+      !props.open ||
+      sessionId === null ||
+      props.request === null ||
+      props.request === undefined
+    ) {
+      return
+    }
+    const path = props.request.path
+    const title = path.split(/[\\/]/).filter(Boolean).pop() ?? path
+    setTabs((current) =>
+      current.some((tab) => isPreview(tab) && tab.path === path)
+        ? current
+        : [...current, { key: path, title, path }],
+    )
+    setActiveKey(path)
+  }, [props.open, sessionId, props.request?.path, props.request?.seq])
 
   useEffect(() => {
     setTabs([FILES_TAB])
@@ -128,6 +151,22 @@ export function RightSidebar(props: {
   if (!props.open || sessionId === null) return null
 
   const activeTab = tabs.find((tab) => tab.key === activeKey) ?? FILES_TAB
+  const activePreview = isPreview(activeTab) ? files[activeTab.path] : undefined
+  const activeRequestLine =
+    props.request !== null &&
+    props.request !== undefined &&
+    isPreview(activeTab) &&
+    props.request.path === activeTab.path
+      ? props.request.line
+      : null
+
+  useEffect(() => {
+    if (!props.open || activeRequestLine === null || activePreview === undefined) return
+    const target = codeRef.current?.querySelector<HTMLElement>(
+      `[data-line="${String(activeRequestLine)}"]`,
+    )
+    target?.scrollIntoView({ block: 'center' })
+  }, [props.open, activeRequestLine, props.request?.seq, activePreview])
 
   const toggleDirectory = async (path: string): Promise<void> => {
     if (expanded.has(path)) {
@@ -330,7 +369,24 @@ export function RightSidebar(props: {
               ) : preview.truncated ? (
                 <p className={styles.empty}>文件超过 512KB，暂不预览。</p>
               ) : (
-                <pre className={styles.code}>{preview.content}</pre>
+                <div ref={codeRef} className={styles.code} role="region" aria-label="文件内容">
+                  {(preview.content ?? '').split('\n').map((line, index) => {
+                    const lineNumber = index + 1
+                    return (
+                      <div
+                        key={lineNumber}
+                        data-line={lineNumber}
+                        className={cx(
+                          styles.codeLine,
+                          activeRequestLine === lineNumber && styles.codeLineActive,
+                        )}
+                      >
+                        <span className={styles.lineNumber}>{lineNumber}</span>
+                        <span className={styles.lineText}>{line === '' ? ' ' : line}</span>
+                      </div>
+                    )
+                  })}
+                </div>
               )}
             </>
           )}

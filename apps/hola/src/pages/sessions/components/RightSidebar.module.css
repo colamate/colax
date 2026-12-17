@@ -244,11 +244,34 @@
   flex: 1;
   overflow: auto;
   margin: 0;
-  padding: var(--sp-3);
+  padding: var(--sp-2) 0;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   line-height: var(--lh-body);
+}
+
+.codeLine {
+  display: flex;
+  align-items: flex-start;
   white-space: pre;
+}
+
+.codeLineActive {
+  background: var(--c-accent-soft);
+}
+
+.lineNumber {
+  width: 44px;
+  flex-shrink: 0;
+  padding-right: var(--sp-2);
+  text-align: right;
+  color: var(--c-fg-3);
+  user-select: none;
+}
+
+.lineText {
+  padding-right: var(--sp-3);
+  color: var(--c-fg);
 }
 
 @media (max-width: 767px) {

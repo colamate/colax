@@ -17,6 +17,15 @@ export interface ChatTool {
   finishedAt?: string
 }
 
+/** 单次模型调用的 token 用量；字段名与 DSH usage 保持一致。 */
+export interface ChatUsage {
+  inputTokens: number
+  outputTokens: number
+  totalTokens: number
+  cacheReadTokens?: number
+  cacheWriteTokens?: number
+}
+
 /** One persisted chat bubble / reasoning block / tool card. */
 export interface ChatMessage {
   id: number
@@ -27,12 +36,14 @@ export interface ChatMessage {
   tool?: ChatTool
   /** 实际生成该回复的模型 id；历史事件缺省时不伪造。 */
   model?: string
+  /** 本次助手消息对应的模型 token 用量。 */
+  usage?: ChatUsage
 }
 
 /** Frames the SSE route forwards to the browser. */
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
-  | { type: 'assistant'; text: string; model?: string }
+  | { type: 'assistant'; text: string; model?: string; usage?: ChatUsage }
   | { type: 'assistant-delta'; text: string }
   | { type: 'reasoning'; text: string }
   | { type: 'reasoning-delta'; text: string }

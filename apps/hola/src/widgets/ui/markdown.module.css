@@ -213,3 +213,54 @@
   max-width: 100%;
   border-radius: var(--r-sm);
 }
+
+/* 本地文件链接：排版与普通链接一致，但触发右侧栏打开。 */
+.fileLink {
+  display: inline;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--c-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* diff/patch 代码块：按行着色，横向滚动由外层容器承担。 */
+.diff {
+  overflow-x: auto;
+  padding: var(--sp-1-5) 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--c-code-fg);
+}
+
+.diffLine {
+  white-space: pre;
+  padding: 0 var(--sp-3);
+}
+
+.diffAdd {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+
+.diffRemove {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}
+
+.diffHunk {
+  color: var(--c-accent);
+}
+
+.diffFile {
+  color: var(--c-fg-2);
+  font-weight: 600;
+}
+
+.diffContext {
+  color: var(--c-code-fg);
+}

@@ -6,6 +6,7 @@
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { z } from 'zod'
 
 import { badRequest } from '../../../common/libs/app-error.js'
 import { env } from '../../../common/libs/env.js'
@@ -57,6 +58,11 @@ async function assertChatConfigured(
   throw badRequest('尚未配置可用的模型，请先在设置中配置供应商与密钥', 'CHAT_MODEL_UNCONFIGURED')
 }
 
+const ChatMessagesQuerySchema = z.object({
+  before: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+})
+
 function ownerIdOf(request: { auth?: { sub: string } }): string {
   const ownerId = request.auth?.sub
   if (ownerId === undefined) {
@@ -82,8 +88,9 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/sessions/:id/messages', async (request) => {
     const { id } = request.params as { id: string }
+    const query = parseInput(ChatMessagesQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
-    return { messages: await listChatMessages(ownerIdOf(request), session) }
+    return listChatMessages(ownerIdOf(request), session, query)
   })
 
   /**

@@ -125,11 +125,15 @@ describe('P0-2 消息契约', () => {
     expect(last?.text).toBe('方案 A')
   })
 
-  it('助手消息带回实际生成模型，旧事件不伪造模型', async () => {
+  it('助手消息带回实际生成模型、token 用量，旧事件不伪造', async () => {
     const id = await createSession()
     await appendEvent(id, 'chat/user', { text: '你是什么模型' })
     await appendEvent(id, 'chat/assistant', { text: '旧回答' })
-    await appendEvent(id, 'chat/assistant', { text: '新回答', model: 'hy4' })
+    await appendEvent(id, 'chat/assistant', {
+      text: '新回答',
+      model: 'hy4',
+      usage: { inputTokens: 100, outputTokens: 20, totalTokens: 120, cacheReadTokens: 30 },
+    })
 
     const response = await app.inject({
       method: 'GET',
@@ -141,10 +145,65 @@ describe('P0-2 消息契约', () => {
       role: string
       text: string
       model?: string
+      usage?: { totalTokens: number; cacheReadTokens?: number }
     }>
     expect(messages[1]).toMatchObject({ role: 'assistant', text: '旧回答' })
     expect(messages[1]).not.toHaveProperty('model')
-    expect(messages[2]).toMatchObject({ role: 'assistant', text: '新回答', model: 'hy4' })
+    expect(messages[1]).not.toHaveProperty('usage')
+    expect(messages[2]).toMatchObject({
+      role: 'assistant',
+      text: '新回答',
+      model: 'hy4',
+      usage: { totalTokens: 120, cacheReadTokens: 30 },
+    })
+  })
+
+  it('历史消息按 before/limit 分页，返回游标与 hasMore', async () => {
+    const id = await createSession()
+    for (let index = 1; index <= 5; index += 1) {
+      await appendEvent(id, 'chat/user', { text: `消息 ${String(index)}` })
+    }
+    const first = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages?limit=2`,
+      headers: bearer(),
+    })
+    expect(first.statusCode).toBe(200)
+    const firstBody = first.json() as {
+      messages: Array<{ text: string }>
+      hasMore: boolean
+      nextCursor: number
+    }
+    expect(firstBody.messages.map((item) => item.text)).toEqual(['消息 4', '消息 5'])
+    expect(firstBody.hasMore).toBe(true)
+    expect(typeof firstBody.nextCursor).toBe('number')
+
+    const second = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages?limit=2&before=${String(firstBody.nextCursor)}`,
+      headers: bearer(),
+    })
+    const secondBody = second.json() as {
+      messages: Array<{ text: string }>
+      hasMore: boolean
+      nextCursor: number
+    }
+    expect(secondBody.messages.map((item) => item.text)).toEqual(['消息 2', '消息 3'])
+    expect(secondBody.hasMore).toBe(true)
+
+    const third = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages?limit=2&before=${String(secondBody.nextCursor)}`,
+      headers: bearer(),
+    })
+    const thirdBody = third.json() as {
+      messages: Array<{ text: string }>
+      hasMore: boolean
+      nextCursor: number | null
+    }
+    expect(thirdBody.messages.map((item) => item.text)).toEqual(['消息 1'])
+    expect(thirdBody.hasMore).toBe(false)
+    expect(thirdBody.nextCursor).toBeNull()
   })
 
   it('返回思考过程与工具调用，并把工具结果合并到对应调用', async () => {
