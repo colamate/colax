@@ -296,6 +296,58 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('交互式审批：待审批时接管输入区，点击允许后回传决定并恢复输入', async ({
+    page,
+    request,
+  }) => {
+    const sessionId = await createSession(request, account!, '审批接管回归')
+    createdSessionIds.push(sessionId)
+    let decision: unknown = null
+    await page.route('**/openbot/chat/sessions/*/approvals**', async (route) => {
+      const method = route.request().method()
+      if (method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            approvals: [
+              {
+                id: 'apr_test',
+                sessionId,
+                requestId: 'r1',
+                toolName: 'bash',
+                reason: '执行清理脚本',
+                input: '{"command":"ls"}',
+                createdAt: Date.now(),
+                timeoutAt: Date.now() + 120_000,
+              },
+            ],
+          }),
+        })
+        return
+      }
+      decision = route.request().postDataJSON()
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ resolved: true, decision: 'approved' }),
+      })
+    })
+
+    await page.goto(`/?session_id=${sessionId}`)
+    const panel = page.getByTestId('approval-panel')
+    await expect(panel).toBeVisible()
+    await expect(panel).toContainText('需要审批：bash')
+    await expect(panel).toContainText('执行清理脚本')
+    await expect(page.getByTestId('approval-input')).toContainText('"command": "ls"')
+    await expect(page.getByLabel('消息输入框')).toHaveCount(0)
+
+    await page.getByTestId('approval-approve').click()
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByLabel('消息输入框')).toBeVisible()
+    expect(decision).toEqual({ decision: 'approved' })
+  })
+
   test('@ 引用：会话候选插入稳定 token 并关闭补全', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '引用目标会话')
     createdSessionIds.push(sessionId)

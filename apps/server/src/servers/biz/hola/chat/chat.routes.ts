@@ -8,7 +8,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
-import { AppError, badRequest } from '../../../common/libs/app-error.js'
+import { AppError, badRequest, notFound } from '../../../common/libs/app-error.js'
 import { env } from '../../../common/libs/env.js'
 import { parseInput } from '../../../common/libs/validation.js'
 import { getSession } from '../../../widgets/session/session.service.js'
@@ -16,6 +16,7 @@ import { resolveChatProvider } from '../../../widgets/openbot/providers/provider
 import { friendlyChatError } from '../../../widgets/chat/chat-errors.js'
 import { liveActivity } from '../../../widgets/chat/chat-live.js'
 import { listChatCommands } from '../../../widgets/chat/chat.commands.js'
+import { listPendingApprovals, resolveApproval } from '../../../widgets/chat/chat.approvals.js'
 import { SendChatMessageSchema } from './chat.schemas.js'
 import {
   lastUserText,
@@ -64,6 +65,10 @@ const ChatMessagesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(200).optional(),
 })
 
+const ApprovalDecisionSchema = z.object({
+  decision: z.enum(['approved', 'rejected']),
+})
+
 function ownerIdOf(request: { auth?: { sub: string } }): string {
   const ownerId = request.auth?.sub
   if (ownerId === undefined) {
@@ -81,6 +86,23 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
   app.get('/commands', async () => ({ commands: listChatCommands() }))
+
+  app.get('/sessions/:id/approvals', async (request) => {
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerIdOf(request), id)
+    return { approvals: listPendingApprovals(session.id) }
+  })
+
+  app.post('/sessions/:id/approvals/:approvalId', async (request) => {
+    const ownerId = ownerIdOf(request)
+    const { id, approvalId } = request.params as { id: string; approvalId: string }
+    const session = await getSession(ownerId, id)
+    const input = parseInput(ApprovalDecisionSchema, request.body)
+    if (!resolveApproval(session.id, approvalId, input.decision)) {
+      throw notFound('审批不存在或已处理', 'CHAT_APPROVAL_NOT_FOUND')
+    }
+    return { resolved: true, decision: input.decision }
+  })
 
   app.post('/sessions/:id/stop', async (request) => {
     const { id } = request.params as { id: string }

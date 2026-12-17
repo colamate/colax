@@ -18,7 +18,7 @@ import { holaSessionEvents } from '../../common/database/schema.js'
 import { badRequest, conflict } from '../../common/libs/app-error.js'
 import { prepareHome, repoRoot } from '../host/host.service.js'
 import { chatRouteKey, resolveChatRoute, type ChatRoute } from './chat.route.js'
-import { JsonRpcTransport, STREAM_MARKER } from './chat.rpc.js'
+import { JsonRpcTransport, STREAM_MARKER, type ServerRequestHandler } from './chat.rpc.js'
 import type { AssistantStreamPayload, NotificationHandler, SessionLike } from './chat.types.js'
 
 const MAX_RUNTIME_SECONDS = 15 * 60
@@ -39,6 +39,7 @@ class SdkRuntime {
   /** 当前运行时绑定的模型路由；变化时必须重启，cwd 与模型都在启动时固定。 */
   routeKey = ''
   private starting: Promise<void> | undefined
+  private serverRequestHandler: ServerRequestHandler | undefined
   busy = false
   lastUsed = Date.now()
 
@@ -46,11 +47,15 @@ class SdkRuntime {
     this.sessionId = sessionId
     this.userId = userId
     this.child = child
-    this.transport = new JsonRpcTransport(child, (payload) => {
-      for (const handler of this.streamHandlers) {
-        handler(payload)
-      }
-    })
+    this.transport = new JsonRpcTransport(
+      child,
+      (payload) => {
+        for (const handler of this.streamHandlers) {
+          handler(payload)
+        }
+      },
+      (frame) => this.serverRequestHandler?.(frame),
+    )
     this.transport.onExit((message) => {
       for (const handler of this.exitHandlers) {
         handler(message)
@@ -73,6 +78,11 @@ class SdkRuntime {
   /** 委托传输层发送请求；保留旧调用点不变。 */
   request(method: string, params: Record<string, unknown>, timeoutMs = 30_000): Promise<unknown> {
     return this.transport.request(method, params, timeoutMs)
+  }
+
+  /** 设置当前轮次的 Host 请求处理器；未设置或返回 undefined 时走 fail-closed。 */
+  setServerRequestHandler(handler: ServerRequestHandler | undefined): void {
+    this.serverRequestHandler = handler
   }
 
   onNotification(handler: NotificationHandler): () => void {

@@ -99,6 +99,35 @@ describe('JsonRpcTransport', () => {
     transport.close()
   })
 
+  it('server-to-client 请求可由自定义处理器异步决定应答', async () => {
+    const child = new FakeChild()
+    let release: ((result: Record<string, unknown>) => void) | undefined
+    const transport = new JsonRpcTransport(child as never, undefined, (frame) => {
+      if (frame.method !== 'approval/request') return undefined
+      return new Promise((resolve) => {
+        release = resolve
+      })
+    })
+    emitLine(child, { jsonrpc: '2.0', id: 9, method: 'approval/request' })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(child.written).toHaveLength(0)
+    release?.({ outcome: 'approved' })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(JSON.parse(child.written[0] as string)).toEqual({
+      jsonrpc: '2.0',
+      id: 9,
+      result: { outcome: 'approved' },
+    })
+    emitLine(child, { jsonrpc: '2.0', id: 10, method: 'future/method' })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(JSON.parse(child.written[1] as string)).toEqual({
+      jsonrpc: '2.0',
+      id: 10,
+      result: {},
+    })
+    transport.close()
+  })
+
   it('notification 只分发给订阅者', async () => {
     const { child, transport } = lineTransport()
     const seen: string[] = []

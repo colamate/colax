@@ -26,6 +26,12 @@ export interface ChatUsage {
   cacheWriteTokens?: number
 }
 
+import type {
+  ApprovalDecision,
+  ApprovalRequestInfo,
+  ApprovalResolutionSource,
+} from './chat.approvals.js'
+
 /** DSH 语义事件卡片：命令 / 压缩 / 审批 / 子代理 / 技能指令。 */
 export interface ChatNotice {
   kind: 'command' | 'compaction' | 'approval' | 'subagent' | 'skill'
@@ -63,6 +69,13 @@ export type ChatFrame =
   | { type: 'tool-call'; callId: string; name: string; arguments: string }
   | { type: 'tool-result'; callId: string; output: string; isError: boolean }
   | { type: 'error'; code?: string; message: string }
+  | { type: 'approval-requested'; approval: ApprovalRequestInfo }
+  | {
+      type: 'approval-resolved'
+      approvalId: string
+      decision: ApprovalDecision
+      source: ApprovalResolutionSource
+    }
   | { type: 'stopped' }
   | { type: 'done' }
 

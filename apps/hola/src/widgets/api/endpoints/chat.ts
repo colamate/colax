@@ -6,7 +6,13 @@
  */
 
 import type { HostChatCommand } from '../interface/commands'
-import type { ChatFrame, ChatHistoryPage, ChatLiveSnapshot } from '../interface/sessions'
+import type {
+  ApprovalDecision,
+  ApprovalRequestInfo,
+  ChatFrame,
+  ChatHistoryPage,
+  ChatLiveSnapshot,
+} from '../interface/sessions'
 import { postChatStream, request } from '../lib/client'
 
 /** 会话内 AI 对话接口（含 SSE 流）。 */
@@ -68,6 +74,25 @@ export const chatApi = {
       undefined,
       onFrame,
       signal,
+    )
+  },
+
+  /** 读取会话当前未决审批，刷新页面或 SSE 断开后恢复审批卡片。 */
+  listPendingApprovals(id: string): Promise<{ approvals: ApprovalRequestInfo[] }> {
+    return request<{ approvals: ApprovalRequestInfo[] }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/approvals`,
+      { method: 'GET' },
+    )
+  },
+
+  decideApproval(
+    id: string,
+    approvalId: string,
+    decision: ApprovalDecision,
+  ): Promise<{ resolved: boolean; decision: ApprovalDecision }> {
+    return request<{ resolved: boolean; decision: ApprovalDecision }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/approvals/${encodeURIComponent(approvalId)}`,
+      { method: 'POST', body: JSON.stringify({ decision }) },
     )
   },
 

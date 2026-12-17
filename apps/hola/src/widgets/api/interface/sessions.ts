@@ -108,6 +108,21 @@ export interface ChatLiveSnapshot {
   readonly updatedAt: number
 }
 
+/** 等待用户决定的审批请求。 */
+export interface ApprovalRequestInfo {
+  readonly id: string
+  readonly sessionId: string
+  readonly requestId: string
+  readonly toolName: string
+  readonly reason?: string
+  readonly input?: string
+  readonly createdAt: number
+  readonly timeoutAt: number
+}
+
+export type ApprovalDecision = 'approved' | 'rejected'
+export type ApprovalResolutionSource = 'user' | 'timeout' | 'cancelled'
+
 export type ChatFrame =
   | { type: 'status'; status: 'starting' | 'running' | 'idle' }
   | { type: 'assistant'; text: string; model?: string; usage?: ChatUsage }
@@ -118,6 +133,13 @@ export type ChatFrame =
   | { type: 'tool-call'; callId: string; name: string; arguments: string }
   | { type: 'tool-result'; callId: string; output: string; isError: boolean }
   | { type: 'error'; code?: string; message: string }
+  | { type: 'approval-requested'; approval: ApprovalRequestInfo }
+  | {
+      type: 'approval-resolved'
+      approvalId: string
+      decision: ApprovalDecision
+      source: ApprovalResolutionSource
+    }
   | { type: 'stopped' }
   | { type: 'done' }
 

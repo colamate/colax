@@ -11,6 +11,8 @@ import { api } from '../../../../widgets/api/api'
 import { describe } from '../../../../widgets/lib/describe-error'
 import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
 import type {
+  ApprovalDecision,
+  ApprovalRequestInfo,
   ChatLiveSnapshot,
   ChatMessage,
   SessionDetail,
@@ -19,6 +21,7 @@ import type { AttachmentDraft } from '../../interface/types'
 import { finishStreaming } from '../../lib/chat-stream'
 import { createSteeringQueue } from '../../lib/steering-queue'
 import { applyChatFrame } from './chat-frame'
+import { useChatApprovals } from './useChatApprovals'
 
 /** 草稿域句柄：流层只读文本与目标、按需清空，不拥有草稿状态。 */
 export interface ChatDraftHandle {
@@ -64,6 +67,8 @@ export function useChatStream(options: {
   scrollToBottom: () => void
   resetConversation: () => void
   refreshHistory: () => void
+  approvals: readonly ApprovalRequestInfo[]
+  decideApproval: (approvalId: string, decision: ApprovalDecision) => Promise<void>
   send: (textOverride?: string) => Promise<void>
   stopGeneration: () => Promise<void>
   regenerate: () => Promise<void>
@@ -100,6 +105,7 @@ export function useChatStream(options: {
   const activeRef = useRef<{ sessionId: string; controller: AbortController } | null>(null)
   const steeringQueueRef = useRef(createSteeringQueue())
   const loadOlderRef = useRef<() => Promise<void>>(async () => undefined)
+  const approvals = useChatApprovals(selectedId, running)
 
   const scrollToBottom = useCallback(() => {
     const node = scrollRef.current
@@ -261,6 +267,10 @@ export function useChatStream(options: {
   }, [])
 
   const applyFrame = (frame: Parameters<typeof applyChatFrame>[0]): void => {
+    if (frame.type === 'approval-requested' || frame.type === 'approval-resolved') {
+      approvals.handleFrame(frame)
+      return
+    }
     applyChatFrame(frame, { setMessages, setError, setStreaming, setStopped })
   }
 
@@ -457,6 +467,8 @@ export function useChatStream(options: {
     scrollToBottom,
     resetConversation,
     refreshHistory,
+    approvals: approvals.approvals,
+    decideApproval: approvals.decideApproval,
     send,
     stopGeneration,
     regenerate,
