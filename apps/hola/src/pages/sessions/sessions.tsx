@@ -48,6 +48,7 @@ import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
 import { ApprovalPanel } from './components/ApprovalPanel'
 import { QuestionPanel } from './components/QuestionPanel'
+import { GoalPanel } from './components/GoalPanel'
 import styles from './sessions.module.css'
 
 /**
@@ -274,9 +275,25 @@ export function Sessions(props: {
   )
 
   const activeApproval = chat.approvals[0] ?? null
+  const goal =
+    data.selected?.goalText !== null && data.selected?.goalText !== undefined
+      ? {
+          text: data.selected.goalText,
+          status: data.selected.goalStatus ?? ('active' as const),
+        }
+      : null
   const composerSlot =
     activeApproval === null ? (
       <>
+        {goal !== null && (
+          <GoalPanel
+            key={data.selectedId ?? 'none'}
+            goal={goal}
+            onSave={data.saveGoal}
+            onSetStatus={data.setGoalStatus}
+            onClear={data.clearGoal}
+          />
+        )}
         {chat.questions.map((question) => (
           <QuestionPanel
             key={question.id}

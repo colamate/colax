@@ -205,6 +205,9 @@ export const holaSessions = mysqlTable(
     planMode: boolean('plan_mode').notNull().default(false),
     planDocument: text('plan_document'),
     planStatus: mysqlEnum('plan_status', ['pending', 'approved', 'rejected', 'dismissed']),
+    /** 持久化会话目标（Goal）；goalStatus 为 active / paused，清除后置空。 */
+    goalText: text('goal_text'),
+    goalStatus: mysqlEnum('goal_status', ['active', 'paused']),
     status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
     /**
      * 软删除标记：产品会话不物理删除，误删后仍可审计；所有读取都会过滤该字段。

@@ -19,11 +19,18 @@ import {
   AppendEventSchema,
   BatchDeleteSessionsSchema,
   CreateSessionSchema,
+  GoalStatusSchema,
   ListSessionsQuerySchema,
   PlanDecisionSchema,
   PlanModeSchema,
+  SetGoalSchema,
   UpdateSessionSchema,
 } from '../../../widgets/session/session.schemas.js'
+import {
+  clearSessionGoal,
+  setSessionGoal,
+  setSessionGoalStatus,
+} from '../../../widgets/session/session.goal.js'
 import {
   appendEvent,
   createSession,
@@ -107,6 +114,29 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const query = parseInput(WorkspaceFileQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return readWorkspaceFile(session, query.path)
+  })
+
+  app.put('/:id/goal', async (request) => {
+    const ownerId = ownerIdOf(request)
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerId, id)
+    const input = parseInput(SetGoalSchema, request.body)
+    return { goal: await setSessionGoal(ownerId, session.id, input.text) }
+  })
+
+  app.post('/:id/goal/status', async (request) => {
+    const ownerId = ownerIdOf(request)
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerId, id)
+    const input = parseInput(GoalStatusSchema, request.body)
+    return { goal: await setSessionGoalStatus(ownerId, session.id, input.status) }
+  })
+
+  app.delete('/:id/goal', async (request) => {
+    const ownerId = ownerIdOf(request)
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerId, id)
+    return { goal: await clearSessionGoal(ownerId, session.id) }
   })
 
   app.post('/:id/plan/mode', async (request) => {

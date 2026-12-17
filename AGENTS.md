@@ -157,6 +157,9 @@ pnpm build
 - v0.35.0 起 Plan 模式：`hola_sessions` 增加 `plan_mode` / `plan_document` / `plan_status`（迁移 0009）；
   `/plan` 命令由 Server 本地处理并持久化，计划模式下助手回复保存为待审阅文档；
   `POST /sessions/:id/plan/mode` 与 `/plan/decision` 管理开关与审阅；右侧栏新增计划标签与批准/驳回/忽略操作。
+- v0.36.0 起 Goal 目标：`hola_sessions` 增加 `goal_text` / `goal_status`（迁移 0010）；`PUT/DELETE /sessions/:id/goal`
+  与 `/goal/status` 管理目标；`/goal` 命令本地处理并持久化消息/notice，活跃目标通过 `withGoalContext` 注入提示词；
+  输入区上方 `GoalPanel` 支持编辑、暂停/继续、清除。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

@@ -296,6 +296,35 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('Goal 目标：/goal 设置后展示目标条，可暂停、恢复、编辑与清除', async ({ page, request }) => {
+    test.setTimeout(60_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    await input.fill('/goal 完成 v0.36 发布')
+    await input.press('Enter')
+    await expect(page.getByText('已设置目标').first()).toBeVisible({ timeout: 15_000 })
+    const panel = page.getByTestId('goal-panel')
+    await expect(panel).toBeVisible()
+    await expect(page.getByTestId('goal-text')).toHaveText('完成 v0.36 发布')
+    await expect(page.getByTestId('goal-status')).toContainText('进行中')
+
+    await page.getByTestId('goal-pause').click()
+    await expect(page.getByTestId('goal-status')).toContainText('已暂停')
+    await page.getByTestId('goal-resume').click()
+    await expect(page.getByTestId('goal-status')).toContainText('进行中')
+
+    await page.getByTestId('goal-edit').click()
+    await page.getByTestId('goal-input').fill('完成灰度发布')
+    await page.getByTestId('goal-save').click()
+    await expect(page.getByTestId('goal-text')).toHaveText('完成灰度发布')
+
+    await page.getByTestId('goal-clear').click()
+    await expect(panel).toHaveCount(0)
+  })
+
   test('计划模式：/plan 进入计划模式，回复生成计划文档并在右侧栏批准', async ({
     page,
     request,

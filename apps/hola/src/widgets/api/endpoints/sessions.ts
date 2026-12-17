@@ -57,6 +57,35 @@ export const sessionsApi = {
     })
   },
 
+  setGoal(
+    id: string,
+    text: string,
+  ): Promise<{ goal: { goalText: string | null; goalStatus: 'active' | 'paused' | null } }> {
+    return request<{ goal: { goalText: string | null; goalStatus: 'active' | 'paused' | null } }>(
+      `/sessions/${encodeURIComponent(id)}/goal`,
+      { method: 'PUT', body: JSON.stringify({ text }) },
+    )
+  },
+
+  setGoalStatus(
+    id: string,
+    status: 'active' | 'paused',
+  ): Promise<{ goal: { goalText: string | null; goalStatus: 'active' | 'paused' | null } }> {
+    return request<{ goal: { goalText: string | null; goalStatus: 'active' | 'paused' | null } }>(
+      `/sessions/${encodeURIComponent(id)}/goal/status`,
+      { method: 'POST', body: JSON.stringify({ status }) },
+    )
+  },
+
+  clearGoal(
+    id: string,
+  ): Promise<{ goal: { goalText: string | null; goalStatus: 'active' | 'paused' | null } }> {
+    return request<{ goal: { goalText: string | null; goalStatus: 'active' | 'paused' | null } }>(
+      `/sessions/${encodeURIComponent(id)}/goal`,
+      { method: 'DELETE' },
+    )
+  },
+
   setPlanMode(id: string, enabled: boolean): Promise<{ plan: SessionPlanState }> {
     return request<{ plan: SessionPlanState }>(`/sessions/${encodeURIComponent(id)}/plan/mode`, {
       method: 'POST',

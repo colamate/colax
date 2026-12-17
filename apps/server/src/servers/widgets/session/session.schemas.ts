@@ -61,6 +61,14 @@ export const PlanModeSchema = z.object({
   enabled: z.boolean(),
 })
 
+export const SetGoalSchema = z.object({
+  text: z.string().trim().min(1).max(2000),
+})
+
+export const GoalStatusSchema = z.object({
+  status: z.enum(['active', 'paused']),
+})
+
 export const PlanDecisionSchema = z.object({
   decision: z.enum(['approved', 'rejected', 'dismissed']),
 })
