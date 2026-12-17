@@ -135,6 +135,10 @@ pnpm build
   `App` 通过 `PluginProvider` 注入。会话页拆出 `SessionSidebar` / `SessionDialogs` /
   `useWorkspaceShell` / `useSessionPolling`，`chat-frame.ts` 承接 SSE 帧合并，Server 侧
   `chat.notices.ts` / `chat.content.ts` / `chat.history.ts` 承接原 `chat.service.ts` 的辅助职责。
+- v0.30.0 起命令平台落地：Server 通过 `GET /openbot/chat/commands` 暴露 DSH 内置命令目录，
+  `streamChat` 只把已知命令交给 `session/query`，未知命令返回 `CHAT_UNKNOWN_COMMAND` 且不降级为提示词；
+  客户端命令贡献带 `kind`（execute / action / popupSelect），`/model` 与 `/permission` 使用选择器，
+  `useChatCommands` 合并本地贡献与 Host 目录。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

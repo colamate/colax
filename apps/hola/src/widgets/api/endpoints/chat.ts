@@ -5,11 +5,19 @@
  * Write By: AI
  */
 
+import type { HostChatCommand } from '../interface/commands'
 import type { ChatFrame, ChatHistoryPage, ChatLiveSnapshot } from '../interface/sessions'
 import { postChatStream, request } from '../lib/client'
 
 /** 会话内 AI 对话接口（含 SSE 流）。 */
 export const chatApi = {
+  /** 读取 Host 侧斜杠命令目录，用于能力协商与菜单合并。 */
+  listChatCommands(): Promise<{ commands: readonly HostChatCommand[] }> {
+    return request<{ commands: readonly HostChatCommand[] }>('/openbot/chat/commands', {
+      method: 'GET',
+    })
+  },
+
   listChatMessages(
     id: string,
     options: { before?: number; limit?: number } = {},

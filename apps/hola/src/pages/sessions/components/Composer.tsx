@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
 import { ArrowUp, Cpu, Folder, Image, Paperclip, Square, X } from 'lucide-react'
 
@@ -16,8 +16,9 @@ import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import type { AttachmentDraft, ModelSelection } from '../interface/types'
 import type { ModelModality } from '../../../widgets/api/interface/providers'
-import { useContributions } from '@/widgets/plugins/react'
-import { filterSlashCommands, slashCommandQuery } from '../lib/slash-commands'
+import { commandPopupOptions } from '../lib/command-popup'
+import { filterSlashCommands, resolveSlashInput, slashCommandQuery } from '../lib/slash-commands'
+import { useChatCommands } from '../module/data/useChatCommands'
 import { ModelMenu } from './ModelMenu'
 import styles from './Composer.module.css'
 
@@ -64,24 +65,109 @@ export function Composer(props: {
   onRemoveAttachment: (index: number) => void
   onAddFiles: (files: FileList | null) => void
   onChooseModel: (next: ModelSelection) => void
+  onRunCommand: (line: string) => void
   onSend: () => void
   onStop: () => void
 }): ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [slashIndex, setSlashIndex] = useState(0)
-  const commands = useContributions('command')
+  const [popupOpen, setPopupOpen] = useState(false)
+  const [popupIndex, setPopupIndex] = useState(0)
+  const [commandError, setCommandError] = useState<string | null>(null)
+  const commands = useChatCommands()
   const slashQuery = slashCommandQuery(props.draft)
   const slashOptions = slashQuery === null ? [] : filterSlashCommands(slashQuery, commands)
   const activeSlashIndex = Math.min(slashIndex, Math.max(0, slashOptions.length - 1))
+  const resolution = resolveSlashInput(props.draft, commands)
+  const popupCommand =
+    resolution.kind === 'command' &&
+    resolution.command.kind === 'popupSelect' &&
+    resolution.args === '' &&
+    (popupOpen || /\s$/.test(props.draft))
+      ? resolution.command
+      : null
+  const popupOptions =
+    popupCommand === null
+      ? []
+      : commandPopupOptions(popupCommand, {
+          modelChoices: props.modelChoices,
+          modelSelection: props.modelSelection,
+        })
+  const activePopupIndex = Math.min(popupIndex, Math.max(0, popupOptions.length - 1))
+
+  useEffect(() => {
+    setCommandError(null)
+    if (!props.draft.startsWith('/') || resolution.kind !== 'command') {
+      setPopupOpen(false)
+    }
+  }, [props.draft, resolution.kind])
 
   const chooseSlash = (index: number): void => {
     const command = slashOptions[index]
     if (command === undefined) return
-    props.onDraftChange(`/${command.name}${command.id === 'compact' ? '' : ' '}`)
+    if (command.kind === 'popupSelect') {
+      props.onDraftChange(`/${command.name} `)
+      setPopupOpen(true)
+      setPopupIndex(0)
+    } else {
+      props.onDraftChange(`/${command.name}${command.id === 'compact' ? '' : ' '}`)
+    }
     setSlashIndex(0)
   }
 
+  const choosePopup = (index: number): void => {
+    if (popupCommand === null) return
+    const option = popupOptions[index]
+    if (option === undefined) return
+    if (option.action.type === 'choose-model') {
+      props.onChooseModel(option.action.selection)
+    } else {
+      props.onRunCommand(option.action.line)
+    }
+    props.onDraftChange('')
+    setPopupOpen(false)
+    setPopupIndex(0)
+  }
+
+  const submit = (): void => {
+    if (resolution.kind === 'unknown') {
+      setCommandError(
+        resolution.name === '' ? '无效的命令输入：/' : `未知命令：/${resolution.name}`,
+      )
+      return
+    }
+    if (resolution.kind === 'command' && resolution.command.kind === 'popupSelect') {
+      if (!props.draft.endsWith(' ')) props.onDraftChange(`/${resolution.command.name} `)
+      setPopupOpen(true)
+      setPopupIndex(0)
+      return
+    }
+    setCommandError(null)
+    props.onSend()
+  }
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (popupCommand !== null) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (popupOptions.length > 0) {
+          event.preventDefault()
+          const delta = event.key === 'ArrowDown' ? 1 : -1
+          setPopupIndex((current) => (current + delta + popupOptions.length) % popupOptions.length)
+          return
+        }
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault()
+        choosePopup(activePopupIndex)
+        return
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        props.onDraftChange('')
+        setPopupOpen(false)
+        return
+      }
+    }
     if (slashOptions.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
@@ -100,6 +186,17 @@ export function Composer(props: {
         return
       }
     }
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing &&
+      (resolution.kind === 'unknown' ||
+        (resolution.kind === 'command' && resolution.command.kind === 'popupSelect'))
+    ) {
+      event.preventDefault()
+      submit()
+      return
+    }
     props.onComposerKey(event)
   }
 
@@ -115,6 +212,49 @@ export function Composer(props: {
         }
       }}
     >
+      {resolution.kind === 'unknown' && slashOptions.length === 0 && (
+        <div className={styles.status} role="alert" data-testid="command-error">
+          {commandError ??
+            (resolution.name === '' ? '无效的命令输入：/' : `未知命令：/${resolution.name}`)}
+        </div>
+      )}
+      {popupCommand !== null && (
+        <div
+          className={styles.slashMenu}
+          role="listbox"
+          aria-label={`/${popupCommand.name} 选项`}
+          data-testid="command-popup"
+        >
+          <div className={styles.slashMenuTitle}>
+            /{popupCommand.name} · {popupCommand.description}
+          </div>
+          {popupOptions.length === 0 ? (
+            <div className={styles.slashDescription}>暂无可选项</div>
+          ) : (
+            popupOptions.map((option, index) => (
+              <button
+                key={option.id}
+                type="button"
+                role="option"
+                aria-selected={index === activePopupIndex}
+                className={cx(
+                  styles.slashItem,
+                  index === activePopupIndex && styles.slashItemActive,
+                )}
+                data-testid="command-popup-option"
+                onMouseEnter={() => setPopupIndex(index)}
+                onClick={() => choosePopup(index)}
+              >
+                <span className={styles.slashName}>{option.label}</span>
+                {option.current && <span className={styles.slashAlias}>当前</span>}
+                {option.detail !== undefined && (
+                  <span className={styles.slashDescription}>{option.detail}</span>
+                )}
+              </button>
+            ))
+          )}
+        </div>
+      )}
       {slashOptions.length > 0 && (
         <div
           className={styles.slashMenu}
@@ -179,7 +319,10 @@ export function Composer(props: {
 
         <Textarea
           value={props.draft}
-          onChange={(event) => props.onDraftChange(event.target.value)}
+          onChange={(event) => {
+            setCommandError(null)
+            props.onDraftChange(event.target.value)
+          }}
           onKeyDown={handleKeyDown}
           placeholder="给 Hola 发消息…"
           rows={1}
@@ -271,7 +414,7 @@ export function Composer(props: {
                   !canSendMessage(props.readiness, props.draft, props.streaming || props.running)
                 }
                 title={props.readiness.state === 'unconfigured' ? '先配置模型' : undefined}
-                onClick={() => void props.onSend()}
+                onClick={submit}
               >
                 <ArrowUp />
               </Button>

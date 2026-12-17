@@ -23,6 +23,7 @@ import { badRequest, conflict } from '../../common/libs/app-error.js'
 import { appendEvent } from '../session/session.service.js'
 import { ensureRuntime } from './chat.runtime.js'
 import { suggestSessionTitle } from './title.service.js'
+import { parseSlashCommand } from './chat.commands.js'
 import { eventBlocks, readUsage, textOfBlocks } from './chat.content.js'
 import { noticeFromEvent, subagentNotice } from './chat.notices.js'
 import type { ChatFrame, SessionLike } from './chat.types.js'
@@ -59,6 +60,14 @@ export async function streamChat(
   const trimmed = text.trim()
   if (trimmed === '') {
     throw badRequest('消息不能为空', 'CHAT_EMPTY_MESSAGE')
+  }
+  const slashCommand = parseSlashCommand(trimmed)
+  if (slashCommand.kind === 'unknown') {
+    // 斜杠输入必须是已知命令，绝不静默降级为普通提示词发给模型。
+    throw badRequest(
+      slashCommand.name === '' ? '无效的命令输入：/' : `未知命令：/${slashCommand.name}`,
+      'CHAT_UNKNOWN_COMMAND',
+    )
   }
   // 并发提交先拒绝，避免 reject 的 starting 帧覆盖正在运行回合的实时快照。
   if (isSessionRunning(session.id)) {
@@ -274,20 +283,21 @@ export async function streamChat(
   try {
     const contentBlocks = [{ type: 'text', text: trimmed }]
     let waitFor: Promise<void> = turn
-    if (trimmed.startsWith('/')) {
-      // 斜杠输入走 DSH 原生命令入口；未识别的命令会回落为普通 prompt。
+    if (slashCommand.kind === 'command') {
+      // 斜杠输入只走 DSH 原生命令入口；Host 未按命令受理时报错，不回落为普通 prompt。
       const result = await runtime.request('session/query', {
         sessionId: session.id,
         contentBlocks,
       })
-      if (
+      const handled =
         typeof result === 'object' &&
         result !== null &&
         'kind' in result &&
-        result.kind === 'command'
-      ) {
-        waitFor = commandDone
+        (result as { kind?: unknown }).kind === 'command'
+      if (!handled) {
+        throw new Error(`命令 /${slashCommand.command.name} 未被 Host 执行`)
       }
+      waitFor = commandDone
     } else {
       await runtime.request('session/prompt', {
         sessionId: session.id,

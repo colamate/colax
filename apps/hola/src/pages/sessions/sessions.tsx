@@ -222,6 +222,7 @@ export function Sessions(props: {
       onRemoveAttachment={(index) => chat.removeAttachment(index)}
       onAddFiles={(files) => chat.addFiles(files)}
       onChooseModel={(next) => void data.chooseModel(next)}
+      onRunCommand={(line) => void chat.send(line)}
       onSend={() => void chat.send()}
       onStop={() => void chat.stopGeneration()}
     />

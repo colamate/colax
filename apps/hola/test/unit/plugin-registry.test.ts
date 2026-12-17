@@ -74,6 +74,7 @@ describe('PluginRegistry', () => {
           name: 'plan',
           aliases: [],
           description: '计划模式',
+          kind: 'execute',
           order: 10,
         })
       },
@@ -158,6 +159,7 @@ describe('会话内置插件', () => {
       'about',
     ])
     expect(registry.getContributions('command').map((item) => item.name)).toEqual([
+      'model',
       'goal',
       'plan',
       'feedback',

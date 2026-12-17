@@ -295,6 +295,34 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('命令平台：/model 与 /permission 弹出选择器，未知命令不降级发送', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(60_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    await input.fill('/model')
+    await input.press('Enter')
+    await expect(page.getByTestId('command-popup')).toBeVisible()
+    await expect(page.getByTestId('command-popup-option').first()).toContainText('mock-chat')
+    await page.keyboard.press('Escape')
+    await expect(input).toHaveValue('')
+
+    await input.fill('/permission')
+    await input.press('Enter')
+    await expect(page.getByTestId('command-popup-option')).toHaveCount(3)
+    await page.keyboard.press('Escape')
+
+    await input.fill('/definitely-unknown')
+    await input.press('Enter')
+    await expect(page.getByTestId('command-error')).toContainText('未知命令：/definitely-unknown')
+    await expect(input, '未知命令不得被清空并发送给模型').toHaveValue('/definitely-unknown')
+  })
+
   test('回复完成后显示「完成 · Xs」', async ({ page, request }) => {
     test.setTimeout(180_000)
 
