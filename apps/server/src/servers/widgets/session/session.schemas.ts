@@ -14,6 +14,10 @@ export const SessionStatusSchema = z.enum(['active', 'archived'])
 /** 会话级推理等级；与 SDK `reasoningEffort` 的可选值对齐。 */
 export const SessionReasoningEffortSchema = z.enum(['off', 'low', 'medium', 'high', 'max'])
 
+/** 会话权限预设；与 DSH `/permission <preset>` 取值对齐。 */
+export const SessionPermissionPresetSchema = z.enum(['read-only', 'workspace-write', 'full-access'])
+export type SessionPermissionPreset = z.infer<typeof SessionPermissionPresetSchema>
+
 export const SessionAttachmentSchema = z.object({
   name: z.string().trim().min(1).max(255),
   path: z.string().trim().min(1).max(1024),
@@ -31,6 +35,7 @@ export const CreateSessionSchema = z.object({
   maxOutput: z.number().int().positive().max(10_000_000).optional(),
   projectId: z.string().uuid().nullable().optional(),
   workspaceDir: AbsolutePathSchema.nullable().optional(),
+  permissionPreset: SessionPermissionPresetSchema.nullable().optional(),
   agentIds: z.array(z.string().uuid()).max(20).optional(),
   attachments: z.array(SessionAttachmentSchema).max(50).optional(),
 })
@@ -46,6 +51,7 @@ export const UpdateSessionSchema = z
     maxOutput: z.number().int().positive().max(10_000_000).nullable().optional(),
     projectId: z.string().uuid().nullable().optional(),
     workspaceDir: AbsolutePathSchema.nullable().optional(),
+    permissionPreset: SessionPermissionPresetSchema.nullable().optional(),
     agentIds: z.array(z.string().uuid()).max(20).optional(),
     attachments: z.array(SessionAttachmentSchema).max(50).optional(),
   })

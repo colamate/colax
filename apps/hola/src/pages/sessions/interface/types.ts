@@ -37,7 +37,7 @@ export interface PendingConfirm {
   onConfirm: () => Promise<void> | void
 }
 
-/** 设置抽屉的六个分区。 */
+/** 设置抽屉的分区。 */
 export type SettingsTab =
   | 'account'
   | 'appearance'
@@ -47,6 +47,8 @@ export type SettingsTab =
   | 'extensions'
   | 'programs'
   | 'about'
+
+export type { PermissionPresetId } from '../../../common/config/permissions'
 
 /** 表单中的模型目录条目：名称 + 容量、价格、启停与输入类型（null 表示继承/未设置）。 */
 export interface ProviderModelFormItem {

@@ -23,6 +23,7 @@ import type {
   AppendEventSchema,
   CreateSessionSchema,
   ListSessionsQuerySchema,
+  SessionPermissionPreset,
   UpdateSessionSchema,
 } from './session.schemas.js'
 import { ensureSessionWorkspace, removeSessionWorkspace } from './session.workspace.js'
@@ -197,12 +198,25 @@ export async function createSession(ownerId: string, input: CreateInput) {
       maxOutput: input.maxOutput ?? null,
       projectId: input.projectId,
       workspaceDir,
+      permissionPreset: input.permissionPreset ?? null,
     })
     await insertMembers(tx, id, input.agentIds ?? [])
     await insertAttachments(tx, id, input.attachments ?? [])
   })
 
   return getSession(ownerId, id)
+}
+
+/** 直接更新会话权限预设（供 `/permission <preset>` 命令同步产品状态）。 */
+export async function setSessionPermissionPreset(
+  ownerId: string,
+  sessionId: string,
+  preset: SessionPermissionPreset,
+): Promise<void> {
+  await db
+    .update(holaSessions)
+    .set({ permissionPreset: preset })
+    .where(and(eq(holaSessions.id, sessionId), eq(holaSessions.ownerId, ownerId)))
 }
 
 export async function updateSession(ownerId: string, sessionId: string, input: UpdateInput) {
@@ -223,6 +237,7 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
     ...(input.maxOutput !== undefined ? { maxOutput: input.maxOutput } : {}),
     ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
     ...(input.workspaceDir !== undefined ? { workspaceDir: input.workspaceDir } : {}),
+    ...(input.permissionPreset !== undefined ? { permissionPreset: input.permissionPreset } : {}),
   }
 
   await db.transaction(async (tx) => {

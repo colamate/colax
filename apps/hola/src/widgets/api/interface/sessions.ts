@@ -5,6 +5,8 @@
  * Write By: AI
  */
 
+import type { PermissionPresetId } from '../../../common/config/permissions'
+
 /** 会话与消息流的 Request/Response 约束。 */
 
 export type SessionRuntimeState = 'idle' | 'running' | 'error'
@@ -20,6 +22,8 @@ export interface SessionItem {
   readonly maxOutput: number | null
   readonly projectId: string | null
   readonly workspaceDir: string | null
+  /** 会话级权限预设；null/缺省表示跟随新建会话默认偏好。 */
+  readonly permissionPreset?: PermissionPresetId | null
   readonly createdAt: string
   readonly updatedAt: string
   /** 运行时状态：正在生成 / 最近一次失败 / 空闲。 */
@@ -200,6 +204,7 @@ export interface SessionDraft {
   readonly maxOutput?: number | null
   readonly projectId?: string | null
   readonly workspaceDir?: string | null
+  readonly permissionPreset?: PermissionPresetId | null
   readonly agentIds?: string[]
   readonly attachments?: Array<{
     readonly name: string

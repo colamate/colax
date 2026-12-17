@@ -6,33 +6,11 @@
  */
 
 import type { CommandContribution } from '@/widgets/plugins'
+import { PERMISSION_PRESETS } from '../../../common/config/permissions'
 import type { ModelChoice } from '../components/Composer'
 import type { ModelSelection } from '../interface/types'
 
-/** 权限预设选择器条目；与 DSH `/permission <preset>` 参数保持一致。 */
-export interface PermissionPresetOption {
-  readonly id: 'read-only' | 'workspace-write' | 'full-access'
-  readonly label: string
-  readonly description: string
-}
-
-export const PERMISSION_PRESETS: readonly PermissionPresetOption[] = [
-  {
-    id: 'read-only',
-    label: '只读',
-    description: '只允许读取工作区与查询信息，不修改文件',
-  },
-  {
-    id: 'workspace-write',
-    label: '工作区可写',
-    description: '允许修改当前工作区内的文件',
-  },
-  {
-    id: 'full-access',
-    label: '完全访问',
-    description: '允许执行命令并访问工作区外的资源',
-  },
-]
+export { PERMISSION_PRESETS }
 
 /** 选择器条目点击后的动作：切换模型或把完整命令行交给聊天流域。 */
 export type CommandPopupAction =

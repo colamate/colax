@@ -7,7 +7,7 @@
 
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 
-import { ArrowUp, Cpu, Folder, Image, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, Cpu, Folder, Image, Paperclip, Shield, Square, X } from 'lucide-react'
 
 import { Button } from '@/widgets/ui/button'
 import { canSendMessage, type ModelReadiness } from '@/widgets/lib/model-readiness'
@@ -18,6 +18,12 @@ import type { SkillItem } from '../../../widgets/api/interface/assets'
 import type { ModelModality } from '../../../widgets/api/interface/providers'
 import type { SessionItem } from '../../../widgets/api/interface/sessions'
 import type { CommandContribution } from '@/widgets/plugins'
+import {
+  isPermissionPresetId,
+  PERMISSION_PRESETS,
+  permissionPresetLabel,
+  type PermissionPresetId,
+} from '../../../common/config/permissions'
 import type { AttachmentDraft, ModelSelection } from '../interface/types'
 import { commandPopupOptions } from '../lib/command-popup'
 import { insertReference, mentionQuery, sessionReferenceToken } from '../lib/input-references'
@@ -73,6 +79,8 @@ export function Composer(props: {
   onRemoveAttachment: (index: number) => void
   onAddFiles: (files: FileList | null) => void
   onChooseModel: (next: ModelSelection) => void
+  permission: PermissionPresetId
+  onChoosePermission: (preset: PermissionPresetId) => void
   onRunCommand: (line: string) => void
   onSend: () => void
   onStop: () => void
@@ -83,6 +91,7 @@ export function Composer(props: {
   const [slashIndex, setSlashIndex] = useState(0)
   const [popupOpen, setPopupOpen] = useState(false)
   const [popupIndex, setPopupIndex] = useState(0)
+  const [permissionOpen, setPermissionOpen] = useState(false)
   const [commandError, setCommandError] = useState<string | null>(null)
   const [caret, setCaret] = useState(props.draft.length)
   const [mentionIndex, setMentionIndex] = useState(0)
@@ -194,6 +203,8 @@ export function Composer(props: {
     if (option === undefined) return
     if (option.action.type === 'choose-model') {
       props.onChooseModel(option.action.selection)
+    } else if (popupCommand.name === 'permission' && isPermissionPresetId(option.id)) {
+      props.onChoosePermission(option.id)
     } else {
       props.onRunCommand(option.action.line)
     }
@@ -235,6 +246,11 @@ export function Composer(props: {
   }
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (permissionOpen && event.key === 'Escape') {
+      event.preventDefault()
+      setPermissionOpen(false)
+      return
+    }
     if (popupCommand !== null) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         if (popupOptions.length > 0) {
@@ -345,6 +361,40 @@ export function Composer(props: {
         <div className={styles.status} role="alert" data-testid="command-error">
           {commandError ??
             (resolution.name === '' ? '无效的命令输入：/' : `未知命令：/${resolution.name}`)}
+        </div>
+      )}
+      {permissionOpen && (
+        <div
+          className={styles.slashMenu}
+          role="listbox"
+          aria-label="会话权限"
+          data-testid="permission-menu"
+        >
+          <div className={styles.slashMenuTitle}>会话权限</div>
+          {PERMISSION_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              role="option"
+              aria-selected={props.permission === preset.id}
+              data-testid="permission-option"
+              className={cx(
+                styles.slashItem,
+                props.permission === preset.id && styles.slashItemActive,
+              )}
+              onClick={() => {
+                setPermissionOpen(false)
+                props.onChoosePermission(preset.id)
+              }}
+            >
+              <span className={styles.slashName}>
+                {preset.label}
+                {preset.risk ? ' · 高风险' : ''}
+                {props.permission === preset.id ? ' · 当前' : ''}
+              </span>
+              <span className={styles.slashDescription}>{preset.description}</span>
+            </button>
+          ))}
         </div>
       )}
       {popupCommand !== null && (
@@ -555,6 +605,18 @@ export function Composer(props: {
             >
               <Folder />
               <span>{props.projectLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              className={styles.contextChip}
+              data-testid="composer-chip-permission"
+              aria-label="会话权限"
+              aria-expanded={permissionOpen}
+              onClick={() => setPermissionOpen((open) => !open)}
+            >
+              <Shield />
+              <span>{permissionPresetLabel(props.permission)}</span>
             </button>
 
             {props.readiness.state === 'unconfigured' ? (

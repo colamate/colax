@@ -296,6 +296,45 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('权限预设：输入区切换需路径确认，默认权限写入偏好', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '权限预设回归')
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+    const chip = page.getByTestId('composer-chip-permission')
+    await expect(chip).toContainText('工作区可写')
+
+    await chip.click()
+    await expect(page.getByTestId('permission-menu')).toBeVisible()
+    await page.getByTestId('permission-option').filter({ hasText: '只读' }).click()
+    await expect(chip).toContainText('只读')
+    const saved = await request.get(`${API_URL}/sessions/${sessionId}`, {
+      headers: { authorization: `Bearer ${account!.accessToken}` },
+    })
+    expect((await saved.json()).session.permissionPreset).toBe('read-only')
+
+    await chip.click()
+    await page.getByTestId('permission-option').filter({ hasText: '完全访问' }).click()
+    await expect(page.getByText('确认启用完全访问权限')).toBeVisible()
+    await page.getByRole('button', { name: '取消', exact: true }).click()
+    await expect(chip).toContainText('只读')
+
+    await chip.click()
+    await page.getByTestId('permission-option').filter({ hasText: '完全访问' }).click()
+    await page.getByRole('button', { name: '仍然启用' }).click()
+    await expect(chip).toContainText('完全访问')
+
+    await page.getByRole('button', { name: account!.email }).click()
+    await page.getByRole('menuitem', { name: '设置' }).click()
+    await page.getByRole('button', { name: '对话能力' }).click()
+    await page.getByTestId('default-permission-full-access').click()
+    await expect(page.getByTestId('permission-risk-confirm')).toBeVisible()
+    await page.getByTestId('confirm-full-access').click()
+    const prefs = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('colax.hola.preferences.v1') ?? '{}'),
+    )
+    expect(prefs.defaultPermission).toBe('full-access')
+  })
+
   test('交互式审批：待审批时接管输入区，点击允许后回传决定并恢复输入', async ({
     page,
     request,

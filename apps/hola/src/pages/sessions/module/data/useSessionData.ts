@@ -20,6 +20,10 @@ import type { SessionDetail, SessionItem } from '../../../../widgets/api/interfa
 import type { ModelSelection } from '../../interface/types'
 import { refreshProviders, useProviders } from './provider-store'
 import {
+  permissionPresetLabel,
+  type PermissionPresetId,
+} from '../../../../common/config/permissions'
+import {
   readLastSessionId,
   readSessionArchiveFilter,
   readSessionView,
@@ -79,6 +83,7 @@ export function useSessionData(): {
   removeProjectCollapse: (key: string) => void
   toggleCheck: (id: string, on?: boolean) => void
   chooseModel: (next: ModelSelection) => Promise<void>
+  choosePermission: (preset: PermissionPresetId) => Promise<void>
 } {
   const [sessions, setSessions] = useState<SessionItem[]>([])
   const [projects, setProjects] = useState<ProjectItem[]>([])
@@ -373,6 +378,21 @@ export function useSessionData(): {
     }
   }
 
+  const choosePermission = async (preset: PermissionPresetId): Promise<void> => {
+    if (selectedId === null) {
+      return
+    }
+    try {
+      await api.updateSession(selectedId, { permissionPreset: preset })
+      await load()
+      const result = await api.getSession(selectedId)
+      setDetail(result.session)
+      toast.success(`已切换为 ${permissionPresetLabel(preset)}`)
+    } catch (caught) {
+      setError(describe(caught))
+    }
+  }
+
   return {
     sessions,
     projects,
@@ -416,5 +436,6 @@ export function useSessionData(): {
     removeProjectCollapse,
     toggleCheck,
     chooseModel,
+    choosePermission,
   }
 }

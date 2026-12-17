@@ -57,6 +57,13 @@
       "when": 1796977408579,
       "tag": "0007_pretty_penance",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797497333764,
+      "tag": "0008_complete_jimmy_woo",
+      "breakpoints": true
     }
   ]
 }
