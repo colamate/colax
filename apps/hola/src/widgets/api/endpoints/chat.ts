@@ -13,6 +13,7 @@ import type {
   ChatFrame,
   ChatHistoryPage,
   ChatLiveSnapshot,
+  MessageFeedback,
   PendingQuestionInfo,
   QuestionAnswer,
 } from '../interface/sessions'
@@ -90,6 +91,28 @@ export const chatApi = {
       undefined,
       onFrame,
       signal,
+    )
+  },
+
+  listFeedback(id: string): Promise<{ feedback: MessageFeedback[] }> {
+    return request<{ feedback: MessageFeedback[] }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/feedback`,
+      { method: 'GET' },
+    )
+  },
+
+  submitFeedback(
+    id: string,
+    input: {
+      messageId?: number
+      rating: 'like' | 'dislike'
+      category?: string
+      note?: string
+    },
+  ): Promise<{ feedback: MessageFeedback }> {
+    return request<{ feedback: MessageFeedback }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/feedback`,
+      { method: 'POST', body: JSON.stringify(input) },
     )
   },
 

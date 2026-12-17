@@ -12,6 +12,8 @@ import {
   Loader2,
   RefreshCw,
   Square,
+  ThumbsDown,
+  ThumbsUp,
   ChevronDown,
   ChevronRight,
 } from 'lucide-react'
@@ -81,6 +83,8 @@ export function TurnView(props: {
   onOpenFile?: (path: string, line: number | null) => void
   onCopyText: (text: string) => void
   onRegenerate: () => void
+  onFeedback?: (rating: 'like' | 'dislike', messageId: number) => void
+  feedbackFor?: (messageId: number) => 'like' | 'dislike' | null
 }): ReactElement {
   const { turn } = props
   const { t } = useI18n()
@@ -118,6 +122,7 @@ export function TurnView(props: {
   const turnOpen = canCollapseTurn(props.presentation) ? (turnOverride ?? defaultExpanded) : true
   const folded = turn.completed && !turnOpen
   const shownReplies = visibleReplies(replyParts, folded, props.presentation)
+  const finalReply = replyParts.at(-1) ?? null
   // 与 Harness 一致：运行中只保留尾部单一状态；过程头在轮次结束后才出现。
   const showHead =
     turn.completed && processVisible && (hasProcess || (outcome !== 'reply' && turn.user !== null))
@@ -318,6 +323,32 @@ export function TurnView(props: {
               <Copy />
               {t('common.copy')}
             </Button>
+          )}
+          {finalReply !== null && props.onFeedback !== undefined && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.metaButton}
+                aria-label="赞"
+                aria-pressed={props.feedbackFor?.(finalReply.message.id) === 'like'}
+                data-testid="feedback-like"
+                onClick={() => props.onFeedback?.('like', finalReply.message.id)}
+              >
+                <ThumbsUp />赞
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={styles.metaButton}
+                aria-label="踩"
+                aria-pressed={props.feedbackFor?.(finalReply.message.id) === 'dislike'}
+                data-testid="feedback-dislike"
+                onClick={() => props.onFeedback?.('dislike', finalReply.message.id)}
+              >
+                <ThumbsDown />踩
+              </Button>
+            </>
           )}
           {isRegenerateTarget && (
             <Button

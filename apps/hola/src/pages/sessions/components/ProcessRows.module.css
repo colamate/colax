@@ -446,6 +446,10 @@
   color: var(--c-fg-2);
 }
 
+.metaButton[aria-pressed='true'] {
+  color: var(--c-accent);
+}
+
 .metaButton svg {
   width: 15px;
   height: 15px;

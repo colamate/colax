@@ -14,6 +14,13 @@ const ChatAttachmentSchema = z.object({
   size: z.number().int().nonnegative().optional(),
 })
 
+export const FeedbackSchema = z.object({
+  messageId: z.number().int().optional(),
+  rating: z.enum(['like', 'dislike']),
+  category: z.string().trim().max(64).optional(),
+  note: z.string().trim().max(1000).optional(),
+})
+
 export const SendChatMessageSchema = z.object({
   text: z.string().trim().min(1).max(20_000),
   attachments: z.array(ChatAttachmentSchema).max(20).optional(),

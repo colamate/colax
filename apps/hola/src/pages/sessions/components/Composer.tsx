@@ -83,6 +83,7 @@ export function Composer(props: {
   onChoosePermission: (preset: PermissionPresetId) => void
   planMode: boolean
   onExitPlanMode: () => void
+  onOpenFeedback: () => void
   onRunCommand: (line: string) => void
   onSend: () => void
   onStop: () => void
@@ -251,6 +252,15 @@ export function Composer(props: {
   }
 
   const submit = (): void => {
+    if (
+      resolution.kind === 'command' &&
+      resolution.command.name === 'feedback' &&
+      resolution.args === ''
+    ) {
+      props.onDraftChange('')
+      props.onOpenFeedback()
+      return
+    }
     if (resolution.kind === 'unknown') {
       if (matchingSkill) {
         setCommandError(null)
@@ -344,7 +354,10 @@ export function Composer(props: {
       !event.shiftKey &&
       !event.nativeEvent.isComposing &&
       (resolution.kind === 'unknown' ||
-        (resolution.kind === 'command' && resolution.command.kind === 'popupSelect'))
+        (resolution.kind === 'command' && resolution.command.kind === 'popupSelect') ||
+        (resolution.kind === 'command' &&
+          resolution.command.name === 'feedback' &&
+          resolution.args === ''))
     ) {
       if (resolution.kind === 'unknown' && matchingSkill) {
         props.onComposerKey(event)

@@ -71,6 +71,8 @@ export function MessageThread(props: {
   onCopyText: (text: string) => void
   onQuoteText?: (text: string) => void
   onRegenerate: () => void
+  onFeedback?: (rating: 'like' | 'dislike', messageId: number) => void
+  feedbackFor?: (messageId: number) => 'like' | 'dislike' | null
 }): ReactElement {
   const { t } = useI18n()
   const now = useNow(props.streaming)
@@ -184,6 +186,8 @@ export function MessageThread(props: {
               onOpenFile={props.onOpenFile}
               onCopyText={props.onCopyText}
               onRegenerate={props.onRegenerate}
+              onFeedback={props.onFeedback}
+              feedbackFor={props.feedbackFor}
             />
           </div>
         )
