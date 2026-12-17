@@ -135,6 +135,45 @@ export function noticeFromEvent(type: string, rawData: unknown): ChatNotice | nu
   return null
 }
 
+/**
+ * 将顶层 `subagent.started` / `subagent.finished` 通知映射为语义卡片。
+ *
+ * @param method JSON-RPC 通知方法名
+ * @param rawParams 通知参数
+ * @param rootSessionId 当前流所属的根会话 id；只接受委派给本会话的通知
+ * @returns 卡片内容；无关或参数不全时返回 null
+ */
+export function subagentNotice(
+  method: string,
+  rawParams: unknown,
+  rootSessionId: string,
+): ChatNotice | null {
+  const params = asRecord(rawParams)
+  if (str(params, 'parentSessionId') !== rootSessionId) return null
+  const child = str(params, 'childSessionId')
+  if (method === 'subagent.started') {
+    return {
+      kind: 'subagent',
+      status: 'running',
+      title: '子代理运行中',
+      detail: child === '' ? undefined : `会话 ${child.slice(0, 8)}`,
+    }
+  }
+  if (method === 'subagent.finished') {
+    const failed = str(params, 'status') === 'error'
+    const provider = str(params, 'provider')
+    const stopReason = str(params, 'stopReason')
+    const detail = [provider, stopReason].filter((item) => item !== '').join(' · ')
+    return {
+      kind: 'subagent',
+      status: failed ? 'error' : 'done',
+      title: failed ? '子代理运行失败' : '子代理已结束',
+      ...(detail === '' ? {} : { detail }),
+    }
+  }
+  return null
+}
+
 function readUsage(value: unknown): ChatUsage | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const raw = value as Record<string, unknown>
@@ -368,11 +407,13 @@ export async function streamChat(
   clearSessionError(session.id)
   if (options.appendUser !== false) {
     await appendEvent(ownerId, session.id, { type: 'chat/user', payload: { text: trimmed } })
-    // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题。
-    void suggestSessionTitle(ownerId, session.id, trimmed, {
-      providerKind: session.providerKind,
-      model: session.model,
-    }).catch(() => undefined)
+    // 标题生成是旁路增强：不阻塞首轮回复，失败静默回退首句标题；斜杠命令不生成标题。
+    if (!trimmed.startsWith('/')) {
+      void suggestSessionTitle(ownerId, session.id, trimmed, {
+        providerKind: session.providerKind,
+        model: session.model,
+      }).catch(() => undefined)
+    }
   }
 
   let settled = false
@@ -425,6 +466,11 @@ export async function streamChat(
     resolveTurn?.()
   }
 
+  let resolveCommand: (() => void) | undefined
+  const commandDone = new Promise<void>((resolve) => {
+    resolveCommand = resolve
+  })
+
   const offStream = runtime.onAssistantStream((payload) => {
     if (payload.sessionId !== session.id || payload.frame.type !== 'chunk') {
       return
@@ -445,6 +491,19 @@ export async function streamChat(
       const status = (frame.params as { status?: 'idle' | 'running' } | undefined)?.status
       if (status !== undefined) {
         send({ type: 'status', status })
+      }
+      return
+    }
+    if (frame.method === 'session.query.completed') {
+      const params = frame.params as { sessionId?: string } | undefined
+      if (params?.sessionId === session.id) resolveCommand?.()
+      return
+    }
+    if (frame.method === 'subagent.started' || frame.method === 'subagent.finished') {
+      const notice = subagentNotice(frame.method, frame.params, session.id)
+      if (notice !== null) {
+        persist('chat/notice', { ...notice })
+        send({ type: 'notice', notice })
       }
       return
     }
@@ -539,10 +598,28 @@ export async function streamChat(
 
   let timer: NodeJS.Timeout | undefined
   try {
-    await runtime.request('session/prompt', {
-      sessionId: session.id,
-      contentBlocks: [{ type: 'text', text: trimmed }],
-    })
+    const contentBlocks = [{ type: 'text', text: trimmed }]
+    let waitFor: Promise<void> = turn
+    if (trimmed.startsWith('/')) {
+      // 斜杠输入走 DSH 原生命令入口；未识别的命令会回落为普通 prompt。
+      const result = await runtime.request('session/query', {
+        sessionId: session.id,
+        contentBlocks,
+      })
+      if (
+        typeof result === 'object' &&
+        result !== null &&
+        'kind' in result &&
+        result.kind === 'command'
+      ) {
+        waitFor = commandDone
+      }
+    } else {
+      await runtime.request('session/prompt', {
+        sessionId: session.id,
+        contentBlocks,
+      })
+    }
     const timeout = new Promise<void>((_, reject) => {
       timer = setTimeout(
         () => reject(new Error('模型响应超时，请稍后重试')),
@@ -550,7 +627,7 @@ export async function streamChat(
       )
       timer.unref()
     })
-    await Promise.race([turn, timeout])
+    await Promise.race([waitFor, timeout])
     await persistQueue
     if (!wasStopped) {
       send({ type: 'done' })
