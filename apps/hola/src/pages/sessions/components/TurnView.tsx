@@ -28,6 +28,7 @@ import {
   type TurnOutcome,
 } from '../../../widgets/lib/chat-turns'
 import { formatDurationMs, timeLabel } from '../../../widgets/lib/format'
+import { useI18n } from '../../../common/i18n'
 import {
   canCollapseTurn,
   defaultGroupExpanded,
@@ -82,6 +83,7 @@ export function TurnView(props: {
   onRegenerate: () => void
 }): ReactElement {
   const { turn } = props
+  const { t } = useI18n()
   const now = props.now
   const [turnOverride, setTurnOverride] = useState<boolean | null>(null)
   const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({})
@@ -89,6 +91,10 @@ export function TurnView(props: {
   const groups = turn.parts.filter(
     (part): part is Extract<(typeof turn.parts)[number], { kind: 'group' }> =>
       part.kind === 'group',
+  )
+  const notices = turn.parts.filter(
+    (part): part is Extract<(typeof turn.parts)[number], { kind: 'notice' }> =>
+      part.kind === 'notice',
   )
   const hasProcess = groups.length > 0
   const outcome = turnOutcome(turn)
@@ -184,6 +190,45 @@ export function TurnView(props: {
           />
         ))}
 
+      {notices.map((part) => {
+        const notice = part.message.notice
+        if (notice === undefined) return null
+        return (
+          <div
+            key={`notice-${String(part.message.id)}`}
+            className={cx(
+              styles.semanticCard,
+              styles[`semantic-${notice.status}`],
+              styles[`semantic-kind-${notice.kind}`],
+            )}
+            data-testid="semantic-notice"
+            data-notice-kind={notice.kind}
+            data-notice-status={notice.status}
+          >
+            <span className={styles.semanticKind}>
+              {notice.kind === 'command'
+                ? '命令'
+                : notice.kind === 'compaction'
+                  ? '压缩'
+                  : notice.kind === 'approval'
+                    ? '审批'
+                    : '子代理'}
+            </span>
+            <span className={styles.semanticTitle}>{notice.title}</span>
+            {notice.detail !== undefined && notice.detail !== '' && (
+              <span className={styles.semanticDetail}>{notice.detail}</span>
+            )}
+            <span className={styles.semanticStatus}>
+              {notice.status === 'running'
+                ? t('notice.running')
+                : notice.status === 'error'
+                  ? t('notice.error')
+                  : t('notice.done')}
+            </span>
+          </div>
+        )
+      })}
+
       {shownReplies.map((part) => (
         <div
           key={`reply-${part.message.id}`}
@@ -232,7 +277,7 @@ export function TurnView(props: {
               data-testid="message-usage"
               title={`输入 ${String(usage.inputTokens)} · 输出 ${String(usage.outputTokens)} · 缓存读取 ${String(usage.cacheReadTokens)}`}
             >
-              Token {formatTokenCount(usage.totalTokens)}
+              {t('chat.token')} {formatTokenCount(usage.totalTokens)}
             </span>
           )}
           {usage.outputSpeed !== null && (
@@ -244,11 +289,11 @@ export function TurnView(props: {
               variant="ghost"
               size="sm"
               className={styles.metaButton}
-              aria-label="复制 AI 消息"
+              aria-label={t('chat.copyAi')}
               onClick={() => props.onCopyText(conclusion)}
             >
               <Copy />
-              复制
+              {t('common.copy')}
             </Button>
           )}
           {isRegenerateTarget && (
@@ -256,11 +301,11 @@ export function TurnView(props: {
               variant="ghost"
               size="sm"
               className={styles.metaButton}
-              aria-label="重新生成"
+              aria-label={t('chat.regenerate')}
               onClick={props.onRegenerate}
             >
               <RefreshCw />
-              重新生成
+              {t('chat.regenerate')}
             </Button>
           )}
         </div>

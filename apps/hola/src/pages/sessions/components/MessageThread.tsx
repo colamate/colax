@@ -9,6 +9,7 @@ import { CircleAlert, Copy, Quote, Square } from 'lucide-react'
 import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react'
 
 import { timeLabel } from '../../../widgets/lib/format'
+import { useI18n } from '../../../common/i18n'
 import type { ConversationItem } from '../../../widgets/lib/chat-turns'
 import type { ChatPresentation } from '../lib/chat-presentation'
 import { runningLabel } from '../lib/running-status'
@@ -68,6 +69,7 @@ export function MessageThread(props: {
   onQuoteText?: (text: string) => void
   onRegenerate: () => void
 }): ReactElement {
+  const { t } = useI18n()
   const now = useNow(props.streaming)
   const lastKey = lastTurnKey(props.conversation)
   const [menu, setMenu] = useState<MessageMenuState | null>(null)
@@ -115,7 +117,7 @@ export function MessageThread(props: {
           disabled={props.loadingOlder}
           onClick={props.onLoadOlder}
         >
-          {props.loadingOlder ? '正在加载更早消息…' : '加载更早消息'}
+          {props.loadingOlder ? t('chat.loadingOlder') : t('chat.loadOlder')}
         </button>
       )}
       {props.conversation.map((entry, index) => {
@@ -149,11 +151,14 @@ export function MessageThread(props: {
                   </div>
                 </div>
                 <div className={styles.userMeta}>
+                  {turn.user.pending === true && (
+                    <span className={styles.pendingBadge}>{t('chat.queued')}</span>
+                  )}
                   <span>{timeLabel(turn.user.createdAt)}</span>
                   <button
                     type="button"
                     className={styles.metaIcon}
-                    aria-label="复制用户消息"
+                    aria-label={t('chat.copyUser')}
                     onClick={() => props.onCopyText(turn.user?.text ?? '')}
                   >
                     <Copy />
@@ -194,7 +199,7 @@ export function MessageThread(props: {
             }}
           >
             <Copy />
-            复制
+            {t('common.copy')}
           </button>
           {props.onQuoteText !== undefined && (
             <button
@@ -207,7 +212,7 @@ export function MessageThread(props: {
               }}
             >
               <Quote />
-              引用
+              {t('common.quote')}
             </button>
           )}
         </div>

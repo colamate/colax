@@ -9,6 +9,7 @@ import type { ReactElement } from 'react'
 
 import { Separator } from '@/widgets/ui/separator'
 import { cx } from '@/widgets/lib/cx'
+import type { Locale } from '../../../../common/i18n/messages'
 import type {
   CollapseTiming,
   Density,
@@ -44,6 +45,21 @@ export function AppearancePanel(props: {
 
   return (
     <div className={`wgt-AppearancePanel ${styles.panel}`}>
+      <section className={styles.section}>
+        <div className={styles.title}>语言</div>
+        <p className={styles.hint}>控制设置与对话界面文案语言。</p>
+        <OptionGroup<Locale>
+          value={preferences.locale}
+          onChange={(locale) => patch({ locale })}
+          options={[
+            { value: 'zh', label: '简体中文' },
+            { value: 'en', label: 'English' },
+          ]}
+        />
+      </section>
+
+      <Separator />
+
       <section className={styles.section}>
         <div className={styles.title}>主题</div>
         <p className={styles.hint}>跟随系统会随操作系统自动切换明暗。</p>

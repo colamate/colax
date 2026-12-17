@@ -158,6 +158,31 @@ describe('P0-2 消息契约', () => {
     })
   })
 
+  it('语义事件卡片随历史返回', async () => {
+    const id = await createSession()
+    await appendEvent(id, 'chat/notice', {
+      kind: 'command',
+      status: 'done',
+      title: '/compact',
+      detail: 'done',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages`,
+      headers: bearer(),
+    })
+    expect(response.statusCode).toBe(200)
+    const messages = response.json().messages as Array<{
+      role: string
+      notice?: { kind: string; status: string; title: string }
+    }>
+    expect(messages[0]).toMatchObject({
+      role: 'notice',
+      notice: { kind: 'command', status: 'done', title: '/compact' },
+    })
+  })
+
   it('历史消息按 before/limit 分页，返回游标与 hasMore', async () => {
     const id = await createSession()
     for (let index = 1; index <= 5; index += 1) {

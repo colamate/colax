@@ -5,6 +5,8 @@
  * Write By: AI
  */
 
+import type { Locale } from '../i18n/messages'
+
 /** 产品偏好只属于当前浏览器，无需同步到服务端。 */
 export const PREFERENCES_KEY = 'colax.hola.preferences.v1'
 /** 会话列表展示方式（平铺 / 项目聚合）的存储键。 */
@@ -42,6 +44,7 @@ export interface Preferences {
   transcriptMode: TranscriptViewMode
   collapseTiming: CollapseTiming
   foldedReplies: FoldedReplies
+  locale: Locale
 }
 
 /** 首次访问或存储损坏时使用的默认偏好。 */
@@ -54,6 +57,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   transcriptMode: 'standard',
   collapseTiming: 'completion',
   foldedReplies: 'all',
+  locale: 'zh',
 }
 
 /**
@@ -131,6 +135,7 @@ export function parsePreferences(raw: string | null | undefined): Preferences {
       foldedReplies: isFoldedReplies(parsed.foldedReplies)
         ? parsed.foldedReplies
         : DEFAULT_PREFERENCES.foldedReplies,
+      locale: parsed.locale === 'en' ? 'en' : 'zh',
     }
   } catch {
     return DEFAULT_PREFERENCES

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 
 import { api } from '../../../../widgets/api/api'
 import { describe } from '../../../../widgets/lib/describe-error'
-import { canSendMessage, type ModelReadiness } from '../../../../widgets/lib/model-readiness'
+import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
 import type {
   ChatFrame,
   ChatLiveSnapshot,
@@ -18,6 +18,7 @@ import type {
 } from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
 import { appendDelta, finishStreaming, settleMessage } from '../../lib/chat-stream'
+import { createSteeringQueue } from '../../lib/steering-queue'
 
 /** 草稿域句柄：流层只读文本与目标、按需清空，不拥有草稿状态。 */
 export interface ChatDraftHandle {
@@ -97,6 +98,7 @@ export function useChatStream(options: {
   const selectedIdRef = useRef(selectedId)
   selectedIdRef.current = selectedId
   const activeRef = useRef<{ sessionId: string; controller: AbortController } | null>(null)
+  const steeringQueueRef = useRef(createSteeringQueue())
   const loadOlderRef = useRef<() => Promise<void>>(async () => undefined)
 
   const scrollToBottom = useCallback(() => {
@@ -191,6 +193,7 @@ export function useChatStream(options: {
   loadOlderRef.current = loadOlder
 
   useEffect(() => {
+    steeringQueueRef.current.clear()
     if (selectedId === null) {
       setMessages([])
       setHistoryLoading(false)
@@ -250,6 +253,7 @@ export function useChatStream(options: {
 
   /** 清空当前轮次状态（切换会话/新对话时由外壳调用）。 */
   const resetConversation = useCallback(() => {
+    steeringQueueRef.current.clear()
     stickRef.current = true
     setAtBottom(true)
     setMessages([])
@@ -316,6 +320,17 @@ export function useChatStream(options: {
           createdAt: new Date().toISOString(),
         },
       ])
+    } else if (frame.type === 'notice') {
+      setMessages((current) => [
+        ...current,
+        {
+          id: -Date.now() - Math.random(),
+          role: 'notice',
+          text: frame.notice.title,
+          createdAt: new Date().toISOString(),
+          notice: frame.notice,
+        },
+      ])
     } else if (frame.type === 'error') {
       setError(frame.message)
       setStreaming(false)
@@ -326,26 +341,47 @@ export function useChatStream(options: {
     }
   }
 
-  const send = async (textOverride?: string): Promise<void> => {
+  const send = async (textOverride?: string, queued?: { messageId: number }): Promise<void> => {
     const text = (textOverride ?? draftApi.draft).trim()
-    // 后端已判定运行中时同样禁止发送，避免切换会话后重复提交同一轮。
-    if (!canSendMessage(readiness, text, streaming || running)) {
-      if (readiness.state === 'unconfigured') setError(readiness.message)
+    if (readiness.state === 'unconfigured') {
+      setError(readiness.message)
+      return
+    }
+    if (text === '') return
+    // 运行中提交的后续输入进入本地 steering 队列，待当前轮结束后按序发送。
+    if (queued === undefined && (streaming || running)) {
+      const messageId = -Date.now() - Math.random()
+      steeringQueueRef.current.enqueue(text, messageId)
+      draftApi.setDraft('')
+      setMessages((current) => [
+        ...current,
+        {
+          id: messageId,
+          role: 'user',
+          text,
+          createdAt: new Date().toISOString(),
+          pending: true,
+        },
+      ])
       return
     }
     setFailedPrompt(null)
     const controller = new AbortController()
     const draftTarget = draftApi.pendingChat ?? { projectId: null, workspaceDir: null }
-    draftApi.setDraft('')
+    if (queued === undefined) draftApi.setDraft('')
     setError(null)
     setStopped(false)
     setStreaming(true)
     stickRef.current = true
     setAtBottom(true)
-    setMessages((current) => [
-      ...current,
-      { id: -Date.now(), role: 'user', text, createdAt: new Date().toISOString() },
-    ])
+    setMessages((current) =>
+      queued !== undefined
+        ? current.map((item) => (item.id === queued.messageId ? { ...item, pending: false } : item))
+        : [
+            ...current,
+            { id: -Date.now(), role: 'user', text, createdAt: new Date().toISOString() },
+          ],
+    )
 
     let sessionId = selectedId
     try {
@@ -408,6 +444,12 @@ export function useChatStream(options: {
           .getSession(sessionId)
           .then((result) => setDetail(result.session))
           .catch(() => undefined)
+      }
+      if (selectedIdRef.current === sessionId) {
+        const next = steeringQueueRef.current.dequeue()
+        if (next !== undefined) {
+          void send(next.text, { messageId: next.messageId })
+        }
       }
     }
   }

@@ -62,7 +62,7 @@ export function turnUsage(turn: AssistantTurn): UsageStats {
         totalTokens += usage.totalTokens
         cacheReadTokens += usage.cacheReadTokens ?? 0
       }
-    } else {
+    } else if (part.kind === 'group') {
       for (const row of part.group.rows) {
         if (row.kind !== 'tool') continue
         toolMs += toolDurationMs(row.message) ?? 0
