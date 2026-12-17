@@ -5,11 +5,12 @@
  * Write By: AI
  */
 
-import { CircleAlert, Copy, Quote, Square } from 'lucide-react'
+import { CircleAlert, Copy, Square } from 'lucide-react'
 import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react'
 
 import { timeLabel } from '../../../widgets/lib/format'
 import { useI18n } from '../../../common/i18n'
+import { useContributions } from '@/widgets/plugins/react'
 import type { ConversationItem } from '../../../widgets/lib/chat-turns'
 import type { ChatPresentation } from '../lib/chat-presentation'
 import { runningLabel } from '../lib/running-status'
@@ -72,6 +73,7 @@ export function MessageThread(props: {
   const { t } = useI18n()
   const now = useNow(props.streaming)
   const lastKey = lastTurnKey(props.conversation)
+  const contextMenuItems = useContributions('context.menu.message')
   const [menu, setMenu] = useState<MessageMenuState | null>(null)
 
   useEffect(() => {
@@ -189,32 +191,26 @@ export function MessageThread(props: {
           style={{ left: menu.x, top: menu.y }}
           onPointerDown={(event) => event.stopPropagation()}
         >
-          <button
-            type="button"
-            role="menuitem"
-            className={styles.contextMenuItem}
-            onClick={() => {
-              props.onCopyText(menu.text)
-              setMenu(null)
-            }}
-          >
-            <Copy />
-            {t('common.copy')}
-          </button>
-          {props.onQuoteText !== undefined && (
-            <button
-              type="button"
-              role="menuitem"
-              className={styles.contextMenuItem}
-              onClick={() => {
-                props.onQuoteText?.(menu.text)
-                setMenu(null)
-              }}
-            >
-              <Quote />
-              {t('common.quote')}
-            </button>
-          )}
+          {contextMenuItems.map((item) => {
+            if (item.action === 'quote' && props.onQuoteText === undefined) return null
+            const Icon = item.icon
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitem"
+                className={styles.contextMenuItem}
+                onClick={() => {
+                  if (item.action === 'copy') props.onCopyText(menu.text)
+                  else props.onQuoteText?.(menu.text)
+                  setMenu(null)
+                }}
+              >
+                <Icon />
+                {item.action === 'copy' ? t('common.copy') : t('common.quote')}
+              </button>
+            )
+          })}
         </div>
       )}
     </div>

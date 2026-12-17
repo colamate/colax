@@ -30,6 +30,7 @@ import {
   sessionRuntimeView,
   sessionStatusView,
 } from '../lib/session-content'
+import { useContributions } from '@/widgets/plugins/react'
 import { sessionRowActions } from '../lib/sidebar-registry'
 import styles from './SessionRow.module.css'
 
@@ -63,13 +64,18 @@ export function SessionRow(props: {
   )
   const archived = props.item.status === 'archived'
   const runtime = sessionRuntimeView(props.item.runtimeState, props.item.lastError)
-  const menuActions = sessionRowActions(archived, {
-    onRename: props.onRename,
-    onCopyId: props.onCopyId,
-    onArchive: props.onArchive,
-    onUnarchive: props.onUnarchive,
-    onDelete: props.onDelete,
-  })
+  const rowActionContributions = useContributions('session.row.action')
+  const menuActions = sessionRowActions(
+    archived,
+    {
+      onRename: props.onRename,
+      onCopyId: props.onCopyId,
+      onArchive: props.onArchive,
+      onUnarchive: props.onUnarchive,
+      onDelete: props.onDelete,
+    },
+    rowActionContributions,
+  )
 
   useEffect(() => {
     if (props.selected) {

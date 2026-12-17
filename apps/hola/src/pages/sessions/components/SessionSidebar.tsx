@@ -1,0 +1,96 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type { ReactElement } from 'react'
+
+import type { useSessionData } from '../module/data/useSessionData'
+import type { useSessionMutations } from '../module/mutations/useSessionMutations'
+import { LeftSider } from './LeftSider'
+
+/** 工作台左侧栏装配：把会话数据与变更动作映射为 LeftSider 的 props。 */
+export function SessionSidebar(props: {
+  authEmail: string
+  data: ReturnType<typeof useSessionData>
+  mutations: ReturnType<typeof useSessionMutations>
+  mobile: boolean
+  onSignOut: () => void
+}): ReactElement {
+  const { data, mutations } = props
+  return (
+    <LeftSider
+      email={props.authEmail}
+      sessions={data.sessions}
+      groups={data.groups}
+      projects={data.projects}
+      query={data.searchQuery}
+      onQueryChange={data.setSearchQuery}
+      searchOpen={data.searchOpen}
+      onSearchOpenChange={data.setSearchOpen}
+      collapsed={!props.mobile && data.collapsed}
+      showCollapse={!props.mobile}
+      view={data.view}
+      archiveFilter={data.archiveFilter}
+      onArchiveFilterChange={data.changeArchiveFilter}
+      selectedId={data.selectedId}
+      loading={data.loading}
+      selectMode={data.selectMode}
+      checked={data.checked}
+      viewMenuOpen={data.viewMenuOpen}
+      onViewMenuOpen={data.setViewMenuOpen}
+      onViewChange={data.changeView}
+      onNewChat={() => mutations.newChat()}
+      onToggleCollapse={data.toggleCollapsed}
+      onSelect={mutations.pickSession}
+      onCheck={data.toggleCheck}
+      onToggleSelectMode={() => {
+        data.setSelectMode(!data.selectMode)
+        data.setChecked(new Set())
+        data.setViewMenuOpen(false)
+      }}
+      onSelectAll={() =>
+        data.setChecked(
+          data.checked.size === data.sessions.length
+            ? new Set()
+            : new Set(data.sessions.map((item) => item.id)),
+        )
+      }
+      onNewChatInProject={(projectId) => {
+        const project = data.projects.find((item) => item.id === projectId)
+        if (project !== undefined) {
+          mutations.newChat(project)
+        }
+      }}
+      onDeleteChecked={() => mutations.confirmDelete([...data.checked])}
+      onDeleteSession={(id) => mutations.confirmDelete([id])}
+      onRenameSession={(id) => mutations.openRename(id)}
+      onCopySession={(id) => mutations.copySessionId(id)}
+      onArchiveSession={(id) => void mutations.archiveSession(id)}
+      onUnarchiveSession={(id) => void mutations.unarchiveSession(id)}
+      onRenameProject={(project) =>
+        mutations.setProjectRename({ id: project.id, value: project.name })
+      }
+      onEditProject={(project) => mutations.setEditingProject(project)}
+      onDeleteProject={(project) => mutations.confirmDeleteProject(project)}
+      collapsedProjects={data.collapsedProjects}
+      onToggleProject={data.toggleProjectCollapsed}
+      expandedSessions={data.expandedSessions}
+      onToggleSessionExpanded={data.toggleSessionExpanded}
+      onCreateProject={() => {
+        data.setViewMenuOpen(false)
+        mutations.setProjectOpen(true)
+      }}
+      onOpenAssets={() => {
+        data.setViewMenuOpen(false)
+        mutations.setAssetsOpen(true)
+        data.setSidebarOpen(false)
+      }}
+      onOpenSettings={() => mutations.openSettings('account')}
+      onSignOut={props.onSignOut}
+      onRefresh={() => void data.load()}
+    />
+  )
+}

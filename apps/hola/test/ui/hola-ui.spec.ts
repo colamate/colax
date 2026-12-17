@@ -178,6 +178,17 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
   test('AC-07 设置预览是真实气泡与输入卡，不是骨架', async ({ page }) => {
     await page.getByRole('button', { name: account!.email }).click()
     await page.getByRole('menuitem', { name: '设置' }).click()
+    const settingsNav = page.locator('[role="dialog"] nav').getByRole('button')
+    await expect(settingsNav, '设置分区必须按插件注册顺序完整渲染').toHaveText([
+      '用户中心',
+      '外观主题',
+      '对话能力',
+      '供应商',
+      '模型管理',
+      '扩展',
+      '程序',
+      '关于',
+    ])
     await page.getByRole('button', { name: '外观主题' }).click()
 
     const preview = page.getByTestId('settings-preview')
@@ -208,6 +219,8 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await page.getByRole('button', { name: '对话能力' }).click()
     await expect(page.getByText('/compact', { exact: false }).first()).toBeVisible()
     await expect(page.getByText('子代理生命周期')).toBeVisible()
+    await expect(page.getByText('Host 能力面')).toBeVisible()
+    await expect(page.getByText('sessionPersistence').first()).toBeVisible()
   })
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
     // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。

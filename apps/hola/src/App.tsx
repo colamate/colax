@@ -25,6 +25,8 @@ import {
 import { accentTokens } from './common/config/accent'
 import { describe } from './widgets/lib/describe-error'
 import { I18nProvider } from './common/i18n'
+import { PluginProvider } from './widgets/plugins/react'
+import { createSessionPluginRegistry } from './pages/sessions/plugins'
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -32,6 +34,7 @@ function systemPrefersDark(): boolean {
 
 /** 应用入口：解析登录态、持久化外观偏好并挂载产品工作台。 */
 export function App(): ReactElement {
+  const [plugins] = useState(createSessionPluginRegistry)
   const [preferences, setPreferences] = useState<Preferences>(() => readPreferences())
   const [systemDark, setSystemDark] = useState(systemPrefersDark)
   const [auth, setAuth] = useState<AuthState | undefined>(() => readAuth())
@@ -144,17 +147,19 @@ export function App(): ReactElement {
         ) : booting && account === null ? (
           <GlobalLoading />
         ) : (
-          <Sessions
-            auth={auth}
-            account={account}
-            booting={booting}
-            busy={busy}
-            error={error}
-            preferences={preferences}
-            onDismissError={() => setError(null)}
-            onPreferencesChange={changePreferences}
-            onSignOut={() => void signOut()}
-          />
+          <PluginProvider registry={plugins}>
+            <Sessions
+              auth={auth}
+              account={account}
+              booting={booting}
+              busy={busy}
+              error={error}
+              preferences={preferences}
+              onDismissError={() => setError(null)}
+              onPreferencesChange={changePreferences}
+              onSignOut={() => void signOut()}
+            />
+          </PluginProvider>
         )}
         <Toaster theme={dark ? 'dark' : 'light'} position="top-center" richColors />
       </I18nProvider>

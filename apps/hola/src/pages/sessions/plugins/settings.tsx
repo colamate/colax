@@ -1,0 +1,96 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { AppWindow, Blocks, Boxes, Info, Plug, Puzzle, UserRound } from 'lucide-react'
+
+import type { PluginDefinition, SettingsSectionContribution } from '@/widgets/plugins'
+import { AboutPanel } from '../components/settings/AboutPanel'
+import { AccountPanel } from '../components/settings/AccountPanel'
+import { AppearancePanel } from '../components/settings/AppearancePanel'
+import { CapabilitiesPanel } from '../components/settings/CapabilitiesPanel'
+import { ExtensionsPanel } from '../components/settings/ExtensionsPanel'
+import { ModelPanel } from '../components/settings/ModelPanel'
+import { ProgramsPanel } from '../components/settings/ProgramsPanel'
+import { ProviderPanel } from '../components/settings/ProviderPanel'
+
+/** 设置抽屉分区目录（`settings.section`），顺序与页签排列一致。 */
+export const SETTINGS_SECTIONS: readonly SettingsSectionContribution[] = [
+  {
+    point: 'settings.section',
+    id: 'account',
+    label: '用户中心',
+    icon: UserRound,
+    component: AccountPanel,
+    order: 100,
+  },
+  {
+    point: 'settings.section',
+    id: 'appearance',
+    label: '外观主题',
+    icon: AppWindow,
+    component: AppearancePanel,
+    order: 200,
+  },
+  {
+    point: 'settings.section',
+    id: 'capabilities',
+    label: '对话能力',
+    icon: Blocks,
+    component: CapabilitiesPanel,
+    order: 300,
+  },
+  {
+    point: 'settings.section',
+    id: 'providers',
+    label: '供应商',
+    icon: Plug,
+    component: ProviderPanel,
+    order: 400,
+  },
+  {
+    point: 'settings.section',
+    id: 'models',
+    label: '模型管理',
+    icon: Boxes,
+    component: ModelPanel,
+    order: 500,
+  },
+  {
+    point: 'settings.section',
+    id: 'extensions',
+    label: '扩展',
+    icon: Blocks,
+    component: ExtensionsPanel,
+    order: 600,
+  },
+  {
+    point: 'settings.section',
+    id: 'programs',
+    label: '程序',
+    icon: Puzzle,
+    component: ProgramsPanel,
+    order: 700,
+  },
+  {
+    point: 'settings.section',
+    id: 'about',
+    label: '关于',
+    icon: Info,
+    component: AboutPanel,
+    order: 800,
+  },
+]
+
+/** 设置插件：把设置分区注册进插件注册表。 */
+export const settingsPlugin: PluginDefinition = {
+  id: 'hola.sessions.settings',
+  activate(context) {
+    for (const section of SETTINGS_SECTIONS) {
+      context.register('settings.section', section)
+    }
+  },
+}

@@ -11,6 +11,7 @@ import type { ProjectItem } from '../../../widgets/api/interface/projects'
 import type { SessionItem } from '../../../widgets/api/interface/sessions'
 import type { SessionArchiveFilter, SessionView } from '../../../common/config/preferences'
 import type { SessionGroup } from '../../../widgets/lib/session-groups'
+import { useContributions } from '@/widgets/plugins/react'
 import { assetPanelEntries } from '../lib/sidebar-registry'
 import { CollapsedRail } from './CollapsedRail'
 import { SidebarShell } from './SidebarShell'
@@ -71,6 +72,7 @@ export interface LeftSiderProps {
  * 收起态与展开态共用同一份数据与动作，具体渲染下沉到子组件。
  */
 export function LeftSider(props: LeftSiderProps): ReactElement {
+  const panels = useContributions('sidebar.panel')
   if (props.collapsed) {
     return (
       <CollapsedRail
@@ -100,10 +102,13 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
       onSignOut={props.onSignOut}
     >
       <AssetNav
-        items={assetPanelEntries({
-          onOpenAssets: props.onOpenAssets,
-          onOpenAiProducts: () => undefined,
-        }).filter((item) => item.id !== 'ai-products')}
+        items={assetPanelEntries(
+          {
+            onOpenAssets: props.onOpenAssets,
+            onOpenAiProducts: () => undefined,
+          },
+          panels,
+        ).filter((item) => item.id !== 'ai-products')}
       />
       <WorkspaceBrowser
         sessions={props.sessions}
