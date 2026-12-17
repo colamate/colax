@@ -127,6 +127,9 @@ pnpm build
   `HOLA_AUTO_TITLE=false` 可关闭；仅覆盖首句自动标题，不覆盖手动重命名。
   用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
   `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
+- v0.28.0 起对话交互补齐：输入区 `/` 斜杠命令补全与 `session/query` 路由、command/compaction/approval/subagent
+  语义 notice 卡片、顶层 `subagent.started` / `subagent.finished` 活动徽标、zh/en 基础 i18n 与语言偏好、
+  本地 steering 队列，以及消息右键复制/引用；设置抽屉新增「对话能力」分区说明命令与审批策略。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
