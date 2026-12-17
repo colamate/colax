@@ -1,0 +1,33 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import { PluginRegistry, type PluginDefinition } from '@/widgets/plugins'
+import { commandsPlugin } from './commands'
+import { contextMenuPlugin } from './context-menu'
+import { settingsPlugin } from './settings'
+import { sidebarPlugin } from './sidebar'
+
+/** 会话工作台内置插件清单：按固定顺序激活，贡献点互不直接依赖。 */
+export const SESSION_PLUGINS: readonly PluginDefinition[] = [
+  sidebarPlugin,
+  settingsPlugin,
+  commandsPlugin,
+  contextMenuPlugin,
+]
+
+/**
+ * 创建并激活会话工作台插件注册表。
+ *
+ * @returns 已加载内置插件的独立注册表实例（每次调用互不共享状态）
+ */
+export function createSessionPluginRegistry(): PluginRegistry {
+  const registry = new PluginRegistry()
+  for (const plugin of SESSION_PLUGINS) {
+    registry.activate(plugin)
+  }
+  return registry
+}

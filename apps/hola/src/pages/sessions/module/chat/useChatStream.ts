@@ -11,14 +11,14 @@ import { api } from '../../../../widgets/api/api'
 import { describe } from '../../../../widgets/lib/describe-error'
 import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
 import type {
-  ChatFrame,
   ChatLiveSnapshot,
   ChatMessage,
   SessionDetail,
 } from '../../../../widgets/api/interface/sessions'
 import type { AttachmentDraft } from '../../interface/types'
-import { appendDelta, finishStreaming, settleMessage } from '../../lib/chat-stream'
+import { finishStreaming } from '../../lib/chat-stream'
 import { createSteeringQueue } from '../../lib/steering-queue'
+import { applyChatFrame } from './chat-frame'
 
 /** 草稿域句柄：流层只读文本与目标、按需清空，不拥有草稿状态。 */
 export interface ChatDraftHandle {
@@ -260,85 +260,8 @@ export function useChatStream(options: {
     setStopped(false)
   }, [])
 
-  const applyFrame = (frame: ChatFrame): void => {
-    // 状态帧只用于驱动轮询，不再生成第二套进度文案；运行状态由消息尾部统一展示。
-    if (frame.type === 'status') {
-      return
-    }
-    if (frame.type === 'assistant') {
-      setMessages((current) =>
-        settleMessage(current, 'assistant', frame.text, frame.model, frame.usage),
-      )
-    } else if (frame.type === 'assistant-delta') {
-      setMessages((current) => appendDelta(current, 'assistant', frame.text))
-    } else if (frame.type === 'reasoning') {
-      setMessages((current) => settleMessage(current, 'reasoning', frame.text))
-    } else if (frame.type === 'reasoning-delta') {
-      setMessages((current) => appendDelta(current, 'reasoning', frame.text))
-    } else if (frame.type === 'tool-call') {
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'tool',
-          text: frame.name,
-          createdAt: new Date().toISOString(),
-          tool: {
-            callId: frame.callId,
-            name: frame.name,
-            arguments: frame.arguments,
-            status: 'running',
-          },
-        },
-      ])
-    } else if (frame.type === 'tool-result') {
-      setMessages((current) =>
-        current.map((item) =>
-          item.role === 'tool' && item.tool?.callId === frame.callId
-            ? {
-                ...item,
-                tool: {
-                  ...item.tool,
-                  output: frame.output,
-                  isError: frame.isError,
-                  status: frame.isError ? 'error' : 'done',
-                  finishedAt: new Date().toISOString(),
-                },
-              }
-            : item,
-        ),
-      )
-    } else if (frame.type === 'stopped') {
-      setStopped(true)
-      setStreaming(false)
-      setMessages((current) => [
-        ...finishStreaming(current),
-        {
-          id: -Date.now() - Math.random(),
-          role: 'stopped',
-          text: '已停止生成',
-          createdAt: new Date().toISOString(),
-        },
-      ])
-    } else if (frame.type === 'notice') {
-      setMessages((current) => [
-        ...current,
-        {
-          id: -Date.now() - Math.random(),
-          role: 'notice',
-          text: frame.notice.title,
-          createdAt: new Date().toISOString(),
-          notice: frame.notice,
-        },
-      ])
-    } else if (frame.type === 'error') {
-      setError(frame.message)
-      setStreaming(false)
-      setMessages((current) => finishStreaming(current))
-    } else if (frame.type === 'done') {
-      setStreaming(false)
-      setMessages((current) => finishStreaming(current))
-    }
+  const applyFrame = (frame: Parameters<typeof applyChatFrame>[0]): void => {
+    applyChatFrame(frame, { setMessages, setError, setStreaming, setStopped })
   }
 
   const send = async (textOverride?: string, queued?: { messageId: number }): Promise<void> => {

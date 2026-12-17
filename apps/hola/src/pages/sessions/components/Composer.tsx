@@ -16,6 +16,7 @@ import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import type { AttachmentDraft, ModelSelection } from '../interface/types'
 import type { ModelModality } from '../../../widgets/api/interface/providers'
+import { useContributions } from '@/widgets/plugins/react'
 import { filterSlashCommands, slashCommandQuery } from '../lib/slash-commands'
 import { ModelMenu } from './ModelMenu'
 import styles from './Composer.module.css'
@@ -68,8 +69,9 @@ export function Composer(props: {
 }): ReactElement {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [slashIndex, setSlashIndex] = useState(0)
+  const commands = useContributions('command')
   const slashQuery = slashCommandQuery(props.draft)
-  const slashOptions = slashQuery === null ? [] : filterSlashCommands(slashQuery)
+  const slashOptions = slashQuery === null ? [] : filterSlashCommands(slashQuery, commands)
   const activeSlashIndex = Math.min(slashIndex, Math.max(0, slashOptions.length - 1))
 
   const chooseSlash = (index: number): void => {

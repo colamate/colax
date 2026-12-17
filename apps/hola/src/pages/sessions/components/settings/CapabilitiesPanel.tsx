@@ -9,18 +9,27 @@ import type { ReactElement } from 'react'
 
 import { Badge } from '@/widgets/ui/badge'
 import { Card, CardContent } from '@/widgets/ui/card'
-import { SLASH_COMMANDS } from '../../lib/slash-commands'
+import { useContributions } from '@/widgets/plugins/react'
+import { useHarnessCapabilities } from '../../module/data/useHarnessCapabilities'
 import styles from './ProgramsPanel.module.css'
 
-/** 对话能力设置：展示并说明已接入的 DSH 原生命令与子代理事件能力。 */
+const STATUS_LABELS: Record<string, string> = {
+  supported: '可用',
+  degraded: '降级',
+  planned: '计划中',
+}
+
+/** 对话能力设置：展示并说明已接入的 DSH 原生命令、子代理事件与 Host 能力面。 */
 export function CapabilitiesPanel(): ReactElement {
+  const commands = useContributions('command')
+  const harness = useHarnessCapabilities()
   return (
     <div className={`wgt-CapabilitiesPanel ${styles.panel}`}>
       <p className={styles.hint}>
         Hola 对话输入区支持 DSH 原生斜杠命令；命令与子代理事件会在对话流中显示对应语义卡片。
       </p>
       <div className={styles.stack}>
-        {SLASH_COMMANDS.map((command) => (
+        {commands.map((command) => (
           <Card key={command.id} className={styles.card}>
             <CardContent className={styles.body}>
               <div className={styles.text}>
@@ -58,6 +67,26 @@ export function CapabilitiesPanel(): ReactElement {
             <Badge variant="outline">自动拒绝</Badge>
           </CardContent>
         </Card>
+        <div className={styles.name}>Host 能力面</div>
+        {harness.loading && <div className={styles.description}>正在读取 Host 能力声明…</div>}
+        {harness.error !== null && (
+          <div className={styles.description}>Host 能力面暂不可用：{harness.error}</div>
+        )}
+        {harness.capabilities.map((capability) => (
+          <Card key={capability.seam} className={styles.card}>
+            <CardContent className={styles.body}>
+              <div className={styles.text}>
+                <div className={styles.name}>{capability.seam}</div>
+                <div className={styles.description}>
+                  {capability.note}（{capability.via}）
+                </div>
+              </div>
+              <Badge variant="secondary">
+                {STATUS_LABELS[capability.status] ?? capability.status}
+              </Badge>
+            </CardContent>
+          </Card>
+        ))}
       </div>
     </div>
   )

@@ -5,12 +5,11 @@
  * Write By: AI
  */
 
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, type ReactElement } from 'react'
 import { ChevronDown } from 'lucide-react'
 
 import { Alert } from '@/widgets/ui/alert'
 import { Button } from '@/widgets/ui/button'
-import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Sheet, SheetContent } from '@/widgets/ui/sheet'
 import { Spinner } from '@/widgets/ui/spinner'
 import { copyText } from '../../widgets/lib/clipboard'
@@ -26,11 +25,13 @@ import { useSessionData } from './module/data/useSessionData'
 import { useSessionChat } from './module/chat/useSessionChat'
 import { useSessionMutations } from './module/mutations/useSessionMutations'
 import { useSidebarShortcuts } from './module/data/useSidebarShortcuts'
-import { SettingsDrawer } from './components/SettingsDrawer'
-import { LeftSider } from './components/LeftSider'
+import { useSessionPolling } from './module/data/useSessionPolling'
+import { useWorkspaceShell } from './module/data/useWorkspaceShell'
 import { SessionHeader } from './components/SessionHeader'
 import { RightSidebar } from './components/RightSidebar'
-import { SessionViewTabs, type SessionView } from './components/SessionViewTabs'
+import { SessionSidebar } from './components/SessionSidebar'
+import { SessionDialogs } from './components/SessionDialogs'
+import { SessionViewTabs } from './components/SessionViewTabs'
 import { TrajectoryPanel } from './components/trajectory/TrajectoryPanel'
 import { Composer, type ModelChoice } from './components/Composer'
 import type { ModelSelection } from './interface/types'
@@ -43,17 +44,11 @@ import { conversationUsage, formatOutputSpeed, formatTokenCount } from './lib/tu
 import { appendQuote } from './lib/quote'
 import { EmptyStates } from './components/EmptyStates'
 import { Inspector } from './components/Inspector'
-import { ProjectDialog } from './components/dialogs/ProjectDialog'
-import { ProjectRenameDialog, SessionRenameDialog } from './components/dialogs/RenameDialogs'
-import { AiProductsDialog } from './components/dialogs/AiProductsDialog'
-import { SessionConfigDialog } from './components/dialogs/SessionConfigDialog'
 import styles from './sessions.module.css'
-
-const Assets = lazy(() => import('../assets/assets').then((module) => ({ default: module.Assets })))
 
 /**
  * Hola 首页工作台：左侧会话/功能管理，中间对话，右侧属性。
- * 负责会话切换、流式回复、批量删除与设置抽屉的编排。
+ * 外壳只编排状态与布局；弹层、轮询与视图偏好分别下沉到独立模块。
  */
 export function Sessions(props: {
   auth: AuthState
@@ -67,6 +62,7 @@ export function Sessions(props: {
   onSignOut(): void
 }): ReactElement {
   const data = useSessionData()
+  const shell = useWorkspaceShell(data.selectedId)
   const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
   // 后端运行状态同时驱动输入门禁与实时进度轮询。
   const sessionRunning = data.selected?.runtimeState === 'running'
@@ -94,89 +90,21 @@ export function Sessions(props: {
       mutations.setProjectOpen(true)
     },
   })
-  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
-  const [view, setView] = useState<SessionView>('chat')
-  const [rightbarOpen, setRightbarOpen] = useState(() => {
-    try {
-      return localStorage.getItem('colax.hola.rightbar.v1') === '1'
-    } catch {
-      return false
-    }
-  })
-  const [rightbarFile, setRightbarFile] = useState<{
-    path: string
-    line: number | null
-    seq: number
-  } | null>(null)
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('colax.hola.rightbar.v1', rightbarOpen ? '1' : '0')
-    } catch {
-      // 存储不可用时仅保留本次会话状态。
-    }
-  }, [rightbarOpen])
-
-  // 新建对话没有会话 id 时不展示轨迹入口，返回对话视图。
-  useEffect(() => {
-    if (data.selectedId === null) setView('chat')
-  }, [data.selectedId])
-
-  // 后端判定为运行中、或本地正在流式时刷新列表，拿到最新 running/error 状态。
   const anyRunning = data.sessions.some((item) => item.runtimeState === 'running')
-  const wasStreaming = useRef(false)
-  const loadSessions = data.load
-  useEffect(() => {
-    if (chat.streaming || sessionRunning || anyRunning) {
-      wasStreaming.current = true
-      void loadSessions()
-      const timer = window.setInterval(() => {
-        void loadSessions()
-      }, 2500)
-      return () => window.clearInterval(timer)
-    }
-    if (wasStreaming.current) {
-      wasStreaming.current = false
-      void loadSessions()
-    }
-    return undefined
-  }, [chat.streaming, sessionRunning, anyRunning, loadSessions])
-
-  // 后台回合结束后回读消息；本地 SSE 在切换会话时已断开。
-  const wasRunning = useRef(false)
-  const refreshHistory = chat.refreshHistory
-  useEffect(() => {
-    if (sessionRunning) {
-      wasRunning.current = true
-      return
-    }
-    if (wasRunning.current) {
-      wasRunning.current = false
-      refreshHistory()
-    }
-  }, [sessionRunning, refreshHistory])
-
-  // 后台回合运行中：持续回读已落库的思考/工具，配合实时快照形成完整进度。
-  useEffect(() => {
-    if (!sessionRunning || chat.streaming) return undefined
-    const timer = window.setInterval(() => {
-      refreshHistory()
-    }, 2500)
-    return () => window.clearInterval(timer)
-  }, [sessionRunning, chat.streaming, refreshHistory])
+  useSessionPolling({
+    streaming: chat.streaming,
+    sessionRunning,
+    anyRunning,
+    loadSessions: data.load,
+    refreshHistory: chat.refreshHistory,
+  })
 
   // 从轨迹切回对话时聊天区会重新挂载，恢复到尾部。
   const scrollToBottom = chat.scrollToBottom
   useEffect(() => {
-    if (view === 'chat') scrollToBottom()
-  }, [view, scrollToBottom])
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 767px)')
-    const listener = (event: MediaQueryListEvent): void => setMobile(event.matches)
-    query.addEventListener('change', listener)
-    return () => query.removeEventListener('change', listener)
-  }, [])
+    if (shell.view === 'chat') scrollToBottom()
+  }, [shell.view, scrollToBottom])
 
   // 本地流式与后端运行任一成立，都视为「这一轮还没结束」，避免误标已完成。
   const sessionLive = chat.streaming || sessionRunning
@@ -205,10 +133,6 @@ export function Sessions(props: {
     }
     return null
   }, [conversation])
-  const openFileInRightbar = (path: string, line: number | null): void => {
-    setRightbarFile({ path, line, seq: Date.now() })
-    setRightbarOpen(true)
-  }
   const modelChoices = useMemo<ModelChoice[]>(
     () => expandModelChoices(data.providers),
     [data.providers],
@@ -259,80 +183,6 @@ export function Sessions(props: {
     [data.selected],
   )
 
-  const sidebar = (
-    <LeftSider
-      email={props.auth.email}
-      sessions={data.sessions}
-      groups={data.groups}
-      projects={data.projects}
-      query={data.searchQuery}
-      onQueryChange={data.setSearchQuery}
-      searchOpen={data.searchOpen}
-      onSearchOpenChange={data.setSearchOpen}
-      collapsed={!mobile && data.collapsed}
-      showCollapse={!mobile}
-      view={data.view}
-      archiveFilter={data.archiveFilter}
-      onArchiveFilterChange={data.changeArchiveFilter}
-      selectedId={data.selectedId}
-      loading={data.loading}
-      selectMode={data.selectMode}
-      checked={data.checked}
-      viewMenuOpen={data.viewMenuOpen}
-      onViewMenuOpen={data.setViewMenuOpen}
-      onViewChange={data.changeView}
-      onNewChat={() => mutations.newChat()}
-      onToggleCollapse={data.toggleCollapsed}
-      onSelect={mutations.pickSession}
-      onCheck={data.toggleCheck}
-      onToggleSelectMode={() => {
-        data.setSelectMode(!data.selectMode)
-        data.setChecked(new Set())
-        data.setViewMenuOpen(false)
-      }}
-      onSelectAll={() =>
-        data.setChecked(
-          data.checked.size === data.sessions.length
-            ? new Set()
-            : new Set(data.sessions.map((item) => item.id)),
-        )
-      }
-      onNewChatInProject={(projectId) => {
-        const project = data.projects.find((item) => item.id === projectId)
-        if (project !== undefined) {
-          mutations.newChat(project)
-        }
-      }}
-      onDeleteChecked={() => mutations.confirmDelete([...data.checked])}
-      onDeleteSession={(id) => mutations.confirmDelete([id])}
-      onRenameSession={(id) => mutations.openRename(id)}
-      onCopySession={(id) => mutations.copySessionId(id)}
-      onArchiveSession={(id) => void mutations.archiveSession(id)}
-      onUnarchiveSession={(id) => void mutations.unarchiveSession(id)}
-      onRenameProject={(project) =>
-        mutations.setProjectRename({ id: project.id, value: project.name })
-      }
-      onEditProject={(project) => mutations.setEditingProject(project)}
-      onDeleteProject={(project) => mutations.confirmDeleteProject(project)}
-      collapsedProjects={data.collapsedProjects}
-      onToggleProject={data.toggleProjectCollapsed}
-      expandedSessions={data.expandedSessions}
-      onToggleSessionExpanded={data.toggleSessionExpanded}
-      onCreateProject={() => {
-        data.setViewMenuOpen(false)
-        mutations.setProjectOpen(true)
-      }}
-      onOpenAssets={() => {
-        data.setViewMenuOpen(false)
-        mutations.setAssetsOpen(true)
-        data.setSidebarOpen(false)
-      }}
-      onOpenSettings={() => mutations.openSettings('account')}
-      onSignOut={props.onSignOut}
-      onRefresh={() => void data.load()}
-    />
-  )
-
   const inspector = (
     <Inspector
       session={data.selected}
@@ -370,7 +220,6 @@ export function Sessions(props: {
       }}
       pendingAttachments={chat.pendingAttachments}
       onRemoveAttachment={(index) => chat.removeAttachment(index)}
-
       onAddFiles={(files) => chat.addFiles(files)}
       onChooseModel={(next) => void data.chooseModel(next)}
       onSend={() => void chat.send()}
@@ -380,7 +229,7 @@ export function Sessions(props: {
 
   return (
     <div className={cx('compt-Sessions', styles.root)}>
-      {mobile ? (
+      {shell.mobile ? (
         <Sheet open={data.sidebarOpen} onOpenChange={data.setSidebarOpen}>
           <SheetContent
             side="left"
@@ -388,14 +237,26 @@ export function Sessions(props: {
             className={styles.mobileSheet}
             bodyClassName={styles.sheetBodyFlush}
           >
-            {sidebar}
+            <SessionSidebar
+              authEmail={props.auth.email}
+              data={data}
+              mutations={mutations}
+              mobile={shell.mobile}
+              onSignOut={props.onSignOut}
+            />
           </SheetContent>
         </Sheet>
       ) : (
         <aside
           className={`${styles.aside} ${data.collapsed ? styles.asideCollapsed : styles.asideExpanded}`}
         >
-          {sidebar}
+          <SessionSidebar
+            authEmail={props.auth.email}
+            data={data}
+            mutations={mutations}
+            mobile={shell.mobile}
+            onSignOut={props.onSignOut}
+          />
         </aside>
       )}
 
@@ -405,7 +266,7 @@ export function Sessions(props: {
           data-testid="session-chrome"
         >
           <SessionHeader
-            mobile={mobile}
+            mobile={shell.mobile}
             title={data.selected?.title ?? '新对话'}
             subtitle={
               data.selected === null
@@ -428,8 +289,8 @@ export function Sessions(props: {
             onRename={() => mutations.openRename()}
             onOpenConfig={() => mutations.setConfigOpen(true)}
             onConfigureModel={() => mutations.openSettings('providers')}
-            rightbarOpen={rightbarOpen}
-            onToggleRightbar={() => setRightbarOpen((open) => !open)}
+            rightbarOpen={shell.rightbarOpen}
+            onToggleRightbar={() => shell.setRightbarOpen((open) => !open)}
             onOpenInspector={() => mutations.setInspectorOpen(true)}
             onOpenSettings={() => mutations.openSettings('account')}
             onArchive={() => void mutations.toggleArchive()}
@@ -437,7 +298,9 @@ export function Sessions(props: {
             onCopyLink={() => void mutations.copyLink()}
             onDelete={() => mutations.confirmDeleteActive()}
           />
-          {data.selected !== null && <SessionViewTabs value={view} onChange={setView} />}
+          {data.selected !== null && (
+            <SessionViewTabs value={shell.view} onChange={shell.setView} />
+          )}
         </div>
 
         {(data.error ?? props.error) !== null && (
@@ -477,7 +340,7 @@ export function Sessions(props: {
             composer={composer}
             onUseSuggestion={(text) => chat.setDraft(text)}
           />
-        ) : view === 'trajectory' ? (
+        ) : shell.view === 'trajectory' ? (
           <TrajectoryPanel
             sessionId={data.selected.id}
             revision={chat.messages.length}
@@ -510,7 +373,7 @@ export function Sessions(props: {
                     loadingOlder={chat.loadingOlder}
                     onLoadOlder={() => void chat.loadOlder()}
                     presentation={presentation}
-                    onOpenFile={openFileInRightbar}
+                    onOpenFile={shell.openFileInRightbar}
                     onCopyText={(text) => void copyText(text)}
                     onQuoteText={(text) => chat.setDraft(appendQuote(chat.draft, text))}
                     onRegenerate={() => void chat.regenerate()}
@@ -556,116 +419,21 @@ export function Sessions(props: {
       </main>
 
       <RightSidebar
-        open={rightbarOpen}
+        open={shell.rightbarOpen}
         sessionId={data.selectedId}
-        request={rightbarFile}
-        onClose={() => setRightbarOpen(false)}
+        request={shell.rightbarFile}
+        onClose={() => shell.setRightbarOpen(false)}
       />
 
-      <Sheet open={mutations.inspectorOpen} onOpenChange={mutations.setInspectorOpen}>
-        <SheetContent
-          side="right"
-          title="会话属性"
-          className={styles.inspectorSheet}
-          bodyClassName={styles.sheetBodyFlush}
-        >
-          {inspector}
-        </SheetContent>
-      </Sheet>
-
-      <SessionRenameDialog
-        open={mutations.renameOpen}
-        value={mutations.renameValue}
-        onValueChange={mutations.setRenameValue}
-        onOpenChange={(open) => {
-          if (!open) mutations.closeRename()
-          else mutations.setRenameOpen(true)
-        }}
-        onSave={() => void mutations.saveRename()}
-      />
-
-      <ProjectDialog
-        open={mutations.projectOpen}
-        onOpenChange={mutations.setProjectOpen}
-        onSubmit={(values) => void mutations.createProject(values)}
-      />
-
-      <ProjectDialog
-        open={mutations.editingProject !== null}
-        initial={mutations.editingProject}
-        onOpenChange={(open) => {
-          if (!open) mutations.setEditingProject(null)
-        }}
-        onSubmit={(values) => void mutations.saveProjectEdit(values)}
-      />
-
-      <ProjectRenameDialog
-        value={mutations.projectRename === null ? null : mutations.projectRename.value}
-        onValueChange={(value) =>
-          mutations.setProjectRename(
-            mutations.projectRename === null ? null : { ...mutations.projectRename, value },
-          )
-        }
-        onOpenChange={(open) => {
-          if (!open) mutations.setProjectRename(null)
-        }}
-        onSave={() => void mutations.saveProjectRename()}
-      />
-
-      <AiProductsDialog
-        open={mutations.aiProductsOpen}
-        onOpenChange={mutations.setAiProductsOpen}
-      />
-
-      <SettingsDrawer
-        open={mutations.settingsOpen}
-        tab={mutations.settingsTab}
+      <SessionDialogs
         account={props.account?.user ?? null}
-        email={props.auth.email}
+        authEmail={props.auth.email}
         preferences={props.preferences}
-        onTabChange={mutations.setSettingsTab}
-        onClose={() => mutations.setSettingsOpen(false)}
         onPreferencesChange={props.onPreferencesChange}
-        onProviderSaved={() => mutations.setSettingsOpen(false)}
-        onOpenAssets={() => {
-          mutations.setSettingsOpen(false)
-          mutations.setAssetsOpen(true)
-        }}
-        onSignOut={() => {
-          mutations.setSettingsOpen(false)
-          props.onSignOut()
-        }}
-      />
-
-      <Sheet open={mutations.assetsOpen} onOpenChange={mutations.setAssetsOpen}>
-        <SheetContent side="right" title="扩展管理" className={styles.assetsSheet}>
-          <Suspense fallback={<Spinner className={styles.assetsLoading} />}>
-            {mutations.assetsOpen && <Assets />}
-          </Suspense>
-        </SheetContent>
-      </Sheet>
-
-      <SessionConfigDialog
-        open={mutations.configOpen}
-        detail={data.detail}
-        projects={data.projects}
-        agents={data.agents}
-        onOpenChange={mutations.setConfigOpen}
-        onSaved={(session) => {
-          data.setDetail(session)
-          void data.load()
-        }}
-      />
-
-      <ConfirmDialog
-        open={mutations.confirm !== null}
-        title={mutations.confirm?.title ?? ''}
-        description={mutations.confirm?.description}
-        confirmText={mutations.confirm?.confirmText}
-        onOpenChange={(open) => {
-          if (!open) mutations.setConfirm(null)
-        }}
-        onConfirm={() => void mutations.confirm?.onConfirm()}
+        onSignOut={props.onSignOut}
+        inspector={inspector}
+        data={data}
+        mutations={mutations}
       />
     </div>
   )

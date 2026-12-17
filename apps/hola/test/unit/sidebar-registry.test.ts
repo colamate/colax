@@ -8,6 +8,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { assetPanelEntries, sessionRowActions } from '@/pages/sessions/lib/sidebar-registry'
+import { SESSION_ROW_ACTIONS, SIDEBAR_PANELS } from '@/pages/sessions/plugins/sidebar'
 
 function handlers() {
   return {
@@ -20,10 +21,10 @@ function handlers() {
 }
 
 describe('assetPanelEntries', () => {
-  it('按 order 返回入口并接好打开回调', () => {
+  it('按贡献点顺序返回入口并接好打开回调', () => {
     const onOpenAssets = vi.fn()
     const onOpenAiProducts = vi.fn()
-    const entries = assetPanelEntries({ onOpenAssets, onOpenAiProducts })
+    const entries = assetPanelEntries({ onOpenAssets, onOpenAiProducts }, SIDEBAR_PANELS)
     expect(entries.map((item) => item.id)).toEqual(['extensions', 'ai-products'])
     entries[0]?.onOpen()
     entries[1]?.onOpen()
@@ -34,20 +35,20 @@ describe('assetPanelEntries', () => {
 
 describe('sessionRowActions', () => {
   it('未归档行给出重命名/复制/归档/删除，复制前有分隔线', () => {
-    const actions = sessionRowActions(false, handlers())
+    const actions = sessionRowActions(false, handlers(), SESSION_ROW_ACTIONS)
     expect(actions.map((item) => item.id)).toEqual(['rename', 'copy-id', 'archive', 'delete'])
     expect(actions.find((item) => item.id === 'copy-id')?.separatorBefore).toBe(true)
     expect(actions.find((item) => item.id === 'delete')?.danger).toBe(true)
   })
 
   it('已归档行把归档换成取消归档', () => {
-    const actions = sessionRowActions(true, handlers())
+    const actions = sessionRowActions(true, handlers(), SESSION_ROW_ACTIONS)
     expect(actions.map((item) => item.id)).toEqual(['rename', 'copy-id', 'unarchive', 'delete'])
   })
 
   it('run 透传会话 id 到对应回调', () => {
     const stubs = handlers()
-    const actions = sessionRowActions(false, stubs)
+    const actions = sessionRowActions(false, stubs, SESSION_ROW_ACTIONS)
     actions.find((item) => item.id === 'rename')?.run('s1')
     actions.find((item) => item.id === 'delete')?.run('s2')
     expect(stubs.onRename).toHaveBeenCalledWith('s1')

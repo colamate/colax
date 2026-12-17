@@ -130,6 +130,11 @@ pnpm build
 - v0.28.0 起对话交互补齐：输入区 `/` 斜杠命令补全与 `session/query` 路由、command/compaction/approval/subagent
   语义 notice 卡片、顶层 `subagent.started` / `subagent.finished` 活动徽标、zh/en 基础 i18n 与语言偏好、
   本地 steering 队列，以及消息右键复制/引用；设置抽屉新增「对话能力」分区说明命令与审批策略。
+- v0.29.0 起前端具备客户端插件内核：`widgets/plugins` 提供类型化贡献点、注册表与 React hook，
+  `pages/sessions/plugins/` 注册侧栏面板、会话行菜单、设置分区、斜杠命令与消息右键菜单；
+  `App` 通过 `PluginProvider` 注入。会话页拆出 `SessionSidebar` / `SessionDialogs` /
+  `useWorkspaceShell` / `useSessionPolling`，`chat-frame.ts` 承接 SSE 帧合并，Server 侧
+  `chat.notices.ts` / `chat.content.ts` / `chat.history.ts` 承接原 `chat.service.ts` 的辅助职责。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
