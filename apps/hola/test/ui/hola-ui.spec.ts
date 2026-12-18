@@ -315,6 +315,43 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('会话面板：展示环境与后台任务状态、耗时与可展开输出', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '会话面板回归')
+    createdSessionIds.push(sessionId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    const append = async (type: string, payload: Record<string, unknown>): Promise<void> => {
+      const response = await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+        headers,
+        data: { type, payload },
+      })
+      expect(response.status()).toBe(201)
+    }
+    await append('chat/tool-call', {
+      callId: 'job-1',
+      name: 'job_start',
+      arguments: '{"label":"跑测试"}',
+    })
+    await append('chat/tool-result', {
+      callId: 'job-1',
+      output: 'all green',
+      isError: false,
+    })
+
+    await page.goto(`/?session_id=${sessionId}`)
+    await page.getByTestId('session-panel-toggle').click()
+    const panel = page.getByTestId('session-panel')
+    await expect(panel).toBeVisible()
+    await expect(page.getByTestId('session-panel-environment')).toContainText('工作区')
+    const job = page.getByTestId('job-item')
+    await expect(job).toContainText('跑测试')
+    await expect(job.getByTestId('job-status')).toContainText('已完成')
+    await expect(job.getByTestId('job-duration')).toContainText(/ms|s/)
+    await job.getByTestId('job-output').locator('summary').click()
+    await expect(job.getByTestId('job-output')).toContainText('all green')
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+  })
+
   test('子代理活动：会话属性抽屉展示运行中与完成状态并刷新为最新', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '子代理活动回归')
     createdSessionIds.push(sessionId)

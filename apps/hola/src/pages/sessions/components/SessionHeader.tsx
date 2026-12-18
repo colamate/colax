@@ -10,6 +10,7 @@ import type { ReactElement } from 'react'
 import {
   Archive,
   Copy,
+  LayoutList,
   Link2,
   Menu,
   MoreHorizontal,
@@ -49,6 +50,8 @@ export function SessionHeader(props: {
   onRename: () => void
   onOpenConfig: () => void
   onConfigureModel: () => void
+  sessionPanelOpen: boolean
+  onToggleSessionPanel: () => void
   rightbarOpen: boolean
   onToggleRightbar: () => void
   onOpenInspector: () => void
@@ -112,6 +115,23 @@ export function SessionHeader(props: {
               {props.activityLabel}
             </Badge>
           )}
+        {props.selectable && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="iconSm"
+                aria-label="会话面板"
+                aria-expanded={props.sessionPanelOpen}
+                data-testid="session-panel-toggle"
+                onClick={props.onToggleSessionPanel}
+              >
+                <LayoutList />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>会话面板</TooltipContent>
+          </Tooltip>
+        )}
         {props.selectable && (
           <Tooltip>
             <TooltipTrigger asChild>

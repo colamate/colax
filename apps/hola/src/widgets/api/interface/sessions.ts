@@ -100,6 +100,17 @@ export interface ChatNotice {
   readonly subagentId?: string
 }
 
+export interface BackgroundJob {
+  readonly id: string
+  readonly name: string
+  readonly label?: string
+  readonly status: 'running' | 'done' | 'error'
+  readonly startedAt: string
+  readonly finishedAt?: string
+  readonly durationMs?: number
+  readonly output?: string
+}
+
 export interface SubagentSummary {
   readonly id: string
   readonly title: string
