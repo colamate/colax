@@ -51,6 +51,7 @@ import { QuestionPanel } from './components/QuestionPanel'
 import { GoalPanel } from './components/GoalPanel'
 import { FeedbackDialog } from './components/FeedbackDialog'
 import { useSessionFeedback } from './module/chat/useSessionFeedback'
+import { useSessionSubagents } from './module/chat/useSessionSubagents'
 import type { FeedbackRating } from './lib/feedback'
 import styles from './sessions.module.css'
 
@@ -89,6 +90,7 @@ export function Sessions(props: {
     running: sessionRunning,
     defaultPermission: props.preferences.defaultPermission,
   })
+  const subagents = useSessionSubagents(data.selectedId, chat.messages.length, sessionRunning)
   const mutations = useSessionMutations({ data, chat })
   useSidebarShortcuts({
     onNewSession: () => mutations.newChat(),
@@ -217,6 +219,7 @@ export function Sessions(props: {
       detail={data.detail}
       projects={data.projects}
       agents={data.agents}
+      subagents={subagents}
       onConfig={() => mutations.setConfigOpen(true)}
       onArchive={() => void mutations.toggleArchive()}
       onDelete={() => data.selected !== null && mutations.confirmDelete([data.selected.id])}

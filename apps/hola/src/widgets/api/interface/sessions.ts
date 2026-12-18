@@ -96,6 +96,16 @@ export interface ChatNotice {
   readonly files?: readonly DeliverableFile[]
   /** 显式交付文件；仅 kind=deliverables 时存在。 */
   readonly delivered?: readonly DeliverableFile[]
+  /** 子代理子会话 id；仅 kind=subagent 时存在。 */
+  readonly subagentId?: string
+}
+
+export interface SubagentSummary {
+  readonly id: string
+  readonly title: string
+  readonly status: 'running' | 'done' | 'error'
+  readonly detail?: string
+  readonly updatedAt: string
 }
 
 /** 消息反馈记录（只写日志事件，不进入模型上下文）。 */

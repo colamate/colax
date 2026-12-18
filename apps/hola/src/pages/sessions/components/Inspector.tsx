@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
   Trash2,
   User,
+  Bot,
 } from 'lucide-react'
 
 import { Badge } from '@/widgets/ui/badge'
@@ -28,7 +29,11 @@ import { Separator } from '@/widgets/ui/separator'
 import { cx } from '@/widgets/lib/cx'
 import type { AgentItem } from '../../../widgets/api/interface/assets'
 import type { ProjectItem } from '../../../widgets/api/interface/projects'
-import type { SessionDetail, SessionItem } from '../../../widgets/api/interface/sessions'
+import type {
+  SessionDetail,
+  SessionItem,
+  SubagentSummary,
+} from '../../../widgets/api/interface/sessions'
 import { useProviders } from '../module/data/provider-store'
 import { sessionModelView, sessionStatusView } from '../lib/session-content'
 import { KIND_LABELS } from '../lib/ui-text'
@@ -41,6 +46,7 @@ export function Inspector(props: {
   detail: SessionDetail | null
   projects: ProjectItem[]
   agents: AgentItem[]
+  subagents?: readonly SubagentSummary[]
   onConfig: () => void
   onArchive: () => void
   onDelete: () => void
@@ -120,6 +126,39 @@ export function Inspector(props: {
           </div>
         )}
       </InspectorSection>
+
+      {(props.subagents ?? []).length > 0 && (
+        <InspectorSection title="子代理" icon={<Bot />}>
+          <ul className={styles.subagents} data-testid="subagent-list">
+            {(props.subagents ?? []).map((item) => (
+              <li key={item.id} className={styles.subagentRow} data-testid="subagent-item">
+                <div className={styles.subagentText}>
+                  <span className={styles.subagentTitle}>{item.title}</span>
+                  <span className={styles.subagentId}>
+                    {item.detail ?? `会话 ${item.id.slice(0, 8)}`}
+                  </span>
+                </div>
+                <Badge
+                  variant={
+                    item.status === 'running'
+                      ? 'secondary'
+                      : item.status === 'error'
+                        ? 'destructive'
+                        : 'outline'
+                  }
+                  data-testid="subagent-status"
+                >
+                  {item.status === 'running'
+                    ? '运行中'
+                    : item.status === 'error'
+                      ? '失败'
+                      : '已完成'}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        </InspectorSection>
+      )}
 
       <InspectorSection title="附件" icon={<Folder />}>
         {props.detail === null || props.detail.attachments.length === 0 ? (

@@ -315,6 +315,42 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('子代理活动：会话属性抽屉展示运行中与完成状态并刷新为最新', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '子代理活动回归')
+    createdSessionIds.push(sessionId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    const append = async (payload: Record<string, unknown>): Promise<void> => {
+      const response = await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+        headers,
+        data: { type: 'chat/notice', payload },
+      })
+      expect(response.status()).toBe(201)
+    }
+    await append({
+      kind: 'subagent',
+      status: 'running',
+      title: '子代理运行中',
+      subagentId: 'child-abcdef123456',
+    })
+    await append({
+      kind: 'subagent',
+      status: 'done',
+      title: '子代理已结束',
+      detail: 'local · done',
+      subagentId: 'child-abcdef123456',
+    })
+
+    await page.goto(`/?session_id=${sessionId}`)
+    await page.getByRole('button', { name: '更多操作' }).click()
+    await page.getByRole('menuitem', { name: '会话属性' }).click()
+    const panel = page.getByTestId('subagent-list')
+    await expect(panel).toBeVisible()
+    const item = page.getByTestId('subagent-item')
+    await expect(item).toHaveCount(1)
+    await expect(item).toContainText('子代理已结束')
+    await expect(item.getByTestId('subagent-status')).toContainText('已完成')
+  })
+
   test('交付物卡片：变更文件行数展示，点击文件与正文行内代码打开右侧栏审阅', async ({
     page,
     request,
