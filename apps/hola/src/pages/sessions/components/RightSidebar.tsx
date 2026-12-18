@@ -12,6 +12,7 @@ import {
   File,
   Folder,
   FolderOpen,
+  Globe,
   ListChecks,
   RefreshCw,
   X,
@@ -32,6 +33,7 @@ import type {
 } from '../../../widgets/api/interface/workspace'
 import { describe } from '../../../widgets/lib/describe-error'
 import { cx } from '../../../widgets/lib/cx'
+import { normalizeBrowserUrl } from '../lib/browser-url'
 import styles from './RightSidebar.module.css'
 
 interface FilesTab {
@@ -50,10 +52,16 @@ interface PlanTab {
   readonly title: '计划'
 }
 
-type Tab = FilesTab | PreviewTab | PlanTab
+interface BrowserTab {
+  readonly key: 'browser'
+  readonly title: '浏览器'
+}
+
+type Tab = FilesTab | PreviewTab | PlanTab | BrowserTab
 
 const FILES_TAB: FilesTab = { key: 'files', title: '文件' }
 const PLAN_TAB: PlanTab = { key: 'plan', title: '计划' }
+const BROWSER_TAB: BrowserTab = { key: 'browser', title: '浏览器' }
 
 const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
   pending: '待审阅',
@@ -63,7 +71,7 @@ const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
 }
 
 function isPreview(tab: Tab): tab is PreviewTab {
-  return tab.key !== 'files' && tab.key !== 'plan'
+  return tab.key !== 'files' && tab.key !== 'plan' && tab.key !== 'browser'
 }
 
 function mediaPreviewKind(path: string): 'image' | 'pdf' | null {
@@ -108,7 +116,13 @@ export function RightSidebar(props: {
   const [searchMatches, setSearchMatches] = useState<WorkspaceSearchMatch[] | null>(null)
   const [searchError, setSearchError] = useState<string | null>(null)
   const [searchLoading, setSearchLoading] = useState(false)
+  const [browserInput, setBrowserInput] = useState('')
+  const [browserHistory, setBrowserHistory] = useState<string[]>([])
+  const [browserIndex, setBrowserIndex] = useState(-1)
+  const [browserFrameKey, setBrowserFrameKey] = useState(0)
+  const [browserError, setBrowserError] = useState<string | null>(null)
   const codeRef = useRef<HTMLDivElement>(null)
+  const browserUrl = browserIndex >= 0 ? (browserHistory[browserIndex] ?? '') : ''
 
   const sessionId = props.sessionId
 
@@ -305,6 +319,42 @@ export function RightSidebar(props: {
     }
   }
 
+  const openBrowser = (): void => {
+    setTabs((current) =>
+      current.some((tab) => tab.key === 'browser') ? current : [...current, BROWSER_TAB],
+    )
+    setActiveKey('browser')
+  }
+
+  const navigateBrowser = (input: string): void => {
+    const result = normalizeBrowserUrl(input)
+    if (!result.ok) {
+      setBrowserError(result.message)
+      return
+    }
+    setBrowserError(null)
+    setTabs((current) =>
+      current.some((tab) => tab.key === 'browser') ? current : [...current, BROWSER_TAB],
+    )
+    setActiveKey('browser')
+    setBrowserHistory((current) => {
+      const next = [...current.slice(0, browserIndex + 1), result.url]
+      setBrowserIndex(next.length - 1)
+      return next
+    })
+    setBrowserInput(result.url)
+    setBrowserFrameKey((key) => key + 1)
+  }
+
+  const stepBrowser = (delta: number): void => {
+    const next = browserIndex + delta
+    if (next < 0 || next >= browserHistory.length) return
+    setBrowserIndex(next)
+    setBrowserInput(browserHistory[next] ?? '')
+    setBrowserError(null)
+    setBrowserFrameKey((key) => key + 1)
+  }
+
   const closeTab = (key: string): void => {
     if (key === 'files') return
     setTabs((current) => current.filter((tab) => tab.key !== key))
@@ -374,7 +424,15 @@ export function RightSidebar(props: {
               className={styles.tabButton}
               onClick={() => setActiveKey(tab.key)}
             >
-              {tab.key === 'files' ? <Folder /> : tab.key === 'plan' ? <ListChecks /> : <File />}
+              {tab.key === 'files' ? (
+                <Folder />
+              ) : tab.key === 'plan' ? (
+                <ListChecks />
+              ) : tab.key === 'browser' ? (
+                <Globe />
+              ) : (
+                <File />
+              )}
               <span>{tab.title}</span>
             </button>
             {tab.key !== 'files' && (
@@ -390,6 +448,14 @@ export function RightSidebar(props: {
           </div>
         ))}
         <div className={styles.tabActions}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="打开浏览器" onClick={openBrowser}>
+                <Globe />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>内嵌浏览器</TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="收起右侧边栏" onClick={props.onClose}>
@@ -512,6 +578,72 @@ export function RightSidebar(props: {
                 <p className={styles.empty}>目录为空</p>
               )}
             </div>
+          )}
+        </div>
+      ) : activeTab.key === 'browser' ? (
+        <div className={styles.browser} data-testid="workspace-browser">
+          <div className={styles.browserBar}>
+            <Button
+              variant="ghost"
+              size="iconSm"
+              aria-label="后退"
+              disabled={browserIndex <= 0}
+              onClick={() => stepBrowser(-1)}
+            >
+              ←
+            </Button>
+            <Button
+              variant="ghost"
+              size="iconSm"
+              aria-label="前进"
+              disabled={browserIndex >= browserHistory.length - 1}
+              onClick={() => stepBrowser(1)}
+            >
+              →
+            </Button>
+            <Button
+              variant="ghost"
+              size="iconSm"
+              aria-label="刷新浏览器"
+              disabled={browserUrl === ''}
+              onClick={() => setBrowserFrameKey((key) => key + 1)}
+            >
+              <RefreshCw />
+            </Button>
+            <input
+              className={styles.browserInput}
+              aria-label="浏览器地址"
+              data-testid="workspace-browser-url"
+              placeholder="输入 http(s) 地址，回车打开"
+              value={browserInput}
+              onChange={(event) => setBrowserInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  navigateBrowser(browserInput)
+                }
+              }}
+            />
+            <Button variant="outline" size="sm" onClick={() => navigateBrowser(browserInput)}>
+              打开
+            </Button>
+          </div>
+          {browserError !== null && (
+            <p className={styles.errorText} data-testid="workspace-browser-error" role="alert">
+              {browserError}
+            </p>
+          )}
+          <p className={styles.browserNote}>内嵌页面在沙箱 iframe 中运行，不注入宿主脚本或权限。</p>
+          {browserUrl !== '' && (
+            <iframe
+              key={browserFrameKey}
+              className={styles.browserFrame}
+              data-testid="workspace-browser-frame"
+              title="内嵌浏览器"
+              src={browserUrl}
+              sandbox="allow-scripts allow-forms allow-popups"
+              referrerPolicy="no-referrer"
+            />
           )}
         </div>
       ) : activeTab.key === 'plan' ? (

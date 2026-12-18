@@ -183,6 +183,8 @@ pnpm build
 - v0.44.0 起右侧栏工作台：`searchWorkspace` / `readWorkspaceRaw` 提供工作区全文搜索与媒体原始字节
   （`/workspace/search`、`/workspace/raw`，路径限定工作区内）；文件视图支持搜索结果打开预览，
   Markdown 按文档渲染、图片/PDF 走鉴权 blob 预览。
+- v0.45.0 起右侧栏内嵌浏览器：`lib/browser-url.ts` 校验并规范化 http/https 地址（拒绝危险协议与凭据），
+  右侧栏「浏览器」标签提供前进/后退/刷新与沙箱 iframe（不注入宿主权限）。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
