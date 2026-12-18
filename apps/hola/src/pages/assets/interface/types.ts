@@ -13,11 +13,30 @@ export type AssetTab = 'agents' | 'skills' | 'mcps' | 'plugins'
 
 export type AssetKind = 'skill' | 'mcp' | 'agent'
 
+export type PluginConfigValue = string | boolean
+
+export interface PluginConfigField {
+  readonly key: string
+  readonly label: string
+  readonly kind: 'text' | 'number' | 'boolean' | 'select'
+  readonly placeholder?: string
+  readonly description?: string
+  readonly defaultValue: PluginConfigValue
+  readonly options?: readonly { readonly value: string; readonly label: string }[]
+  readonly required?: boolean
+  readonly min?: number
+  readonly max?: number
+}
+
 export interface MarketPlugin {
   id: string
   name: string
   description: string
   category: string
+  version: string
+  author: string
+  permissions: readonly string[]
+  configFields: readonly PluginConfigField[]
 }
 
 export interface AssetFormValues {

@@ -196,6 +196,10 @@ pnpm build
 - v0.49.0 起支持会话置顶：`hola_sessions.pinned`（迁移 0013），`PATCH /sessions/:id` 接受 `pinned`，
   列表按 `pinned DESC, updatedAt DESC` 排序；仅切换置顶不改写 `updatedAt`，行菜单新增「置顶会话 / 取消置顶」，
   客户端分组同步置顶优先。
+- v0.50.0 起扩展管理插件市场升级为插件中心：`pages/assets/lib/plugin-catalog.ts` 提供目录版本/作者/权限/
+  动态配置字段与校验；Plugin 页签支持搜索分类、带配置表单的安装、回填配置编辑、启停开关与确认卸载，
+  配置存于 registry Skill `config`；已安装插件不再混入 Skills 列表。新增插件目录单测、registry 配置 API 测试
+  与插件市场 Playwright 用例。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

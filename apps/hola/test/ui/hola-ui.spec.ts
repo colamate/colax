@@ -262,6 +262,101 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await item.getByTestId('automation-delete').click()
     await expect(page.getByTestId('automation-item')).toHaveCount(0)
   })
+  test('插件市场：搜索分类、安装配置校验、更新、启停与卸载', async ({ page, request }) => {
+    await page.getByRole('button', { name: '扩展管理' }).click()
+    await expect(page.getByRole('heading', { name: '扩展管理' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Plugin' }).click()
+
+    const search = page.getByRole('textbox', { name: '搜索插件' })
+    await search.fill('检索')
+    await expect(page.getByTestId('plugin-card-web-search')).toBeVisible()
+    await expect(page.getByTestId('plugin-card-git-review')).toHaveCount(0)
+    await expect(page.getByText('筛选出 1 / 4 个插件')).toBeVisible()
+
+    await search.fill('')
+    await page.getByRole('button', { name: '办公', exact: true }).click()
+    await expect(page.getByTestId('plugin-card-meeting-notes')).toBeVisible()
+    await expect(page.getByTestId('plugin-card-web-search')).toHaveCount(0)
+    await page.getByRole('button', { name: '全部', exact: true }).click()
+
+    const card = page.getByTestId('plugin-card-web-search')
+    await card.getByRole('button', { name: '安装' }).click()
+    const dialog = page.getByTestId('plugin-config-dialog')
+    await expect(dialog).toBeVisible()
+    const endpoint = dialog.getByRole('textbox', { name: '检索服务地址' })
+    await endpoint.fill('')
+    await dialog.getByRole('button', { name: '安装' }).click()
+    await expect(dialog.getByRole('alert')).toHaveText('检索服务地址不能为空')
+
+    await endpoint.fill('https://search.example.test/v1')
+    await dialog.getByLabel('每次检索条数').fill('50')
+    await dialog.getByRole('button', { name: '安装' }).click()
+    await expect(dialog.getByRole('alert')).toHaveText('每次检索条数不能大于 20')
+
+    await dialog.getByLabel('每次检索条数').fill('8')
+    await dialog.getByRole('button', { name: '安装' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(card).toContainText('已安装')
+
+    const auth = { authorization: `Bearer ${account!.accessToken}` }
+    const readPlugin = async (): Promise<Record<string, unknown> | undefined> => {
+      const response = await request.get(`${API_URL}/openbot/assets/skills`, { headers: auth })
+      expect(response.ok()).toBe(true)
+      const body = (await response.json()) as {
+        skills: Array<{
+          name: string
+          source: string
+          enabled: boolean
+          config: Record<string, unknown> | null
+        }>
+      }
+      return body.skills.find((skill) => skill.name === 'plugin-web-search') as
+        Record<string, unknown> | undefined
+    }
+    await expect
+      .poll(async () => {
+        const skill = await readPlugin()
+        return skill?.config
+      })
+      .toMatchObject({
+        pluginId: 'web-search',
+        displayName: '网页检索',
+        endpoint: 'https://search.example.test/v1',
+        maxResults: 8,
+      })
+
+    await card.getByRole('button', { name: '配置' }).click()
+    const configureDialog = page.getByTestId('plugin-config-dialog')
+    await expect(configureDialog).toContainText('配置 网页检索')
+    await expect(configureDialog.getByRole('textbox', { name: '检索服务地址' })).toHaveValue(
+      'https://search.example.test/v1',
+    )
+    await configureDialog
+      .getByRole('textbox', { name: '检索服务地址' })
+      .fill('https://updated.example.test/v1')
+    await configureDialog.getByLabel('每次检索条数').fill('5')
+    await configureDialog.getByRole('button', { name: '保存配置' }).click()
+    await expect(configureDialog).toHaveCount(0)
+    await expect
+      .poll(async () => (await readPlugin())?.config)
+      .toMatchObject({ endpoint: 'https://updated.example.test/v1', maxResults: 5 })
+
+    await card.getByRole('switch', { name: '启用 网页检索' }).click()
+    await expect(card).toContainText('已停用')
+    await expect.poll(async () => (await readPlugin())?.enabled).toBe(false)
+    await card.getByRole('switch', { name: '启用 网页检索' }).click()
+    await expect(card).toContainText('已安装')
+    await expect.poll(async () => (await readPlugin())?.enabled).toBe(true)
+
+    await card.getByRole('button', { name: '卸载 网页检索' }).click()
+    await page.getByRole('button', { name: '卸载', exact: true }).click()
+    await expect(card).toContainText('未安装')
+    await expect(card.getByRole('button', { name: '安装' })).toBeVisible()
+    await expect.poll(async () => await readPlugin()).toBeUndefined()
+    await page.getByRole('tab', { name: 'Skills' }).click()
+    await expect(page.getByText('plugin-web-search')).toHaveCount(0)
+  })
+
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
     // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。
     await page.getByRole('button', { name: '视图选项' }).click()
