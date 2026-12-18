@@ -50,6 +50,7 @@ import {
   getSession,
   listEvents,
   listSessions,
+  searchSessions,
   setSessionPlanMode,
   updateSession,
 } from '../../../widgets/session/session.service.js'
@@ -74,6 +75,11 @@ const WorkspaceSearchQuerySchema = z.object({
   q: z.string().trim().min(1).max(200),
 })
 
+const SessionSearchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(200),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+})
+
 const WorkspaceTerminalSchema = z.object({
   command: z
     .string()
@@ -92,6 +98,12 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
   app.get('/', async (request) => {
     const query = parseInput(ListSessionsQuerySchema, request.query)
     const sessions = await listSessions(ownerIdOf(request), query)
+    return { sessions: await decorateSessionRuntime(sessions) }
+  })
+
+  app.get('/search', async (request) => {
+    const query = parseInput(SessionSearchQuerySchema, request.query)
+    const sessions = await searchSessions(ownerIdOf(request), query.q, query.limit)
     return { sessions: await decorateSessionRuntime(sessions) }
   })
 

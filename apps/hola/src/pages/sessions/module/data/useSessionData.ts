@@ -108,6 +108,7 @@ export function useSessionData(): {
   const [collapsed, setCollapsed] = useState(() => readSidebarCollapsed())
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [searchResults, setSearchResults] = useState<SessionItem[] | null>(null)
   const [selectedId, setSelectedIdState] = useState<string | null>(() =>
     readSessionIdFromSearch(window.location.search),
   )
@@ -250,9 +251,33 @@ export function useSessionData(): {
   }, [projects, sessions, selectedId])
 
   const groups = useMemo(() => {
-    const filtered = filterSessions(sessions, projects, searchQuery, archiveFilter)
+    const source = searchResults ?? sessions
+    const filtered = filterSessions(source, projects, '', archiveFilter)
     return groupSessions(filtered, projects, view)
-  }, [sessions, projects, view, searchQuery, archiveFilter])
+  }, [sessions, searchResults, projects, view, archiveFilter])
+
+  useEffect(() => {
+    const term = searchQuery.trim()
+    if (term === '') {
+      setSearchResults(null)
+      return undefined
+    }
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      api
+        .searchSessions(term, 40)
+        .then((result) => {
+          if (!cancelled) setSearchResults(result.sessions)
+        })
+        .catch((caught: unknown) => {
+          if (!cancelled) setError(describe(caught))
+        })
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [searchQuery, setError])
   const selected =
     sessions.find((item) => item.id === selectedId) ??
     (detail !== null && detail.id === selectedId ? detail : null)

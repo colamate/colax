@@ -207,6 +207,8 @@ pnpm build
   通过共享 `session.clone.ts` 复制锚点前的历史、上传文件（重映射 id）、附件与成员到新分支会话，
   源会话保持不变；Hola 用户消息新增「编辑消息」入口，原消息位置展开编辑框并可取消/重新发送，
   提交后选中分支并流式发送编辑后的文本（不消耗输入框草稿）。
+- v0.53.0 起支持会话搜索：`GET /sessions/search?q=...` 按标题与聊天消息内容全文搜索，
+  结果附带 `searchMatch` 命中片段；Hola 侧栏搜索框防抖请求服务端并按消息内容过滤会话。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

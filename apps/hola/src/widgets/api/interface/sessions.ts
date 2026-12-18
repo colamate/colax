@@ -47,6 +47,11 @@ export interface SessionItem {
   readonly updatedAt: string
   /** 运行时状态：正在生成 / 最近一次失败 / 空闲。 */
   readonly runtimeState?: SessionRuntimeState
+  /** 全文搜索命中信息；仅搜索结果中存在。 */
+  readonly searchMatch?: {
+    readonly eventId: number
+    readonly snippet: string
+  } | null
   /** 最近一次失败的用户可读原因；仅 error 时有值。 */
   readonly lastError?: string | null
 }

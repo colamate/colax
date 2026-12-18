@@ -89,6 +89,7 @@ Authorization: Bearer <accessToken>
 | POST   | `/sessions/batch-delete` | 批量软删除 `{ ids: string[] }` → `{ deleted, ids }`；不属于本人的 id 静默忽略                                                                                        |
 | GET    | `/sessions/:id/events`   | 事件日志（仅本人）                                                                                                                                                   |
 | POST   | `/sessions/:id/events`   | 追加事件 `{ type, payload }`，seq 自动递增（仅本人）                                                                                                                 |
+| GET    | `/sessions/search`       | 全文搜索 `{ q, limit? }`，按标题与聊天消息内容返回会话及 `searchMatch` 命中片段（仅本人）                                                                            |
 | POST   | `/sessions/:id/branch`   | 以 `{ beforeEventId }` 指向的 `chat/user` 事件为锚点创建分支会话：只复制锚点前历史、附件与成员，源会话不变；返回 `201 { session }`（仅本人）                         |
 
 - 未传 `workspaceDir` 的会话会在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）
