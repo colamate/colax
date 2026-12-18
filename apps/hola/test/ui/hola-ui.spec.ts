@@ -315,6 +315,42 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('快捷键：⌘+/ 打开参考面板，搜索、录制覆盖、冲突提示与恢复默认', async ({ page }) => {
+    await page.keyboard.press('Meta+/')
+    const dialog = page.getByTestId('shortcuts-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId('shortcut-row')).toHaveCount(5)
+    await expect(page.getByTestId('fixed-shortcut-row')).toHaveCount(4)
+
+    const search = page.getByLabel('搜索快捷键')
+    await search.fill('搜索会话')
+    await expect(page.getByTestId('shortcut-row')).toHaveCount(1)
+    await search.fill('')
+
+    await page.getByTestId('shortcut-record-search').click()
+    await page.keyboard.press('Alt+Meta+J')
+    const stored = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('colax.hola.shortcuts.v1') ?? '{}'),
+    )
+    expect(stored.search).toEqual({ key: 'j', mod: true, alt: true, shift: false })
+
+    await page.getByTestId('shortcut-record-toggle-sidebar').click()
+    await page.keyboard.press('Alt+Meta+J')
+    await expect(page.getByTestId('shortcuts-error')).toContainText('冲突')
+    await page.keyboard.press('Escape')
+
+    await page.getByTestId('shortcuts-reset-all').click()
+    expect(await page.evaluate(() => localStorage.getItem('colax.hola.shortcuts.v1'))).toBe('{}')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByLabel('消息输入框')).toBeVisible()
+
+    await page.keyboard.press('Alt+Meta+J')
+    await expect(page.getByLabel('消息输入框')).toBeVisible()
+    await page.keyboard.press('Alt+Meta+K')
+    await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toBeVisible()
+  })
+
   test('会话面板：展示环境与后台任务状态、耗时与可展开输出', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '会话面板回归')
     createdSessionIds.push(sessionId)

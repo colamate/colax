@@ -175,6 +175,9 @@ pnpm build
 - v0.41.0 起会话面板与后台任务：`chat.jobs.ts` 聚合 job/background 工具事件为后台任务
   （状态/耗时/输出），`GET /openbot/chat/sessions/:id/jobs` 提供列表；页头新增会话面板开关，
   `SessionPanel` 展示环境、子代理与后台任务分区，`useSessionJobs` 在消息变化/运行中刷新。
+- v0.42.0 起快捷键体系：`lib/shortcuts.ts` 管理动作目录、默认键位与 `colax.hola.shortcuts.v1` 覆盖，
+  `useSidebarShortcuts` 读取生效键位并支持 `⌘/`；`ShortcutsDialog` 提供搜索、录制、冲突提示、恢复默认与
+  固定输入动作只读展示，会话头「更多操作 → 快捷键」也可打开。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

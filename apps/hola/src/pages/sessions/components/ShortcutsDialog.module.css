@@ -1,0 +1,78 @@
+/* Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.content {
+  width: min(calc(var(--content-w) * 0.72), 92vw);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.toolbar > :first-child {
+  flex: 1;
+  min-width: 180px;
+}
+
+.error {
+  font-size: var(--fs-sm);
+  color: var(--c-danger);
+}
+
+.list {
+  display: flex;
+  max-height: 260px;
+  flex-direction: column;
+  gap: var(--sp-1);
+  overflow: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1) var(--sp-2);
+}
+
+.row:hover {
+  background: var(--c-hover);
+}
+
+.label {
+  min-width: 0;
+  flex: 1;
+  font-size: var(--fs-sm);
+  color: var(--c-fg);
+}
+
+.kbd {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-xs);
+  background: var(--c-sunken);
+  padding: var(--sp-0) var(--sp-1-5);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.readonly,
+.fixedTitle {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.fixedTitle {
+  font-weight: 600;
+}
