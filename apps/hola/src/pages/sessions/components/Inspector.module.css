@@ -212,3 +212,39 @@
   line-height: var(--lh-body);
   color: var(--c-fg-2);
 }
+
+.subagents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subagentRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.subagentText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.subagentTitle {
+  font-size: var(--fs-sm);
+  color: var(--c-fg);
+}
+
+.subagentId {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}

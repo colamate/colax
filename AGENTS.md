@@ -170,6 +170,8 @@ pnpm build
 - v0.39.0 起交付物：`chat.deliverables.ts` 从写/编辑/交付类工具调用统计变更与交付文件，回合结束写
   `chat/notice`（`kind=deliverables`）；`DeliverablesCard` 展示路径与增删行数，点击文件或正文行内代码
   文件引用在右侧栏打开审阅。
+- v0.40.0 起子代理活动：subagent notice 带 `subagentId`，`GET /openbot/chat/sessions/:id/subagents`
+  聚合 started/finished 为最新状态列表；前端 `useSessionSubagents` 拉取并在会话属性抽屉「子代理」分区展示。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

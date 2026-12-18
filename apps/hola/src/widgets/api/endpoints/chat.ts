@@ -16,6 +16,7 @@ import type {
   MessageFeedback,
   PendingQuestionInfo,
   QuestionAnswer,
+  SubagentSummary,
 } from '../interface/sessions'
 import { postChatStream, request } from '../lib/client'
 
@@ -91,6 +92,13 @@ export const chatApi = {
       undefined,
       onFrame,
       signal,
+    )
+  },
+
+  listSubagents(id: string): Promise<{ subagents: SubagentSummary[] }> {
+    return request<{ subagents: SubagentSummary[] }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/subagents`,
+      { method: 'GET' },
     )
   },
 

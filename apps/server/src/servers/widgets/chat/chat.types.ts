@@ -46,6 +46,8 @@ export interface ChatNotice {
   files?: readonly DeliverableFile[]
   /** 显式交付文件路径；仅 kind=deliverables 时存在。 */
   delivered?: readonly DeliverableFile[]
+  /** 子代理子会话 id；仅 kind=subagent 时存在。 */
+  subagentId?: string
 }
 
 /** 用户消息携带的已上传附件引用。 */

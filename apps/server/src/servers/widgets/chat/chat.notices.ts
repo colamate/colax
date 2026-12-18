@@ -68,18 +68,22 @@ export function noticeFromEvent(type: string, rawData: unknown): ChatNotice | nu
   }
   if (type === 'subagent/descriptor') {
     const name = str(data, 'name') || str(data, 'label') || str(data, 'description')
+    const subagentId = str(data, 'childSessionId') || str(data, 'sessionId') || str(data, 'id')
     return {
       kind: 'subagent',
       status: 'running',
       title: name === '' ? '子代理运行中' : `子代理：${name}`,
+      ...(subagentId === '' ? {} : { subagentId }),
     }
   }
   if (type === 'subagent/settled') {
+    const subagentId = str(data, 'childSessionId') || str(data, 'sessionId') || str(data, 'id')
     return {
       kind: 'subagent',
       status: 'done',
       title: '子代理已结束',
       detail: str(data, 'outcome') || undefined,
+      ...(subagentId === '' ? {} : { subagentId }),
     }
   }
   return null
@@ -107,6 +111,7 @@ export function subagentNotice(
       status: 'running',
       title: '子代理运行中',
       detail: child === '' ? undefined : `会话 ${child.slice(0, 8)}`,
+      ...(child === '' ? {} : { subagentId: child }),
     }
   }
   if (method === 'subagent.finished') {
@@ -119,6 +124,7 @@ export function subagentNotice(
       status: failed ? 'error' : 'done',
       title: failed ? '子代理运行失败' : '子代理已结束',
       ...(detail === '' ? {} : { detail }),
+      ...(child === '' ? {} : { subagentId: child }),
     }
   }
   return null
