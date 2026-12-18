@@ -21,6 +21,7 @@ import { decorateSessionRuntime } from '../../../widgets/chat/chat-status.js'
 import {
   AppendEventSchema,
   BatchDeleteSessionsSchema,
+  BranchSessionSchema,
   CreateSessionSchema,
   GoalStatusSchema,
   ListSessionsQuerySchema,
@@ -33,6 +34,7 @@ import {
 } from '../../../widgets/session/session.schemas.js'
 import { readSessionFile, saveSessionFile } from '../../../widgets/session/session.files.js'
 import { forkSession } from '../../../widgets/session/session.fork.js'
+import { branchSession } from '../../../widgets/session/session.branch.js'
 import { exportSession } from '../../../widgets/chat/chat.export.js'
 import {
   clearSessionGoal,
@@ -108,6 +110,13 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
   app.post('/:id/fork', async (request, reply) => {
     const { id } = request.params as { id: string }
     const session = await forkSession(ownerIdOf(request), id)
+    return reply.code(201).send({ session })
+  })
+
+  app.post('/:id/branch', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const input = parseInput(BranchSessionSchema, request.body)
+    const session = await branchSession(ownerIdOf(request), id, input.beforeEventId)
     return reply.code(201).send({ session })
   })
 

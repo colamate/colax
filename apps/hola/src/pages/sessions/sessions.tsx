@@ -57,7 +57,8 @@ import { useSessionJobs } from './module/chat/useSessionJobs'
 import { SessionPanel } from './components/SessionPanel'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
 import type { FeedbackRating } from './lib/feedback'
-import type { SessionExportFormat } from '../../widgets/api/interface/sessions'
+import type { ChatMessage, SessionExportFormat } from '../../widgets/api/interface/sessions'
+import { canEditMessage, normalizeEditText } from './lib/message-edit'
 import styles from './sessions.module.css'
 
 /**
@@ -86,6 +87,11 @@ export function Sessions(props: {
   } | null>(null)
   const [sessionPanelOpen, setSessionPanelOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [editing, setEditing] = useState<{
+    readonly messageId: number
+    readonly text: string
+    readonly submitting: boolean
+  } | null>(null)
   const feedback = useSessionFeedback(data.selectedId)
   const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
   // 后端运行状态同时驱动输入门禁与实时进度轮询。
@@ -157,6 +163,41 @@ export function Sessions(props: {
 
   // 本地流式与后端运行任一成立，都视为「这一轮还没结束」，避免误标已完成。
   const sessionLive = chat.streaming || sessionRunning
+
+  // 切换会话或开始新一轮时退出编辑态，避免把旧消息锚点发到新会话。
+  useEffect(() => {
+    setEditing(null)
+  }, [data.selectedId])
+  useEffect(() => {
+    if (sessionLive) setEditing(null)
+  }, [sessionLive])
+
+  const beginEdit = (message: ChatMessage): void => {
+    if (sessionLive || !canEditMessage(message)) return
+    setEditing({ messageId: message.id, text: message.text, submitting: false })
+  }
+
+  const changeEdit = (text: string): void => {
+    setEditing((current) => (current === null ? null : { ...current, text }))
+  }
+
+  const cancelEdit = (): void => {
+    if (editing?.submitting === true) return
+    setEditing(null)
+  }
+
+  const submitEdit = async (): Promise<void> => {
+    if (editing === null || editing.submitting || data.selectedId === null) return
+    const text = normalizeEditText(editing.text)
+    if (text === null) return
+    const target = editing
+    setEditing({ ...target, submitting: true })
+    const ok = await chat.editAndResend(data.selectedId, target.messageId, text)
+    setEditing((current) => {
+      if (current === null || current.messageId !== target.messageId) return current
+      return ok ? null : { ...current, submitting: false }
+    })
+  }
   // 已落库消息叠加实时增量；切换会话后即便 SSE 已断开也能继续看到流式内容。
   const threadMessages = useMemo(
     () => mergeLiveMessages(chat.messages, chat.live),
@@ -509,6 +550,12 @@ export function Sessions(props: {
                     onCopyText={(text) => void copyText(text)}
                     onQuoteText={(text) => chat.setDraft(appendQuote(chat.draft, text))}
                     onRegenerate={() => void chat.regenerate()}
+                    canEdit={!sessionLive}
+                    editingMessage={editing}
+                    onEditUser={beginEdit}
+                    onEditChange={changeEdit}
+                    onEditCancel={cancelEdit}
+                    onEditSubmit={() => void submitEdit()}
                     onFeedback={(rating) => setFeedbackTarget({ rating })}
                     feedbackFor={feedback.ratingFor}
                   />

@@ -59,6 +59,14 @@ export const sessionsApi = {
     })
   },
 
+  /** 从指定用户消息之前创建编辑分支并返回新会话；源会话保持不变。 */
+  branchSession(id: string, beforeEventId: number): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>(`/sessions/${encodeURIComponent(id)}/branch`, {
+      method: 'POST',
+      body: JSON.stringify({ beforeEventId }),
+    })
+  },
+
   deleteSession(id: string): Promise<void> {
     return request<void>(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },

@@ -23,6 +23,7 @@ import type {
 import type { PermissionPresetId } from '../../../../common/config/permissions'
 import type { AttachmentDraft } from '../../interface/types'
 import { finishStreaming } from '../../lib/chat-stream'
+import { normalizeEditText } from '../../lib/message-edit'
 import { createSteeringQueue } from '../../lib/steering-queue'
 import { applyChatFrame } from './chat-frame'
 import { useChatApprovals } from './useChatApprovals'
@@ -81,6 +82,8 @@ export function useChatStream(options: {
   answerQuestion: (questionId: string, answers: readonly QuestionAnswer[]) => Promise<void>
   holdQuestion: (questionId: string) => Promise<void>
   send: (textOverride?: string) => Promise<void>
+  /** 以指定用户消息为锚点创建分支会话，并在分支中发送编辑后的文本。 */
+  editAndResend: (sourceId: string, beforeEventId: number, textOverride: string) => Promise<boolean>
   stopGeneration: () => Promise<void>
   regenerate: () => Promise<void>
 } {
@@ -224,15 +227,16 @@ export function useChatStream(options: {
       setAtBottom(true)
       return
     }
-    setHasMoreHistory(false)
-    setNextCursor(null)
-    setLoadingOlder(false)
     scrollAnchorRef.current = null
     if (consumeSkipHistory(selectedId)) {
-      // 新建会话：消息已在本地（乐观用户消息 + 流式回复），跳过一次拉取。
+      // 新建会话或编辑分支：消息已在本地（乐观用户消息或预取的分支历史），
+      // 保留分支预取的分页游标，跳过一次拉取。
       setHistoryLoading(false)
       return
     }
+    setHasMoreHistory(false)
+    setNextCursor(null)
+    setLoadingOlder(false)
     void loadHistory(selectedId)
   }, [selectedId, consumeSkipHistory, loadHistory])
 
@@ -296,7 +300,11 @@ export function useChatStream(options: {
     applyChatFrame(frame, { setMessages, setError, setStreaming, setStopped })
   }
 
-  const send = async (textOverride?: string, queued?: { messageId: number }): Promise<void> => {
+  const send = async (
+    textOverride?: string,
+    queued?: { messageId: number },
+    sendOptions?: { targetSessionId?: string; preserveDraft?: boolean; skipAttachments?: boolean },
+  ): Promise<void> => {
     const text = (textOverride ?? draftApi.draft).trim()
     if (readiness.state === 'unconfigured') {
       setError(readiness.message)
@@ -304,7 +312,11 @@ export function useChatStream(options: {
     }
     if (text === '') return
     // 运行中提交的后续输入进入本地 steering 队列，待当前轮结束后按序发送。
-    if (queued === undefined && (streaming || running)) {
+    if (
+      queued === undefined &&
+      sendOptions?.targetSessionId === undefined &&
+      (streaming || running)
+    ) {
       const messageId = -Date.now() - Math.random()
       steeringQueueRef.current.enqueue(text, messageId)
       draftApi.setDraft('')
@@ -323,18 +335,21 @@ export function useChatStream(options: {
     setFailedPrompt(null)
     const controller = new AbortController()
     const draftTarget = draftApi.pendingChat ?? { projectId: null, workspaceDir: null }
-    if (queued === undefined) draftApi.setDraft('')
+    if (queued === undefined && sendOptions?.preserveDraft !== true) draftApi.setDraft('')
     setError(null)
     setStopped(false)
     setStreaming(true)
     stickRef.current = true
     setAtBottom(true)
-    const localAttachments: ChatAttachment[] = draftApi.pendingAttachments.map((item) => ({
-      name: item.name,
-      kind: item.kind,
-      ...(item.size === undefined ? {} : { size: item.size }),
-      ...(item.previewUrl === undefined ? {} : { previewUrl: item.previewUrl }),
-    }))
+    const skipAttachments = sendOptions?.skipAttachments === true
+    const localAttachments: ChatAttachment[] = skipAttachments
+      ? []
+      : draftApi.pendingAttachments.map((item) => ({
+          name: item.name,
+          kind: item.kind,
+          ...(item.size === undefined ? {} : { size: item.size }),
+          ...(item.previewUrl === undefined ? {} : { previewUrl: item.previewUrl }),
+        }))
     setMessages((current) =>
       queued !== undefined
         ? current.map((item) => (item.id === queued.messageId ? { ...item, pending: false } : item))
@@ -350,7 +365,7 @@ export function useChatStream(options: {
           ],
     )
 
-    let sessionId = selectedId
+    let sessionId = sendOptions?.targetSessionId ?? selectedIdRef.current
     try {
       if (sessionId === null) {
         const result = await api.createSession({
@@ -371,7 +386,7 @@ export function useChatStream(options: {
         throw new Error('会话尚未创建')
       }
       let attachmentRefs: ChatAttachment[] = []
-      if (draftApi.pendingAttachments.length > 0) {
+      if (!skipAttachments && draftApi.pendingAttachments.length > 0) {
         const uploaded = await uploadPendingAttachments(sessionId, draftApi.pendingAttachments)
         const existing = (detail?.attachments ?? []).map((item) => ({
           name: item.name,
@@ -429,6 +444,60 @@ export function useChatStream(options: {
         }
       }
     }
+  }
+
+  /**
+   * 编辑重发：先以源消息为锚点创建分支并预取其历史，再切到分支流式发送新文本。
+   * 分支创建/历史预取失败时保留编辑态并把错误写入会话横幅；流式失败由 send 统一收口。
+   *
+   * @param sourceId 源会话 id
+   * @param beforeEventId 目标用户消息事件 id
+   * @param textOverride 编辑后的文本
+   * @returns 分支是否已创建并开始发送
+   */
+  const editAndResend = async (
+    sourceId: string,
+    beforeEventId: number,
+    textOverride: string,
+  ): Promise<boolean> => {
+    const text = normalizeEditText(textOverride)
+    if (text === null || streaming || running) return false
+    if (selectedIdRef.current !== sourceId) return false
+    if (readiness.state === 'unconfigured') {
+      setError(readiness.message)
+      return false
+    }
+    let branch: SessionDetail
+    let history: Awaited<ReturnType<typeof api.listChatMessages>>
+    try {
+      const branched = await api.branchSession(sourceId, beforeEventId)
+      branch = branched.session
+      history = await api.listChatMessages(branch.id)
+    } catch (caught: unknown) {
+      setError(describe(caught))
+      return false
+    }
+    // 让仍在途的源会话历史请求失效，避免返回后覆盖分支消息。
+    messageSeq.current += 1
+    steeringQueueRef.current.clear()
+    setFailedPrompt(null)
+    setError(null)
+    setStopped(false)
+    setLive(null)
+    setMessages(history.messages)
+    setHasMoreHistory(history.hasMore)
+    setNextCursor(history.nextCursor)
+    setHistoryLoading(false)
+    setLoadingOlder(false)
+    scrollAnchorRef.current = null
+    selectedIdRef.current = branch.id
+    claimCreatedSession(branch)
+    void send(text, undefined, {
+      targetSessionId: branch.id,
+      preserveDraft: true,
+      skipAttachments: true,
+    })
+    return true
   }
 
   const stopGeneration = async (): Promise<void> => {
@@ -517,6 +586,7 @@ export function useChatStream(options: {
     answerQuestion: questions.answerQuestion,
     holdQuestion: questions.holdQuestion,
     send,
+    editAndResend,
     stopGeneration,
     regenerate,
   }

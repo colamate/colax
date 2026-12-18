@@ -94,6 +94,11 @@ export const SessionExportQuerySchema = z.object({
   format: z.enum(['markdown', 'json']).optional(),
 })
 
+/** 从指定用户消息之前创建分支；事件 id 必须属于源会话。 */
+export const BranchSessionSchema = z.object({
+  beforeEventId: z.number().int().positive(),
+})
+
 export const ListSessionsQuerySchema = z.object({
   status: SessionStatusSchema.optional(),
   projectId: z.string().uuid().optional(),

@@ -203,6 +203,10 @@ pnpm build
 - v0.51.0 起支持会话导出：`GET /sessions/:id/export?format=markdown|json` 循环读取全部聊天事件，
   按归属校验后输出 Markdown 或结构化 JSON（含标题、元数据、计划、思考、工具、通知与交付物）并带下载头；
   会话头与会话行菜单新增「导出会话」弹窗（格式切换、预览、复制、下载），`/export [markdown|json]` 为本地命令。
+- v0.52.0 起支持消息编辑重发：`POST /sessions/:id/branch` 以 `chat/user` 事件为锚点，
+  通过共享 `session.clone.ts` 复制锚点前的历史、上传文件（重映射 id）、附件与成员到新分支会话，
+  源会话保持不变；Hola 用户消息新增「编辑消息」入口，原消息位置展开编辑框并可取消/重新发送，
+  提交后选中分支并流式发送编辑后的文本（不消耗输入框草稿）。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

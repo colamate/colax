@@ -7,17 +7,12 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { and, asc, eq, isNull } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 
 import { db } from '../../common/database/client.js'
-import {
-  holaSessionAgents,
-  holaSessionAttachments,
-  holaSessionEvents,
-  holaSessionFiles,
-  holaSessions,
-} from '../../common/database/schema.js'
+import { holaSessions } from '../../common/database/schema.js'
 import { notFound } from '../../common/libs/app-error.js'
+import { copySessionContents } from './session.clone.js'
 import { getSession } from './session.service.js'
 
 /**
@@ -60,81 +55,7 @@ export async function forkSession(ownerId: string, sourceId: string) {
       planDocument: null,
       planStatus: null,
     })
-
-    const events = await tx
-      .select()
-      .from(holaSessionEvents)
-      .where(eq(holaSessionEvents.sessionId, sourceId))
-      .orderBy(asc(holaSessionEvents.id))
-    if (events.length > 0) {
-      await tx.insert(holaSessionEvents).values(
-        events.map((event) => ({
-          sessionId: newId,
-          seq: event.seq,
-          type: event.type,
-          payload: event.payload,
-          createdAt: event.createdAt,
-        })),
-      )
-    }
-
-    const files = await tx
-      .select()
-      .from(holaSessionFiles)
-      .where(eq(holaSessionFiles.sessionId, sourceId))
-    const fileIdMap = new Map<string, string>()
-    if (files.length > 0) {
-      await tx.insert(holaSessionFiles).values(
-        files.map((file) => {
-          const id = randomUUID()
-          fileIdMap.set(file.id, id)
-          return {
-            id,
-            sessionId: newId,
-            name: file.name,
-            mimeType: file.mimeType,
-            size: file.size,
-            content: file.content,
-          }
-        }),
-      )
-    }
-
-    const attachments = await tx
-      .select()
-      .from(holaSessionAttachments)
-      .where(eq(holaSessionAttachments.sessionId, sourceId))
-    if (attachments.length > 0) {
-      await tx.insert(holaSessionAttachments).values(
-        attachments.map((attachment) => {
-          const fileId = attachment.path.startsWith('file:')
-            ? attachment.path.slice('file:'.length)
-            : null
-          const mapped =
-            fileId !== null && fileIdMap.has(fileId)
-              ? `file:${fileIdMap.get(fileId) ?? fileId}`
-              : attachment.path
-          return {
-            id: randomUUID(),
-            sessionId: newId,
-            name: attachment.name,
-            path: mapped,
-            kind: attachment.kind,
-            size: attachment.size,
-          }
-        }),
-      )
-    }
-
-    const members = await tx
-      .select({ agentId: holaSessionAgents.agentId })
-      .from(holaSessionAgents)
-      .where(eq(holaSessionAgents.sessionId, sourceId))
-    if (members.length > 0) {
-      await tx
-        .insert(holaSessionAgents)
-        .values(members.map((member) => ({ sessionId: newId, agentId: member.agentId })))
-    }
+    await copySessionContents(tx, sourceId, newId)
   })
   return getSession(ownerId, newId)
 }
