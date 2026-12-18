@@ -1,0 +1,48 @@
+/**
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+import type {
+  AutomationDraft,
+  AutomationItem,
+  AutomationPatch,
+  AutomationRunItem,
+} from '../interface/automations'
+import { request } from '../lib/client'
+
+/** 自动化任务接口：CRUD、暂停/恢复与手动触发。 */
+export const automationsApi = {
+  listAutomations(): Promise<{ automations: AutomationItem[] }> {
+    return request<{ automations: AutomationItem[] }>('/openbot/automations', { method: 'GET' })
+  },
+
+  createAutomation(input: AutomationDraft): Promise<{ automation: AutomationItem }> {
+    return request<{ automation: AutomationItem }>('/openbot/automations', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  updateAutomation(id: string, patch: AutomationPatch): Promise<{ automation: AutomationItem }> {
+    return request<{ automation: AutomationItem }>(
+      `/openbot/automations/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify(patch) },
+    )
+  },
+
+  deleteAutomation(id: string): Promise<void> {
+    return request<void>(`/openbot/automations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  runAutomation(id: string): Promise<{ automation: AutomationItem; run: AutomationRunItem }> {
+    return request<{ automation: AutomationItem; run: AutomationRunItem }>(
+      `/openbot/automations/${encodeURIComponent(id)}/run`,
+      { method: 'POST' },
+    )
+  },
+}

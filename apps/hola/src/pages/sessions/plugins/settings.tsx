@@ -5,10 +5,21 @@
  * Write By: AI
  */
 
-import { AppWindow, Blocks, Boxes, Info, Plug, Puzzle, Settings, UserRound } from 'lucide-react'
+import {
+  AppWindow,
+  Blocks,
+  Boxes,
+  CalendarClock,
+  Info,
+  Plug,
+  Puzzle,
+  Settings,
+  UserRound,
+} from 'lucide-react'
 
 import type { PluginDefinition, SettingsSectionContribution } from '@/widgets/plugins'
 import { AboutPanel } from '../components/settings/AboutPanel'
+import { AutomationsPanel } from '../components/settings/AutomationsPanel'
 import { AccountPanel } from '../components/settings/AccountPanel'
 import { AppearancePanel } from '../components/settings/AppearancePanel'
 import { CapabilitiesPanel } from '../components/settings/CapabilitiesPanel'
@@ -75,6 +86,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionContribution[] = [
     icon: Blocks,
     component: ExtensionsPanel,
     order: 600,
+  },
+  {
+    point: 'settings.section',
+    id: 'automations',
+    label: '自动化任务',
+    icon: CalendarClock,
+    component: AutomationsPanel,
+    order: 650,
   },
   {
     point: 'settings.section',

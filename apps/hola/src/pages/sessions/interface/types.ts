@@ -52,6 +52,7 @@ export type SettingsTab =
   | 'providers'
   | 'models'
   | 'extensions'
+  | 'automations'
   | 'programs'
   | 'about'
 

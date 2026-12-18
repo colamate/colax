@@ -187,6 +187,9 @@ pnpm build
   右侧栏「浏览器」标签提供前进/后退/刷新与沙箱 iframe（不注入宿主权限）。
 - v0.46.0 起支持会话分叉：`POST /sessions/:id/fork` 事务复制元数据、事件历史、上传文件与附件并重映射文件 id；
   会话行菜单新增「分叉会话」动作，分叉后刷新列表并选中副本。
+- v0.47.0 起支持自动化任务：`hola_automations` / `hola_automation_runs` 表（迁移 0012），
+  `/openbot/automations` 提供列表/创建/更新/删除/手动触发，应用内 30 秒扫描到期任务并记录运行；
+  设置抽屉新增「自动化任务」分区，可创建规则、立即运行、暂停/恢复与删除。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
