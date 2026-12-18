@@ -48,6 +48,7 @@ export function SessionRow(props: {
   onCheck(id: string, on?: boolean): void
   onRename(id: string): void
   onCopyId(id: string): void
+  onFork(id: string): void
   onArchive(id: string): void
   onUnarchive(id: string): void
   onDelete(id: string): void
@@ -71,6 +72,7 @@ export function SessionRow(props: {
     {
       onRename: props.onRename,
       onCopyId: props.onCopyId,
+      onFork: props.onFork,
       onArchive: props.onArchive,
       onUnarchive: props.onUnarchive,
       onDelete: props.onDelete,

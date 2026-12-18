@@ -51,6 +51,7 @@ export interface LeftSiderProps {
   onDeleteSession: (id: string) => void
   onRenameSession: (id: string) => void
   onCopySession: (id: string) => void
+  onForkSession: (id: string) => void
   onArchiveSession: (id: string) => void
   onUnarchiveSession: (id: string) => void
   onRenameProject: (project: ProjectItem) => void
@@ -138,6 +139,7 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         onDeleteSession={props.onDeleteSession}
         onRenameSession={props.onRenameSession}
         onCopySession={props.onCopySession}
+        onForkSession={props.onForkSession}
         onArchiveSession={props.onArchiveSession}
         onUnarchiveSession={props.onUnarchiveSession}
         onRenameProject={props.onRenameProject}

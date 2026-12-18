@@ -185,6 +185,8 @@ pnpm build
   Markdown 按文档渲染、图片/PDF 走鉴权 blob 预览。
 - v0.45.0 起右侧栏内嵌浏览器：`lib/browser-url.ts` 校验并规范化 http/https 地址（拒绝危险协议与凭据），
   右侧栏「浏览器」标签提供前进/后退/刷新与沙箱 iframe（不注入宿主权限）。
+- v0.46.0 起支持会话分叉：`POST /sessions/:id/fork` 事务复制元数据、事件历史、上传文件与附件并重映射文件 id；
+  会话行菜单新增「分叉会话」动作，分叉后刷新列表并选中副本。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

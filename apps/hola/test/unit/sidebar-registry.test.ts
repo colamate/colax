@@ -14,6 +14,7 @@ function handlers() {
   return {
     onRename: vi.fn(),
     onCopyId: vi.fn(),
+    onFork: vi.fn(),
     onArchive: vi.fn(),
     onUnarchive: vi.fn(),
     onDelete: vi.fn(),
@@ -36,14 +37,26 @@ describe('assetPanelEntries', () => {
 describe('sessionRowActions', () => {
   it('未归档行给出重命名/复制/归档/删除，复制前有分隔线', () => {
     const actions = sessionRowActions(false, handlers(), SESSION_ROW_ACTIONS)
-    expect(actions.map((item) => item.id)).toEqual(['rename', 'copy-id', 'archive', 'delete'])
+    expect(actions.map((item) => item.id)).toEqual([
+      'rename',
+      'copy-id',
+      'fork',
+      'archive',
+      'delete',
+    ])
     expect(actions.find((item) => item.id === 'copy-id')?.separatorBefore).toBe(true)
     expect(actions.find((item) => item.id === 'delete')?.danger).toBe(true)
   })
 
   it('已归档行把归档换成取消归档', () => {
     const actions = sessionRowActions(true, handlers(), SESSION_ROW_ACTIONS)
-    expect(actions.map((item) => item.id)).toEqual(['rename', 'copy-id', 'unarchive', 'delete'])
+    expect(actions.map((item) => item.id)).toEqual([
+      'rename',
+      'copy-id',
+      'fork',
+      'unarchive',
+      'delete',
+    ])
   })
 
   it('run 透传会话 id 到对应回调', () => {

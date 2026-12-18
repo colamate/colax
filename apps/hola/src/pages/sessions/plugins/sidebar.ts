@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { Archive, Blocks, Copy, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
+import { Archive, Blocks, Copy, GitBranch, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 
 import type {
   PluginDefinition,
@@ -53,6 +53,14 @@ export const SESSION_ROW_ACTIONS: readonly SessionRowActionContribution[] = [
     action: 'onCopyId',
     separatorBefore: true,
     order: 200,
+  },
+  {
+    point: 'session.row.action',
+    id: 'fork',
+    icon: GitBranch,
+    label: '分叉会话',
+    action: 'onFork',
+    order: 250,
   },
   {
     point: 'session.row.action',

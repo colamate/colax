@@ -65,6 +65,7 @@ export function useSessionMutations(options: {
   confirmDeleteActive: () => void
   confirmDeleteProject: (project: ProjectItem) => void
   copySessionId: (id: string) => void
+  forkSession: (id: string) => Promise<void>
   archiveSession: (id: string) => Promise<void>
   unarchiveSession: (id: string) => Promise<void>
   toggleArchive: () => Promise<void>
@@ -248,6 +249,19 @@ export function useSessionMutations(options: {
     }
   }
 
+  /** 分叉会话：复制事件历史与附件后选中新会话。 */
+  const forkSession = async (id: string): Promise<void> => {
+    try {
+      const result = await api.forkSession(id)
+      await data.load()
+      data.setSelectedId(result.session.id)
+      chat.resetForSelect()
+      toast.success('已分叉会话')
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
   /** 从行菜单恢复已归档会话。 */
   const unarchiveSession = async (id: string): Promise<void> => {
     try {
@@ -360,6 +374,7 @@ export function useSessionMutations(options: {
     confirmDeleteActive,
     confirmDeleteProject,
     copySessionId,
+    forkSession,
     archiveSession,
     unarchiveSession,
     toggleArchive,
