@@ -13,6 +13,8 @@ import { SESSION_ROW_ACTIONS, SIDEBAR_PANELS } from '@/pages/sessions/plugins/si
 function handlers() {
   return {
     onRename: vi.fn(),
+    onPin: vi.fn(),
+    onUnpin: vi.fn(),
     onCopyId: vi.fn(),
     onFork: vi.fn(),
     onArchive: vi.fn(),
@@ -35,10 +37,11 @@ describe('assetPanelEntries', () => {
 })
 
 describe('sessionRowActions', () => {
-  it('未归档行给出重命名/复制/归档/删除，复制前有分隔线', () => {
-    const actions = sessionRowActions(false, handlers(), SESSION_ROW_ACTIONS)
+  it('未归档行给出重命名/置顶/复制/归档/删除，复制前有分隔线', () => {
+    const actions = sessionRowActions({ archived: false }, handlers(), SESSION_ROW_ACTIONS)
     expect(actions.map((item) => item.id)).toEqual([
       'rename',
+      'pin',
       'copy-id',
       'fork',
       'archive',
@@ -49,9 +52,10 @@ describe('sessionRowActions', () => {
   })
 
   it('已归档行把归档换成取消归档', () => {
-    const actions = sessionRowActions(true, handlers(), SESSION_ROW_ACTIONS)
+    const actions = sessionRowActions({ archived: true }, handlers(), SESSION_ROW_ACTIONS)
     expect(actions.map((item) => item.id)).toEqual([
       'rename',
+      'pin',
       'copy-id',
       'fork',
       'unarchive',
@@ -59,12 +63,30 @@ describe('sessionRowActions', () => {
     ])
   })
 
+  it('已置顶行把置顶换成取消置顶', () => {
+    const actions = sessionRowActions(
+      { archived: false, pinned: true },
+      handlers(),
+      SESSION_ROW_ACTIONS,
+    )
+    expect(actions.map((item) => item.id)).toEqual([
+      'rename',
+      'unpin',
+      'copy-id',
+      'fork',
+      'archive',
+      'delete',
+    ])
+  })
+
   it('run 透传会话 id 到对应回调', () => {
     const stubs = handlers()
-    const actions = sessionRowActions(false, stubs, SESSION_ROW_ACTIONS)
+    const actions = sessionRowActions({ archived: false }, stubs, SESSION_ROW_ACTIONS)
     actions.find((item) => item.id === 'rename')?.run('s1')
     actions.find((item) => item.id === 'delete')?.run('s2')
+    actions.find((item) => item.id === 'pin')?.run('s3')
     expect(stubs.onRename).toHaveBeenCalledWith('s1')
     expect(stubs.onDelete).toHaveBeenCalledWith('s2')
+    expect(stubs.onPin).toHaveBeenCalledWith('s3')
   })
 })

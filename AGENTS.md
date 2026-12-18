@@ -193,6 +193,9 @@ pnpm build
 - v0.48.0 起右侧栏新增终端：`POST /sessions/:id/workspace/terminal` 在会话工作区内执行非交互 shell 命令
   （15 秒超时、64KB 输出上限、委托 `realpath` 限制越界目录），返回 stdout/stderr/退出码/耗时；
   右侧栏「终端」标签支持命令历史、输出与退出码展示，切换会话重置。
+- v0.49.0 起支持会话置顶：`hola_sessions.pinned`（迁移 0013），`PATCH /sessions/:id` 接受 `pinned`，
+  列表按 `pinned DESC, updatedAt DESC` 排序；仅切换置顶不改写 `updatedAt`，行菜单新增「置顶会话 / 取消置顶」，
+  客户端分组同步置顶优先。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

@@ -13,6 +13,8 @@ export interface GroupableSession {
   readonly title: string
   readonly projectId: string | null
   readonly updatedAt: string
+  /** 置顶标记：置顶会话优先于按时间排序的普通会话。 */
+  readonly pinned?: boolean
   /** 归档状态缺省时按进行中处理，保证旧调用方无需改动。 */
   readonly status?: 'active' | 'archived'
   /** 会话绑定的供应商类型；缺省表示跟随默认。 */
@@ -42,13 +44,19 @@ export interface SessionGroup<T extends GroupableSession = GroupableSession> {
 }
 
 function newestFirst<T extends GroupableSession>(sessions: readonly T[]): T[] {
-  return [...sessions].sort(
-    (left, right) => new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime(),
-  )
+  return [...sessions].sort((left, right) => {
+    const pinnedDelta = Number(right.pinned === true) - Number(left.pinned === true)
+    if (pinnedDelta !== 0) return pinnedDelta
+    return new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
+  })
 }
 
 function latest(group: SessionGroup): number {
   return group.sessions[0] === undefined ? 0 : new Date(group.sessions[0].updatedAt).getTime()
+}
+
+function hasPinned(group: SessionGroup): boolean {
+  return group.sessions.some((session) => session.pinned === true)
 }
 
 /**
@@ -142,6 +150,8 @@ export function groupSessions<T extends GroupableSession>(
   }
   // groups 是上面新建的局部数组，原地排序不会影响调用方数据。
   return groups.sort((left, right) => {
+    const pinnedDelta = Number(hasPinned(right)) - Number(hasPinned(left))
+    if (pinnedDelta !== 0) return pinnedDelta
     const byTime = latest(right) - latest(left)
     return byTime !== 0 ? byTime : left.label.localeCompare(right.label, 'zh-CN')
   })

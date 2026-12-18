@@ -5,7 +5,18 @@
  * Write By: AI
  */
 
-import { Archive, Blocks, Copy, GitBranch, Pencil, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  Blocks,
+  Copy,
+  GitBranch,
+  Pencil,
+  Pin,
+  PinOff,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 
 import type {
   PluginDefinition,
@@ -44,6 +55,24 @@ export const SESSION_ROW_ACTIONS: readonly SessionRowActionContribution[] = [
     label: '重命名',
     action: 'onRename',
     order: 100,
+  },
+  {
+    point: 'session.row.action',
+    id: 'pin',
+    icon: Pin,
+    label: '置顶会话',
+    action: 'onPin',
+    when: ({ pinned }) => !pinned,
+    order: 150,
+  },
+  {
+    point: 'session.row.action',
+    id: 'unpin',
+    icon: PinOff,
+    label: '取消置顶',
+    action: 'onUnpin',
+    when: ({ pinned }) => pinned,
+    order: 150,
   },
   {
     point: 'session.row.action',

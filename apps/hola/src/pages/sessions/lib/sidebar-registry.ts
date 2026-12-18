@@ -67,21 +67,28 @@ export type SessionRowActionHandlers = Record<
   (id: string) => void
 >
 
+/** 会话行菜单上下文：归档与置顶状态决定条件菜单项。 */
+export interface SessionRowActionContext {
+  readonly archived: boolean
+  readonly pinned?: boolean
+}
+
 /**
  * 组装会话行“更多”菜单（已按贡献点顺序排好，含分隔线标记）。
  *
- * @param archived 该行是否已归档，用于过滤带 `when` 条件的条目
+ * @param context 该行的归档/置顶状态，用于过滤带 `when` 条件的条目
  * @param handlers 行操作回调，由浏览器注入
  * @param actions `session.row.action` 贡献点条目
  * @returns 有序的菜单项（含可直接调用的 `run`）
  */
 export function sessionRowActions(
-  archived: boolean,
+  context: SessionRowActionContext,
   handlers: SessionRowActionHandlers,
   actions: readonly SessionRowActionContribution[],
 ): Array<SessionRowAction & { run: (id: string) => void }> {
+  const resolved = { archived: context.archived, pinned: context.pinned ?? false }
   return actions
-    .filter((action) => action.when === undefined || action.when({ archived }))
+    .filter((action) => action.when === undefined || action.when(resolved))
     .map((action) => ({
       id: action.id,
       icon: action.icon,

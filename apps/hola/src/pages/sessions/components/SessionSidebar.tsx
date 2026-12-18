@@ -68,6 +68,8 @@ export function SessionSidebar(props: {
       onDeleteSession={(id) => mutations.confirmDelete([id])}
       onRenameSession={(id) => mutations.openRename(id)}
       onCopySession={(id) => mutations.copySessionId(id)}
+      onPinSession={(id) => void mutations.pinSession(id, true)}
+      onUnpinSession={(id) => void mutations.pinSession(id, false)}
       onForkSession={(id) => void mutations.forkSession(id)}
       onArchiveSession={(id) => void mutations.archiveSession(id)}
       onUnarchiveSession={(id) => void mutations.unarchiveSession(id)}

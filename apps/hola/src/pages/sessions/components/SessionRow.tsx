@@ -7,7 +7,7 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Archive, CircleAlert, MoreHorizontal, RotateCcw } from 'lucide-react'
+import { Archive, CircleAlert, MoreHorizontal, Pin, RotateCcw } from 'lucide-react'
 
 import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
@@ -47,6 +47,8 @@ export function SessionRow(props: {
   onSelect(id: string): void
   onCheck(id: string, on?: boolean): void
   onRename(id: string): void
+  onPin(id: string): void
+  onUnpin(id: string): void
   onCopyId(id: string): void
   onFork(id: string): void
   onArchive(id: string): void
@@ -65,12 +67,15 @@ export function SessionRow(props: {
     providers,
   )
   const archived = props.item.status === 'archived'
+  const pinned = props.item.pinned === true
   const runtime = sessionRuntimeView(props.item.runtimeState, props.item.lastError)
   const rowActionContributions = useContributions('session.row.action')
   const menuActions = sessionRowActions(
-    archived,
+    { archived, pinned },
     {
       onRename: props.onRename,
+      onPin: props.onPin,
+      onUnpin: props.onUnpin,
       onCopyId: props.onCopyId,
       onFork: props.onFork,
       onArchive: props.onArchive,
@@ -144,6 +149,11 @@ export function SessionRow(props: {
         title={`${props.item.title} · ${model.combined} · ${formatSessionTime(props.item.updatedAt)}`}
       >
         <span className={styles.titleWrap}>
+          {pinned && (
+            <span className={styles.pinIcon} title="已置顶">
+              <Pin />
+            </span>
+          )}
           <MarqueeTitle title={props.item.title} />
           {archived && (
             <Badge variant={status.variant} className={styles.archivedBadge}>

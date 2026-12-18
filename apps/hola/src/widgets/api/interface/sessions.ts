@@ -24,6 +24,8 @@ export interface SessionItem {
   readonly id: string
   readonly title: string
   readonly status: 'active' | 'archived'
+  /** 是否置顶；置顶会话在侧栏中优先展示。 */
+  readonly pinned?: boolean
   readonly providerKind: string | null
   readonly model: string | null
   readonly reasoningEffort: string | null

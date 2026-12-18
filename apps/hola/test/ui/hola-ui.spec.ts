@@ -480,6 +480,25 @@ test.describe('AC-06 消息完成用时', () => {
     await expect(page.getByTestId('workspace-terminal-entry')).toHaveCount(3)
   })
 
+  test('会话置顶：行菜单置顶后显示置顶标识，取消置顶恢复菜单', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '置顶回归会话')
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+
+    const row = page.locator('.wgt-SessionRow').filter({ hasText: '置顶回归会话' })
+    await expect(row).toBeVisible()
+    await row.hover()
+    await row.getByRole('button', { name: '更多操作 置顶回归会话' }).click()
+    await page.getByRole('menuitem', { name: '置顶会话' }).click()
+    await expect(row.locator('[title="已置顶"]')).toBeVisible()
+
+    await row.hover()
+    await row.getByRole('button', { name: '更多操作 置顶回归会话' }).click()
+    await expect(page.getByRole('menuitem', { name: '取消置顶' })).toBeVisible()
+    await page.getByRole('menuitem', { name: '取消置顶' }).click()
+    await expect(row.locator('[title="已置顶"]')).toHaveCount(0)
+  })
+
   test('快捷键：⌘+/ 打开参考面板，搜索、录制覆盖、冲突提示与恢复默认', async ({ page }) => {
     await page.keyboard.press('Meta+/')
     const dialog = page.getByTestId('shortcuts-dialog')

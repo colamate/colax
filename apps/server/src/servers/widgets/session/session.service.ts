@@ -118,7 +118,7 @@ export async function listSessions(ownerId: string, query: ListInput = {}) {
     .select()
     .from(holaSessions)
     .where(and(...conditions))
-    .orderBy(desc(holaSessions.updatedAt))
+    .orderBy(desc(holaSessions.pinned), desc(holaSessions.updatedAt))
 
   // 旧数据（修复前创建）仍停在默认标题；用首条用户消息补齐，避免历史里一直显示「新对话」。
   for (const row of rows) {
@@ -319,16 +319,21 @@ export async function setSessionPermissionPreset(
 }
 
 export async function updateSession(ownerId: string, sessionId: string, input: UpdateInput) {
-  await ownedSession(ownerId, sessionId)
+  const current = await ownedSession(ownerId, sessionId)
   await assertProjectRef(ownerId, input.projectId)
   if (input.agentIds !== undefined) {
     await assertAgentRefs(ownerId, input.agentIds)
   }
 
+  // 只切换置顶不应改写 updatedAt，否则取消置顶会把旧会话顶到列表最前面。
+  const onlyPinned = input.pinned !== undefined && Object.keys(input).length === 1
+
   // 只替换成员/附件的 PATCH 没有标量列可写；空 `.set({})` 会让 drizzle 抛错并变成 500。
   const sessionPatch = {
+    ...(onlyPinned ? { updatedAt: current.updatedAt } : {}),
     ...(input.title !== undefined ? { title: input.title } : {}),
     ...(input.status !== undefined ? { status: input.status } : {}),
+    ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
     ...(input.providerKind !== undefined ? { providerKind: input.providerKind } : {}),
     ...(input.model !== undefined ? { model: input.model } : {}),
     ...(input.reasoningEffort !== undefined ? { reasoningEffort: input.reasoningEffort } : {}),
