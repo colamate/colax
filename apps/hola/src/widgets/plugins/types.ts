@@ -31,7 +31,14 @@ export interface SidebarPanelContribution extends ContributionBase {
 
 /** 会话行“更多”菜单动作的处理器键，由会话外壳注入实现。 */
 export type SessionRowActionHandlerKey =
-  'onRename' | 'onCopyId' | 'onFork' | 'onArchive' | 'onUnarchive' | 'onDelete'
+  | 'onRename'
+  | 'onPin'
+  | 'onUnpin'
+  | 'onCopyId'
+  | 'onFork'
+  | 'onArchive'
+  | 'onUnarchive'
+  | 'onDelete'
 
 /** 会话行“更多”菜单项；`when` 决定当前行是否展示。 */
 export interface SessionRowActionContribution extends ContributionBase {
@@ -41,7 +48,7 @@ export interface SessionRowActionContribution extends ContributionBase {
   readonly action: SessionRowActionHandlerKey
   readonly danger?: boolean
   readonly separatorBefore?: boolean
-  readonly when?: (context: { archived: boolean }) => boolean
+  readonly when?: (context: { archived: boolean; pinned: boolean }) => boolean
 }
 
 /** 设置分区组件收到的统一上下文，字段名与现有面板 props 保持一致。 */

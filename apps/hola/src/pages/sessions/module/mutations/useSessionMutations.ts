@@ -65,6 +65,7 @@ export function useSessionMutations(options: {
   confirmDeleteActive: () => void
   confirmDeleteProject: (project: ProjectItem) => void
   copySessionId: (id: string) => void
+  pinSession: (id: string, pinned: boolean) => Promise<void>
   forkSession: (id: string) => Promise<void>
   archiveSession: (id: string) => Promise<void>
   unarchiveSession: (id: string) => Promise<void>
@@ -249,6 +250,17 @@ export function useSessionMutations(options: {
     }
   }
 
+  /** 置顶/取消置顶会话：更新后刷新侧栏，服务端与客户端均按置顶优先排序。 */
+  const pinSession = async (id: string, pinned: boolean): Promise<void> => {
+    try {
+      await api.updateSession(id, { pinned })
+      await data.load()
+      toast.success(pinned ? '已置顶' : '已取消置顶')
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
   /** 分叉会话：复制事件历史与附件后选中新会话。 */
   const forkSession = async (id: string): Promise<void> => {
     try {
@@ -374,6 +386,7 @@ export function useSessionMutations(options: {
     confirmDeleteActive,
     confirmDeleteProject,
     copySessionId,
+    pinSession,
     forkSession,
     archiveSession,
     unarchiveSession,

@@ -216,6 +216,8 @@ export const holaSessions = mysqlTable(
     goalText: text('goal_text'),
     goalStatus: mysqlEnum('goal_status', ['active', 'paused']),
     status: mysqlEnum('status', ['active', 'archived']).notNull().default('active'),
+    /** 会话置顶：置顶会话在列表中优先于按更新时间排序的普通会话。 */
+    pinned: boolean('pinned').notNull().default(false),
     /**
      * 软删除标记：产品会话不物理删除，误删后仍可审计；所有读取都会过滤该字段。
      */

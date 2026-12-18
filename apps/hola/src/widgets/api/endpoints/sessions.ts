@@ -44,7 +44,7 @@ export const sessionsApi = {
 
   updateSession(
     id: string,
-    patch: Partial<SessionDraft> & { status?: 'active' | 'archived' },
+    patch: Partial<SessionDraft> & { status?: 'active' | 'archived'; pinned?: boolean },
   ): Promise<{ session: SessionDetail }> {
     return request<{ session: SessionDetail }>(`/sessions/${encodeURIComponent(id)}`, {
       method: 'PATCH',

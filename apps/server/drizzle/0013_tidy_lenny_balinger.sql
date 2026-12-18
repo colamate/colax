@@ -1,0 +1,1 @@
+ALTER TABLE `hola_sessions` ADD `pinned` boolean DEFAULT false NOT NULL;

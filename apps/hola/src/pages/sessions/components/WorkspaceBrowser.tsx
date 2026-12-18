@@ -49,6 +49,8 @@ export interface WorkspaceBrowserProps {
   onDeleteSession: (id: string) => void
   onRenameSession: (id: string) => void
   onCopySession: (id: string) => void
+  onPinSession: (id: string) => void
+  onUnpinSession: (id: string) => void
   onForkSession: (id: string) => void
   onArchiveSession: (id: string) => void
   onUnarchiveSession: (id: string) => void
@@ -125,6 +127,8 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
     onCheck: props.onCheck,
     onRenameSession: props.onRenameSession,
     onCopySession: props.onCopySession,
+    onPinSession: props.onPinSession,
+    onUnpinSession: props.onUnpinSession,
     onForkSession: props.onForkSession,
     onArchiveSession: props.onArchiveSession,
     onUnarchiveSession: props.onUnarchiveSession,
@@ -295,6 +299,8 @@ export function WorkspaceBrowser(props: WorkspaceBrowserProps): ReactElement {
                   onCheck={props.onCheck}
                   onRename={props.onRenameSession}
                   onCopyId={props.onCopySession}
+                  onPin={() => props.onPinSession(item.id)}
+                  onUnpin={() => props.onUnpinSession(item.id)}
                   onFork={props.onForkSession}
                   onArchive={props.onArchiveSession}
                   onUnarchive={props.onUnarchiveSession}

@@ -44,6 +44,7 @@ export const UpdateSessionSchema = z
   .object({
     title: z.string().trim().min(1).max(255).optional(),
     status: SessionStatusSchema.optional(),
+    pinned: z.boolean().optional(),
     providerKind: z.enum(['openai', 'anthropic', 'deepseek', 'custom']).nullable().optional(),
     model: z.string().trim().max(128).nullable().optional(),
     reasoningEffort: SessionReasoningEffortSchema.nullable().optional(),

@@ -121,6 +121,33 @@ describe('工作区分组与归档筛选', () => {
     expect(readSessionArchiveFilter(storage)).toBe('all')
   })
 
+  it('置顶会话优先：平铺与分组内都把置顶行排在前面，含置顶的分组优先', () => {
+    const sessions = [
+      {
+        id: 'new',
+        title: '最新会话',
+        projectId: 'p1',
+        updatedAt: '2026-12-09T10:00:00.000Z',
+        status: 'active' as const,
+      },
+      {
+        id: 'pinned-old',
+        title: '旧置顶会话',
+        projectId: 'p2',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        status: 'active' as const,
+        pinned: true,
+      },
+    ]
+    const flat = groupSessions(sessions, PROJECTS, 'flat')
+    expect(flat[0]?.sessions.map((item) => item.id)).toEqual(['pinned-old', 'new'])
+
+    const grouped = groupSessions(sessions, PROJECTS, 'project')
+    expect(grouped[0]?.key).toBe('project:p2')
+    expect(grouped[1]?.key).toBe('project:p1')
+    expect(grouped[0]?.sessions.map((item) => item.id)).toEqual(['pinned-old'])
+  })
+
   it('展示方式解析不受本次改动影响', () => {
     expect(parseSessionView('flat')).toBe('flat')
     expect(parseSessionView('project')).toBe('project')
