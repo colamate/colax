@@ -1,0 +1,174 @@
+/*
+ * Copyright (c) 2026 Colax. All rights reserved.
+ * Author: AI
+ * Design By: dbxiao
+ * Write By: AI
+ */
+
+.market {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.searchWrap {
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  top: 50%;
+  left: var(--sp-3);
+  width: var(--icon-md);
+  height: var(--icon-md);
+  transform: translateY(-50%);
+  color: var(--c-fg-3);
+  pointer-events: none;
+}
+
+.search {
+  padding-left: calc(var(--sp-3) + var(--icon-md) + var(--sp-2));
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.resultLine {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.grid {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.empty {
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-md);
+  padding: var(--sp-12) var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-base);
+  color: var(--c-fg-2);
+}
+
+.cardBody {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.titleWrap {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.version {
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.head > :last-child {
+  margin-left: auto;
+}
+
+.description {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.author {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.permissions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-left: auto;
+}
+
+.permission {
+  font-size: var(--fs-xs);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-3);
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.dangerAction {
+  color: var(--c-danger);
+}
+
+.dangerAction:hover {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+}

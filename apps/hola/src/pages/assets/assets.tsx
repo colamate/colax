@@ -10,47 +10,29 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactElement } f
 import { toast } from 'sonner'
 
 import { Alert } from '@/widgets/ui/alert'
-import { Badge } from '@/widgets/ui/badge'
 import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
 import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
 import { api } from '../../widgets/api/api'
 import type { AgentItem, McpServerItem, SkillItem } from '../../widgets/api/interface/assets'
-import type { AssetFormValues, AssetKind, AssetTab, MarketPlugin } from './interface/types'
+import type {
+  AssetFormValues,
+  AssetKind,
+  AssetTab,
+  MarketPlugin,
+  PluginConfigValue,
+} from './interface/types'
 import { describe } from '../../widgets/lib/describe-error'
 import { parseConfig } from './lib/asset-config'
+import { PLUGIN_CATALOG, buildPluginSkillConfig } from './lib/plugin-catalog'
 import { AssetFormDialog } from './components/AssetFormDialog'
 import { AssetGrid } from './components/AssetGrid'
+import { PluginMarket } from './components/PluginMarket'
 import styles from './assets.module.css'
 
-/** 内置插件目录；真实 registry 接口就绪前先用静态列表。 */
-const PLUGIN_CATALOG: MarketPlugin[] = [
-  {
-    id: 'web-search',
-    name: '网页检索',
-    description: '在回答前检索公开网页，并在回复中保留引用来源。',
-    category: '搜索',
-  },
-  {
-    id: 'document-export',
-    name: '文档导出',
-    description: '把当前会话整理成 Markdown、Word 或 PDF 草稿。',
-    category: '效率',
-  },
-  {
-    id: 'git-review',
-    name: '代码评审',
-    description: '读取工作区 diff，按团队规范生成评审意见。',
-    category: '开发',
-  },
-  {
-    id: 'meeting-notes',
-    name: '会议纪要',
-    description: '从对话或录音转写中提取结论、待办与负责人。',
-    category: '办公',
-  },
-]
+function isPluginSkill(skill: SkillItem): boolean {
+  return skill.source === 'registry' && typeof skill.config?.pluginId === 'string'
+}
 
 const DEFAULT_FORM: AssetFormValues = {
   name: '',
@@ -80,7 +62,6 @@ export function Assets(): ReactElement {
     id: string
     name: string
   } | null>(null)
-  const [pendingPlugin, setPendingPlugin] = useState<MarketPlugin | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -208,52 +189,62 @@ export function Assets(): ReactElement {
     }
   }
 
-  const installedPlugins = new Map<string, SkillItem>()
-  for (const skill of skills) {
-    const pluginId = skill.config?.pluginId
-    if (skill.source === 'registry' && typeof pluginId === 'string') {
-      installedPlugins.set(pluginId, skill)
-    }
-  }
+  const regularSkills = skills.filter((skill) => !isPluginSkill(skill))
 
-  const installPlugin = async (plugin: MarketPlugin): Promise<void> => {
+  const installPlugin = async (
+    plugin: MarketPlugin,
+    values: Record<string, PluginConfigValue>,
+  ): Promise<void> => {
     try {
       await api.createSkill({
         name: `plugin-${plugin.id}`,
         source: 'registry',
-        config: { pluginId: plugin.id, displayName: plugin.name },
+        config: buildPluginSkillConfig(plugin, values),
         enabled: true,
       })
       toast.success(`已安装 ${plugin.name}`)
       await load()
     } catch (caught) {
+      throw new Error(describe(caught))
+    }
+  }
+
+  const configurePlugin = async (
+    skill: SkillItem,
+    plugin: MarketPlugin,
+    values: Record<string, PluginConfigValue>,
+  ): Promise<void> => {
+    try {
+      await api.updateSkill(skill.id, { config: buildPluginSkillConfig(plugin, values) })
+      toast.success(`已更新 ${plugin.name} 配置`)
+      await load()
+    } catch (caught) {
+      throw new Error(describe(caught))
+    }
+  }
+
+  const togglePlugin = async (skill: SkillItem, enabled: boolean): Promise<void> => {
+    try {
+      await api.updateSkill(skill.id, { enabled })
+      await load()
+    } catch (caught) {
       toast.error(describe(caught))
     }
   }
 
-  const uninstallPlugin = async (): Promise<void> => {
-    if (pendingPlugin === null) {
-      return
-    }
-    const installed = installedPlugins.get(pendingPlugin.id)
-    if (installed === undefined) {
-      setPendingPlugin(null)
-      return
-    }
+  const uninstallPlugin = async (plugin: MarketPlugin, skill: SkillItem): Promise<void> => {
     try {
-      await api.deleteSkill(installed.id)
-      toast.success(`已卸载 ${pendingPlugin.name}`)
+      await api.deleteSkill(skill.id)
+      toast.success(`已卸载 ${plugin.name}`)
       await load()
     } catch (caught) {
       toast.error(describe(caught))
-    } finally {
-      setPendingPlugin(null)
     }
   }
 
   const total =
     tab === 'skills'
-      ? skills.length
+      ? regularSkills.length
       : tab === 'mcps'
         ? mcps.length
         : tab === 'agents'
@@ -322,7 +313,7 @@ export function Assets(): ReactElement {
         </TabsContent>
         <TabsContent value="skills" className={styles.tabContent}>
           <AssetGrid
-            items={skills.map((item) => ({
+            items={regularSkills.map((item) => ({
               id: item.id,
               name: item.name,
               meta: item.source,
@@ -331,12 +322,12 @@ export function Assets(): ReactElement {
             }))}
             emptyText="还没有 Skills，点击右上角“新建”。"
             onEdit={(id) => {
-              const item = skills.find((row) => row.id === id)
+              const item = regularSkills.find((row) => row.id === id)
               if (item !== undefined) openEdit('skill', item)
             }}
             onToggle={(id, enabled) => void toggle('skill', id, enabled)}
             onDelete={(id) => {
-              const item = skills.find((row) => row.id === id)
+              const item = regularSkills.find((row) => row.id === id)
               if (item !== undefined) setPendingDelete({ kind: 'skill', id, name: item.name })
             }}
           />
@@ -363,43 +354,13 @@ export function Assets(): ReactElement {
           />
         </TabsContent>
         <TabsContent value="plugins" className={styles.tabContent}>
-          <div className={styles.grid}>
-            {PLUGIN_CATALOG.map((plugin) => {
-              const installed = installedPlugins.get(plugin.id)
-              return (
-                <Card key={plugin.id}>
-                  <CardContent className={styles.pluginCard}>
-                    <div className={styles.pluginHead}>
-                      <span className={styles.pluginName}>{plugin.name}</span>
-                      <Badge variant="secondary" className={styles.pluginCategory}>
-                        {plugin.category}
-                      </Badge>
-                    </div>
-                    <p className={styles.pluginDesc}>{plugin.description}</p>
-                    <div className={styles.pluginFoot}>
-                      <Badge variant={installed === undefined ? 'outline' : 'success'}>
-                        {installed === undefined ? '未安装' : '已安装'}
-                      </Badge>
-                      {installed === undefined ? (
-                        <Button size="sm" onClick={() => void installPlugin(plugin)}>
-                          安装
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className={styles.dangerAction}
-                          onClick={() => setPendingPlugin(plugin)}
-                        >
-                          卸载
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              )
-            })}
-          </div>
+          <PluginMarket
+            skills={skills}
+            onInstall={installPlugin}
+            onConfigure={configurePlugin}
+            onToggle={togglePlugin}
+            onUninstall={uninstallPlugin}
+          />
         </TabsContent>
       </Tabs>
 
@@ -421,17 +382,6 @@ export function Assets(): ReactElement {
           if (!open) setPendingDelete(null)
         }}
         onConfirm={() => void remove()}
-      />
-
-      <ConfirmDialog
-        open={pendingPlugin !== null}
-        title={`卸载 ${pendingPlugin?.name ?? '插件'}？`}
-        description="卸载后可以随时从市场重新安装。"
-        confirmText="卸载"
-        onOpenChange={(open) => {
-          if (!open) setPendingPlugin(null)
-        }}
-        onConfirm={() => void uninstallPlugin()}
       />
     </div>
   )

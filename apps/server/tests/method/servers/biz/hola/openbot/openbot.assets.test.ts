@@ -147,6 +147,50 @@ describe('skills', () => {
     expect(second.json().error.code).toBe('SKILL_NAME_TAKEN')
   })
 
+  it('persists registry plugin config, toggles enabled and removes on uninstall', async () => {
+    const name = `plugin-web-search-${PREFIX}`
+    const config = {
+      pluginId: 'web-search',
+      displayName: '网页检索',
+      endpoint: 'https://search.test/v1',
+      maxResults: 8,
+    }
+    const created = await post(tokenA, '/openbot/assets/skills', {
+      name,
+      source: 'registry',
+      config,
+      enabled: true,
+    })
+    expect(created.statusCode).toBe(201)
+    const skill = created.json().skill
+    expect(skill).toMatchObject({ name, source: 'registry', config, enabled: true })
+
+    const updatedConfig = {
+      ...config,
+      endpoint: 'https://updated.test/v1',
+      maxResults: 5,
+    }
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/openbot/assets/skills/${skill.id}`,
+      headers: bearer(tokenA),
+      payload: { config: updatedConfig, enabled: false },
+    })
+    expect(patched.statusCode).toBe(200)
+    expect(patched.json().skill).toMatchObject({
+      source: 'registry',
+      config: updatedConfig,
+      enabled: false,
+    })
+
+    const removed = await app.inject({
+      method: 'DELETE',
+      url: `/openbot/assets/skills/${skill.id}`,
+      headers: bearer(tokenA),
+    })
+    expect(removed.statusCode).toBe(204)
+  })
+
   it('rejects an unknown skill source with 400', async () => {
     const response = await post(tokenA, '/openbot/assets/skills', {
       name: `bad-source-${PREFIX}`,
