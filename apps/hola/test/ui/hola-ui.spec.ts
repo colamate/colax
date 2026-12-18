@@ -181,6 +181,7 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await page.getByRole('menuitem', { name: '设置' }).click()
     const settingsNav = page.locator('[role="dialog"] nav').getByRole('button')
     await expect(settingsNav, '设置分区必须按插件注册顺序完整渲染').toHaveText([
+      '通用',
       '用户中心',
       '外观主题',
       '对话能力',
@@ -222,6 +223,13 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await expect(page.getByText('子代理生命周期')).toBeVisible()
     await expect(page.getByText('Host 能力面')).toBeVisible()
     await expect(page.getByText('sessionPersistence').first()).toBeVisible()
+
+    await page.getByRole('button', { name: '通用', exact: true }).click()
+    await expect(page.getByTestId('general-health')).toContainText(/连接正常|无法连接/)
+    await page.getByTestId('general-health-retry').click()
+    await expect(page.getByTestId('general-health')).toContainText('连接正常')
+    await page.getByTestId('general-onboarding-done').click()
+    expect(await page.evaluate(() => localStorage.getItem('colax.hola.onboarding.v1'))).toBe('1')
   })
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
     // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。

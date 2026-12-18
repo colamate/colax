@@ -5,7 +5,7 @@
  * Write By: AI
  */
 
-import { AppWindow, Blocks, Boxes, Info, Plug, Puzzle, UserRound } from 'lucide-react'
+import { AppWindow, Blocks, Boxes, Info, Plug, Puzzle, Settings, UserRound } from 'lucide-react'
 
 import type { PluginDefinition, SettingsSectionContribution } from '@/widgets/plugins'
 import { AboutPanel } from '../components/settings/AboutPanel'
@@ -13,12 +13,21 @@ import { AccountPanel } from '../components/settings/AccountPanel'
 import { AppearancePanel } from '../components/settings/AppearancePanel'
 import { CapabilitiesPanel } from '../components/settings/CapabilitiesPanel'
 import { ExtensionsPanel } from '../components/settings/ExtensionsPanel'
+import { GeneralPanel } from '../components/settings/GeneralPanel'
 import { ModelPanel } from '../components/settings/ModelPanel'
 import { ProgramsPanel } from '../components/settings/ProgramsPanel'
 import { ProviderPanel } from '../components/settings/ProviderPanel'
 
 /** 设置抽屉分区目录（`settings.section`），顺序与页签排列一致。 */
 export const SETTINGS_SECTIONS: readonly SettingsSectionContribution[] = [
+  {
+    point: 'settings.section',
+    id: 'general',
+    label: '通用',
+    icon: Settings,
+    component: GeneralPanel,
+    order: 50,
+  },
   {
     point: 'settings.section',
     id: 'account',

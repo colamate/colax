@@ -45,6 +45,7 @@ export interface PendingConfirm {
 
 /** 设置抽屉的分区。 */
 export type SettingsTab =
+  | 'general'
   | 'account'
   | 'appearance'
   | 'capabilities'

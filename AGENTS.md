@@ -178,6 +178,8 @@ pnpm build
 - v0.42.0 起快捷键体系：`lib/shortcuts.ts` 管理动作目录、默认键位与 `colax.hola.shortcuts.v1` 覆盖，
   `useSidebarShortcuts` 读取生效键位并支持 `⌘/`；`ShortcutsDialog` 提供搜索、录制、冲突提示、恢复默认与
   固定输入动作只读展示，会话头「更多操作 → 快捷键」也可打开。
+- v0.43.0 起设置新增「通用」分区（`GeneralPanel`）：连接状态探测与重新检测、首次引导
+  （`colax.hola.onboarding.v1`）与部署版本信息；分区仍由 `settings.section` 插件贡献点驱动。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
