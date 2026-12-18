@@ -10,6 +10,7 @@ import type {
   SessionDetail,
   SessionDraft,
   SessionEvent,
+  SessionExportFormat,
   SessionItem,
   SessionPlanState,
 } from '../interface/sessions'
@@ -133,5 +134,14 @@ export const sessionsApi = {
     return request<{ events: SessionEvent[] }>(`/sessions/${encodeURIComponent(id)}/events`, {
       method: 'GET',
     })
+  },
+
+  /** 下载会话导出内容；缺省 Markdown，可切换 JSON。 */
+  exportSession(id: string, format: SessionExportFormat): Promise<Blob> {
+    return requestBlob(
+      `/sessions/${encodeURIComponent(id)}/export?format=${format}`,
+      false,
+      '会话导出失败',
+    )
   },
 }

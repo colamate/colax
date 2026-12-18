@@ -51,6 +51,7 @@ export function SessionRow(props: {
   onUnpin(id: string): void
   onCopyId(id: string): void
   onFork(id: string): void
+  onExport(id: string): void
   onArchive(id: string): void
   onUnarchive(id: string): void
   onDelete(id: string): void
@@ -78,6 +79,7 @@ export function SessionRow(props: {
       onUnpin: props.onUnpin,
       onCopyId: props.onCopyId,
       onFork: props.onFork,
+      onExport: props.onExport,
       onArchive: props.onArchive,
       onUnarchive: props.onUnarchive,
       onDelete: props.onDelete,

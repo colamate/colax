@@ -16,7 +16,7 @@ import { Textarea } from '@/widgets/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import type { SkillItem } from '../../../widgets/api/interface/assets'
 import type { ModelModality } from '../../../widgets/api/interface/providers'
-import type { SessionItem } from '../../../widgets/api/interface/sessions'
+import type { SessionExportFormat, SessionItem } from '../../../widgets/api/interface/sessions'
 import type { CommandContribution } from '@/widgets/plugins'
 import {
   isPermissionPresetId,
@@ -26,6 +26,7 @@ import {
 } from '../../../common/config/permissions'
 import type { AttachmentDraft, ModelSelection } from '../interface/types'
 import { commandPopupOptions } from '../lib/command-popup'
+import { parseExportCommandArg } from '../lib/export'
 import { insertReference, mentionQuery, sessionReferenceToken } from '../lib/input-references'
 import { filterSlashCommands, resolveSlashInput, slashCommandQuery } from '../lib/slash-commands'
 import { useChatCommands } from '../module/data/useChatCommands'
@@ -84,6 +85,7 @@ export function Composer(props: {
   planMode: boolean
   onExitPlanMode: () => void
   onOpenFeedback: () => void
+  onOpenExport: (format?: SessionExportFormat) => void
   onRunCommand: (line: string) => void
   onSend: () => void
   onStop: () => void
@@ -261,6 +263,17 @@ export function Composer(props: {
       props.onOpenFeedback()
       return
     }
+    if (resolution.kind === 'command' && resolution.command.name === 'export') {
+      const parsed = parseExportCommandArg(resolution.args)
+      if (!parsed.ok) {
+        setCommandError(parsed.message)
+        return
+      }
+      setCommandError(null)
+      props.onDraftChange('')
+      props.onOpenExport(parsed.format)
+      return
+    }
     if (resolution.kind === 'unknown') {
       if (matchingSkill) {
         setCommandError(null)
@@ -357,7 +370,8 @@ export function Composer(props: {
         (resolution.kind === 'command' && resolution.command.kind === 'popupSelect') ||
         (resolution.kind === 'command' &&
           resolution.command.name === 'feedback' &&
-          resolution.args === ''))
+          resolution.args === '') ||
+        (resolution.kind === 'command' && resolution.command.name === 'export'))
     ) {
       if (resolution.kind === 'unknown' && matchingSkill) {
         props.onComposerKey(event)
@@ -397,12 +411,20 @@ export function Composer(props: {
         }
       }}
     >
-      {resolution.kind === 'unknown' && suggestions.length === 0 && !matchingSkill && (
-        <div className={styles.status} role="alert" data-testid="command-error">
-          {commandError ??
-            (resolution.name === '' ? '无效的命令输入：/' : `未知命令：/${resolution.name}`)}
-        </div>
-      )}
+      {((resolution.kind === 'unknown' && !matchingSkill) ||
+        (resolution.kind === 'command' &&
+          resolution.command.name === 'export' &&
+          commandError !== null)) &&
+        suggestions.length === 0 && (
+          <div className={styles.status} role="alert" data-testid="command-error">
+            {commandError ??
+              (resolution.kind === 'unknown'
+                ? resolution.name === ''
+                  ? '无效的命令输入：/'
+                  : `未知命令：/${resolution.name}`
+                : '')}
+          </div>
+        )}
       {permissionOpen && (
         <div
           className={styles.slashMenu}

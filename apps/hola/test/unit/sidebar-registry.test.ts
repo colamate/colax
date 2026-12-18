@@ -17,6 +17,7 @@ function handlers() {
     onUnpin: vi.fn(),
     onCopyId: vi.fn(),
     onFork: vi.fn(),
+    onExport: vi.fn(),
     onArchive: vi.fn(),
     onUnarchive: vi.fn(),
     onDelete: vi.fn(),
@@ -44,6 +45,7 @@ describe('sessionRowActions', () => {
       'pin',
       'copy-id',
       'fork',
+      'export',
       'archive',
       'delete',
     ])
@@ -58,6 +60,7 @@ describe('sessionRowActions', () => {
       'pin',
       'copy-id',
       'fork',
+      'export',
       'unarchive',
       'delete',
     ])
@@ -74,6 +77,7 @@ describe('sessionRowActions', () => {
       'unpin',
       'copy-id',
       'fork',
+      'export',
       'archive',
       'delete',
     ])

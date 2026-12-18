@@ -9,6 +9,7 @@ import {
   Archive,
   Blocks,
   Copy,
+  Download,
   GitBranch,
   Pencil,
   Pin,
@@ -90,6 +91,14 @@ export const SESSION_ROW_ACTIONS: readonly SessionRowActionContribution[] = [
     label: '分叉会话',
     action: 'onFork',
     order: 250,
+  },
+  {
+    point: 'session.row.action',
+    id: 'export',
+    icon: Download,
+    label: '导出会话',
+    action: 'onExport',
+    order: 260,
   },
   {
     point: 'session.row.action',

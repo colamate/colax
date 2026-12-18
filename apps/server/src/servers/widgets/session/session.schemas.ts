@@ -89,6 +89,11 @@ export const BatchDeleteSessionsSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(100),
 })
 
+/** 会话导出查询参数；缺省按 Markdown 导出。 */
+export const SessionExportQuerySchema = z.object({
+  format: z.enum(['markdown', 'json']).optional(),
+})
+
 export const ListSessionsQuerySchema = z.object({
   status: SessionStatusSchema.optional(),
   projectId: z.string().uuid().optional(),

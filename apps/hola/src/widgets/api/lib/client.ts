@@ -69,8 +69,18 @@ export async function request<T>(
   }
 }
 
-/** 带登录态的二进制请求：自动附带 access token，401 时续期一次。 */
-export async function requestBlob(path: string, retried = false): Promise<Blob> {
+/**
+ * 带登录态的二进制请求：自动附带 access token，401 时续期一次。
+ *
+ * @param path 服务端路径
+ * @param retried 内部重试标记
+ * @param errorLabel 非 2xx 时的错误文案前缀
+ */
+export async function requestBlob(
+  path: string,
+  retried = false,
+  errorLabel = '文件读取失败',
+): Promise<Blob> {
   const auth = readAuth()
   let response: Response
   try {
@@ -83,14 +93,14 @@ export async function requestBlob(path: string, retried = false): Promise<Blob> 
   if (response.status === 401) {
     if (!retried && auth !== undefined) {
       const next = await refresh(auth)
-      if (next !== undefined) return requestBlob(path, true)
+      if (next !== undefined) return requestBlob(path, true, errorLabel)
     }
     clearAuth()
     notifyAuthExpired()
     throw new ApiError('AUTH_EXPIRED', '登录已过期，请重新登录', 401)
   }
   if (!response.ok) {
-    throw new ApiError('HTTP_ERROR', `附件读取失败（HTTP ${response.status}）`, response.status)
+    throw new ApiError('HTTP_ERROR', `${errorLabel}（HTTP ${response.status}）`, response.status)
   }
   return response.blob()
 }

@@ -10,6 +10,7 @@ import type { ReactElement } from 'react'
 import {
   Archive,
   Copy,
+  Download,
   Keyboard,
   LayoutList,
   Link2,
@@ -61,6 +62,7 @@ export function SessionHeader(props: {
   onArchive: () => void
   onCopyId: () => void
   onCopyLink: () => void
+  onExport: () => void
   onDelete: () => void
 }): ReactElement {
   return (
@@ -211,6 +213,10 @@ export function SessionHeader(props: {
                 <DropdownMenuItem onSelect={props.onCopyLink}>
                   <Link2 />
                   复制会话链接
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={props.onExport}>
+                  <Download />
+                  导出会话
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="danger" onSelect={props.onDelete}>
