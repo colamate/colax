@@ -149,6 +149,7 @@ describe('会话内置插件', () => {
     const registry = createSessionPluginRegistry()
     expect(registry.errors()).toEqual([])
     expect(registry.getContributions('settings.section').map((item) => item.id)).toEqual([
+      'general',
       'account',
       'appearance',
       'capabilities',
