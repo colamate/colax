@@ -190,6 +190,9 @@ pnpm build
 - v0.47.0 起支持自动化任务：`hola_automations` / `hola_automation_runs` 表（迁移 0012），
   `/openbot/automations` 提供列表/创建/更新/删除/手动触发，应用内 30 秒扫描到期任务并记录运行；
   设置抽屉新增「自动化任务」分区，可创建规则、立即运行、暂停/恢复与删除。
+- v0.48.0 起右侧栏新增终端：`POST /sessions/:id/workspace/terminal` 在会话工作区内执行非交互 shell 命令
+  （15 秒超时、64KB 输出上限、委托 `realpath` 限制越界目录），返回 stdout/stderr/退出码/耗时；
+  右侧栏「终端」标签支持命令历史、输出与退出码展示，切换会话重置。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

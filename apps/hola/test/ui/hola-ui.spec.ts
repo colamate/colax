@@ -452,6 +452,34 @@ test.describe('AC-06 消息完成用时', () => {
     fs.rmSync(workspaceDir, { recursive: true, force: true })
   })
 
+  test('右侧栏终端：执行命令展示输出与退出码并保留历史', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '终端面板回归')
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+    await page.getByRole('button', { name: '打开右侧边栏' }).click()
+    await page.getByRole('button', { name: '打开终端' }).click()
+    const terminal = page.getByTestId('workspace-terminal')
+    await expect(terminal).toBeVisible()
+    await expect(terminal).toContainText('15 秒')
+
+    const input = page.getByTestId('workspace-terminal-input')
+    await input.fill('printf terminal-ok')
+    await input.press('Enter')
+    await expect(page.getByTestId('workspace-terminal-output')).toContainText('terminal-ok')
+    await expect(terminal).toContainText('完成 ·')
+    await expect(terminal).toContainText('cwd: .')
+
+    await input.fill('exit 3')
+    await page.getByTestId('workspace-terminal-run').click()
+    await expect(terminal).toContainText('退出码 3')
+
+    // 失败命令仍保留历史记录，便于定位问题。
+    await input.fill('command-not-exists-v048')
+    await page.getByTestId('workspace-terminal-run').click()
+    await expect(terminal).toContainText('退出码 127')
+    await expect(page.getByTestId('workspace-terminal-entry')).toHaveCount(3)
+  })
+
   test('快捷键：⌘+/ 打开参考面板，搜索、录制覆盖、冲突提示与恢复默认', async ({ page }) => {
     await page.keyboard.press('Meta+/')
     const dialog = page.getByTestId('shortcuts-dialog')

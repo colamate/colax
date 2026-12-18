@@ -42,3 +42,22 @@ export interface WorkspaceFile {
   readonly binary: boolean
   readonly truncated: boolean
 }
+
+/** 右侧栏终端执行请求。 */
+export interface WorkspaceTerminalInput {
+  readonly command: string
+  readonly cwd?: string
+  readonly timeoutMs?: number
+}
+
+/** 右侧栏终端执行结果。 */
+export interface WorkspaceTerminalResult {
+  readonly command: string
+  readonly cwd: string
+  readonly stdout: string
+  readonly stderr: string
+  readonly exitCode: number | null
+  readonly timedOut: boolean
+  readonly truncated: boolean
+  readonly durationMs: number
+}
