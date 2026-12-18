@@ -177,3 +177,47 @@
   font-size: var(--fs-xs);
   color: var(--c-accent);
 }
+
+/* 编辑重发：在原消息位置展开输入卡，发送后切入分支会话。 */
+.editRow {
+  display: flex;
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.editBox {
+  display: flex;
+  width: min(calc(var(--content-w) * 0.702), 82%);
+  flex-direction: column;
+  gap: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  padding: var(--sp-3);
+}
+
+.editInput {
+  font-size: var(--fs-chat);
+  line-height: var(--lh-body);
+}
+
+.editFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.editHint {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.editActions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}

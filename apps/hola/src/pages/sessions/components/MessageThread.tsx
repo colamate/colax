@@ -5,14 +5,18 @@
  * Write By: AI
  */
 
-import { CircleAlert, Copy, Square } from 'lucide-react'
+import { CircleAlert, Copy, Pencil, Square } from 'lucide-react'
 import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react'
 
 import { timeLabel } from '../../../widgets/lib/format'
 import { useI18n } from '../../../common/i18n'
+import { Button } from '@/widgets/ui/button'
+import { Textarea } from '@/widgets/ui/textarea'
 import { useContributions } from '@/widgets/plugins/react'
 import type { ConversationItem } from '../../../widgets/lib/chat-turns'
+import type { ChatMessage } from '../../../widgets/api/interface/sessions'
 import type { ChatPresentation } from '../lib/chat-presentation'
+import { canEditMessage } from '../lib/message-edit'
 import { runningLabel } from '../lib/running-status'
 import styles from './MessageThread.module.css'
 import { AttachmentImages } from './AttachmentImages'
@@ -71,6 +75,17 @@ export function MessageThread(props: {
   onCopyText: (text: string) => void
   onQuoteText?: (text: string) => void
   onRegenerate: () => void
+  /** 运行中或切换会话时关闭编辑入口，避免与正在生成的回合争用会话。 */
+  canEdit?: boolean
+  editingMessage?: {
+    readonly messageId: number
+    readonly text: string
+    readonly submitting: boolean
+  } | null
+  onEditUser?: (message: ChatMessage) => void
+  onEditChange?: (text: string) => void
+  onEditCancel?: () => void
+  onEditSubmit?: () => void
   onFeedback?: (rating: 'like' | 'dislike', messageId: number) => void
   feedbackFor?: (messageId: number) => 'like' | 'dislike' | null
 }): ReactElement {
@@ -141,6 +156,9 @@ export function MessageThread(props: {
         }
         const turn = entry.turn
         const isLast = turn.key === lastKey
+        const user = turn.user
+        const isEditing = user !== null && props.editingMessage?.messageId === user.id
+        const editSubmitting = props.editingMessage?.submitting === true
         return (
           <div
             key={turn.key}
@@ -149,33 +167,93 @@ export function MessageThread(props: {
             data-turn-index={index}
             data-turn-key={turn.key}
           >
-            {turn.user !== null && (
-              <div className={styles.userRow}>
-                <div className={styles.userLine}>
-                  <div className={styles.userBubble} data-message-copy={turn.user.text}>
-                    {turn.user.text}
+            {user !== null &&
+              (isEditing ? (
+                <div className={styles.editRow} data-testid="message-edit">
+                  <div className={styles.editBox}>
+                    <Textarea
+                      className={styles.editInput}
+                      value={props.editingMessage?.text ?? ''}
+                      disabled={editSubmitting}
+                      autoFocus
+                      rows={3}
+                      aria-label={t('chat.editUser')}
+                      onChange={(event) => props.onEditChange?.(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.nativeEvent.isComposing) return
+                        if (event.key === 'Escape') {
+                          event.preventDefault()
+                          if (!editSubmitting) props.onEditCancel?.()
+                          return
+                        }
+                        if (event.key === 'Enter' && !event.shiftKey) {
+                          event.preventDefault()
+                          if (!editSubmitting) props.onEditSubmit?.()
+                        }
+                      }}
+                    />
+                    <div className={styles.editFooter}>
+                      <span className={styles.editHint}>{t('chat.editHint')}</span>
+                      <div className={styles.editActions}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={editSubmitting}
+                          onClick={props.onEditCancel}
+                          data-testid="message-edit-cancel"
+                        >
+                          {t('common.cancel')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={
+                            editSubmitting || (props.editingMessage?.text.trim() ?? '') === ''
+                          }
+                          onClick={props.onEditSubmit}
+                          data-testid="message-edit-submit"
+                        >
+                          {editSubmitting ? t('chat.sending') : t('chat.resend')}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                  <AttachmentImages
-                    sessionId={props.sessionId}
-                    attachments={turn.user.attachments}
-                  />
                 </div>
-                <div className={styles.userMeta}>
-                  {turn.user.pending === true && (
-                    <span className={styles.pendingBadge}>{t('chat.queued')}</span>
-                  )}
-                  <span>{timeLabel(turn.user.createdAt)}</span>
-                  <button
-                    type="button"
-                    className={styles.metaIcon}
-                    aria-label={t('chat.copyUser')}
-                    onClick={() => props.onCopyText(turn.user?.text ?? '')}
-                  >
-                    <Copy />
-                  </button>
+              ) : (
+                <div className={styles.userRow}>
+                  <div className={styles.userLine}>
+                    <div className={styles.userBubble} data-message-copy={user.text}>
+                      {user.text}
+                    </div>
+                    <AttachmentImages sessionId={props.sessionId} attachments={user.attachments} />
+                  </div>
+                  <div className={styles.userMeta}>
+                    {user.pending === true && (
+                      <span className={styles.pendingBadge}>{t('chat.queued')}</span>
+                    )}
+                    <span>{timeLabel(user.createdAt)}</span>
+                    {props.canEdit === true &&
+                      props.onEditUser !== undefined &&
+                      canEditMessage(user) && (
+                        <button
+                          type="button"
+                          className={styles.metaIcon}
+                          aria-label={t('chat.editUser')}
+                          onClick={() => props.onEditUser?.(user)}
+                        >
+                          <Pencil />
+                        </button>
+                      )}
+                    <button
+                      type="button"
+                      className={styles.metaIcon}
+                      aria-label={t('chat.copyUser')}
+                      onClick={() => props.onCopyText(user.text)}
+                    >
+                      <Copy />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )}
+              ))}
             <TurnView
               turn={turn}
               now={now}

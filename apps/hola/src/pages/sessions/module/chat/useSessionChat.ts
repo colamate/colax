@@ -77,6 +77,7 @@ export function useSessionChat(options: {
   startDraft: (projectId: string | null, workspaceDir: string | null) => void
   resetForSelect: () => void
   send: (textOverride?: string) => Promise<void>
+  editAndResend: (sourceId: string, beforeEventId: number, textOverride: string) => Promise<boolean>
   stopGeneration: () => Promise<void>
   regenerate: () => Promise<void>
   addFiles: (files: FileList | readonly File[] | null) => void
@@ -237,6 +238,7 @@ export function useSessionChat(options: {
     startDraft,
     resetForSelect,
     send: stream.send,
+    editAndResend: stream.editAndResend,
     stopGeneration: stream.stopGeneration,
     regenerate: stream.regenerate,
     addFiles: draft.addFiles,

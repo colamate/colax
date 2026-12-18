@@ -449,6 +449,94 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('消息编辑重发：创建分支会话，保留锚点前历史并发送编辑后的消息', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    const sourceId = await createSession(request, account!, '编辑分支源会话')
+    createdSessionIds.push(sourceId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    for (const [type, text] of [
+      ['chat/user', '第一句原消息'],
+      ['chat/assistant', '第一回复'],
+      ['chat/user', '第二句待编辑'],
+      ['chat/assistant', '第二回复'],
+    ] as const) {
+      const appended = await request.post(`${API_URL}/sessions/${sourceId}/events`, {
+        headers,
+        data: { type, payload: { text, model: 'mock' } },
+      })
+      expect(appended.status()).toBe(201)
+    }
+
+    await page.goto(`/?session_id=${sourceId}`)
+    await expect(page.getByTestId('session-header')).toContainText('编辑分支源会话')
+    await expect(page.getByText('第二句待编辑', { exact: true })).toBeVisible()
+
+    const turn = page
+      .locator('.wgt-MessageThread [data-turn-index]')
+      .filter({ hasText: '第二句待编辑' })
+      .first()
+    await turn.getByRole('button', { name: '编辑消息' }).click()
+    const editor = page.getByTestId('message-edit')
+    await expect(editor).toBeVisible()
+    const input = editor.getByRole('textbox', { name: '编辑消息' })
+    await expect(input).toHaveValue('第二句待编辑')
+
+    // 取消可退出编辑态且不改动会话。
+    await page.getByTestId('message-edit-cancel').click()
+    await expect(editor).toHaveCount(0)
+    await expect(page.getByText('第二句待编辑', { exact: true })).toBeVisible()
+
+    await turn.getByRole('button', { name: '编辑消息' }).click()
+    await input.fill('编辑后的第二句')
+    await page.getByTestId('message-edit-submit').click()
+
+    await expect(page.getByTestId('session-header')).toContainText('编辑分支源会话 分支', {
+      timeout: 15_000,
+    })
+    const branchId = await page.evaluate(() =>
+      new URLSearchParams(window.location.search).get('session_id'),
+    )
+    expect(branchId).toBeTruthy()
+    expect(branchId).not.toBe(sourceId)
+    if (branchId !== null) createdSessionIds.push(branchId)
+
+    // 分支只保留锚点之前的历史，随后展示编辑后的用户消息与 mock 回复。
+    await expect(page.getByText('第一句原消息', { exact: true })).toBeVisible()
+    await expect(page.getByText('第一回复', { exact: true })).toBeVisible()
+    await expect(page.getByText('编辑后的第二句', { exact: true })).toBeVisible()
+    await expect(page.getByText('第二句待编辑', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('第二回复', { exact: true })).toHaveCount(0)
+    await expect(
+      page.getByText('这是本地体验模型的自动回复，用于验证完成用时与消息状态。', {
+        exact: true,
+      }),
+    ).toBeVisible({ timeout: 90_000 })
+
+    const sourceResponse = await request.get(
+      `${API_URL}/openbot/chat/sessions/${sourceId}/messages`,
+      { headers },
+    )
+    expect(sourceResponse.ok()).toBeTruthy()
+    const sourceTexts = ((await sourceResponse.json()).messages as Array<{ text: string }>).map(
+      (item) => item.text,
+    )
+    expect(sourceTexts).toEqual(['第一句原消息', '第一回复', '第二句待编辑', '第二回复'])
+
+    const branchResponse = await request.get(
+      `${API_URL}/openbot/chat/sessions/${branchId ?? ''}/messages`,
+      { headers },
+    )
+    expect(branchResponse.ok()).toBeTruthy()
+    const branchTexts = ((await branchResponse.json()).messages as Array<{ text: string }>).map(
+      (item) => item.text,
+    )
+    expect(branchTexts.slice(0, 3)).toEqual(['第一句原消息', '第一回复', '编辑后的第二句'])
+  })
+
   test('会话分叉：行菜单分叉后选中副本并复制历史消息', async ({ page, request }) => {
     const sourceId = await createSession(request, account!, '分叉回归会话')
     createdSessionIds.push(sourceId)
