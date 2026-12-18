@@ -407,3 +407,45 @@
   overflow: auto;
   padding: var(--sp-3);
 }
+
+.browser {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+}
+
+.browserBar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.browserInput {
+  min-width: 0;
+  flex: 1;
+  height: var(--ctrl-h-sm);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--c-fg);
+}
+
+.browserNote {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.browserFrame {
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}

@@ -323,6 +323,30 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('内嵌浏览器：沙箱 iframe 打开安全地址，拒绝危险协议', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '内嵌浏览器回归')
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+    await page.getByRole('button', { name: '打开右侧边栏' }).click()
+    await page.getByRole('button', { name: '打开浏览器' }).click()
+    const browser = page.getByTestId('workspace-browser')
+    await expect(browser).toBeVisible()
+
+    const input = page.getByTestId('workspace-browser-url')
+    await input.fill('javascript:alert(1)')
+    await input.press('Enter')
+    await expect(page.getByTestId('workspace-browser-error')).toContainText('仅支持 http 或 https')
+    await expect(page.getByTestId('workspace-browser-frame')).toHaveCount(0)
+
+    await input.fill('127.0.0.1:3000/healthz')
+    await input.press('Enter')
+    const frame = page.getByTestId('workspace-browser-frame')
+    await expect(frame).toBeVisible()
+    await expect(frame).toHaveAttribute('src', 'http://127.0.0.1:3000/healthz')
+    await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-forms allow-popups')
+    await expect(browser).toContainText('沙箱 iframe')
+  })
+
   test('右侧文件工作台：Markdown/图片预览与工作区全文搜索打开文件', async ({ page, request }) => {
     const fs = await import('node:fs')
     const os = await import('node:os')
