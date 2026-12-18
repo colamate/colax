@@ -323,6 +323,51 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('右侧文件工作台：Markdown/图片预览与工作区全文搜索打开文件', async ({ page, request }) => {
+    const fs = await import('node:fs')
+    const os = await import('node:os')
+    const path = await import('node:path')
+    const workspaceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hola-ui-ws-'))
+    fs.writeFileSync(path.join(workspaceDir, 'README.md'), '# 文档标题\n\nhello hola workspace\n')
+    fs.writeFileSync(
+      path.join(workspaceDir, 'pixel.png'),
+      Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    )
+    const created = await request.post(`${API_URL}/sessions`, {
+      headers: { authorization: `Bearer ${account!.accessToken}` },
+      data: { title: '右侧工作台回归', workspaceDir },
+    })
+    expect(created.ok()).toBe(true)
+    const sessionId = ((await created.json()) as { session: { id: string } }).session.id
+    createdSessionIds.push(sessionId)
+
+    await page.goto(`/?session_id=${sessionId}`)
+    await page.getByRole('button', { name: '打开右侧边栏' }).click()
+    await page.getByRole('button', { name: 'README.md', exact: true }).click()
+    const markdown = page.getByTestId('workspace-markdown-preview')
+    await expect(markdown).toBeVisible()
+    await expect(markdown).toContainText('文档标题')
+    await expect(markdown).not.toContainText('# 文档标题')
+
+    const sidebar = page.getByRole('complementary', { name: '右侧边栏' })
+    await sidebar.getByRole('button', { name: '文件', exact: true }).click()
+    await sidebar.getByRole('button', { name: 'pixel.png', exact: true }).click()
+    await expect(page.getByTestId('workspace-image-preview')).toBeVisible()
+
+    await sidebar.getByRole('button', { name: '文件', exact: true }).click()
+    await page.getByTestId('workspace-search').fill('hello hola')
+    await page.getByTestId('workspace-search').press('Enter')
+    const results = page.getByTestId('workspace-search-results')
+    await expect(results).toContainText('README.md')
+    await page.getByTestId('workspace-search-result').first().click()
+    await expect(page.getByTestId('workspace-markdown-preview')).toBeVisible()
+
+    fs.rmSync(workspaceDir, { recursive: true, force: true })
+  })
+
   test('快捷键：⌘+/ 打开参考面板，搜索、录制覆盖、冲突提示与恢复默认', async ({ page }) => {
     await page.keyboard.press('Meta+/')
     const dialog = page.getByTestId('shortcuts-dialog')

@@ -5,8 +5,8 @@
  * Write By: AI
  */
 
-import type { WorkspaceFile, WorkspaceListing } from '../interface/workspace'
-import { request } from '../lib/client'
+import type { WorkspaceFile, WorkspaceListing, WorkspaceSearchResult } from '../interface/workspace'
+import { request, requestBlob } from '../lib/client'
 
 /** 会话工作区文件：右侧栏目录树与预览。 */
 export const workspaceApi = {
@@ -15,6 +15,19 @@ export const workspaceApi = {
     return request<WorkspaceListing>(
       `/sessions/${encodeURIComponent(sessionId)}/workspace${query}`,
       { method: 'GET' },
+    )
+  },
+
+  searchWorkspace(sessionId: string, query: string): Promise<WorkspaceSearchResult> {
+    return request<WorkspaceSearchResult>(
+      `/sessions/${encodeURIComponent(sessionId)}/workspace/search?q=${encodeURIComponent(query)}`,
+      { method: 'GET' },
+    )
+  },
+
+  fetchWorkspaceRaw(sessionId: string, path: string): Promise<Blob> {
+    return requestBlob(
+      `/sessions/${encodeURIComponent(sessionId)}/workspace/raw?path=${encodeURIComponent(path)}`,
     )
   },
 

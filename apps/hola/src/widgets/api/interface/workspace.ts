@@ -20,6 +20,19 @@ export interface WorkspaceListing {
   readonly entries: WorkspaceEntry[]
 }
 
+export interface WorkspaceSearchMatch {
+  readonly path: string
+  readonly name: string
+  readonly kind: 'file' | 'directory'
+  readonly line: number | null
+  readonly snippet: string
+}
+
+export interface WorkspaceSearchResult {
+  readonly query: string
+  readonly matches: readonly WorkspaceSearchMatch[]
+}
+
 /** 文件预览；二进制或超限时 content 为 null。 */
 export interface WorkspaceFile {
   readonly path: string

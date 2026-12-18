@@ -180,6 +180,9 @@ pnpm build
   固定输入动作只读展示，会话头「更多操作 → 快捷键」也可打开。
 - v0.43.0 起设置新增「通用」分区（`GeneralPanel`）：连接状态探测与重新检测、首次引导
   （`colax.hola.onboarding.v1`）与部署版本信息；分区仍由 `settings.section` 插件贡献点驱动。
+- v0.44.0 起右侧栏工作台：`searchWorkspace` / `readWorkspaceRaw` 提供工作区全文搜索与媒体原始字节
+  （`/workspace/search`、`/workspace/raw`，路径限定工作区内）；文件视图支持搜索结果打开预览，
+  Markdown 按文档渲染、图片/PDF 走鉴权 blob 预览。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

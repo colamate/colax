@@ -6,7 +6,7 @@
  */
 
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
-import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 import { badRequest, forbidden, notFound } from '../../common/libs/app-error.js'
 
@@ -146,6 +146,140 @@ export async function readWorkspaceFile(
     content: binary ? null : buffer.toString('utf8'),
     binary,
     truncated: false,
+  }
+}
+
+export interface WorkspaceSearchMatch {
+  readonly path: string
+  readonly name: string
+  readonly kind: 'file' | 'directory'
+  readonly line: number | null
+  readonly snippet: string
+}
+
+export interface WorkspaceSearchResult {
+  readonly query: string
+  readonly matches: readonly WorkspaceSearchMatch[]
+}
+
+export interface WorkspaceRawFile {
+  readonly name: string
+  readonly mimeType: string
+  readonly size: number
+  readonly buffer: Buffer
+}
+
+const MAX_RAW_BYTES = 10 * 1024 * 1024
+const MAX_SEARCH_FILES = 2000
+const MAX_SEARCH_MATCHES = 50
+
+const MIME_BY_EXT: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+}
+
+/** 按扩展名推断预览 MIME，未知类型回退二进制流。 */
+export function guessWorkspaceMime(path: string): string {
+  return MIME_BY_EXT[extname(path).toLowerCase()] ?? 'application/octet-stream'
+}
+
+/**
+ * 递归搜索工作区文件名与文本内容（大小写不敏感，跳过隐藏目录/node_modules）。
+ * 文件数上限 2000，命中上限 50，二进制文件只按文件名匹配。
+ */
+export async function searchWorkspace(
+  session: { workspaceDir: string | null },
+  query: string,
+): Promise<WorkspaceSearchResult> {
+  const term = query.trim()
+  if (term === '') return { query: '', matches: [] }
+  const root = await realpath(workspaceRoot(session))
+  const lowered = term.toLowerCase()
+  const matches: WorkspaceSearchMatch[] = []
+  let visited = 0
+
+  const walk = async (dir: string): Promise<void> => {
+    if (matches.length >= MAX_SEARCH_MATCHES || visited >= MAX_SEARCH_FILES) return
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => [])
+    for (const entry of entries) {
+      if (matches.length >= MAX_SEARCH_MATCHES || visited >= MAX_SEARCH_FILES) return
+      if (entry.name.startsWith('.') || entry.name === 'node_modules') continue
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        if (entry.name.toLowerCase().includes(lowered)) {
+          matches.push({
+            path: full,
+            name: entry.name,
+            kind: 'directory',
+            line: null,
+            snippet: '目录',
+          })
+        }
+        await walk(full)
+        continue
+      }
+      if (!entry.isFile()) continue
+      visited += 1
+      if (entry.name.toLowerCase().includes(lowered)) {
+        matches.push({
+          path: full,
+          name: entry.name,
+          kind: 'file',
+          line: null,
+          snippet: '文件名匹配',
+        })
+        continue
+      }
+      const info = await stat(full).catch(() => null)
+      if (info === null || info.size > MAX_PREVIEW_BYTES) continue
+      const buffer = await readFile(full).catch(() => null)
+      if (buffer === null || buffer.includes(0)) continue
+      const lines = buffer.toString('utf8').split('\n')
+      for (const [index, line] of lines.entries()) {
+        if (line.toLowerCase().includes(lowered)) {
+          matches.push({
+            path: full,
+            name: entry.name,
+            kind: 'file',
+            line: index + 1,
+            snippet: line.trim().slice(0, 160),
+          })
+          break
+        }
+      }
+    }
+  }
+  await walk(root)
+  return { query: term, matches }
+}
+
+/** 读取工作区文件原始字节，供图片/PDF 等媒体预览（上限 10MB）。 */
+export async function readWorkspaceRaw(
+  session: { workspaceDir: string | null },
+  requested: string,
+): Promise<WorkspaceRawFile> {
+  const root = await realpath(workspaceRoot(session))
+  const target = await resolveInside(root, requested)
+  const info = await stat(target)
+  if (!info.isFile()) throw badRequest('该路径不是文件', 'WORKSPACE_NOT_FILE')
+  if (info.size > MAX_RAW_BYTES)
+    throw badRequest('文件超过 10MB 预览上限', 'WORKSPACE_FILE_TOO_LARGE')
+  const buffer = await readFile(target)
+  return {
+    name: basename(target),
+    mimeType: guessWorkspaceMime(target),
+    size: info.size,
+    buffer,
   }
 }
 
