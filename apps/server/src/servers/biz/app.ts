@@ -12,6 +12,10 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 import { corsOrigins, env } from '../common/libs/env.js'
 import { registerApiRoutes } from './routes.js'
 import { startChatRuntimeSweeper, stopChatRuntimes } from '../widgets/chat/chat.service.js'
+import {
+  startAutomationSweeper,
+  stopAutomationSweeper,
+} from '../widgets/openbot/automations/automations.service.js'
 import { stopUserHosts } from '../widgets/host/host.service.js'
 import { AppError } from '../common/libs/app-error.js'
 import { registerHealthRoutes } from '../common/router/health.js'
@@ -104,8 +108,10 @@ export async function buildApp(): Promise<FastifyInstance> {
   await registerApiRoutes(app)
 
   const stopChatSweeper = startChatRuntimeSweeper()
+  startAutomationSweeper()
 
   app.addHook('onClose', async () => {
+    stopAutomationSweeper()
     stopChatSweeper()
     stopChatRuntimes()
     await stopUserHosts()

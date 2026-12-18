@@ -188,6 +188,7 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
       '供应商',
       '模型管理',
       '扩展',
+      '自动化任务',
       '程序',
       '关于',
     ])
@@ -230,6 +231,36 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await expect(page.getByTestId('general-health')).toContainText('连接正常')
     await page.getByTestId('general-onboarding-done').click()
     expect(await page.evaluate(() => localStorage.getItem('colax.hola.onboarding.v1'))).toBe('1')
+  })
+
+  test('自动化任务：创建规则、立即运行、暂停/恢复与删除', async ({ page }) => {
+    await page.getByRole('button', { name: account!.email }).click()
+    await page.getByRole('menuitem', { name: '设置' }).click()
+    await page.getByRole('button', { name: '自动化任务' }).click()
+    const panel = page.getByTestId('automations-panel')
+    await expect(panel).toBeVisible()
+
+    await page.getByTestId('automation-title').fill('每日进度摘要')
+    await page.getByTestId('automation-prompt').fill('请总结今日进展')
+    await page.getByTestId('automation-interval').fill('30')
+    await page.getByTestId('automation-create').click()
+
+    const item = page.getByTestId('automation-item')
+    await expect(item).toContainText('每日进度摘要')
+    await expect(item.getByTestId('automation-status')).toContainText('已启用')
+    await expect(item).toContainText('每 30 分钟')
+
+    await item.getByTestId('automation-run').click()
+    await expect(item.getByTestId('automation-runs')).toContainText('已记录手动触发')
+    await expect(item).toContainText('上次运行：')
+
+    await item.getByTestId('automation-toggle').click()
+    await expect(item.getByTestId('automation-status')).toContainText('已暂停')
+    await item.getByTestId('automation-toggle').click()
+    await expect(item.getByTestId('automation-status')).toContainText('已启用')
+
+    await item.getByTestId('automation-delete').click()
+    await expect(page.getByTestId('automation-item')).toHaveCount(0)
   })
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
     // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。

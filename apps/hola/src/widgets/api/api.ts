@@ -7,6 +7,7 @@
 
 import { assetsApi } from './endpoints/assets'
 import { authApi } from './endpoints/auth'
+import { automationsApi } from './endpoints/automations'
 import { chatApi } from './endpoints/chat'
 import { harnessApi } from './endpoints/harness'
 import { healthApi } from './endpoints/health'
@@ -30,6 +31,7 @@ export const api = {
   ...projectsApi,
   ...providersApi,
   ...assetsApi,
+  ...automationsApi,
   ...tasksApi,
   ...workspaceApi,
   ...resourcesApi,

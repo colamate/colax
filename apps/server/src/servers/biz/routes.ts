@@ -9,6 +9,7 @@ import type { FastifyInstance } from 'fastify'
 
 import { registerAuthGuards } from './auth-guard.js'
 import { accountRoutes } from './hola/auth/account.routes.js'
+import { automationRoutes } from './hola/openbot/automations.routes.js'
 import { authRoutes } from './hola/auth/auth.routes.js'
 import { chatRoutes } from './hola/chat/chat.routes.js'
 import { hostRoutes } from './hola/host/host.routes.js'
@@ -39,6 +40,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(projectRoutes, { prefix: '/openbot/projects' })
   await app.register(providerRoutes, { prefix: '/openbot/providers' })
   await app.register(taskRoutes, { prefix: '/openbot/tasks' })
+  await app.register(automationRoutes, { prefix: '/openbot/automations' })
   await app.register(resourceRoutes, { prefix: '/openbot/resources' })
   await app.register(harnessRoutes, { prefix: '/openbot/harness' })
   await app.register(chatRoutes, { prefix: '/openbot/chat' })

@@ -440,6 +440,39 @@ export const holaSessionAgents = mysqlTable(
 )
 
 /** Session attachments: references only; file bytes stay on disk. */
+/** Product-level scheduled automation rules (Host Schedule integration extends execution). */
+export const holaAutomations = mysqlTable(
+  'hola_automations',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    ownerId: varchar('owner_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 255 }).notNull(),
+    prompt: text('prompt').notNull(),
+    intervalMinutes: int('interval_minutes', { unsigned: true }).notNull(),
+    enabled: boolean('enabled').notNull().default(true),
+    lastRunAt: timestamp('last_run_at'),
+    nextRunAt: timestamp('next_run_at'),
+    ...timestamps,
+  },
+  (table) => [index('hola_automations_owner_idx').on(table.ownerId, table.updatedAt)],
+)
+
+export const holaAutomationRuns = mysqlTable(
+  'hola_automation_runs',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    automationId: varchar('automation_id', { length: 36 })
+      .notNull()
+      .references(() => holaAutomations.id, { onDelete: 'cascade' }),
+    status: mysqlEnum('status', ['success', 'error']).notNull().default('success'),
+    message: text('message'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('hola_automation_runs_automation_idx').on(table.automationId, table.createdAt)],
+)
+
 /** Uploaded attachment bytes stored per session; content is base64 for portability. */
 export const holaSessionFiles = mysqlTable(
   'hola_session_files',

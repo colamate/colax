@@ -156,6 +156,7 @@ describe('会话内置插件', () => {
       'providers',
       'models',
       'extensions',
+      'automations',
       'programs',
       'about',
     ])
