@@ -25,6 +25,7 @@ import {
 import { FeedbackSchema, SendChatMessageSchema } from './chat.schemas.js'
 import { createFeedback, listFeedback } from '../../../widgets/chat/chat.feedback.js'
 import { listSessionSubagents } from '../../../widgets/chat/chat.subagents.js'
+import { listSessionJobs } from '../../../widgets/chat/chat.jobs.js'
 import {
   lastUserText,
   listChatMessages,
@@ -104,6 +105,12 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
   app.get('/commands', async () => ({ commands: listChatCommands() }))
+
+  app.get('/sessions/:id/jobs', async (request) => {
+    const { id } = request.params as { id: string }
+    const session = await getSession(ownerIdOf(request), id)
+    return { jobs: await listSessionJobs(session.id) }
+  })
 
   app.get('/sessions/:id/subagents', async (request) => {
     const { id } = request.params as { id: string }

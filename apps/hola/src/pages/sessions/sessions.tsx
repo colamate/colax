@@ -52,6 +52,8 @@ import { GoalPanel } from './components/GoalPanel'
 import { FeedbackDialog } from './components/FeedbackDialog'
 import { useSessionFeedback } from './module/chat/useSessionFeedback'
 import { useSessionSubagents } from './module/chat/useSessionSubagents'
+import { useSessionJobs } from './module/chat/useSessionJobs'
+import { SessionPanel } from './components/SessionPanel'
 import type { FeedbackRating } from './lib/feedback'
 import styles from './sessions.module.css'
 
@@ -74,6 +76,7 @@ export function Sessions(props: {
   const shell = useWorkspaceShell(data.selectedId)
   const [riskPreset, setRiskPreset] = useState<PermissionPresetId | null>(null)
   const [feedbackTarget, setFeedbackTarget] = useState<{ rating: FeedbackRating } | null>(null)
+  const [sessionPanelOpen, setSessionPanelOpen] = useState(false)
   const feedback = useSessionFeedback(data.selectedId)
   const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
   // 后端运行状态同时驱动输入门禁与实时进度轮询。
@@ -91,6 +94,7 @@ export function Sessions(props: {
     defaultPermission: props.preferences.defaultPermission,
   })
   const subagents = useSessionSubagents(data.selectedId, chat.messages.length, sessionRunning)
+  const jobs = useSessionJobs(data.selectedId, chat.messages.length, sessionRunning)
   const mutations = useSessionMutations({ data, chat })
   useSidebarShortcuts({
     onNewSession: () => mutations.newChat(),
@@ -383,6 +387,8 @@ export function Sessions(props: {
             onRename={() => mutations.openRename()}
             onOpenConfig={() => mutations.setConfigOpen(true)}
             onConfigureModel={() => mutations.openSettings('providers')}
+            sessionPanelOpen={sessionPanelOpen}
+            onToggleSessionPanel={() => setSessionPanelOpen((open) => !open)}
             rightbarOpen={shell.rightbarOpen}
             onToggleRightbar={() => shell.setRightbarOpen((open) => !open)}
             onOpenInspector={() => mutations.setInspectorOpen(true)}
@@ -514,6 +520,16 @@ export function Sessions(props: {
           </>
         )}
       </main>
+
+      <SessionPanel
+        open={sessionPanelOpen}
+        session={data.selected}
+        project={data.selectedProject}
+        permission={currentPermission}
+        subagents={subagents}
+        jobs={jobs}
+        onClose={() => setSessionPanelOpen(false)}
+      />
 
       <RightSidebar
         open={shell.rightbarOpen}

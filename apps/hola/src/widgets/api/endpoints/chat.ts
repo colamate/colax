@@ -9,6 +9,7 @@ import type { HostChatCommand } from '../interface/commands'
 import type {
   ApprovalDecision,
   ApprovalRequestInfo,
+  BackgroundJob,
   ChatAttachment,
   ChatFrame,
   ChatHistoryPage,
@@ -92,6 +93,13 @@ export const chatApi = {
       undefined,
       onFrame,
       signal,
+    )
+  },
+
+  listJobs(id: string): Promise<{ jobs: BackgroundJob[] }> {
+    return request<{ jobs: BackgroundJob[] }>(
+      `/openbot/chat/sessions/${encodeURIComponent(id)}/jobs`,
+      { method: 'GET' },
     )
   },
 
