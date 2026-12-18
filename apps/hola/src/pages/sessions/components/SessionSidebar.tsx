@@ -18,6 +18,7 @@ export function SessionSidebar(props: {
   mutations: ReturnType<typeof useSessionMutations>
   mobile: boolean
   onSignOut: () => void
+  onExportSession: (id: string) => void
 }): ReactElement {
   const { data, mutations } = props
   return (
@@ -71,6 +72,7 @@ export function SessionSidebar(props: {
       onPinSession={(id) => void mutations.pinSession(id, true)}
       onUnpinSession={(id) => void mutations.pinSession(id, false)}
       onForkSession={(id) => void mutations.forkSession(id)}
+      onExportSession={props.onExportSession}
       onArchiveSession={(id) => void mutations.archiveSession(id)}
       onUnarchiveSession={(id) => void mutations.unarchiveSession(id)}
       onRenameProject={(project) =>

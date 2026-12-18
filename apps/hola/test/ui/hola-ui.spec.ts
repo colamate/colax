@@ -594,6 +594,62 @@ test.describe('AC-06 消息完成用时', () => {
     await expect(row.locator('[title="已置顶"]')).toHaveCount(0)
   })
 
+  test('会话导出：行菜单与 /export 打开导出弹窗，切换格式并下载文件', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '导出回归会话')
+    createdSessionIds.push(sessionId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    for (const [type, payload] of [
+      ['chat/user', { text: '导出测试消息' }],
+      ['chat/assistant', { text: '导出回复内容', model: 'mock-chat' }],
+    ] as const) {
+      const appended = await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+        headers,
+        data: { type, payload },
+      })
+      expect(appended.status()).toBe(201)
+    }
+
+    await page.goto(`/?session_id=${sessionId}`)
+    await expect(page.getByTestId('session-header')).toContainText('导出回归会话')
+    const row = page.locator('.wgt-SessionRow').filter({ hasText: '导出回归会话' }).first()
+    await row.hover()
+    await row.getByRole('button', { name: '更多操作 导出回归会话' }).click()
+    await page.getByRole('menuitem', { name: '导出会话' }).click()
+
+    const dialog = page.getByTestId('export-dialog')
+    await expect(dialog).toBeVisible()
+    const preview = page.getByTestId('export-preview')
+    await expect(preview).toContainText('# 导出回归会话')
+    await expect(preview).toContainText('导出测试消息')
+    await expect(preview).toContainText('导出回复内容')
+    await expect(preview).toContainText('### 助手 · mock-chat')
+
+    await page.getByTestId('export-format-json').click()
+    await expect(preview).toContainText('"format": "hola.session.export"')
+    await expect(preview).toContainText('"text": "导出测试消息"')
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('export-download').click(),
+    ])
+    expect(download.suggestedFilename()).toBe('导出回归会话.json')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+
+    const input = page.getByLabel('消息输入框')
+    await input.fill('/export json')
+    await input.press('Enter')
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId('export-format-json')).toHaveAttribute('aria-pressed', 'true')
+    await expect(preview).toContainText('"planDocument": null')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+
+    await input.fill('/export pdf')
+    await input.press('Enter')
+    await expect(page.getByTestId('command-error')).toHaveText('用法：/export [markdown|json]')
+  })
+
   test('快捷键：⌘+/ 打开参考面板，搜索、录制覆盖、冲突提示与恢复默认', async ({ page }) => {
     await page.keyboard.press('Meta+/')
     const dialog = page.getByTestId('shortcuts-dialog')

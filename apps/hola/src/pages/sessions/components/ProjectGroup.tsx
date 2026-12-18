@@ -63,6 +63,7 @@ export function ProjectGroup(props: {
   onPinSession(id: string): void
   onUnpinSession(id: string): void
   onForkSession(id: string): void
+  onExportSession(id: string): void
   onArchiveSession(id: string): void
   onUnarchiveSession(id: string): void
   onDeleteSession(id: string): void
@@ -172,6 +173,7 @@ export function ProjectGroup(props: {
               onPin={(id) => props.onPinSession(id)}
               onUnpin={(id) => props.onUnpinSession(id)}
               onFork={props.onForkSession}
+              onExport={props.onExportSession}
               onArchive={props.onArchiveSession}
               onUnarchive={props.onUnarchiveSession}
               onDelete={props.onDeleteSession}

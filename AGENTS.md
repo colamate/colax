@@ -200,6 +200,9 @@ pnpm build
   动态配置字段与校验；Plugin 页签支持搜索分类、带配置表单的安装、回填配置编辑、启停开关与确认卸载，
   配置存于 registry Skill `config`；已安装插件不再混入 Skills 列表。新增插件目录单测、registry 配置 API 测试
   与插件市场 Playwright 用例。
+- v0.51.0 起支持会话导出：`GET /sessions/:id/export?format=markdown|json` 循环读取全部聊天事件，
+  按归属校验后输出 Markdown 或结构化 JSON（含标题、元数据、计划、思考、工具、通知与交付物）并带下载头；
+  会话头与会话行菜单新增「导出会话」弹窗（格式切换、预览、复制、下载），`/export [markdown|json]` 为本地命令。
 - 未指定目录的会话在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）下拥有专属目录；
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。

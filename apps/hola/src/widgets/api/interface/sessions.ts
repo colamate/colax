@@ -16,6 +16,9 @@ export interface SessionPlanState {
   readonly planStatus: PlanStatus | null
 }
 
+/** 会话导出可选的格式。 */
+export type SessionExportFormat = 'markdown' | 'json'
+
 /** 会话与消息流的 Request/Response 约束。 */
 
 export type SessionRuntimeState = 'idle' | 'running' | 'error'

@@ -26,12 +26,14 @@ import {
   ListSessionsQuerySchema,
   PlanDecisionSchema,
   PlanModeSchema,
+  SessionExportQuerySchema,
   SetGoalSchema,
   UpdateSessionSchema,
   UploadSessionFileSchema,
 } from '../../../widgets/session/session.schemas.js'
 import { readSessionFile, saveSessionFile } from '../../../widgets/session/session.files.js'
 import { forkSession } from '../../../widgets/session/session.fork.js'
+import { exportSession } from '../../../widgets/chat/chat.export.js'
 import {
   clearSessionGoal,
   setSessionGoal,
@@ -227,6 +229,20 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const { id } = request.params as { id: string }
     const input = parseInput(PlanDecisionSchema, request.body)
     return { plan: await decideSessionPlan(ownerIdOf(request), id, input.decision) }
+  })
+
+  app.get('/:id/export', async (request, reply) => {
+    const ownerId = ownerIdOf(request)
+    const { id } = request.params as { id: string }
+    const query = parseInput(SessionExportQuerySchema, request.query)
+    const result = await exportSession(ownerId, id, query.format ?? 'markdown')
+    return reply
+      .header('content-type', result.mimeType)
+      .header(
+        'content-disposition',
+        `attachment; filename="${result.asciiFilename}"; filename*=UTF-8''${encodeURIComponent(result.filename)}`,
+      )
+      .send(result.content)
   })
 
   app.get('/:id/events', async (request) => {

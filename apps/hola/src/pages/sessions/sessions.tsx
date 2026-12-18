@@ -50,12 +50,14 @@ import { ApprovalPanel } from './components/ApprovalPanel'
 import { QuestionPanel } from './components/QuestionPanel'
 import { GoalPanel } from './components/GoalPanel'
 import { FeedbackDialog } from './components/FeedbackDialog'
+import { ExportDialog } from './components/ExportDialog'
 import { useSessionFeedback } from './module/chat/useSessionFeedback'
 import { useSessionSubagents } from './module/chat/useSessionSubagents'
 import { useSessionJobs } from './module/chat/useSessionJobs'
 import { SessionPanel } from './components/SessionPanel'
 import { ShortcutsDialog } from './components/ShortcutsDialog'
 import type { FeedbackRating } from './lib/feedback'
+import type { SessionExportFormat } from '../../widgets/api/interface/sessions'
 import styles from './sessions.module.css'
 
 /**
@@ -77,6 +79,11 @@ export function Sessions(props: {
   const shell = useWorkspaceShell(data.selectedId)
   const [riskPreset, setRiskPreset] = useState<PermissionPresetId | null>(null)
   const [feedbackTarget, setFeedbackTarget] = useState<{ rating: FeedbackRating } | null>(null)
+  const [exportTarget, setExportTarget] = useState<{
+    sessionId: string
+    title: string
+    format?: SessionExportFormat
+  } | null>(null)
   const [sessionPanelOpen, setSessionPanelOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const feedback = useSessionFeedback(data.selectedId)
@@ -111,6 +118,18 @@ export function Sessions(props: {
     },
     onOpenShortcuts: () => setShortcutsOpen(true),
   })
+
+  const openExport = (sessionId: string, format?: SessionExportFormat): void => {
+    const session =
+      data.sessions.find((item) => item.id === sessionId) ??
+      (data.selected?.id === sessionId ? data.selected : undefined)
+    if (session === undefined) return
+    setExportTarget({
+      sessionId,
+      title: session.title,
+      ...(format === undefined ? {} : { format }),
+    })
+  }
 
   const anyRunning = data.sessions.some((item) => item.runtimeState === 'running')
   useSessionPolling({
@@ -284,6 +303,9 @@ export function Sessions(props: {
       planMode={data.selected?.planMode === true}
       onExitPlanMode={() => void data.setPlanMode(false)}
       onOpenFeedback={() => setFeedbackTarget({ rating: 'like' })}
+      onOpenExport={(format) => {
+        if (data.selected !== null) openExport(data.selected.id, format)
+      }}
       onRunCommand={(line) => void chat.send(line)}
       onSend={() => void chat.send()}
       onStop={() => void chat.stopGeneration()}
@@ -344,6 +366,7 @@ export function Sessions(props: {
               mutations={mutations}
               mobile={shell.mobile}
               onSignOut={props.onSignOut}
+              onExportSession={(id) => openExport(id)}
             />
           </SheetContent>
         </Sheet>
@@ -357,6 +380,7 @@ export function Sessions(props: {
             mutations={mutations}
             mobile={shell.mobile}
             onSignOut={props.onSignOut}
+            onExportSession={(id) => openExport(id)}
           />
         </aside>
       )}
@@ -400,6 +424,9 @@ export function Sessions(props: {
             onArchive={() => void mutations.toggleArchive()}
             onCopyId={() => void mutations.copyId()}
             onCopyLink={() => void mutations.copyLink()}
+            onExport={() => {
+              if (data.selected !== null) openExport(data.selected.id)
+            }}
             onDelete={() => mutations.confirmDeleteActive()}
           />
           {data.selected !== null && (
@@ -576,6 +603,16 @@ export function Sessions(props: {
           await feedback.submitFeedback(input)
         }}
       />
+
+      {exportTarget !== null && (
+        <ExportDialog
+          key={`${exportTarget.sessionId}-${exportTarget.format ?? 'markdown'}`}
+          sessionId={exportTarget.sessionId}
+          title={exportTarget.title}
+          {...(exportTarget.format === undefined ? {} : { initialFormat: exportTarget.format })}
+          onClose={() => setExportTarget(null)}
+        />
+      )}
 
       <ConfirmDialog
         open={riskPreset !== null}
