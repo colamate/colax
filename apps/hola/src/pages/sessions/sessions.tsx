@@ -54,6 +54,7 @@ import { useSessionFeedback } from './module/chat/useSessionFeedback'
 import { useSessionSubagents } from './module/chat/useSessionSubagents'
 import { useSessionJobs } from './module/chat/useSessionJobs'
 import { SessionPanel } from './components/SessionPanel'
+import { ShortcutsDialog } from './components/ShortcutsDialog'
 import type { FeedbackRating } from './lib/feedback'
 import styles from './sessions.module.css'
 
@@ -77,6 +78,7 @@ export function Sessions(props: {
   const [riskPreset, setRiskPreset] = useState<PermissionPresetId | null>(null)
   const [feedbackTarget, setFeedbackTarget] = useState<{ rating: FeedbackRating } | null>(null)
   const [sessionPanelOpen, setSessionPanelOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const feedback = useSessionFeedback(data.selectedId)
   const readiness = useMemo(() => resolveModelReadiness(data.providers), [data.providers])
   // 后端运行状态同时驱动输入门禁与实时进度轮询。
@@ -107,6 +109,7 @@ export function Sessions(props: {
       data.setViewMenuOpen(false)
       mutations.setProjectOpen(true)
     },
+    onOpenShortcuts: () => setShortcutsOpen(true),
   })
 
   const anyRunning = data.sessions.some((item) => item.runtimeState === 'running')
@@ -392,6 +395,7 @@ export function Sessions(props: {
             rightbarOpen={shell.rightbarOpen}
             onToggleRightbar={() => shell.setRightbarOpen((open) => !open)}
             onOpenInspector={() => mutations.setInspectorOpen(true)}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
             onOpenSettings={() => mutations.openSettings('account')}
             onArchive={() => void mutations.toggleArchive()}
             onCopyId={() => void mutations.copyId()}
@@ -520,6 +524,8 @@ export function Sessions(props: {
           </>
         )}
       </main>
+
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
 
       <SessionPanel
         open={sessionPanelOpen}

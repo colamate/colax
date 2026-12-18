@@ -10,6 +10,7 @@ import type { ReactElement } from 'react'
 import {
   Archive,
   Copy,
+  Keyboard,
   LayoutList,
   Link2,
   Menu,
@@ -55,6 +56,7 @@ export function SessionHeader(props: {
   rightbarOpen: boolean
   onToggleRightbar: () => void
   onOpenInspector: () => void
+  onOpenShortcuts: () => void
   onOpenSettings: () => void
   onArchive: () => void
   onCopyId: () => void
@@ -188,6 +190,10 @@ export function SessionHeader(props: {
                 会话属性
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem onSelect={props.onOpenShortcuts}>
+              <Keyboard />
+              快捷键
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={props.onOpenSettings}>
               <Settings />
               应用设置
