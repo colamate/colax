@@ -5,7 +5,13 @@
  * Write By: AI
  */
 
-import type { WorkspaceFile, WorkspaceListing, WorkspaceSearchResult } from '../interface/workspace'
+import type {
+  WorkspaceFile,
+  WorkspaceListing,
+  WorkspaceSearchResult,
+  WorkspaceTerminalInput,
+  WorkspaceTerminalResult,
+} from '../interface/workspace'
 import { request, requestBlob } from '../lib/client'
 
 /** 会话工作区文件：右侧栏目录树与预览。 */
@@ -35,6 +41,16 @@ export const workspaceApi = {
     return request<WorkspaceFile>(
       `/sessions/${encodeURIComponent(sessionId)}/workspace/file?path=${encodeURIComponent(path)}`,
       { method: 'GET' },
+    )
+  },
+
+  runWorkspaceTerminal(
+    sessionId: string,
+    input: WorkspaceTerminalInput,
+  ): Promise<WorkspaceTerminalResult> {
+    return request<WorkspaceTerminalResult>(
+      `/sessions/${encodeURIComponent(sessionId)}/workspace/terminal`,
+      { method: 'POST', body: JSON.stringify(input) },
     )
   },
 }

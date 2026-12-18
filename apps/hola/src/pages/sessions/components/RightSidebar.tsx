@@ -15,6 +15,7 @@ import {
   Globe,
   ListChecks,
   RefreshCw,
+  Terminal,
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
@@ -30,10 +31,12 @@ import type {
   WorkspaceEntry,
   WorkspaceFile,
   WorkspaceSearchMatch,
+  WorkspaceTerminalResult,
 } from '../../../widgets/api/interface/workspace'
 import { describe } from '../../../widgets/lib/describe-error'
 import { cx } from '../../../widgets/lib/cx'
 import { normalizeBrowserUrl } from '../lib/browser-url'
+import { terminalExitSummary, terminalOutputText } from '../lib/terminal-format'
 import styles from './RightSidebar.module.css'
 
 interface FilesTab {
@@ -57,11 +60,25 @@ interface BrowserTab {
   readonly title: '浏览器'
 }
 
-type Tab = FilesTab | PreviewTab | PlanTab | BrowserTab
+interface TerminalTab {
+  readonly key: 'terminal'
+  readonly title: '终端'
+}
+
+interface TerminalEntry {
+  readonly id: number
+  readonly command: string
+  readonly running: boolean
+  readonly result?: WorkspaceTerminalResult
+  readonly error?: string
+}
+
+type Tab = FilesTab | PreviewTab | PlanTab | BrowserTab | TerminalTab
 
 const FILES_TAB: FilesTab = { key: 'files', title: '文件' }
 const PLAN_TAB: PlanTab = { key: 'plan', title: '计划' }
 const BROWSER_TAB: BrowserTab = { key: 'browser', title: '浏览器' }
+const TERMINAL_TAB: TerminalTab = { key: 'terminal', title: '终端' }
 
 const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
   pending: '待审阅',
@@ -71,7 +88,9 @@ const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
 }
 
 function isPreview(tab: Tab): tab is PreviewTab {
-  return tab.key !== 'files' && tab.key !== 'plan' && tab.key !== 'browser'
+  return (
+    tab.key !== 'files' && tab.key !== 'plan' && tab.key !== 'browser' && tab.key !== 'terminal'
+  )
 }
 
 function mediaPreviewKind(path: string): 'image' | 'pdf' | null {
@@ -121,7 +140,11 @@ export function RightSidebar(props: {
   const [browserIndex, setBrowserIndex] = useState(-1)
   const [browserFrameKey, setBrowserFrameKey] = useState(0)
   const [browserError, setBrowserError] = useState<string | null>(null)
+  const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([])
+  const [terminalInput, setTerminalInput] = useState('')
+  const [terminalRunning, setTerminalRunning] = useState(false)
   const codeRef = useRef<HTMLDivElement>(null)
+  const terminalSeqRef = useRef(0)
   const browserUrl = browserIndex >= 0 ? (browserHistory[browserIndex] ?? '') : ''
 
   const sessionId = props.sessionId
@@ -158,6 +181,9 @@ export function RightSidebar(props: {
     setSearchQuery('')
     setSearchMatches(null)
     setSearchError(null)
+    setTerminalEntries([])
+    setTerminalInput('')
+    setTerminalRunning(false)
     setMediaUrls((current) => {
       for (const url of Object.values(current)) URL.revokeObjectURL(url)
       return {}
@@ -326,6 +352,39 @@ export function RightSidebar(props: {
     setActiveKey('browser')
   }
 
+  const openTerminal = (): void => {
+    setTabs((current) =>
+      current.some((tab) => tab.key === 'terminal') ? current : [...current, TERMINAL_TAB],
+    )
+    setActiveKey('terminal')
+  }
+
+  const runTerminal = async (): Promise<void> => {
+    const command = terminalInput.trim()
+    if (command === '' || terminalRunning || sessionId === null) return
+    const entryId = terminalSeqRef.current + 1
+    terminalSeqRef.current = entryId
+    setTerminalEntries((current) => [...current, { id: entryId, command, running: true }])
+    setTerminalInput('')
+    setTerminalRunning(true)
+    try {
+      const result = await api.runWorkspaceTerminal(sessionId, { command })
+      setTerminalEntries((current) =>
+        current.map((entry) =>
+          entry.id === entryId ? { ...entry, running: false, result } : entry,
+        ),
+      )
+    } catch (caught) {
+      setTerminalEntries((current) =>
+        current.map((entry) =>
+          entry.id === entryId ? { ...entry, running: false, error: describe(caught) } : entry,
+        ),
+      )
+    } finally {
+      setTerminalRunning(false)
+    }
+  }
+
   const navigateBrowser = (input: string): void => {
     const result = normalizeBrowserUrl(input)
     if (!result.ok) {
@@ -430,6 +489,8 @@ export function RightSidebar(props: {
                 <ListChecks />
               ) : tab.key === 'browser' ? (
                 <Globe />
+              ) : tab.key === 'terminal' ? (
+                <Terminal />
               ) : (
                 <File />
               )}
@@ -448,6 +509,14 @@ export function RightSidebar(props: {
           </div>
         ))}
         <div className={styles.tabActions}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="打开终端" onClick={openTerminal}>
+                <Terminal />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>终端</TooltipContent>
+          </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="打开浏览器" onClick={openBrowser}>
@@ -646,6 +715,69 @@ export function RightSidebar(props: {
             />
           )}
         </div>
+      ) : activeTab.key === 'terminal' ? (
+        <div className={styles.terminal} data-testid="workspace-terminal">
+          <div className={styles.terminalOutput}>
+            {terminalEntries.length === 0 && (
+              <p className={styles.empty}>在工作区根目录执行 shell 命令，单次最长 15 秒。</p>
+            )}
+            {terminalEntries.map((entry) => (
+              <div
+                key={entry.id}
+                className={styles.terminalEntry}
+                data-testid="workspace-terminal-entry"
+              >
+                <div className={styles.terminalCommand}>
+                  <span className={styles.terminalPrompt}>$</span>
+                  <span>{entry.command}</span>
+                </div>
+                {entry.running ? (
+                  <div className={styles.terminalPending}>正在执行…</div>
+                ) : entry.error !== undefined ? (
+                  <div className={styles.terminalError} role="alert">
+                    {entry.error}
+                  </div>
+                ) : (
+                  entry.result !== undefined && (
+                    <>
+                      <pre className={styles.terminalPre} data-testid="workspace-terminal-output">
+                        {terminalOutputText(entry.result)}
+                      </pre>
+                      <div className={styles.terminalMeta}>
+                        <span>{terminalExitSummary(entry.result)}</span>
+                        <span>cwd: {entry.result.cwd}</span>
+                      </div>
+                    </>
+                  )
+                )}
+              </div>
+            ))}
+          </div>
+          <form
+            className={styles.terminalForm}
+            onSubmit={(event) => {
+              event.preventDefault()
+              void runTerminal()
+            }}
+          >
+            <input
+              className={styles.terminalInput}
+              aria-label="终端命令"
+              data-testid="workspace-terminal-input"
+              placeholder="输入 shell 命令，回车执行"
+              value={terminalInput}
+              onChange={(event) => setTerminalInput(event.target.value)}
+            />
+            <Button
+              type="submit"
+              size="sm"
+              data-testid="workspace-terminal-run"
+              disabled={terminalRunning || terminalInput.trim() === ''}
+            >
+              运行
+            </Button>
+          </form>
+        </div>
       ) : activeTab.key === 'plan' ? (
         <div className={styles.plan} data-testid="plan-panel">
           <div className={styles.planHead}>
@@ -769,5 +901,5 @@ export function RightSidebar(props: {
 }
 
 function isPreviewActive(key: string): boolean {
-  return key !== 'files' && key !== 'plan'
+  return key !== 'files' && key !== 'plan' && key !== 'browser' && key !== 'terminal'
 }

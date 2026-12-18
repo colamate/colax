@@ -15,6 +15,7 @@ import {
   readWorkspaceRaw,
   searchWorkspace,
 } from '../../../widgets/workspace/workspace-files.service.js'
+import { runWorkspaceTerminal } from '../../../widgets/workspace/workspace-terminal.service.js'
 import { stopChatSessions } from '../../../widgets/chat/chat.service.js'
 import { decorateSessionRuntime } from '../../../widgets/chat/chat-status.js'
 import {
@@ -67,6 +68,17 @@ const WorkspaceFileQuerySchema = z.object({
 
 const WorkspaceSearchQuerySchema = z.object({
   q: z.string().trim().min(1).max(200),
+})
+
+const WorkspaceTerminalSchema = z.object({
+  command: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine((value) => !value.includes('\0'), { message: 'Command contains invalid bytes' }),
+  cwd: z.string().max(4096).optional(),
+  timeoutMs: z.number().int().min(100).max(15_000).optional(),
 })
 
 /** 会话路由；所有处理器都以 JWT `sub` 作为 owner 过滤条件。 */
@@ -148,6 +160,13 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const query = parseInput(WorkspaceFileQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return readWorkspaceFile(session, query.path)
+  })
+
+  app.post('/:id/workspace/terminal', async (request) => {
+    const { id } = request.params as { id: string }
+    const input = parseInput(WorkspaceTerminalSchema, request.body)
+    const session = await getSession(ownerIdOf(request), id)
+    return runWorkspaceTerminal(session, input)
   })
 
   app.post('/:id/files', { bodyLimit: 8 * 1024 * 1024 }, async (request, reply) => {
