@@ -25,7 +25,11 @@ import { Spinner } from '@/widgets/ui/spinner'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
 import { api } from '../../../widgets/api/api'
 import type { PlanStatus } from '../../../widgets/api/interface/sessions'
-import type { WorkspaceEntry, WorkspaceFile } from '../../../widgets/api/interface/workspace'
+import type {
+  WorkspaceEntry,
+  WorkspaceFile,
+  WorkspaceSearchMatch,
+} from '../../../widgets/api/interface/workspace'
 import { describe } from '../../../widgets/lib/describe-error'
 import { cx } from '../../../widgets/lib/cx'
 import styles from './RightSidebar.module.css'
@@ -62,6 +66,17 @@ function isPreview(tab: Tab): tab is PreviewTab {
   return tab.key !== 'files' && tab.key !== 'plan'
 }
 
+function mediaPreviewKind(path: string): 'image' | 'pdf' | null {
+  const lower = path.toLowerCase()
+  if (/\.(?:png|jpe?g|gif|webp|svg)$/.test(lower)) return 'image'
+  if (lower.endsWith('.pdf')) return 'pdf'
+  return null
+}
+
+function isMarkdownPath(path: string): boolean {
+  return /\.(?:md|mdx)$/i.test(path)
+}
+
 /**
  * 会话右侧栏：工作区文件树 + 文件预览标签。
  * 对应 DSH 右侧 Sidebar 的核心用法，按会话工作区列出文件。
@@ -88,6 +103,11 @@ export function RightSidebar(props: {
   const [files, setFiles] = useState<Record<string, WorkspaceFile>>({})
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
+  const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({})
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchMatches, setSearchMatches] = useState<WorkspaceSearchMatch[] | null>(null)
+  const [searchError, setSearchError] = useState<string | null>(null)
+  const [searchLoading, setSearchLoading] = useState(false)
   const codeRef = useRef<HTMLDivElement>(null)
 
   const sessionId = props.sessionId
@@ -121,6 +141,13 @@ export function RightSidebar(props: {
     setError(null)
     setFiles({})
     setPreviewError(null)
+    setSearchQuery('')
+    setSearchMatches(null)
+    setSearchError(null)
+    setMediaUrls((current) => {
+      for (const url of Object.values(current)) URL.revokeObjectURL(url)
+      return {}
+    })
   }, [sessionId])
 
   const planDocument = props.plan?.document ?? null
@@ -163,10 +190,33 @@ export function RightSidebar(props: {
   }, [props.open, sessionId, reloadKey, loadDirectory])
 
   useEffect(() => {
-    if (!props.open || !isPreviewActive(activeKey)) return
+    if (!props.open || !isPreviewActive(activeKey)) return undefined
     const tab = tabs.find((item) => item.key === activeKey)
-    if (tab === undefined || !isPreview(tab) || files[tab.path] !== undefined) return
-    if (sessionId === null) return
+    if (tab === undefined || !isPreview(tab)) return undefined
+    if (sessionId === null) return undefined
+    if (mediaPreviewKind(tab.path) !== null) {
+      if (mediaUrls[tab.path] !== undefined) return undefined
+      let cancelled = false
+      setPreviewLoading(true)
+      setPreviewError(null)
+      api
+        .fetchWorkspaceRaw(sessionId, tab.path)
+        .then((blob) => {
+          if (cancelled) return
+          const url = URL.createObjectURL(blob)
+          setMediaUrls((current) => ({ ...current, [tab.path]: url }))
+        })
+        .catch((caught: unknown) => {
+          if (!cancelled) setPreviewError(describe(caught))
+        })
+        .finally(() => {
+          if (!cancelled) setPreviewLoading(false)
+        })
+      return () => {
+        cancelled = true
+      }
+    }
+    if (files[tab.path] !== undefined) return undefined
     let cancelled = false
     setPreviewLoading(true)
     setPreviewError(null)
@@ -184,10 +234,11 @@ export function RightSidebar(props: {
     return () => {
       cancelled = true
     }
-  }, [activeKey, tabs, files, sessionId, props.open])
+  }, [activeKey, tabs, files, sessionId, props.open, mediaUrls])
 
   const activeTab = tabs.find((tab) => tab.key === activeKey) ?? FILES_TAB
   const activePreview = isPreview(activeTab) ? files[activeTab.path] : undefined
+  const activePath = isPreview(activeTab) ? activeTab.path : ''
   const activeRequestLine =
     props.request !== null &&
     props.request !== undefined &&
@@ -221,13 +272,37 @@ export function RightSidebar(props: {
     }
   }
 
-  const openFile = (entry: WorkspaceEntry): void => {
-    const key = entry.path
+  const openPath = (path: string, title?: string): void => {
+    const name = title ?? path.split(/[\\/]/).filter(Boolean).pop() ?? path
     setTabs((current) => {
-      if (current.some((tab) => tab.key === key)) return current
-      return [...current, { key, title: entry.name, path: entry.path }]
+      if (current.some((tab) => tab.key === path)) return current
+      return [...current, { key: path, title: name, path }]
     })
-    setActiveKey(key)
+    setActiveKey(path)
+  }
+
+  const openFile = (entry: WorkspaceEntry): void => {
+    openPath(entry.path, entry.name)
+  }
+
+  const runSearch = async (): Promise<void> => {
+    const term = searchQuery.trim()
+    if (sessionId === null || term === '') {
+      setSearchMatches(null)
+      setSearchError(null)
+      return
+    }
+    setSearchLoading(true)
+    setSearchError(null)
+    try {
+      const result = await api.searchWorkspace(sessionId, term)
+      setSearchMatches([...result.matches])
+    } catch (caught) {
+      setSearchError(describe(caught))
+      setSearchMatches([])
+    } finally {
+      setSearchLoading(false)
+    }
   }
 
   const closeTab = (key: string): void => {
@@ -362,25 +437,82 @@ export function RightSidebar(props: {
               </Tooltip>
             </div>
           </div>
-          <div className={styles.tree}>
-            {loading.has('') && listings[root ?? ''] === undefined && (
-              <div className={styles.center}>
-                <Spinner />
-              </div>
-            )}
-            {error !== null && (
-              <div className={styles.error}>
-                <p>{error}</p>
-                <Button variant="outline" size="sm" onClick={() => setReloadKey((v) => v + 1)}>
-                  重试
-                </Button>
-              </div>
-            )}
-            {root !== null && listings[root] !== undefined && renderTree(root, 0)}
-            {root !== null && listings[root]?.length === 0 && (
-              <p className={styles.empty}>目录为空</p>
-            )}
+          <div className={styles.searchRow}>
+            <input
+              className={styles.searchInput}
+              aria-label="搜索工作区文件"
+              data-testid="workspace-search"
+              placeholder="搜索文件名或内容，回车搜索"
+              value={searchQuery}
+              onChange={(event) => {
+                const value = event.target.value
+                setSearchQuery(value)
+                if (value.trim() === '') {
+                  setSearchMatches(null)
+                  setSearchError(null)
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void runSearch()
+                }
+              }}
+            />
+            <Button variant="outline" size="sm" onClick={() => void runSearch()}>
+              搜索
+            </Button>
           </div>
+          {searchQuery.trim() !== '' && searchMatches !== null ? (
+            <div className={styles.results} data-testid="workspace-search-results">
+              {searchLoading && (
+                <div className={styles.center}>
+                  <Spinner />
+                </div>
+              )}
+              {searchError !== null && <p className={styles.errorText}>{searchError}</p>}
+              {!searchLoading && searchMatches.length === 0 && searchError === null && (
+                <p className={styles.empty}>没有匹配的文件</p>
+              )}
+              {searchMatches.map((match, index) => (
+                <button
+                  key={`${match.path}-${String(index)}`}
+                  type="button"
+                  className={styles.result}
+                  data-testid="workspace-search-result"
+                  disabled={match.kind === 'directory'}
+                  onClick={() => openPath(match.path, match.name)}
+                >
+                  <span className={styles.resultName}>{match.name}</span>
+                  <span className={styles.resultSnippet}>
+                    {match.line === null
+                      ? match.snippet
+                      : `L${String(match.line)} · ${match.snippet}`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.tree}>
+              {loading.has('') && listings[root ?? ''] === undefined && (
+                <div className={styles.center}>
+                  <Spinner />
+                </div>
+              )}
+              {error !== null && (
+                <div className={styles.error}>
+                  <p>{error}</p>
+                  <Button variant="outline" size="sm" onClick={() => setReloadKey((v) => v + 1)}>
+                    重试
+                  </Button>
+                </div>
+              )}
+              {root !== null && listings[root] !== undefined && renderTree(root, 0)}
+              {root !== null && listings[root]?.length === 0 && (
+                <p className={styles.empty}>目录为空</p>
+              )}
+            </div>
+          )}
         </div>
       ) : activeTab.key === 'plan' ? (
         <div className={styles.plan} data-testid="plan-panel">
@@ -450,12 +582,32 @@ export function RightSidebar(props: {
             </div>
           )}
           {previewError !== null && <p className={styles.errorText}>{previewError}</p>}
-          {preview !== undefined && (
+          {mediaPreviewKind(activePath) === 'image' && mediaUrls[activePath] !== undefined && (
+            <img
+              className={styles.previewImage}
+              data-testid="workspace-image-preview"
+              src={mediaUrls[activePath]}
+              alt={activeTab.title}
+            />
+          )}
+          {mediaPreviewKind(activePath) === 'pdf' && mediaUrls[activePath] !== undefined && (
+            <iframe
+              className={styles.previewFrame}
+              data-testid="workspace-pdf-preview"
+              title={activeTab.title}
+              src={mediaUrls[activePath]}
+            />
+          )}
+          {preview !== undefined && mediaPreviewKind(activePath) === null && (
             <>
               {preview.binary ? (
                 <p className={styles.empty}>二进制文件暂不支持预览。</p>
               ) : preview.truncated ? (
                 <p className={styles.empty}>文件超过 512KB，暂不预览。</p>
+              ) : isMarkdownPath(activePath) ? (
+                <div className={styles.markdownPreview} data-testid="workspace-markdown-preview">
+                  <Markdown>{preview.content ?? ''}</Markdown>
+                </div>
               ) : (
                 <div ref={codeRef} className={styles.code} role="region" aria-label="文件内容">
                   {(preview.content ?? '').split('\n').map((line, index) => {

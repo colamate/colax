@@ -12,6 +12,8 @@ import { parseInput } from '../../../common/libs/validation.js'
 import {
   listWorkspace,
   readWorkspaceFile,
+  readWorkspaceRaw,
+  searchWorkspace,
 } from '../../../widgets/workspace/workspace-files.service.js'
 import { stopChatSessions } from '../../../widgets/chat/chat.service.js'
 import { decorateSessionRuntime } from '../../../widgets/chat/chat-status.js'
@@ -62,6 +64,10 @@ const WorkspaceFileQuerySchema = z.object({
   path: z.string().min(1).max(4096),
 })
 
+const WorkspaceSearchQuerySchema = z.object({
+  q: z.string().trim().min(1).max(200),
+})
+
 /** 会话路由；所有处理器都以 JWT `sub` 作为 owner 过滤条件。 */
 export async function sessionRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
@@ -109,6 +115,25 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const query = parseInput(WorkspaceQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return listWorkspace(session, query.path)
+  })
+
+  app.get('/:id/workspace/search', async (request) => {
+    const { id } = request.params as { id: string }
+    const query = parseInput(WorkspaceSearchQuerySchema, request.query)
+    const session = await getSession(ownerIdOf(request), id)
+    return searchWorkspace(session, query.q)
+  })
+
+  app.get('/:id/workspace/raw', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const query = parseInput(WorkspaceFileQuerySchema, request.query)
+    const session = await getSession(ownerIdOf(request), id)
+    const file = await readWorkspaceRaw(session, query.path)
+    return reply
+      .header('content-type', file.mimeType)
+      .header('content-length', String(file.size))
+      .header('cache-control', 'private, max-age=60')
+      .send(file.buffer)
   })
 
   app.get('/:id/workspace/file', async (request) => {
