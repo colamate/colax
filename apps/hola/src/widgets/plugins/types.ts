@@ -31,7 +31,7 @@ export interface SidebarPanelContribution extends ContributionBase {
 
 /** 会话行“更多”菜单动作的处理器键，由会话外壳注入实现。 */
 export type SessionRowActionHandlerKey =
-  'onRename' | 'onCopyId' | 'onArchive' | 'onUnarchive' | 'onDelete'
+  'onRename' | 'onCopyId' | 'onFork' | 'onArchive' | 'onUnarchive' | 'onDelete'
 
 /** 会话行“更多”菜单项；`when` 决定当前行是否展示。 */
 export interface SessionRowActionContribution extends ContributionBase {

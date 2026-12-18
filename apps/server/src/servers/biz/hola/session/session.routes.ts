@@ -30,6 +30,7 @@ import {
   UploadSessionFileSchema,
 } from '../../../widgets/session/session.schemas.js'
 import { readSessionFile, saveSessionFile } from '../../../widgets/session/session.files.js'
+import { forkSession } from '../../../widgets/session/session.fork.js'
 import {
   clearSessionGoal,
   setSessionGoal,
@@ -88,6 +89,12 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     const session = await getSession(ownerIdOf(request), id)
     const [decorated] = await decorateSessionRuntime([session])
     return { session: decorated ?? session }
+  })
+
+  app.post('/:id/fork', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const session = await forkSession(ownerIdOf(request), id)
+    return reply.code(201).send({ session })
   })
 
   app.patch('/:id', async (request) => {

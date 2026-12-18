@@ -52,6 +52,12 @@ export const sessionsApi = {
     })
   },
 
+  forkSession(id: string): Promise<{ session: SessionDetail }> {
+    return request<{ session: SessionDetail }>(`/sessions/${encodeURIComponent(id)}/fork`, {
+      method: 'POST',
+    })
+  },
+
   deleteSession(id: string): Promise<void> {
     return request<void>(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },

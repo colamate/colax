@@ -323,6 +323,35 @@ test.describe('AC-06 消息完成用时', () => {
     mock?.kill('SIGTERM')
   })
 
+  test('会话分叉：行菜单分叉后选中副本并复制历史消息', async ({ page, request }) => {
+    const sourceId = await createSession(request, account!, '分叉回归会话')
+    createdSessionIds.push(sourceId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    const appended = await request.post(`${API_URL}/sessions/${sourceId}/events`, {
+      headers,
+      data: { type: 'chat/user', payload: { text: '分叉源消息' } },
+    })
+    expect(appended.status()).toBe(201)
+
+    await page.goto(`/?session_id=${sourceId}`)
+    await expect(page.getByTestId('session-header')).toContainText('分叉回归会话')
+    const row = page.locator('.wgt-SessionRow').filter({ hasText: '分叉回归会话' }).first()
+    await row.hover()
+    await row.getByRole('button', { name: '更多操作 分叉回归会话' }).click()
+    await page.getByRole('menuitem', { name: '分叉会话' }).click()
+
+    await expect(page.getByTestId('session-header')).toContainText('分叉回归会话 副本', {
+      timeout: 15_000,
+    })
+    const newSessionId = await page.evaluate(() =>
+      new URLSearchParams(window.location.search).get('session_id'),
+    )
+    expect(newSessionId).toBeTruthy()
+    expect(newSessionId).not.toBe(sourceId)
+    if (newSessionId !== null) createdSessionIds.push(newSessionId)
+    await expect(page.getByText('分叉源消息', { exact: true })).toBeVisible()
+  })
+
   test('内嵌浏览器：沙箱 iframe 打开安全地址，拒绝危险协议', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '内嵌浏览器回归')
     createdSessionIds.push(sessionId)
