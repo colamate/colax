@@ -12,7 +12,7 @@ import type { ChatNotice, DeliverableFile } from '../../../widgets/api/interface
 import styles from './DeliverablesCard.module.css'
 
 function FileRows(props: {
-  files: readonly DeliverableFile[]
+  files: readonly { readonly path: string; readonly added?: number; readonly removed?: number }[]
   testId: string
   showCounts: boolean
   onOpenFile?: (path: string, line: number | null) => void
@@ -31,8 +31,8 @@ function FileRows(props: {
           <span className={styles.path}>{file.path}</span>
           {props.showCounts && (
             <span className={styles.counts}>
-              <span className={styles.added}>+{file.added}</span>
-              <span className={styles.removed}>-{file.removed}</span>
+              <span className={styles.added}>+{file.added ?? 0}</span>
+              <span className={styles.removed}>-{file.removed ?? 0}</span>
             </span>
           )}
         </button>

@@ -1,6 +1,6 @@
 {
   "name": "@colax/manager",
-  "version": "0.54.0",
+  "version": "0.55.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -15,7 +15,8 @@
     "lucide-react": "^1.86.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "sonner": "^2.0.8"
+    "sonner": "^2.0.8",
+    "@colax/contracts": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

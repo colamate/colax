@@ -214,7 +214,7 @@ async function syncHarnessSessions(ownerId: string): Promise<void> {
         ? (result[0] as Array<Record<string, unknown>>)
         : []
       : Array.isArray((result as { rows?: unknown[] }).rows)
-        ? ((result as { rows: Array<Record<string, unknown>> }).rows)
+        ? (result as { rows: Array<Record<string, unknown>> }).rows
         : []
     for (const row of rows) {
       const rawId = String(row.id ?? '')

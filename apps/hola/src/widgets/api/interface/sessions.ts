@@ -1,3 +1,25 @@
+import type {
+  SessionItem,
+  SessionAttachment,
+  SessionDetail,
+  ChatTool,
+  ChatUsage,
+  ChatNotice,
+  ChatMessage,
+  ChatAttachment,
+} from '@colax/contracts'
+
+export type {
+  SessionItem,
+  SessionAttachment,
+  SessionDetail,
+  ChatTool,
+  ChatUsage,
+  ChatNotice,
+  ChatMessage,
+  ChatAttachment,
+} from '@colax/contracts'
+
 /**
  * Copyright (c) 2026 Colax. All rights reserved.
  * Author: AI
@@ -23,91 +45,10 @@ export type SessionExportFormat = 'markdown' | 'json'
 
 export type SessionRuntimeState = 'idle' | 'running' | 'error'
 
-export interface SessionItem {
-  readonly id: string
-  readonly title: string
-  readonly status: 'active' | 'archived'
-  /** 是否置顶；置顶会话在侧栏中优先展示。 */
-  readonly pinned?: boolean
-  readonly providerKind: string | null
-  readonly model: string | null
-  readonly reasoningEffort: string | null
-  readonly contextWindow: number | null
-  readonly maxOutput: number | null
-  readonly projectId: string | null
-  readonly workspaceDir: string | null
-  /** 会话级权限预设；null/缺省表示跟随新建会话默认偏好。 */
-  readonly permissionPreset?: PermissionPresetId | null
-  readonly planMode?: boolean
-  readonly planDocument?: string | null
-  readonly planStatus?: PlanStatus | null
-  readonly goalText?: string | null
-  readonly goalStatus?: 'active' | 'paused' | null
-  readonly createdAt: string
-  readonly updatedAt: string
-  /** 运行时状态：正在生成 / 最近一次失败 / 空闲。 */
-  readonly runtimeState?: SessionRuntimeState
-  /** 全文搜索命中信息；仅搜索结果中存在。 */
-  readonly searchMatch?: {
-    readonly eventId: number
-    readonly snippet: string
-  } | null
-  /** 最近一次失败的用户可读原因；仅 error 时有值。 */
-  readonly lastError?: string | null
-}
-
-export interface SessionAttachment {
-  readonly id: string
-  readonly name: string
-  readonly path: string
-  readonly kind: 'file' | 'image' | 'link'
-  readonly size: number | null
-}
-
-export interface SessionDetail extends SessionItem {
-  readonly agentIds: string[]
-  readonly attachments: SessionAttachment[]
-}
-
-export interface ChatTool {
-  readonly callId: string
-  readonly name: string
-  readonly arguments: string
-  readonly output?: string
-  readonly isError?: boolean
-  readonly status: 'running' | 'done' | 'error'
-  /** 结果到达时间；历史来自事件落库时间，流式为客户端收到时间。 */
-  readonly finishedAt?: string
-}
-
-export interface ChatUsage {
-  readonly inputTokens: number
-  readonly outputTokens: number
-  readonly totalTokens: number
-  readonly cacheReadTokens?: number
-  readonly cacheWriteTokens?: number
-}
-
 export interface DeliverableFile {
   readonly path: string
   readonly added: number
   readonly removed: number
-}
-
-export interface ChatNotice {
-  readonly kind:
-    'command' | 'compaction' | 'approval' | 'question' | 'subagent' | 'skill' | 'deliverables'
-  readonly status: 'running' | 'done' | 'error'
-  readonly title: string
-  readonly detail?: string
-  /** 技能 Instructions 卡片正文；仅 kind=skill 时存在。 */
-  readonly instructions?: string
-  /** 本轮变更文件；仅 kind=deliverables 时存在。 */
-  readonly files?: readonly DeliverableFile[]
-  /** 显式交付文件；仅 kind=deliverables 时存在。 */
-  readonly delivered?: readonly DeliverableFile[]
-  /** 子代理子会话 id；仅 kind=subagent 时存在。 */
-  readonly subagentId?: string
 }
 
 export interface BackgroundJob {
@@ -140,34 +81,6 @@ export interface MessageFeedback {
 }
 
 /** 消息附件引用：fileId 指向会话上传文件，previewUrl 仅本地乐观消息使用。 */
-export interface ChatAttachment {
-  readonly fileId?: string
-  readonly name: string
-  readonly kind: 'file' | 'image' | 'link'
-  readonly size?: number
-  readonly previewUrl?: string
-}
-
-export interface ChatMessage {
-  readonly id: number
-  /** `error` 来自持久化的 `chat/error` 事件，用于在历史里复现失败原因。 */
-  readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error' | 'notice'
-  readonly text: string
-  readonly createdAt: string
-  readonly tool?: ChatTool
-  /** 实际生成该回复的模型 id；旧事件缺省时不伪造。 */
-  readonly model?: string | null
-  /** 本次助手消息的模型 token 用量。 */
-  readonly usage?: ChatUsage
-  /** 语义事件卡片；role=notice 时存在。 */
-  readonly notice?: ChatNotice
-  /** 本地排队中的用户消息标记。 */
-  readonly pending?: boolean
-  /** 本地流式草稿标记；历史消息不带该字段。 */
-  readonly streaming?: boolean
-  /** 用户消息携带的附件引用。 */
-  readonly attachments?: readonly ChatAttachment[]
-}
 
 /** 历史消息分页结果；nextCursor 为更早消息的游标（事件 id）。 */
 export interface ChatHistoryPage {

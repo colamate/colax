@@ -3,7 +3,7 @@
 CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当前落地了 **Server**、一个最小可用的
 **Manager Web（`apps/manager`）**、**Hola 产品端 Web（`apps/hola`）** 和四个 **DeepSeek Harness 插件
 （`apps/hola/harness-plugins/*`）**；`apps/hola/src-tauri` 已完成桌面打包验证（`bundle.active: true`，生成 `.app`/`.dmg`），
-`packages/contracts` **仍不存在**。以磁盘和 `pnpm-workspace.yaml` 为准。
+`packages/contracts` **已落地**（共享类型包，Hola 已消费 Session/Chat 契约）。以磁盘和 `pnpm-workspace.yaml` 为准。
 
 ## 开发流程强制要求（MUST，先读）
 
