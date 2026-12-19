@@ -357,6 +357,22 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await expect(page.getByText('plugin-web-search')).toHaveCount(0)
   })
 
+  test('会话搜索：按消息内容搜索可找到会话', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '不可见标题会话')
+    createdSessionIds.push(sessionId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    const appended = await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+      headers,
+      data: { type: 'chat/user', payload: { text: 'message-search-token' } },
+    })
+    expect(appended.status()).toBe(201)
+
+    await page.getByRole('button', { name: '搜索会话' }).click()
+    const search = page.getByRole('textbox', { name: '搜索会话名称' })
+    await search.fill('message-search-token')
+    await expect(page.getByText('不可见标题会话')).toBeVisible({ timeout: 8000 })
+  })
+
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {
     // 视图选项菜单：分组与归档筛选使用单选菜单项，选择后落本地偏好。
     await page.getByRole('button', { name: '视图选项' }).click()

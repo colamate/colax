@@ -7,7 +7,7 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 
 import { db } from '../../common/database/client.js'
@@ -93,6 +93,109 @@ export async function getSession(ownerId: string, sessionId: string) {
     agentIds: members.map((member) => member.agentId),
     attachments,
   }
+}
+
+export async function searchSessions(
+  ownerId: string,
+  query: string,
+  limit = 30,
+): Promise<
+  Array<
+    typeof holaSessions.$inferSelect & { searchMatch: { eventId: number; snippet: string } | null }
+  >
+> {
+  const term = `%${query.trim()}%`
+  if (term === '%%') {
+    return []
+  }
+
+  const titleRows = await db
+    .select({ id: holaSessions.id })
+    .from(holaSessions)
+    .where(
+      and(
+        eq(holaSessions.ownerId, ownerId),
+        isNull(holaSessions.deletedAt),
+        like(holaSessions.title, term),
+      ),
+    )
+
+  const matchedEvents = await db
+    .select({
+      id: holaSessionEvents.id,
+      sessionId: holaSessionEvents.sessionId,
+      type: holaSessionEvents.type,
+      payload: holaSessionEvents.payload,
+    })
+    .from(holaSessionEvents)
+    .innerJoin(holaSessions, eq(holaSessionEvents.sessionId, holaSessions.id))
+    .where(
+      and(
+        eq(holaSessions.ownerId, ownerId),
+        isNull(holaSessions.deletedAt),
+        sql`CAST(${holaSessionEvents.payload} AS CHAR) LIKE ${term}`,
+      ),
+    )
+    .orderBy(asc(holaSessionEvents.id))
+    .limit(limit * 10)
+
+  const matchesBySession = new Map<string, { eventId: number; snippet: string }>()
+  for (const event of matchedEvents) {
+    if (matchesBySession.has(event.sessionId)) {
+      continue
+    }
+    matchesBySession.set(event.sessionId, {
+      eventId: event.id,
+      snippet: snippetFromPayload(event.payload, query.trim()),
+    })
+  }
+
+  const ids = [...new Set([...titleRows.map((row) => row.id), ...matchesBySession.keys()])].slice(
+    0,
+    limit,
+  )
+  if (ids.length === 0) {
+    return []
+  }
+
+  const rows = await db
+    .select()
+    .from(holaSessions)
+    .where(
+      and(
+        eq(holaSessions.ownerId, ownerId),
+        isNull(holaSessions.deletedAt),
+        inArray(holaSessions.id, ids),
+      ),
+    )
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  return ids
+    .map((id) => byId.get(id))
+    .filter((row): row is typeof holaSessions.$inferSelect => row !== undefined)
+    .map((row) => ({
+      ...row,
+      searchMatch: matchesBySession.get(row.id) ?? null,
+    }))
+}
+
+function snippetFromPayload(payload: unknown, term: string): string {
+  const record =
+    typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {}
+  const preferred =
+    (typeof record.text === 'string' && record.text) ||
+    (typeof record.title === 'string' && record.title) ||
+    (typeof record.name === 'string' && record.name) ||
+    JSON.stringify(payload)
+  const haystack = preferred.replace(/\s+/g, ' ')
+  const index = haystack.toLowerCase().indexOf(term.toLowerCase())
+  if (index < 0) {
+    return haystack.slice(0, 80)
+  }
+  const start = Math.max(0, index - 40)
+  const end = Math.min(haystack.length, index + term.length + 40)
+  const prefix = start > 0 ? '…' : ''
+  const suffix = end < haystack.length ? '…' : ''
+  return `${prefix}${haystack.slice(start, end).trim()}${suffix}`
 }
 
 export async function listSessions(ownerId: string, query: ListInput = {}) {

@@ -67,6 +67,14 @@ export const sessionsApi = {
     })
   },
 
+  /** 按标题与聊天消息全文搜索当前用户会话。 */
+  searchSessions(q: string, limit = 30): Promise<{ sessions: SessionItem[] }> {
+    const params = new URLSearchParams({ q, limit: String(limit) })
+    return request<{ sessions: SessionItem[] }>(`/sessions/search?${params.toString()}`, {
+      method: 'GET',
+    })
+  },
+
   deleteSession(id: string): Promise<void> {
     return request<void>(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' })
   },
