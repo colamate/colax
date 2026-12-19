@@ -78,7 +78,7 @@ const CAPABILITIES: readonly HarnessCapability[] = [
   },
   {
     seam: 'sessionQuery',
-    status: 'planned',
+    status: 'degraded',
     via: 'ctx session-query',
     note: '会话搜索走产品 events 表，远端回放按需再接',
   },

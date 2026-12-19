@@ -2,8 +2,8 @@
 
 CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当前落地了 **Server**、一个最小可用的
 **Manager Web（`apps/manager`）**、**Hola 产品端 Web（`apps/hola`）** 和四个 **DeepSeek Harness 插件
-（`apps/hola/harness-plugins/*`）**；`apps/hola/src-tauri` 只是骨架（未打包），`packages/contracts`
-**仍不存在**。以磁盘和 `pnpm-workspace.yaml` 为准。
+（`apps/hola/harness-plugins/*`）**；`apps/hola/src-tauri` 已完成桌面打包验证（`bundle.active: true`，生成 `.app`/`.dmg`），
+`packages/contracts` **仍不存在**。以磁盘和 `pnpm-workspace.yaml` 为准。
 
 ## 开发流程强制要求（MUST，先读）
 
@@ -214,13 +214,15 @@ pnpm build
   目录，绝不删除用户自选的项目目录。
 - Server 侧还有 `servers/widgets/openbot/*`（assets / projects / providers / tasks / resources）与
   `servers/widgets/session`（扩展配置）；`skills` / `mcp_servers` / `agents` 表由 `/openbot/assets/*` 使用。
-  产品会话与 Harness 会话的映射仍是 M3 待办，见 `docs/adr/0002-openbot-client-architecture.md`。
+  M3 最小映射已落地：`listSessions` 会把 `dsh_sessions` 中归属当前用户的 Harness 会话同步到 `hola_sessions`
+  （id 去掉 `session-` 前缀），使其在产品列表可见；完整运行时绑定/回放仍待后续迭代。
 - `audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
 - 产品层 `/sessions` 读写的是 `hola_sessions` / `hola_session_events`；Harness 会话在
-  `dsh_sessions` / `dsh_session_events`。两层目前**没有映射关系**（M3 待定），不要以为 `/sessions` 能读到
-  Harness 里聊出来的会话。
+  `dsh_sessions` / `dsh_session_events`。M3 最小映射已把归属当前用户的 Harness 会话同步到产品列表；
+  完整运行时绑定与回放仍待后续迭代，不要假设所有 Harness 会话都能在产品页继续对话。
 - `INTERNAL_API_TOKEN` 只有 schema 定义，未被使用。
-- 桌面端仅有 `apps/hola/src-tauri` 骨架（`bundle.active: false`，无图标），未做打包验证。
+- 桌面端已完成打包验证：`apps/hola/src-tauri` 的 `bundle.active: true`，图标齐全，
+  `pnpm --filter @colax/hola build:desktop` 可生成 `.app` 与 `.dmg`（v0.53.0 验证通过）。
   本机 Rust 已升级到 stable `1.100.0`（满足 Tauri 2 的 >= 1.77.2）；`dev:desktop` / `build:desktop`
   脚本已定义，打包前仍需补图标并开启 `bundle.active`。
 
