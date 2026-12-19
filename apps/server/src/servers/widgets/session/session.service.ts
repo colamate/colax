@@ -198,7 +198,58 @@ function snippetFromPayload(payload: unknown, term: string): string {
   return `${prefix}${haystack.slice(start, end).trim()}${suffix}`
 }
 
+/**
+ * 将 Harness 侧（`dsh_sessions`）中归属当前用户的会话同步到产品表，实现 M3 映射的最小可见性。
+ * 仅在表存在时执行；任一错误都静默降级，不影响产品会话列表。
+ *
+ * @param ownerId 当前用户
+ */
+async function syncHarnessSessions(ownerId: string): Promise<void> {
+  try {
+    const result = await db.execute(
+      sql`SELECT id, header, updated_at FROM dsh_sessions WHERE user_id = ${ownerId}`,
+    )
+    const rows = Array.isArray(result)
+      ? Array.isArray(result[0])
+        ? (result[0] as Array<Record<string, unknown>>)
+        : []
+      : Array.isArray((result as { rows?: unknown[] }).rows)
+        ? ((result as { rows: Array<Record<string, unknown>> }).rows)
+        : []
+    for (const row of rows) {
+      const rawId = String(row.id ?? '')
+      const holaId = rawId.startsWith('session-') ? rawId.slice('session-'.length) : rawId
+      if (holaId === '' || holaId.length > 36) continue
+      const [existing] = await db
+        .select({ id: holaSessions.id })
+        .from(holaSessions)
+        .where(and(eq(holaSessions.id, holaId), eq(holaSessions.ownerId, ownerId)))
+        .limit(1)
+      if (existing !== undefined) continue
+      const header =
+        typeof row.header === 'string'
+          ? (JSON.parse(row.header) as Record<string, unknown>)
+          : (row.header as Record<string, unknown> | null)
+      const workspaceDir = typeof header?.cwd === 'string' ? header.cwd : null
+      const createdAt =
+        typeof header?.createdAt === 'number' ? new Date(header.createdAt) : undefined
+      await db.insert(holaSessions).values({
+        id: holaId,
+        ownerId,
+        title: 'Harness 会话',
+        providerKind: null,
+        model: null,
+        workspaceDir,
+        ...(createdAt === undefined ? {} : { createdAt }),
+      })
+    }
+  } catch {
+    // dsh_sessions 可能不存在或暂不可用；保持产品列表可用。
+  }
+}
+
 export async function listSessions(ownerId: string, query: ListInput = {}) {
+  await syncHarnessSessions(ownerId)
   const conditions = [eq(holaSessions.ownerId, ownerId), isNull(holaSessions.deletedAt)]
   if (query.status !== undefined) {
     conditions.push(eq(holaSessions.status, query.status))
