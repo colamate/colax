@@ -6,7 +6,9 @@
  */
 
 /** 会话权限预设 id；写入偏好与 hola_sessions.permission_preset。 */
-export type PermissionPresetId = 'read-only' | 'workspace-write' | 'full-access'
+import type { PermissionPresetId as ContractPermissionPresetId } from '@colax/contracts'
+
+export type PermissionPresetId = ContractPermissionPresetId
 
 /** 权限预设定义。 */
 export interface PermissionPresetDefinition {
