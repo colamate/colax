@@ -9,6 +9,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 
 import { parseInput } from '../../../common/libs/validation.js'
+import { API_ROUTES } from '../../router.js'
 import {
   listWorkspace,
   readWorkspaceFile,
@@ -95,78 +96,78 @@ const WorkspaceTerminalSchema = z.object({
 export async function sessionRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
-  app.get('/', async (request) => {
+  app.get(API_ROUTES.sessions.path.root, async (request) => {
     const query = parseInput(ListSessionsQuerySchema, request.query)
     const sessions = await listSessions(ownerIdOf(request), query)
     return { sessions: await decorateSessionRuntime(sessions) }
   })
 
-  app.get('/search', async (request) => {
+  app.get(API_ROUTES.sessions.path.search, async (request) => {
     const query = parseInput(SessionSearchQuerySchema, request.query)
     const sessions = await searchSessions(ownerIdOf(request), query.q, query.limit)
     return { sessions: await decorateSessionRuntime(sessions) }
   })
 
-  app.post('/', async (request, reply) => {
+  app.post(API_ROUTES.sessions.path.root, async (request, reply) => {
     const input = parseInput(CreateSessionSchema, request.body)
     return reply.code(201).send({ session: await createSession(ownerIdOf(request), input) })
   })
 
-  app.get('/:id', async (request) => {
+  app.get(API_ROUTES.sessions.path.byId, async (request) => {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     const [decorated] = await decorateSessionRuntime([session])
     return { session: decorated ?? session }
   })
 
-  app.post('/:id/fork', async (request, reply) => {
+  app.post(API_ROUTES.sessions.path.fork, async (request, reply) => {
     const { id } = request.params as { id: string }
     const session = await forkSession(ownerIdOf(request), id)
     return reply.code(201).send({ session })
   })
 
-  app.post('/:id/branch', async (request, reply) => {
+  app.post(API_ROUTES.sessions.path.branch, async (request, reply) => {
     const { id } = request.params as { id: string }
     const input = parseInput(BranchSessionSchema, request.body)
     const session = await branchSession(ownerIdOf(request), id, input.beforeEventId)
     return reply.code(201).send({ session })
   })
 
-  app.patch('/:id', async (request) => {
+  app.patch(API_ROUTES.sessions.path.byId, async (request) => {
     const { id } = request.params as { id: string }
     const input = parseInput(UpdateSessionSchema, request.body)
     return { session: await updateSession(ownerIdOf(request), id, input) }
   })
 
-  app.post('/batch-delete', async (request) => {
+  app.post(API_ROUTES.sessions.path.batchDelete, async (request) => {
     const input = parseInput(BatchDeleteSessionsSchema, request.body)
     const deleted = await deleteSessions(ownerIdOf(request), input.ids)
     stopChatSessions(deleted)
     return { deleted: deleted.length, ids: deleted }
   })
 
-  app.delete('/:id', async (request, reply) => {
+  app.delete(API_ROUTES.sessions.path.byId, async (request, reply) => {
     const { id } = request.params as { id: string }
     const deleted = await deleteSession(ownerIdOf(request), id)
     stopChatSessions(deleted)
     return reply.code(204).send()
   })
 
-  app.get('/:id/workspace', async (request) => {
+  app.get(API_ROUTES.sessions.path.workspace, async (request) => {
     const { id } = request.params as { id: string }
     const query = parseInput(WorkspaceQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return listWorkspace(session, query.path)
   })
 
-  app.get('/:id/workspace/search', async (request) => {
+  app.get(API_ROUTES.sessions.path.workspaceSearch, async (request) => {
     const { id } = request.params as { id: string }
     const query = parseInput(WorkspaceSearchQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return searchWorkspace(session, query.q)
   })
 
-  app.get('/:id/workspace/raw', async (request, reply) => {
+  app.get(API_ROUTES.sessions.path.workspaceRaw, async (request, reply) => {
     const { id } = request.params as { id: string }
     const query = parseInput(WorkspaceFileQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
@@ -178,34 +179,38 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
       .send(file.buffer)
   })
 
-  app.get('/:id/workspace/file', async (request) => {
+  app.get(API_ROUTES.sessions.path.workspaceFile, async (request) => {
     const { id } = request.params as { id: string }
     const query = parseInput(WorkspaceFileQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
     return readWorkspaceFile(session, query.path)
   })
 
-  app.post('/:id/workspace/terminal', async (request) => {
+  app.post(API_ROUTES.sessions.path.workspaceTerminal, async (request) => {
     const { id } = request.params as { id: string }
     const input = parseInput(WorkspaceTerminalSchema, request.body)
     const session = await getSession(ownerIdOf(request), id)
     return runWorkspaceTerminal(session, input)
   })
 
-  app.post('/:id/files', { bodyLimit: 8 * 1024 * 1024 }, async (request, reply) => {
-    const ownerId = ownerIdOf(request)
-    const { id } = request.params as { id: string }
-    const session = await getSession(ownerId, id)
-    const input = parseInput(UploadSessionFileSchema, request.body)
-    const file = await saveSessionFile(session.id, {
-      name: input.name,
-      mimeType: input.mimeType ?? 'application/octet-stream',
-      dataBase64: input.dataBase64,
-    })
-    return reply.code(201).send({ file })
-  })
+  app.post(
+    API_ROUTES.sessions.path.files,
+    { bodyLimit: 8 * 1024 * 1024 },
+    async (request, reply) => {
+      const ownerId = ownerIdOf(request)
+      const { id } = request.params as { id: string }
+      const session = await getSession(ownerId, id)
+      const input = parseInput(UploadSessionFileSchema, request.body)
+      const file = await saveSessionFile(session.id, {
+        name: input.name,
+        mimeType: input.mimeType ?? 'application/octet-stream',
+        dataBase64: input.dataBase64,
+      })
+      return reply.code(201).send({ file })
+    },
+  )
 
-  app.get('/:id/files/:fileId/content', async (request, reply) => {
+  app.get(API_ROUTES.sessions.path.fileContent, async (request, reply) => {
     const ownerId = ownerIdOf(request)
     const { id, fileId } = request.params as { id: string; fileId: string }
     const session = await getSession(ownerId, id)
@@ -217,7 +222,7 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
       .send(file.buffer)
   })
 
-  app.put('/:id/goal', async (request) => {
+  app.put(API_ROUTES.sessions.path.goal, async (request) => {
     const ownerId = ownerIdOf(request)
     const { id } = request.params as { id: string }
     const session = await getSession(ownerId, id)
@@ -225,7 +230,7 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     return { goal: await setSessionGoal(ownerId, session.id, input.text) }
   })
 
-  app.post('/:id/goal/status', async (request) => {
+  app.post(API_ROUTES.sessions.path.goalStatus, async (request) => {
     const ownerId = ownerIdOf(request)
     const { id } = request.params as { id: string }
     const session = await getSession(ownerId, id)
@@ -233,26 +238,26 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
     return { goal: await setSessionGoalStatus(ownerId, session.id, input.status) }
   })
 
-  app.delete('/:id/goal', async (request) => {
+  app.delete(API_ROUTES.sessions.path.goal, async (request) => {
     const ownerId = ownerIdOf(request)
     const { id } = request.params as { id: string }
     const session = await getSession(ownerId, id)
     return { goal: await clearSessionGoal(ownerId, session.id) }
   })
 
-  app.post('/:id/plan/mode', async (request) => {
+  app.post(API_ROUTES.sessions.path.planMode, async (request) => {
     const { id } = request.params as { id: string }
     const input = parseInput(PlanModeSchema, request.body)
     return { plan: await setSessionPlanMode(ownerIdOf(request), id, input.enabled) }
   })
 
-  app.post('/:id/plan/decision', async (request) => {
+  app.post(API_ROUTES.sessions.path.planDecision, async (request) => {
     const { id } = request.params as { id: string }
     const input = parseInput(PlanDecisionSchema, request.body)
     return { plan: await decideSessionPlan(ownerIdOf(request), id, input.decision) }
   })
 
-  app.get('/:id/export', async (request, reply) => {
+  app.get(API_ROUTES.sessions.path.export, async (request, reply) => {
     const ownerId = ownerIdOf(request)
     const { id } = request.params as { id: string }
     const query = parseInput(SessionExportQuerySchema, request.query)
@@ -266,12 +271,12 @@ export async function sessionRoutes(app: FastifyInstance): Promise<void> {
       .send(result.content)
   })
 
-  app.get('/:id/events', async (request) => {
+  app.get(API_ROUTES.sessions.path.events, async (request) => {
     const { id } = request.params as { id: string }
     return { events: await listEvents(ownerIdOf(request), id) }
   })
 
-  app.post('/:id/events', async (request, reply) => {
+  app.post(API_ROUTES.sessions.path.events, async (request, reply) => {
     const { id } = request.params as { id: string }
     const input = parseInput(AppendEventSchema, request.body)
     return reply.code(201).send({ event: await appendEvent(ownerIdOf(request), id, input) })

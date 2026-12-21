@@ -11,6 +11,7 @@ import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 
 import { corsOrigins, env } from '../common/libs/env.js'
 import { registerApiRoutes } from './routes.js'
+import { API_ROUTES } from './router.js'
 import { startChatRuntimeSweeper, stopChatRuntimes } from '../widgets/chat/chat.service.js'
 import {
   startAutomationSweeper,
@@ -103,7 +104,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     })
   })
 
-  registerHealthRoutes(app)
+  registerHealthRoutes(app, API_ROUTES.health.path)
 
   await registerApiRoutes(app)
 

@@ -7,6 +7,7 @@
 
 import type { FastifyInstance } from 'fastify'
 
+import { API_ROUTES } from '../../router.js'
 import { getHarnessStatus } from '../../../widgets/harness/harness.service.js'
 
 /**
@@ -18,5 +19,5 @@ import { getHarnessStatus } from '../../../widgets/harness/harness.service.js'
 export async function harnessRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
-  app.get('/status', async () => ({ harness: await getHarnessStatus() }))
+  app.get(API_ROUTES.harness.path.status, async () => ({ harness: await getHarnessStatus() }))
 }

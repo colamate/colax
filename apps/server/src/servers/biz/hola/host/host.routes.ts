@@ -13,6 +13,7 @@ import { verifyAccessToken } from '../../../common/libs/jwt.js'
 import { loadSubjectAccess } from '../../../widgets/access/access.service.js'
 import { readAuthCookie } from '../../../widgets/host/host.cookie.js'
 import { ensureUserHost } from '../../../widgets/host/host.service.js'
+import { API_ROUTES } from '../../router.js'
 import { z } from 'zod'
 
 const EnsureHostSchema = z.object({
@@ -28,15 +29,19 @@ export const HOST_PORT_HEADER = 'x-colax-host-port'
  * Host that serves their own sessions.
  */
 export async function hostRoutes(app: FastifyInstance): Promise<void> {
-  app.post('/ensure', { preHandler: [app.authenticateUser] }, async (request) => {
-    const userId = request.auth?.sub
-    if (userId === undefined) {
-      throw new Error('authenticateUser must populate request.auth')
-    }
-    const input = parseInput(EnsureHostSchema, request.body ?? {})
+  app.post(
+    API_ROUTES.hosts.path.ensure,
+    { preHandler: [app.authenticateUser] },
+    async (request) => {
+      const userId = request.auth?.sub
+      if (userId === undefined) {
+        throw new Error('authenticateUser must populate request.auth')
+      }
+      const input = parseInput(EnsureHostSchema, request.body ?? {})
 
-    return { host: await ensureUserHost(userId, input.workspaceDir) }
-  })
+      return { host: await ensureUserHost(userId, input.workspaceDir) }
+    },
+  )
 
   /**
    * Internal route used by nginx `auth_request`. The browser never calls it:
@@ -44,7 +49,7 @@ export async function hostRoutes(app: FastifyInstance): Promise<void> {
    * back as a header, and proxies the original request to that port. Answering
    * 401/403 sends the request to the shared sign-in gate instead.
    */
-  app.get('/route', async (request, reply) => {
+  app.get(API_ROUTES.hosts.path.route, async (request, reply) => {
     reply.header('cache-control', 'no-store')
 
     const session = readAuthCookie(request.headers.cookie)

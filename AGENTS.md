@@ -318,6 +318,7 @@ apps/server/src/index.ts
   └─ servers/biz/app.ts                   (helmet/cors/错误处理 + onClose 清理)
        ├─ servers/common/router/health.ts  (/healthz、/readyz)
        └─ servers/biz/routes.ts            (统一注册路由 + 全局鉴权中间件)
+          ├─ servers/biz/router.ts         (API_ROUTES：全部路径前缀与子路径的唯一事实源)
           ├─ /auth/*            biz/hola/auth/auth.routes.ts
           ├─ /me                biz/hola/auth/account.routes.ts
           ├─ /sessions/*        biz/hola/session/session.routes.ts  ← 产品层会话（hola_*）
@@ -340,6 +341,7 @@ apps/server/tests/{method,support} # 测试与测试支撑，镜像 servers/ 路
 
 - 依赖只能 `biz → widgets → common`；跨服务禁止直接 import，复用走 `servers/common/` 或 HTTP/RPC/MQ。
 - `biz/<product>/<domain>/*.routes.ts` 只做校验、鉴权、编排与错误出口；重逻辑与 SQL 进 `widgets/<domain>`。应用组装在 `biz/app.ts`，健康探针在 `common/router/health.ts`。
+- 全部 HTTP 路径集中定义在 `biz/router.ts` 的 `API_ROUTES`：`*.routes.ts` 只引用 `API_ROUTES.<group>.path`，`biz/routes.ts` 用 `mountRouteGroup` 按 `prefix` 显式挂载；禁止在路由模块中硬编码路径字符串。
 - 单文件有效代码 ≤ 500 行，超限按内聚职责拆分；测试放 `tests/method/`，`servers/` 不得 import `tests/`。
 
 Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*`，用 `Authorization: Bearer`

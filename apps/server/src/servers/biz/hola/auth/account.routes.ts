@@ -8,9 +8,10 @@
 import type { FastifyInstance } from 'fastify'
 
 import { getUserAccount } from '../../../widgets/auth/auth.service.js'
+import { API_ROUTES } from '../../router.js'
 
 export async function accountRoutes(app: FastifyInstance): Promise<void> {
-  app.get('/me', { preHandler: [app.authenticateUser] }, async (request) => {
+  app.get(API_ROUTES.account.path.me, { preHandler: [app.authenticateUser] }, async (request) => {
     const claims = request.auth
     if (!claims) {
       throw new Error('authenticateUser must populate request.auth')

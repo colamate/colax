@@ -8,6 +8,7 @@
 import type { FastifyInstance } from 'fastify'
 
 import { parseInput } from '../../../common/libs/validation.js'
+import { API_ROUTES } from '../../router.js'
 import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
 import {
   CreateAgentSchema,
@@ -40,60 +41,64 @@ import {
 export async function assetRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
-  app.get('/skills', async (request) => ({ skills: await listSkills(ownerIdOf(request)) }))
+  app.get(API_ROUTES.assets.path.skills, async (request) => ({
+    skills: await listSkills(ownerIdOf(request)),
+  }))
 
-  app.post('/skills', async (request, reply) => {
+  app.post(API_ROUTES.assets.path.skills, async (request, reply) => {
     const input = parseInput(CreateSkillSchema, request.body)
     return reply.code(201).send({ skill: await createSkill(ownerIdOf(request), input) })
   })
 
-  app.patch('/skills/:id', async (request) => {
+  app.patch(API_ROUTES.assets.path.skill, async (request) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     const input = parseInput(UpdateSkillSchema, request.body)
     return { skill: await updateSkill(ownerIdOf(request), id, input) }
   })
 
-  app.delete('/skills/:id', async (request, reply) => {
+  app.delete(API_ROUTES.assets.path.skill, async (request, reply) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     await deleteSkill(ownerIdOf(request), id)
     return reply.code(204).send()
   })
 
-  app.get('/mcp-servers', async (request) => ({
+  app.get(API_ROUTES.assets.path.mcpServers, async (request) => ({
     mcpServers: await listMcpServers(ownerIdOf(request)),
   }))
 
-  app.post('/mcp-servers', async (request, reply) => {
+  app.post(API_ROUTES.assets.path.mcpServers, async (request, reply) => {
     const input = parseInput(CreateMcpServerSchema, request.body)
     return reply.code(201).send({ mcpServer: await createMcpServer(ownerIdOf(request), input) })
   })
 
-  app.patch('/mcp-servers/:id', async (request) => {
+  app.patch(API_ROUTES.assets.path.mcpServer, async (request) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     const input = parseInput(UpdateMcpServerSchema, request.body)
     return { mcpServer: await updateMcpServer(ownerIdOf(request), id, input) }
   })
 
-  app.delete('/mcp-servers/:id', async (request, reply) => {
+  app.delete(API_ROUTES.assets.path.mcpServer, async (request, reply) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     await deleteMcpServer(ownerIdOf(request), id)
     return reply.code(204).send()
   })
 
-  app.get('/agents', async (request) => ({ agents: await listAgents(ownerIdOf(request)) }))
+  app.get(API_ROUTES.assets.path.agents, async (request) => ({
+    agents: await listAgents(ownerIdOf(request)),
+  }))
 
-  app.post('/agents', async (request, reply) => {
+  app.post(API_ROUTES.assets.path.agents, async (request, reply) => {
     const input = parseInput(CreateAgentSchema, request.body)
     return reply.code(201).send({ agent: await createAgent(ownerIdOf(request), input) })
   })
 
-  app.patch('/agents/:id', async (request) => {
+  app.patch(API_ROUTES.assets.path.agent, async (request) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     const input = parseInput(UpdateAgentSchema, request.body)
     return { agent: await updateAgent(ownerIdOf(request), id, input) }
   })
 
-  app.delete('/agents/:id', async (request, reply) => {
+  app.delete(API_ROUTES.assets.path.agent, async (request, reply) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     await deleteAgent(ownerIdOf(request), id)
     return reply.code(204).send()

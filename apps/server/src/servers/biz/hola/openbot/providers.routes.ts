@@ -8,6 +8,7 @@
 import type { FastifyInstance } from 'fastify'
 
 import { parseInput } from '../../../common/libs/validation.js'
+import { API_ROUTES } from '../../router.js'
 import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
 import {
   CreateProviderSchema,
@@ -28,31 +29,31 @@ import { listVendors } from '../../../widgets/openbot/providers/vendors.catalog.
 export async function providerRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
-  app.get('/vendors', async () => ({ vendors: listVendors() }))
+  app.get(API_ROUTES.providers.path.vendors, async () => ({ vendors: listVendors() }))
 
-  app.get('/kinds', async () => ({ kinds: listProviderKinds() }))
+  app.get(API_ROUTES.providers.path.kinds, async () => ({ kinds: listProviderKinds() }))
 
-  app.post('/test', async (request) => {
+  app.post(API_ROUTES.providers.path.test, async (request) => {
     const input = parseInput(TestProviderSchema, request.body ?? {})
     return testProviderConnection(ownerIdOf(request), input)
   })
 
-  app.get('/', async (request) => ({
+  app.get(API_ROUTES.providers.path.root, async (request) => ({
     providers: await listProviders(ownerIdOf(request)),
   }))
 
-  app.post('/', async (request, reply) => {
+  app.post(API_ROUTES.providers.path.root, async (request, reply) => {
     const input = parseInput(CreateProviderSchema, request.body)
     return reply.code(201).send({ provider: await createProvider(ownerIdOf(request), input) })
   })
 
-  app.patch('/:id', async (request) => {
+  app.patch(API_ROUTES.providers.path.byId, async (request) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     const input = parseInput(UpdateProviderSchema, request.body)
     return { provider: await updateProvider(ownerIdOf(request), id, input) }
   })
 
-  app.delete('/:id', async (request, reply) => {
+  app.delete(API_ROUTES.providers.path.byId, async (request, reply) => {
     const { id } = parseInput(IdParamsSchema, request.params)
     await deleteProvider(ownerIdOf(request), id)
     return reply.code(204).send()

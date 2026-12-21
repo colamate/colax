@@ -12,14 +12,21 @@ import { db } from '../database/client.js'
 import { env } from '../libs/env.js'
 import { pingRedis } from '../libs/redis.js'
 
+/** 健康探针路径表；由 `biz/router.ts` 统一提供，避免公共层反向依赖业务层。 */
+export interface HealthRoutePaths {
+  readonly healthz: string
+  readonly readyz: string
+}
+
 /**
  * 注册存活与就绪探针，供容器编排与网关健康检查使用。
  *
  * @param app Fastify 实例
- * @returns 无返回值；`/readyz` 在数据库不可用时返回 503
+ * @param paths 探针路径表，来自集中路由定义
+ * @returns 无返回值；就绪探针在数据库不可用时返回 503
  */
-export function registerHealthRoutes(app: FastifyInstance): void {
-  app.get('/healthz', async () => ({
+export function registerHealthRoutes(app: FastifyInstance, paths: HealthRoutePaths): void {
+  app.get(paths.healthz, async () => ({
     status: 'ok',
     service: 'colax-server',
     env: env.NODE_ENV,
@@ -27,7 +34,7 @@ export function registerHealthRoutes(app: FastifyInstance): void {
     timestamp: new Date().toISOString(),
   }))
 
-  app.get('/readyz', async (_request, reply) => {
+  app.get(paths.readyz, async (_request, reply) => {
     const database = await db
       .execute(sql`SELECT 1`)
       .then(() => true)

@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { AppError, badRequest, notFound } from '../../../common/libs/app-error.js'
 import { env } from '../../../common/libs/env.js'
 import { parseInput } from '../../../common/libs/validation.js'
+import { API_ROUTES } from '../../router.js'
 import { getSession } from '../../../widgets/session/session.service.js'
 import { resolveChatProvider } from '../../../widgets/openbot/providers/providers.service.js'
 import { friendlyChatError } from '../../../widgets/chat/chat-errors.js'
@@ -104,27 +105,27 @@ function ownerIdOf(request: { auth?: { sub: string } }): string {
 export async function chatRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)
 
-  app.get('/commands', async () => ({ commands: listChatCommands() }))
+  app.get(API_ROUTES.chat.path.commands, async () => ({ commands: listChatCommands() }))
 
-  app.get('/sessions/:id/jobs', async (request) => {
+  app.get(API_ROUTES.chat.path.sessionJobs, async (request) => {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     return { jobs: await listSessionJobs(session.id) }
   })
 
-  app.get('/sessions/:id/subagents', async (request) => {
+  app.get(API_ROUTES.chat.path.sessionSubagents, async (request) => {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     return { subagents: await listSessionSubagents(session.id) }
   })
 
-  app.get('/sessions/:id/feedback', async (request) => {
+  app.get(API_ROUTES.chat.path.sessionFeedback, async (request) => {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     return { feedback: await listFeedback(session.id) }
   })
 
-  app.post('/sessions/:id/feedback', async (request, reply) => {
+  app.post(API_ROUTES.chat.path.sessionFeedback, async (request, reply) => {
     const ownerId = ownerIdOf(request)
     const { id } = request.params as { id: string }
     const session = await getSession(ownerId, id)
@@ -134,13 +135,13 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     })
   })
 
-  app.get('/sessions/:id/approvals', async (request) => {
+  app.get(API_ROUTES.chat.path.sessionApprovals, async (request) => {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     return { approvals: listPendingApprovals(session.id) }
   })
 
-  app.post('/sessions/:id/approvals/:approvalId', async (request) => {
+  app.post(API_ROUTES.chat.path.sessionApproval, async (request) => {
     const ownerId = ownerIdOf(request)
     const { id, approvalId } = request.params as { id: string; approvalId: string }
     const session = await getSession(ownerId, id)
@@ -151,13 +152,13 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     return { resolved: true, decision: input.decision }
   })
 
-  app.get('/sessions/:id/questions', async (request) => {
+  app.get(API_ROUTES.chat.path.sessionQuestions, async (request) => {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     return { questions: listPendingQuestions(session.id) }
   })
 
-  app.post('/sessions/:id/questions/:questionId', async (request) => {
+  app.post(API_ROUTES.chat.path.sessionQuestion, async (request) => {
     const ownerId = ownerIdOf(request)
     const { id, questionId } = request.params as { id: string; questionId: string }
     const session = await getSession(ownerId, id)
@@ -169,7 +170,7 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     return { resolved: true, expired: result.expired }
   })
 
-  app.post('/sessions/:id/questions/:questionId/hold', async (request) => {
+  app.post(API_ROUTES.chat.path.sessionQuestionHold, async (request) => {
     const ownerId = ownerIdOf(request)
     const { id, questionId } = request.params as { id: string; questionId: string }
     const session = await getSession(ownerId, id)
@@ -180,14 +181,14 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     return { question }
   })
 
-  app.post('/sessions/:id/stop', async (request) => {
+  app.post(API_ROUTES.chat.path.sessionStop, async (request) => {
     const { id } = request.params as { id: string }
     // Ownership check runs first; another user's session is a 404.
     const session = await getSession(ownerIdOf(request), id)
     return { stopped: stopChatRuntime(session.id) }
   })
 
-  app.get('/sessions/:id/messages', async (request) => {
+  app.get(API_ROUTES.chat.path.sessionMessages, async (request) => {
     const { id } = request.params as { id: string }
     const query = parseInput(ChatMessagesQuerySchema, request.query)
     const session = await getSession(ownerIdOf(request), id)
@@ -198,13 +199,13 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
    * 运行中会话的实时进度：切换会话或刷新后 SSE 已断开，
    * 前端据此继续展示思考/正文/工具增量，而不是只看到一个静止轮次。
    */
-  app.get('/sessions/:id/live', async (request) => {
+  app.get(API_ROUTES.chat.path.sessionLive, async (request) => {
     const { id } = request.params as { id: string }
     const session = await getSession(ownerIdOf(request), id)
     return { live: liveActivity(session.id) }
   })
 
-  app.post('/sessions/:id/messages', async (request, reply) => {
+  app.post(API_ROUTES.chat.path.sessionMessages, async (request, reply) => {
     const ownerId = ownerIdOf(request)
     const { id } = request.params as { id: string }
     const session = await getSession(ownerId, id)
@@ -216,7 +217,7 @@ export async function chatRoutes(app: FastifyInstance): Promise<void> {
     )
   })
 
-  app.post('/sessions/:id/regenerate', async (request, reply) => {
+  app.post(API_ROUTES.chat.path.sessionRegenerate, async (request, reply) => {
     const ownerId = ownerIdOf(request)
     const { id } = request.params as { id: string }
     const session = await getSession(ownerId, id)

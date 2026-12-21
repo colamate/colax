@@ -2,6 +2,8 @@
 
 Base URL：本地 `http://localhost:3000`；生产由网关统一代理。
 
+所有接口路径集中定义在 `apps/server/src/servers/biz/router.ts` 的 `API_ROUTES`（`prefix` + `path` 派生 `full`）；路由模块只引用其中的 `path`，前缀由 `biz/routes.ts` 通过 `mountRouteGroup` 统一挂载。本文档的路径必须与该 router 保持一致。
+
 所有响应为 JSON。错误统一为：
 
 ```json
