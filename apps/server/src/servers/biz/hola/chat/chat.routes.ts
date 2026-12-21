@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name chat.routes.ts
+ * @description 未配置任何可用模型时在进入 SSE 前拦住请求，避免把 DSH 的英文底层错误透给用户。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'

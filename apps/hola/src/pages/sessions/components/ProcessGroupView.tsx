@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name ProcessGroupView.tsx
+ * @description 过程组：组头汇总做了什么（类别 + 进行中工具摘要），组内逐行展开。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { ChevronDown, ChevronRight } from 'lucide-react'

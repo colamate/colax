@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name RunningStatus.module.css
+ * @description 运行中状态：固定行高避免状态切换时上下跳动，旋转弧负责“正在工作”。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 运行中状态：固定行高避免状态切换时上下跳动，旋转弧负责“正在工作”。 */

@@ -1,4 +1,13 @@
 /**
+ * @name chat-error-copy.test.ts
+ * @description 自动化测试：describe 错误文案
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * v0.21.2 · AC-03 错误中文化 / P0-1 原始英文错误
  *
  * 页面所有错误都走 `describe()`；服务端 SSE 的 error 帧也应以字符串或

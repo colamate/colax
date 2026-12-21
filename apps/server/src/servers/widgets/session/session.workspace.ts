@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name session.workspace.ts
+ * @description 托管工作区位于仓库树之外，删除时只允许清理本模块创建的这一层目录。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { mkdir, realpath, rm } from 'node:fs/promises'

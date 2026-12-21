@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name session.schemas.ts
+ * @description 会话级推理等级；与 SDK `reasoningEffort` 的可选值对齐。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { z } from 'zod'

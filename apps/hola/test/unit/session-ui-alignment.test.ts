@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name session-ui-alignment.test.ts
+ * @description 自动化测试：会话主区对齐 Harness conversation.session
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { readFileSync, readdirSync } from 'node:fs'

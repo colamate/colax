@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name ProjectGroup.module.css
+ * @description 整行共用一块底色：指针落在标题或行尾操作上都只高亮这一块，不出现第二段 hover。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 .group {

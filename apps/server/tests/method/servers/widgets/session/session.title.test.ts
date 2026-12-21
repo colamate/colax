@@ -1,4 +1,13 @@
 /**
+ * @name session.title.test.ts
+ * @description 自动化测试：P0-1 会话标题
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * P0-1 会话标题 + P0-6 空会话不落库（服务端可观测契约）
  *
  * 对应 ADR-0004 §5 P0-1 / P0-6、§8 U-01 / U-02：

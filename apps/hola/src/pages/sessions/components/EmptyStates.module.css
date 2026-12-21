@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name EmptyStates.module.css
+ * @description CSS Modules 会把动画名改写成局部名；本地声明 keyframes 才能命中。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 .welcome {

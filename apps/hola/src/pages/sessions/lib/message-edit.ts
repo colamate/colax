@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name message-edit.ts
+ * @description 判断一条消息是否允许编辑重发：只支持已落库的真实用户消息，
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import type { ChatMessage } from '../../../widgets/api/interface/sessions'

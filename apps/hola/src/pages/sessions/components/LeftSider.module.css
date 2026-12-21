@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name LeftSider.module.css
+ * @description 品牌行：几何对齐上游 ui-sidebar（60px 高，24px 标识 + 18px 字标）
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 .sider {

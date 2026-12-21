@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name WorkspaceBrowser.tsx
+ * @description 工作区浏览器属性：搜索、视图菜单、分组列表与选择模式条。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { FolderPlus, Search, X } from 'lucide-react'

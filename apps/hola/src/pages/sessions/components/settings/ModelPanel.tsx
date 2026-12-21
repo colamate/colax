@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name ModelPanel.tsx
+ * @description 模型管理：打开即拉取全部供应商，并逐个探测补全模型目录。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { ChevronDown, Settings2 } from 'lucide-react'

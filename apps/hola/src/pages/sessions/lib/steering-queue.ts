@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name steering-queue.ts
+ * @description 排队中的用户输入：本地回显消息 id 与待发送文本。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 排队中的用户输入：本地回显消息 id 与待发送文本。 */

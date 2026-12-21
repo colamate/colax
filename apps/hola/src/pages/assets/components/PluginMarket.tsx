@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name PluginMarket.tsx
+ * @description 插件市场：搜索、分类筛选、安装配置、启用开关、配置更新与卸载。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Search, Settings2, Trash2 } from 'lucide-react'

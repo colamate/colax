@@ -1,3 +1,12 @@
+/**
+ * @name refresh-token.ts
+ * @description Create an opaque, URL-safe refresh token and its storage hash.
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import { createHash, randomBytes } from 'node:crypto'
 
 /** Create an opaque, URL-safe refresh token and its storage hash. */

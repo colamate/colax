@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name GeneralPanel.tsx
+ * @description 通用设置：连接状态与手动重试、首次使用引导、部署版本与配置文件说明。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { RefreshCw, Server } from 'lucide-react'

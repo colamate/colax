@@ -1,3 +1,12 @@
+/**
+ * @name RightSidebar.module.css
+ * @description Hola pages/sessions/components/RightSidebar.module.css 的组件样式
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 .panel {
   display: flex;
   width: 420px;

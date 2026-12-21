@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name ModelMenu.module.css
+ * @description 向上展开的模型浮层：总宽 450，左 150 属性/配置，右 300 模型列表。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 向上展开的模型浮层：总宽 450，左 150 属性/配置，右 300 模型列表。 */

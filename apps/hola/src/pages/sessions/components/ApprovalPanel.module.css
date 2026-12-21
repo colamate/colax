@@ -1,7 +1,10 @@
-/* Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name ApprovalPanel.module.css
+ * @description 审批接管卡：沿用输入区圆角与描边，浮起阴影仅用于聚焦态。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 审批接管卡：沿用输入区圆角与描边，浮起阴影仅用于聚焦态。 */

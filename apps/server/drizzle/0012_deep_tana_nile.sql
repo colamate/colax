@@ -1,3 +1,12 @@
+/**
+ * @name 0012_deep_tana_nile.sql
+ * @description Server drizzle/0012_deep_tana_nile.sql 的数据库迁移脚本
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 CREATE TABLE `hola_automation_runs` (
 	`id` varchar(36) NOT NULL,
 	`automation_id` varchar(36) NOT NULL,

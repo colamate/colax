@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name index.ts
+ * @description 会话工作台内置插件清单：按固定顺序激活，贡献点互不直接依赖。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { PluginRegistry, type PluginDefinition } from '@/widgets/plugins'

@@ -1,7 +1,11 @@
--- Copyright (c) 2026 Colax. All rights reserved.
--- Author: AI
--- Design By: dbxiao
--- Write By: AI
+/**
+ * @name 0001_sudden_stone_men.sql
+ * @description Server drizzle/0001_sudden_stone_men.sql 的数据库迁移脚本
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
 
 CREATE TABLE `hola_session_agents` (
 	`session_id` varchar(36) NOT NULL,

@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name TrajectoryToolbar.tsx
+ * @description 轨迹工具栏：时间线模式、折叠全部、搜索与刷新。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { RefreshCw, Rows3, Search, Timer, Wrench } from 'lucide-react'

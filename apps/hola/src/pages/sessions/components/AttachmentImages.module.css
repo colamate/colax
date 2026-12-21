@@ -1,7 +1,10 @@
-/* Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name AttachmentImages.module.css
+ * @description 消息附件：缩略图与文件 chip 右对齐，灯箱只在打开时浮起。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 消息附件：缩略图与文件 chip 右对齐，灯箱只在打开时浮起。 */

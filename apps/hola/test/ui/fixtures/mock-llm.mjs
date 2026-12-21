@@ -1,4 +1,13 @@
 /**
+ * @name mock-llm.mjs
+ * @description 本地 OpenAI 兼容 stub：只用于 UI 冒烟里「真实完成一轮回复」的用例。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * 本地 OpenAI 兼容 stub：只用于 UI 冒烟里「真实完成一轮回复」的用例。
  * 端口默认 4599；不需要任何密钥。
  */

@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name useChatCommands.ts
+ * @description 读取本地命令贡献并合并 Host 命令目录；Host 目录请求失败时保留本地目录。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { useEffect, useMemo, useState } from 'react'

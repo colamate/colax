@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name SessionDialogs.tsx
+ * @description 会话工作台的全部弹层：设置抽屉、属性抽屉、资产面板与各类确认/编辑对话框。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Suspense, lazy, type ReactElement, type ReactNode } from 'react'

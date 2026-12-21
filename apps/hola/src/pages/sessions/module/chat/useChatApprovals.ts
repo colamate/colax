@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name useChatApprovals.ts
+ * @description 会话审批域：接收 SSE 审批帧、在刷新/后台运行时恢复未决审批，并提交用户决定。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { useCallback, useEffect, useState } from 'react'

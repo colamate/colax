@@ -1,4 +1,13 @@
 /**
+ * @name chat.unconfigured.test.ts
+ * @description 自动化测试：未配置模型时的聊天错误契约
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * v0.21.2 · AC-01 / AC-03 服务端错误契约
  *
  * 账号没有任何可用供应商、部署环境也没有密钥时，发送消息不得把 DSH 的英文底层

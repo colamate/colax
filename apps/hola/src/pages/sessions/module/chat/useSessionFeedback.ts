@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name useSessionFeedback.ts
+ * @description 会话反馈域：加载历史反馈、提交新反馈并按消息计算最新评分。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react'

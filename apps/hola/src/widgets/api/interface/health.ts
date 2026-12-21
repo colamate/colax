@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name health.ts
+ * @description `/healthz` 的最小投影，仅用于设置里的连接状态卡片。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** `/healthz` 的最小投影，仅用于设置里的连接状态卡片。 */

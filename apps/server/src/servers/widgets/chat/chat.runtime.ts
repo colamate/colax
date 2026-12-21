@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name chat.runtime.ts
+ * @description 单个会话的 SDK 子进程封装：传输委托给 JsonRpcTransport，本类只保留会话状态机。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { spawn, type ChildProcess } from 'node:child_process'

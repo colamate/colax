@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name Composer.tsx
+ * @description 输入区可选的模型供应商组合：主行 + 完整表达所需的元数据行。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'

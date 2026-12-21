@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name providers.ts
+ * @description 模型支持的输入类型；与 Server `ModelModalitySchema` 对齐。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 模型支持的输入类型；与 Server `ModelModalitySchema` 对齐。 */

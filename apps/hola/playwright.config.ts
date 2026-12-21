@@ -1,3 +1,12 @@
+/**
+ * @name playwright.config.ts
+ * @description Hola UI 冒烟（Playwright）。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import { defineConfig, devices } from '@playwright/test'
 
 /**

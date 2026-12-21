@@ -1,3 +1,12 @@
+/**
+ * @name auth.ts
+ * @description Server 地址；与 5175 同机，默认 3000。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import type { APIRequestContext, Page } from '@playwright/test'
 
 /** Server 地址；与 5175 同机，默认 3000。 */

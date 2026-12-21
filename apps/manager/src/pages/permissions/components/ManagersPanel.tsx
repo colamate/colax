@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name ManagersPanel.tsx
+ * @description 管理员账号面板：列表、搜索筛选、分页、新建、启停、分配角色。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Plus, RefreshCw, Search } from 'lucide-react'

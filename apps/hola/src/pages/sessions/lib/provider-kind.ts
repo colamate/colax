@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name provider-kind.ts
+ * @description 类型选择器的后备常量：服务端 `/kinds` 不可用时使用。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import type { ProviderItem, ProviderKindMeta } from '../../../widgets/api/interface/providers'

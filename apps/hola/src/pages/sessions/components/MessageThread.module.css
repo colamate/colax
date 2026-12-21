@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name MessageThread.module.css
+ * @description 消息流：用户气泡右对齐并限制在内容列 70%，助手正文与提示由 TurnView 渲染。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 消息流：用户气泡右对齐并限制在内容列 70%，助手正文与提示由 TurnView 渲染。 */

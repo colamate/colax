@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name permissions.ts
+ * @description 会话权限预设 id；写入偏好与 hola_sessions.permission_preset。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 会话权限预设 id；写入偏好与 hola_sessions.permission_preset。 */

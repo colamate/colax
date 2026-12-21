@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name checkbox.tsx
+ * @description 复选框；Base UI 通过 `data-checked` / `data-unchecked` 暴露状态。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'

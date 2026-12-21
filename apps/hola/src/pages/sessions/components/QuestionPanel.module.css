@@ -1,7 +1,10 @@
-/* Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name QuestionPanel.module.css
+ * @description 代理提问卡：位于输入区上方，沿用描边与圆角令牌，不叠加常驻阴影。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 代理提问卡：位于输入区上方，沿用描边与圆角令牌，不叠加常驻阴影。 */

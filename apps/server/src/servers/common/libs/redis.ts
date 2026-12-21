@@ -1,3 +1,12 @@
+/**
+ * @name redis.ts
+ * @description Lazily created Redis client shared by the process.
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import { Redis } from 'ioredis'
 
 import { env } from './env.js'

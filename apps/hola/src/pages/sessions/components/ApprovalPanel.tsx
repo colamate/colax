@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name ApprovalPanel.tsx
+ * @description 审批接管卡：显示待审批工具、原因与参数，提交允许/拒绝决定。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { ShieldAlert, ShieldCheck, X } from 'lucide-react'

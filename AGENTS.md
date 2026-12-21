@@ -523,18 +523,20 @@ Hola 与 Manager 共用同一套视觉语言：**安静、扁平、层级靠留�
 
 ### 文件头
 
-所有手写源码文件（`.ts`、`.tsx`、`.mjs`、`.css`、`.sql`）必须包含文件头，明确版权与作者；生成物（`dist/`、各包 `lib/`）和第三方代码除外。TypeScript / JavaScript 使用：
+所有手写源码文件（`.ts`、`.tsx`、`.mjs`、`.css`、`.sql`、`.rs`、`.html`）必须包含文件头，明确版权与作者；生成物（`dist/`、各包 `lib/`）和第三方代码除外。TypeScript / JavaScript / CSS / SQL 使用：
 
 ```ts
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name {文件名|Class类名|方法名}
+ * @description {关键描述}
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 ```
 
-CSS 使用 `/* ... */`，SQL 使用 `--`，保持同样的四行信息。
+Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 
 ### 注释原则
 

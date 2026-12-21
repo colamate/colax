@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name session-list.ts
+ * @description 会话列表分页长度：分组默认展示前 N 个，超出显示“展示更多”。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 会话列表分页长度：分组默认展示前 N 个，超出显示“展示更多”。 */

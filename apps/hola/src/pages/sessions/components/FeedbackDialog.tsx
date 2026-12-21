@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name FeedbackDialog.tsx
+ * @description 消息反馈弹窗：可切换好评/差评，选择分类并填写可选说明后提交。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { ThumbsDown, ThumbsUp } from 'lucide-react'

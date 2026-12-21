@@ -1,3 +1,12 @@
+/**
+ * @name provider-cipher.ts
+ * @description 加密供应商 API Key 后落库。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 
 import { env } from './env.js'

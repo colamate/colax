@@ -1,7 +1,10 @@
-/* Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name SessionPanel.module.css
+ * @description 会话浮动面板：浮层才使用阴影与遮罩层级，分区用描边与留白分隔。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 会话浮动面板：浮层才使用阴影与遮罩层级，分区用描边与留白分隔。 */

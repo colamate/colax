@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name auth-session.ts
+ * @description 外壳监听该事件，把界面切回登录页并保留返回目标。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { AUTH_COOKIE_MAX_AGE_SECONDS, SESSION_KEY } from '../../../common/config/session'

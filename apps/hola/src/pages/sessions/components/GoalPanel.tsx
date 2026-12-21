@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name GoalPanel.tsx
+ * @description Goal 目标面板：展示持久化目标与激活状态，支持编辑、暂停、恢复与清除。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Flag, Pencil, Play, RotateCcw, Trash2 } from 'lucide-react'

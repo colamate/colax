@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name chat.history.ts
+ * @description 历史消息分页结果；nextCursor 是最早一条消息的事件 id，用于向前翻页。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { and, desc, eq, inArray, lt } from 'drizzle-orm'

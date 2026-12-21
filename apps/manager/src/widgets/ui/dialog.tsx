@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name dialog.tsx
+ * @description 触发器；保留 `asChild` 形式，内部转成 Base UI 的 `render`。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'

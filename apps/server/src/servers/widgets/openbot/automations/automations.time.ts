@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name automations.time.ts
+ * @description 计算下一次运行时间：从 from 起延后 intervalMinutes 分钟。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 计算下一次运行时间：从 from 起延后 intervalMinutes 分钟。 */

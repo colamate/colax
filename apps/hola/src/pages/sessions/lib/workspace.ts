@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name workspace.ts
+ * @description 托管会话目录标记：命中则视为服务端托管，不展示原始绝对路径。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 托管会话目录标记：命中则视为服务端托管，不展示原始绝对路径。 */

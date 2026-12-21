@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name terminal-format.ts
+ * @description 终端输出摘要：合并 stdout/stderr，空输出给出占位说明。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import type { WorkspaceTerminalResult } from '../../../widgets/api/interface/workspace'

@@ -1,3 +1,12 @@
+/**
+ * @name sessions.ts
+ * @description 计划文档审阅状态。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import type {
   SessionItem,
   SessionAttachment,
@@ -19,14 +28,6 @@ export type {
   ChatMessage,
   ChatAttachment,
 } from '@colax/contracts'
-
-/**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
- */
-
 import type { PermissionPresetId } from '../../../common/config/permissions'
 
 /** 计划文档审阅状态。 */

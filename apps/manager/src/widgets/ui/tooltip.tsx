@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name tooltip.tsx
+ * @description Tooltip Provider；`delayDuration` 映射到 Base UI 的 `delay`。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'

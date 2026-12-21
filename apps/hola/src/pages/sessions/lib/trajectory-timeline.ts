@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name trajectory-timeline.ts
+ * @description 时间线布局：按操作顺序等宽，或按实际耗时压缩空闲。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import type { TrajectoryKind, TrajectoryModel, TrajectoryRecord } from './trajectory'

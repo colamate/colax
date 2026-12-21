@@ -1,4 +1,13 @@
 /**
+ * @name model-readiness.test.ts
+ * @description 自动化测试：resolveModelReadiness
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * v0.21.2 · AC-01 无模型拦截 / P0-1 模型 readiness
  *
  * 诚实原则：账号没有「已启用且带密钥来源」的供应商时，界面必须停在「需配置」，

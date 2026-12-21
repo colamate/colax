@@ -1,3 +1,12 @@
+/**
+ * @name hola-ui.spec.ts
+ * @description 自动化测试：Hola UI 冒烟（v0.22.0）
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import { spawn, type ChildProcess } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 

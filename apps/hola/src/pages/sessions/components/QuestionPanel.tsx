@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name QuestionPanel.tsx
+ * @description 代理提问卡片：选项、补充文本、跳过与批量提交；显示倒计时，聚焦暂停、可申请延时。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { CircleHelp, Clock, Send } from 'lucide-react'

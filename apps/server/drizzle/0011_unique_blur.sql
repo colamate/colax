@@ -1,3 +1,12 @@
+/**
+ * @name 0011_unique_blur.sql
+ * @description Server drizzle/0011_unique_blur.sql 的数据库迁移脚本
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 CREATE TABLE `hola_session_files` (
 	`id` varchar(36) NOT NULL,
 	`session_id` varchar(36) NOT NULL,

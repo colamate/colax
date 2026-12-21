@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name sidebar-shortcuts.ts
+ * @description 侧边栏快捷键标识：与上游 ui-workspace / ui-sidebar 的默认键位保持一致。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 侧边栏快捷键标识：与上游 ui-workspace / ui-sidebar 的默认键位保持一致。 */

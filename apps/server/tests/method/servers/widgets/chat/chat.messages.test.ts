@@ -1,4 +1,13 @@
 /**
+ * @name chat.messages.test.ts
+ * @description 自动化测试：P0-2 消息契约
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * P0-2 消息时间与可重生成的基础契约（服务端）
  *
  * 对应 ADR-0004 §5 P0-2、§8 U-03：

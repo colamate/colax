@@ -1,7 +1,11 @@
--- Copyright (c) 2026 Colax. All rights reserved.
--- Author: AI
--- Design By: dbxiao
--- Write By: AI
+/**
+ * @name 0000_hot_nightmare.sql
+ * @description Server drizzle/0000_hot_nightmare.sql 的数据库迁移脚本
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
 
 CREATE TABLE `agents` (
 	`id` varchar(36) NOT NULL,

@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name settingsPanel.tsx
+ * @description 设置面板：主题相关的三项（外观 / 字号 / 布局）与账户操作集中在这里，
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Check, LogOut, RotateCcw, UserRound } from 'lucide-react'

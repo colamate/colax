@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name PluginConfigDialog.tsx
+ * @description 单个配置字段的受控输入；布尔字段用开关，其余按 kind 渲染。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { useState, type FormEvent, type ReactElement } from 'react'

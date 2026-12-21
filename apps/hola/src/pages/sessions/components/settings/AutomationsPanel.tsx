@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name AutomationsPanel.tsx
+ * @description 自动化任务面板：创建规则、立即运行、暂停/恢复、查看运行记录与删除。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Play, Plus, Trash2 } from 'lucide-react'

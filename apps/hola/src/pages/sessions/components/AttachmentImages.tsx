@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name AttachmentImages.tsx
+ * @description 用户消息附件区：图片显示鉴权缩略图并支持灯箱放大，其他文件显示名称 chip。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { FileText, X } from 'lucide-react'

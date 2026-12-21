@@ -1,4 +1,13 @@
 /**
+ * @name auth-expiry.test.ts
+ * @description 自动化测试：P0-4 401 登录过期
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * P0-4 登录过期（401）回归
  *
  * 对应 ADR-0004 §5 P0-4、§8 U-05：

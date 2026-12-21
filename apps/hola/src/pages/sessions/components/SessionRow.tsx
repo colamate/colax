@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name SessionRow.tsx
+ * @description 会话行：标题与时间；悬停时以「归档 + 更多」替代时间。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'

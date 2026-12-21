@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name trajectory.ts
+ * @description 轨迹记录类型：与 Harness 的账本语义对齐，但不依赖其内部节点。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import type { SessionEvent } from '../../../widgets/api/interface/sessions'

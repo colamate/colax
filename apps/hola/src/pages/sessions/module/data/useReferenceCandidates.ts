@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name useReferenceCandidates.ts
+ * @description 组装 `@` 补全候选：按查询词列举工作区目录（支持 `dir/` 下钻）+ 会话引用。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'

@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name App.tsx
+ * @description 管理端入口：主题、登录态与四个业务模块的骨架。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import { ClipboardList, IdCard, Settings, ShieldCheck, UserRound, Users } from 'lucide-react'

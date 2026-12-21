@@ -1,4 +1,13 @@
 /**
+ * @name chat.stop.test.ts
+ * @description 自动化测试：P0-3 停止生成接口
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/**
  * P0-3 停止生成（服务端能力）
  *
  * 对应 ADR-0004 §5 P0-3、§8 U-04：

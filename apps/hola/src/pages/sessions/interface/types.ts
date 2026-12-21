@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name types.ts
+ * @description 会话页私有类型：附件草稿、项目表单、确认框与设置抽屉共享类型。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 import type { ModelModality, ProviderItem } from '../../../widgets/api/interface/providers'

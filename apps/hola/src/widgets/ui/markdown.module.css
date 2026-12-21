@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name markdown.module.css
+ * @description 富文本内容：用后代选择器统一模型输出的排版，避免给每个节点传 className。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 富文本内容：用后代选择器统一模型输出的排版，避免给每个节点传 className。 */

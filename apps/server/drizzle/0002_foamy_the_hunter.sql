@@ -1,7 +1,11 @@
--- Copyright (c) 2026 Colax. All rights reserved.
--- Author: AI
--- Design By: dbxiao
--- Write By: AI
+/**
+ * @name 0002_foamy_the_hunter.sql
+ * @description Server drizzle/0002_foamy_the_hunter.sql 的数据库迁移脚本
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
 
 ALTER TABLE `ai_providers` ADD `model` varchar(128);--> statement-breakpoint
 ALTER TABLE `ai_providers` ADD `context_window` int unsigned;--> statement-breakpoint

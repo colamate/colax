@@ -1,8 +1,10 @@
-/*
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+/**
+ * @name ConversationMarks.module.css
+ * @description 会话节点轨：右侧悬浮点，悬停呈现 Dock 式放大与左侧预览卡。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /* 会话节点轨：右侧悬浮点，悬停呈现 Dock 式放大与左侧预览卡。 */

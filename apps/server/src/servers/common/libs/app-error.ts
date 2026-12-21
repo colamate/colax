@@ -1,3 +1,12 @@
+/**
+ * @name app-error.ts
+ * @description Error carrying an HTTP status and a stable machine-readable code.
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 import { ZodError } from 'zod'
 
 export type AppErrorDetails = Record<string, unknown> | undefined

@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name assets.ts
+ * @description 资产域（技能、MCP 服务、智能体）的 Request/Response 约束。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 资产域（技能、MCP 服务、智能体）的 Request/Response 约束。 */

@@ -1,8 +1,10 @@
 /**
- * Copyright (c) 2026 Colax. All rights reserved.
- * Author: AI
- * Design By: dbxiao
- * Write By: AI
+ * @name question-draft.ts
+ * @description 单个提问卡片未提交的草稿：选中项、补充文本与跳过标记。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
  */
 
 /** 单个提问卡片未提交的草稿：选中项、补充文本与跳过标记。 */

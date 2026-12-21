@@ -1,3 +1,12 @@
+/**
+ * @name 0003_grey_madelyne_pryor.sql
+ * @description Server drizzle/0003_grey_madelyne_pryor.sql 的数据库迁移脚本
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
 CREATE TABLE `provider_models` (
 	`id` varchar(36) NOT NULL,
 	`provider_id` varchar(36) NOT NULL,
