@@ -22,24 +22,24 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Markdown } from '@/widgets/ui/markdown'
-import { Spinner } from '@/widgets/ui/spinner'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { api } from '../../../widgets/api/api'
-import type { PlanStatus } from '../../../widgets/api/interface/sessions'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Markdown } from '@widget/ui/markdown'
+import { Spinner } from '@widget/ui/spinner'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import { api } from '@widget/api/api'
+import type { PlanStatus } from '@widget/api/interface/sessions'
 import type {
   WorkspaceEntry,
   WorkspaceFile,
   WorkspaceSearchMatch,
   WorkspaceTerminalResult,
-} from '../../../widgets/api/interface/workspace'
-import { describe } from '../../../widgets/lib/describe-error'
-import { cx } from '../../../widgets/lib/cx'
-import { normalizeBrowserUrl } from '../lib/browser-url'
-import { terminalExitSummary, terminalOutputText } from '../lib/terminal-format'
-import styles from './RightSidebar.module.css'
+} from '@widget/api/interface/workspace'
+import { describe } from '@widget/lib/describe-error'
+import { cx } from '@widget/lib/cx'
+import { normalizeBrowserUrl } from '@pages/sessions/lib/browser-url'
+import { terminalExitSummary, terminalOutputText } from '@pages/sessions/lib/terminal-format'
+import styles from '@pages/sessions/components/RightSidebar.module.css'
 
 interface FilesTab {
   readonly key: 'files'

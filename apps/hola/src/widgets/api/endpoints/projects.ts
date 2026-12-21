@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ProjectDraft, ProjectItem, ProjectPatch } from '../interface/projects'
-import { request } from '../lib/client'
+import type { ProjectDraft, ProjectItem, ProjectPatch } from '@widget/api/interface/projects'
+import { request } from '@widget/api/lib/client'
 
 /** 项目接口。 */
 export const projectsApi = {

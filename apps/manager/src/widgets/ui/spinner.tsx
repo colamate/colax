@@ -9,8 +9,8 @@
 
 import { Loader2 } from 'lucide-react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './spinner.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/spinner.module.css'
 
 /** 行内加载指示器。 */
 export function Spinner({ className }: { className?: string }) {

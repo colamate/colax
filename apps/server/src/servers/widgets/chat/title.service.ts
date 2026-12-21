@@ -12,11 +12,11 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { generateText } from 'ai'
 import { and, eq } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessions } from '../../common/database/schema.js'
-import { env } from '../../common/libs/env.js'
-import { resolveChatProvider } from '../openbot/providers/providers.service.js'
-import { deriveSessionTitle } from '../session/session.service.js'
+import { db } from '@common/database/client.js'
+import { holaSessions } from '@common/database/schema.js'
+import { env } from '@common/libs/env.js'
+import { resolveChatProvider } from '@widget/openbot/providers/providers.service.js'
+import { deriveSessionTitle } from '@widget/session/session.service.js'
 
 const TITLE_MAX_LENGTH = 20
 

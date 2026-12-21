@@ -12,67 +12,71 @@
  * 历史读取、事件投影与内容块解析分别下沉到 chat.history / chat.notices / chat.content，
  * 本文件只负责单轮流式对话状态机与帧转发。
  */
-import { env } from '../../common/libs/env.js'
-import { friendlyChatError } from './chat-errors.js'
-import { clearLiveActivity, recordLiveFrame } from './chat-live.js'
+import { env } from '@common/libs/env.js'
+import { friendlyChatError } from '@widget/chat/chat-errors.js'
+import { clearLiveActivity, recordLiveFrame } from '@widget/chat/chat-live.js'
 import {
   clearSessionError,
   isSessionRunning,
   markSessionError,
   markSessionRunning,
-} from './chat-status.js'
-import { badRequest, conflict } from '../../common/libs/app-error.js'
+} from '@widget/chat/chat-status.js'
+import { badRequest, conflict } from '@common/libs/app-error.js'
 import {
   appendEvent,
   getSessionPlanMode,
   saveSessionPlan,
   setSessionPermissionPreset,
   toggleSessionPlanMode,
-} from '../session/session.service.js'
-import { isPermissionPresetId } from './chat.permissions.js'
-import { ensureRuntime } from './chat.runtime.js'
-import { suggestSessionTitle } from './title.service.js'
-import { parseSlashCommand } from './chat.commands.js'
-import { parseGoalCommand, withGoalContext } from './chat.goal.js'
+} from '@widget/session/session.service.js'
+import { isPermissionPresetId } from '@widget/chat/chat.permissions.js'
+import { ensureRuntime } from '@widget/chat/chat.runtime.js'
+import { suggestSessionTitle } from '@widget/chat/title.service.js'
+import { parseSlashCommand } from '@widget/chat/chat.commands.js'
+import { parseGoalCommand, withGoalContext } from '@widget/chat/chat.goal.js'
 import {
   mergeDeliverable,
   toolCallDeliverable,
   toolCallDelivered,
   type DeliverableFile,
-} from './chat.deliverables.js'
+} from '@widget/chat/chat.deliverables.js'
 import {
   clearSessionGoal,
   readSessionGoal,
   setSessionGoal,
   setSessionGoalStatus,
-} from '../session/session.goal.js'
-import { eventBlocks, readUsage, textOfBlocks } from './chat.content.js'
+} from '@widget/session/session.goal.js'
+import { eventBlocks, readUsage, textOfBlocks } from '@widget/chat/chat.content.js'
 import {
   cancelSessionApprovals,
   onApprovalEvent,
   parseApprovalRequest,
   requestApproval,
-} from './chat.approvals.js'
+} from '@widget/chat/chat.approvals.js'
 import {
   cancelSessionQuestions,
   onQuestionEvent,
   parseQuestionRequest,
   requestQuestion,
-} from './chat.questions.js'
-import { noticeFromEvent, subagentNotice } from './chat.notices.js'
-import { expandSkillPrompt, resolveSkillCommand, type SkillInvocation } from './chat.skills.js'
-import type { ChatFrame, ChatNotice, SessionLike } from './chat.types.js'
+} from '@widget/chat/chat.questions.js'
+import { noticeFromEvent, subagentNotice } from '@widget/chat/chat.notices.js'
+import {
+  expandSkillPrompt,
+  resolveSkillCommand,
+  type SkillInvocation,
+} from '@widget/chat/chat.skills.js'
+import type { ChatFrame, ChatNotice, SessionLike } from '@widget/chat/chat.types.js'
 
 export {
   startChatRuntimeSweeper,
   stopChatRuntime,
   stopChatRuntimes,
   stopChatSessions,
-} from './chat.runtime.js'
+} from '@widget/chat/chat.runtime.js'
 export { noticeFromEvent, subagentNotice }
-export { lastUserText, listChatMessages } from './chat.history.js'
-export type { ChatHistoryPage } from './chat.history.js'
-export type { ChatFrame, ChatMessage, ChatTool } from './chat.types.js'
+export { lastUserText, listChatMessages } from '@widget/chat/chat.history.js'
+export type { ChatHistoryPage } from '@widget/chat/chat.history.js'
+export type { ChatFrame, ChatMessage, ChatTool } from '@widget/chat/chat.types.js'
 
 /**
  * 发送一轮用户消息并流式转发模型输出。

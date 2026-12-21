@@ -423,6 +423,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 
 ## 约定与工具链
 
+- 导入路径统一使用别名，禁止相对路径：Hola / Manager 使用 `@common/*`、`@pages/*`、`@widget/*`（Hola 测试另有 `@test/*`、`@root/*`，根级文件可保留 `@/*`）；Server 使用 `@common/*`、`@biz/*`、`@widget/*`、`@support/*`；`packages/contracts` 使用 `@contract/*`；Harness 插件使用 `@/*`。修改 `tsconfig` 的 `paths` 时必须同步 Vite / Vitest 的 `resolve.alias`；Server、Contracts 与 tsc 构建的 Harness 插件在 `build` 后通过 `scripts/rewrite-import-aliases.mjs` 将产物别名改写为相对路径，保证 Node ESM 可直接运行。
 - Prettier：单引号、无分号、宽 100、尾逗号 all（`.prettierrc.json`）。`pnpm format` 会写文件。
 - Oxlint：`style` 分类整体关闭；`oxc/no-async-endpoint-handlers` 故意关闭（Fastify handler 本来就 async）。
   不要“顺手修复”这两项。

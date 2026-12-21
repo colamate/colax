@@ -10,12 +10,12 @@
 import { LogOut, UserRound } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { cx } from '@/widgets/lib/cx'
-import type { Account } from '../../../../widgets/api/interface/auth'
-import styles from './AccountPanel.module.css'
+import { Avatar, AvatarFallback } from '@widget/ui/avatar'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { cx } from '@widget/lib/cx'
+import type { Account } from '@widget/api/interface/auth'
+import styles from '@pages/sessions/components/settings/AccountPanel.module.css'
 
 /** 用户中心：身份、账号元信息与退出登录。 */
 export function AccountPanel(props: {

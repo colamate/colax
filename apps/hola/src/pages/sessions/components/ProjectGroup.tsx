@@ -20,21 +20,21 @@ import {
   TriangleRight,
 } from 'lucide-react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/widgets/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { cx } from '@/widgets/lib/cx'
-import { SESSION_PAGE_SIZE, visibleSessions } from '../lib/session-list'
-import type { ProjectItem } from '../../../widgets/api/interface/projects'
-import type { GroupableSession } from '../../../widgets/lib/session-groups'
-import { SessionRow } from './SessionRow'
-import styles from './ProjectGroup.module.css'
+} from '@widget/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import { cx } from '@widget/lib/cx'
+import { SESSION_PAGE_SIZE, visibleSessions } from '@pages/sessions/lib/session-list'
+import type { ProjectItem } from '@widget/api/interface/projects'
+import type { GroupableSession } from '@widget/lib/session-groups'
+import { SessionRow } from '@pages/sessions/components/SessionRow'
+import styles from '@pages/sessions/components/ProjectGroup.module.css'
 
 /**
  * 工作区分组：默认工作区排在首位，其次是用户工作区。

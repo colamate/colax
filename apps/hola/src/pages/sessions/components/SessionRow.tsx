@@ -11,31 +11,31 @@ import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Archive, CircleAlert, MoreHorizontal, Pin, RotateCcw } from 'lucide-react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Checkbox } from '@/widgets/ui/checkbox'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Checkbox } from '@widget/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/widgets/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { cx } from '@/widgets/lib/cx'
-import type { GroupableSession } from '../../../widgets/lib/session-groups'
-import { useProviders } from '../module/data/provider-store'
+} from '@widget/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import { cx } from '@widget/lib/cx'
+import type { GroupableSession } from '@widget/lib/session-groups'
+import { useProviders } from '@pages/sessions/module/data/provider-store'
 import {
   formatRelativeTime,
   formatSessionTime,
   sessionModelView,
   sessionRuntimeView,
   sessionStatusView,
-} from '../lib/session-content'
-import { useContributions } from '@/widgets/plugins/react'
-import { sessionReferenceToken } from '../lib/input-references'
-import { sessionRowActions } from '../lib/sidebar-registry'
-import styles from './SessionRow.module.css'
+} from '@pages/sessions/lib/session-content'
+import { useContributions } from '@widget/plugins/react'
+import { sessionReferenceToken } from '@pages/sessions/lib/input-references'
+import { sessionRowActions } from '@pages/sessions/lib/sidebar-registry'
+import styles from '@pages/sessions/components/SessionRow.module.css'
 
 /**
  * 会话行：标题与时间；悬停时以「归档 + 更多」替代时间。

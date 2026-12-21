@@ -11,31 +11,31 @@ import { Pencil, Plus, Radar, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
-import { Dialog } from '@/widgets/ui/dialog'
-import { Spinner } from '@/widgets/ui/spinner'
-import { Switch } from '@/widgets/ui/switch'
-import { api } from '../../../../widgets/api/api'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { ConfirmDialog } from '@widget/ui/confirm-dialog'
+import { Dialog } from '@widget/ui/dialog'
+import { Spinner } from '@widget/ui/spinner'
+import { Switch } from '@widget/ui/switch'
+import { api } from '@widget/api/api'
 import type {
   ProviderDraft,
   ProviderItem,
   ProviderKindMeta,
   VendorEntry,
-} from '../../../../widgets/api/interface/providers'
-import type { ProviderFormValues, ProviderModelFormItem } from '../../interface/types'
-import { kindMetaOf } from '../../lib/provider-kind'
+} from '@widget/api/interface/providers'
+import type { ProviderFormValues, ProviderModelFormItem } from '@pages/sessions/interface/types'
+import { kindMetaOf } from '@pages/sessions/lib/provider-kind'
 import {
   collectNewModelIds,
   describeDetectResult,
   parseCompatJson,
-} from '../../lib/provider-models'
-import { describe } from '../../../../widgets/lib/describe-error'
-import { useProviders } from '../../module/data/provider-store'
-import styles from './ProviderPanel.module.css'
-import { ProviderEditor } from './ProviderEditor'
+} from '@pages/sessions/lib/provider-models'
+import { describe } from '@widget/lib/describe-error'
+import { useProviders } from '@pages/sessions/module/data/provider-store'
+import styles from '@pages/sessions/components/settings/ProviderPanel.module.css'
+import { ProviderEditor } from '@pages/sessions/components/settings/ProviderEditor'
 
 /** 列表页单个供应商的探测状态，键为供应商 id。 */
 type ProbeState = { status: 'testing' | 'ok' | 'error'; text: string }

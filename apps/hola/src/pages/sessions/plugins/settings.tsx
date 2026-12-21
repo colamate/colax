@@ -19,17 +19,17 @@ import {
   UserRound,
 } from 'lucide-react'
 
-import type { PluginDefinition, SettingsSectionContribution } from '@/widgets/plugins'
-import { AboutPanel } from '../components/settings/AboutPanel'
-import { AutomationsPanel } from '../components/settings/AutomationsPanel'
-import { AccountPanel } from '../components/settings/AccountPanel'
-import { AppearancePanel } from '../components/settings/AppearancePanel'
-import { CapabilitiesPanel } from '../components/settings/CapabilitiesPanel'
-import { ExtensionsPanel } from '../components/settings/ExtensionsPanel'
-import { GeneralPanel } from '../components/settings/GeneralPanel'
-import { ModelPanel } from '../components/settings/ModelPanel'
-import { ProgramsPanel } from '../components/settings/ProgramsPanel'
-import { ProviderPanel } from '../components/settings/ProviderPanel'
+import type { PluginDefinition, SettingsSectionContribution } from '@widget/plugins'
+import { AboutPanel } from '@pages/sessions/components/settings/AboutPanel'
+import { AutomationsPanel } from '@pages/sessions/components/settings/AutomationsPanel'
+import { AccountPanel } from '@pages/sessions/components/settings/AccountPanel'
+import { AppearancePanel } from '@pages/sessions/components/settings/AppearancePanel'
+import { CapabilitiesPanel } from '@pages/sessions/components/settings/CapabilitiesPanel'
+import { ExtensionsPanel } from '@pages/sessions/components/settings/ExtensionsPanel'
+import { GeneralPanel } from '@pages/sessions/components/settings/GeneralPanel'
+import { ModelPanel } from '@pages/sessions/components/settings/ModelPanel'
+import { ProgramsPanel } from '@pages/sessions/components/settings/ProgramsPanel'
+import { ProviderPanel } from '@pages/sessions/components/settings/ProviderPanel'
 
 /** 设置抽屉分区目录（`settings.section`），顺序与页签排列一致。 */
 export const SETTINGS_SECTIONS: readonly SettingsSectionContribution[] = [

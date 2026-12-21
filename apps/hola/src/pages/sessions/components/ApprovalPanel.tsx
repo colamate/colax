@@ -10,12 +10,12 @@
 import { ShieldAlert, ShieldCheck, X } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import type { ApprovalDecision, ApprovalRequestInfo } from '../../../widgets/api/interface/sessions'
-import { describe } from '../../../widgets/lib/describe-error'
-import { formatApprovalInput } from '../lib/approval'
-import styles from './ApprovalPanel.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import type { ApprovalDecision, ApprovalRequestInfo } from '@widget/api/interface/sessions'
+import { describe } from '@widget/lib/describe-error'
+import { formatApprovalInput } from '@pages/sessions/lib/approval'
+import styles from '@pages/sessions/components/ApprovalPanel.module.css'
 
 /**
  * 审批接管卡：显示待审批工具、原因与参数，提交允许/拒绝决定。

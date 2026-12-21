@@ -9,7 +9,7 @@
 
 import { Redis } from 'ioredis'
 
-import { env } from './env.js'
+import { env } from '@common/libs/env.js'
 
 let client: Redis | null = null
 let warned = false

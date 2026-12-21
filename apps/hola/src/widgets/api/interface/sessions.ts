@@ -28,7 +28,7 @@ export type {
   ChatMessage,
   ChatAttachment,
 } from '@colax/contracts'
-import type { PermissionPresetId } from '../../../common/config/permissions'
+import type { PermissionPresetId } from '@common/config/permissions'
 
 /** 计划文档审阅状态。 */
 export type PlanStatus = 'pending' | 'approved' | 'rejected' | 'dismissed'

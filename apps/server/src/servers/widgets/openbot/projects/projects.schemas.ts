@@ -9,7 +9,7 @@
 
 import { z } from 'zod'
 
-import { AbsolutePathSchema } from '../shared.js'
+import { AbsolutePathSchema } from '@widget/openbot/shared.js'
 
 export const ProjectStatusSchema = z.enum(['active', 'archived'])
 

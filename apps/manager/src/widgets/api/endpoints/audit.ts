@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { AuditItem, AuditPageResponse } from '../interface/audit'
-import type { ListParams, Page } from '../interface/common'
-import { queryString, request } from '../lib/http'
+import type { AuditItem, AuditPageResponse } from '@widget/api/interface/audit'
+import type { ListParams, Page } from '@widget/api/interface/common'
+import { queryString, request } from '@widget/api/lib/http'
 
 /** 审计日志接口。 */
 export const auditApi = {

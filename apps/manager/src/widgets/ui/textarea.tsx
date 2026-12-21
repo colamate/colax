@@ -9,8 +9,8 @@
 
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './textarea.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/textarea.module.css'
 
 /** 多行文本输入框。 */
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {

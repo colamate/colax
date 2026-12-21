@@ -11,9 +11,9 @@ import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import overlay from './overlay.module.css'
-import styles from './dialog.module.css'
+import { cx } from '@widget/lib/cx'
+import overlay from '@widget/ui/overlay.module.css'
+import styles from '@widget/ui/dialog.module.css'
 
 export const Dialog = BaseDialog.Root
 export const DialogPortal = BaseDialog.Portal

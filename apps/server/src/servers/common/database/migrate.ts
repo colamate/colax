@@ -12,7 +12,7 @@ import { resolve } from 'node:path'
 import type { RowDataPacket } from 'mysql2'
 import { migrate } from 'drizzle-orm/mysql2/migrator'
 
-import { db, pool } from './client.js'
+import { db, pool } from '@common/database/client.js'
 
 export const MIGRATIONS_FOLDER = resolve(import.meta.dirname, '../../../../drizzle')
 

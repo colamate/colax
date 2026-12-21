@@ -9,16 +9,16 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { SessionItem } from '../../../../widgets/api/interface/sessions'
-import type { WorkspaceEntry } from '../../../../widgets/api/interface/workspace'
+import { api } from '@widget/api/api'
+import type { SessionItem } from '@widget/api/interface/sessions'
+import type { WorkspaceEntry } from '@widget/api/interface/workspace'
 import {
   fileReferenceCandidates,
   groupReferenceCandidates,
   sessionReferenceCandidates,
   splitDirectoryQuery,
   type ReferenceGroup,
-} from '../../lib/input-references'
+} from '@pages/sessions/lib/input-references'
 
 /**
  * 组装 `@` 补全候选：按查询词列举工作区目录（支持 `dir/` 下钻）+ 会话引用。

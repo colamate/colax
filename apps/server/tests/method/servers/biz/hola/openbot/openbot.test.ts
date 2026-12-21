@@ -11,13 +11,9 @@ import { like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { db } from '../../../../../../src/servers/common/database/client.js'
-import { users } from '../../../../../../src/servers/common/database/schema.js'
-import {
-  buildTestApp,
-  closeTestDatabase,
-  prepareDatabase,
-} from '../../../../../support/database.js'
+import { db } from '@common/database/client.js'
+import { users } from '@common/database/schema.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 const TEST_EMAIL_DOMAIN = '@colax.openbot.test'
 let app: FastifyInstance

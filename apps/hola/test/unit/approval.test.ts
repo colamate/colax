@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { approvalRemainingSeconds, formatApprovalInput } from '@/pages/sessions/lib/approval'
+import { approvalRemainingSeconds, formatApprovalInput } from '@pages/sessions/lib/approval'
 
 describe('审批展示辅助', () => {
   it('合法 JSON 输入格式化缩进，普通文本原样展示，空值为 null', () => {

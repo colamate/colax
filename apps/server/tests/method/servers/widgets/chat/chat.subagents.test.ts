@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { summarizeSubagents } from '../../../../../src/servers/widgets/chat/chat.subagents.js'
+import { summarizeSubagents } from '@widget/chat/chat.subagents.js'
 
 describe('子代理活动聚合', () => {
   it('按子会话 id 合并 started/finished，保留失败状态与最新时间', () => {

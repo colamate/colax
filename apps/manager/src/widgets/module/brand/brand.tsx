@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './brand.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/module/brand/brand.module.css'
 
 /** 侧栏与登录页共用的品牌块。 */
 export function Brand(props: { color?: string; className?: string }) {

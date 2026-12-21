@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ListParams, Page } from '../interface/common'
-import type { UserItem, UserPageResponse } from '../interface/users'
-import { queryString, request } from '../lib/http'
+import type { ListParams, Page } from '@widget/api/interface/common'
+import type { UserItem, UserPageResponse } from '@widget/api/interface/users'
+import { queryString, request } from '@widget/api/lib/http'
 
 /** 注册用户管理接口。 */
 export const usersApi = {

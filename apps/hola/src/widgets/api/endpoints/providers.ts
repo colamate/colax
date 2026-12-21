@@ -14,8 +14,8 @@ import type {
   ProviderTestDraft,
   ProviderTestResult,
   VendorEntry,
-} from '../interface/providers'
-import { request } from '../lib/client'
+} from '@widget/api/interface/providers'
+import { request } from '@widget/api/lib/client'
 
 /** 模型供应商接口。 */
 export const providersApi = {

@@ -10,8 +10,8 @@
 import { FileText } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import type { ChatNotice, DeliverableFile } from '../../../widgets/api/interface/sessions'
-import styles from './DeliverablesCard.module.css'
+import type { ChatNotice, DeliverableFile } from '@widget/api/interface/sessions'
+import styles from '@pages/sessions/components/DeliverablesCard.module.css'
 
 function FileRows(props: {
   files: readonly { readonly path: string; readonly added?: number; readonly removed?: number }[]

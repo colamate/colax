@@ -21,19 +21,19 @@ import {
 } from 'lucide-react'
 import { useState, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Markdown } from '@/widgets/ui/markdown'
-import { cx } from '@/widgets/lib/cx'
+import { Button } from '@widget/ui/button'
+import { Markdown } from '@widget/ui/markdown'
+import { cx } from '@widget/lib/cx'
 import {
   turnOutcome,
   turnText,
   type AssistantTurn,
   type ProcessRow,
   type TurnOutcome,
-} from '../../../widgets/lib/chat-turns'
-import { formatDurationMs, timeLabel } from '../../../widgets/lib/format'
-import { useI18n } from '../../../common/i18n'
-import { DeliverablesCard } from './DeliverablesCard'
+} from '@widget/lib/chat-turns'
+import { formatDurationMs, timeLabel } from '@widget/lib/format'
+import { useI18n } from '@common/i18n'
+import { DeliverablesCard } from '@pages/sessions/components/DeliverablesCard'
 import {
   canCollapseTurn,
   defaultGroupExpanded,
@@ -41,10 +41,10 @@ import {
   shouldShowProcess,
   visibleReplies,
   type ChatPresentation,
-} from '../lib/chat-presentation'
-import { formatOutputSpeed, formatTokenCount, turnUsage } from '../lib/turn-stats'
-import styles from './ProcessRows.module.css'
-import { ProcessGroupView } from './ProcessGroupView'
+} from '@pages/sessions/lib/chat-presentation'
+import { formatOutputSpeed, formatTokenCount, turnUsage } from '@pages/sessions/lib/turn-stats'
+import styles from '@pages/sessions/components/ProcessRows.module.css'
+import { ProcessGroupView } from '@pages/sessions/components/ProcessGroupView'
 
 function turnDuration(turn: AssistantTurn, now: number): string | null {
   if (turn.completed) return turn.durationMs === null ? null : formatDurationMs(turn.durationMs)

@@ -10,11 +10,11 @@
 import { Check, LogOut, RotateCcw, UserRound } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
-import { Button } from '@/widgets/ui/button'
-import { Separator } from '@/widgets/ui/separator'
-import { Sheet, SheetContent } from '@/widgets/ui/sheet'
-import { cx } from '@/widgets/lib/cx'
+import { Avatar, AvatarFallback } from '@widget/ui/avatar'
+import { Button } from '@widget/ui/button'
+import { Separator } from '@widget/ui/separator'
+import { Sheet, SheetContent } from '@widget/ui/sheet'
+import { cx } from '@widget/lib/cx'
 import {
   DENSITY_LABELS,
   FONT_SIZE_LABELS,
@@ -24,8 +24,8 @@ import {
   type FontScale,
   type ThemeMode,
   type ThemeSettings,
-} from '../../../common/config/themes'
-import styles from './settingsPanel.module.css'
+} from '@common/config/themes'
+import styles from '@widget/module/settingsPanel/settingsPanel.module.css'
 
 const FONT_PREVIEW_PX: Record<FontScale, number> = {
   small: 13,

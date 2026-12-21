@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { parseConfig } from '@/pages/assets/lib/asset-config'
+import { parseConfig } from '@pages/assets/lib/asset-config'
 
 describe('parseConfig', () => {
   it('空输入视为未配置', () => {

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { FALLBACK_KINDS, kindMetaOf, wireLabel } from '@/pages/sessions/lib/provider-kind'
+import { FALLBACK_KINDS, kindMetaOf, wireLabel } from '@pages/sessions/lib/provider-kind'
 
 describe('kindMetaOf', () => {
   it('服务端元数据优先', () => {

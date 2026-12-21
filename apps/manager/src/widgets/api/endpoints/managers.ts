@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ListParams, Page } from '../interface/common'
-import type { ManagerDraft, ManagerItem, ManagerPageResponse } from '../interface/managers'
-import { queryString, request } from '../lib/http'
+import type { ListParams, Page } from '@widget/api/interface/common'
+import type { ManagerDraft, ManagerItem, ManagerPageResponse } from '@widget/api/interface/managers'
+import { queryString, request } from '@widget/api/lib/http'
 
 /** 管理员账号接口。 */
 export const managersApi = {

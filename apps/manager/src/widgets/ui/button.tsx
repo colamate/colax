@@ -9,8 +9,8 @@
 
 import { forwardRef, type ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './button.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/button.module.css'
 
 /** 按钮视觉变体；与设计令牌一一对应。 */
 export type ButtonVariant = 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'

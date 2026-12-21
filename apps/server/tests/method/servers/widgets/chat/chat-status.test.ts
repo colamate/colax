@@ -15,7 +15,7 @@ import {
   markSessionRunning,
   memoryRuntime,
   runtimeInfoFromLatest,
-} from '../../../../../src/servers/widgets/chat/chat-status.js'
+} from '@widget/chat/chat-status.js'
 
 const SESSION = 'session-status-test'
 

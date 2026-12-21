@@ -20,7 +20,7 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,10 +31,10 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/widgets/ui/dropdown-menu'
-import type { SessionArchiveFilter, SessionView } from '../../../common/config/preferences'
-import type { SessionItem } from '../../../widgets/api/interface/sessions'
-import styles from './WorkspaceMenu.module.css'
+} from '@widget/ui/dropdown-menu'
+import type { SessionArchiveFilter, SessionView } from '@common/config/preferences'
+import type { SessionItem } from '@widget/api/interface/sessions'
+import styles from '@pages/sessions/components/WorkspaceMenu.module.css'
 
 /** 工作区视图选项菜单：分组方式、归档筛选、刷新与批量删除入口。 */
 export function WorkspaceMenu(props: {

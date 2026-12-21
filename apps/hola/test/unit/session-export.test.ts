@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { exportFilename, exportMimeType, parseExportCommandArg } from '@/pages/sessions/lib/export'
+import { exportFilename, exportMimeType, parseExportCommandArg } from '@pages/sessions/lib/export'
 
 describe('会话导出工具', () => {
   it('生成安全下载文件名并回退空标题', () => {

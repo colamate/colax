@@ -15,7 +15,7 @@ import type {
   NotificationHandler,
   Pending,
   RpcFrame,
-} from './chat.types.js'
+} from '@widget/chat/chat.types.js'
 
 /** stderr prefix the Host bridge uses for transient assistant frames. */
 export const STREAM_MARKER = '__COLAX_STREAM__'

@@ -16,7 +16,12 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@common/*": ["src/common/*"],
+      "@pages/*": ["src/pages/*"],
+      "@widget/*": ["src/widgets/*"],
+      "@test/*": ["test/*"],
+      "@root/*": ["./*"]
     }
   },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]

@@ -12,11 +12,14 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../../common/database/client.js'
-import { openbotProjects } from '../../../common/database/schema.js'
-import { conflict, notFound } from '../../../common/libs/app-error.js'
-import { ownedProject } from '../shared.js'
-import type { CreateProjectSchema, UpdateProjectSchema } from './projects.schemas.js'
+import { db } from '@common/database/client.js'
+import { openbotProjects } from '@common/database/schema.js'
+import { conflict, notFound } from '@common/libs/app-error.js'
+import { ownedProject } from '@widget/openbot/shared.js'
+import type {
+  CreateProjectSchema,
+  UpdateProjectSchema,
+} from '@widget/openbot/projects/projects.schemas.js'
 
 type CreateInput = z.infer<typeof CreateProjectSchema>
 type UpdateInput = z.infer<typeof UpdateProjectSchema>

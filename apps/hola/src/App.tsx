@@ -10,25 +10,25 @@
 import { useEffect, useState, type ReactElement } from 'react'
 import { Toaster } from 'sonner'
 
-import { TooltipProvider } from '@/widgets/ui/tooltip'
-import { GlobalLoading } from './widgets/module/global-loading/global-loading'
+import { TooltipProvider } from '@widget/ui/tooltip'
+import { GlobalLoading } from '@widget/module/global-loading/global-loading'
 
-import { Login } from './pages/login/login'
-import type { AuthMode, LoginValues } from './pages/login/interface/types'
-import { Sessions } from './pages/sessions/sessions'
-import { api, AUTH_EXPIRED_EVENT, readAuth } from './widgets/api/api'
-import type { AuthState, MeResponse } from './widgets/api/interface/auth'
+import { Login } from '@pages/login/login'
+import type { AuthMode, LoginValues } from '@pages/login/interface/types'
+import { Sessions } from '@pages/sessions/sessions'
+import { api, AUTH_EXPIRED_EVENT, readAuth } from '@widget/api/api'
+import type { AuthState, MeResponse } from '@widget/api/interface/auth'
 import {
   readPreferences,
   resolveDark,
   writePreferences,
   type Preferences,
-} from './common/config/preferences'
-import { accentTokens } from './common/config/accent'
-import { describe } from './widgets/lib/describe-error'
-import { I18nProvider } from './common/i18n'
-import { PluginProvider } from './widgets/plugins/react'
-import { createSessionPluginRegistry } from './pages/sessions/plugins'
+} from '@common/config/preferences'
+import { accentTokens } from '@common/config/accent'
+import { describe } from '@widget/lib/describe-error'
+import { I18nProvider } from '@common/i18n'
+import { PluginProvider } from '@widget/plugins/react'
+import { createSessionPluginRegistry } from '@pages/sessions/plugins'
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches

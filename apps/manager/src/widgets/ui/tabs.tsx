@@ -10,8 +10,8 @@
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './tabs.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/tabs.module.css'
 
 export const Tabs = BaseTabs.Root
 

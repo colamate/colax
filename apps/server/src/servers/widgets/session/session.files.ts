@@ -11,9 +11,9 @@ import { randomUUID } from 'node:crypto'
 
 import { and, eq } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessionFiles } from '../../common/database/schema.js'
-import { badRequest, notFound } from '../../common/libs/app-error.js'
+import { db } from '@common/database/client.js'
+import { holaSessionFiles } from '@common/database/schema.js'
+import { badRequest, notFound } from '@common/libs/app-error.js'
 
 /** 单个上传附件的最大原始字节数。 */
 export const MAX_SESSION_FILE_BYTES = 4 * 1024 * 1024

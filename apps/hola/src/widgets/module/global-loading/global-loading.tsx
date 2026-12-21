@@ -9,8 +9,8 @@
 
 import type { ReactElement } from 'react'
 
-import { Spinner } from '@/widgets/ui/spinner'
-import styles from './global-loading.module.css'
+import { Spinner } from '@widget/ui/spinner'
+import styles from '@widget/module/global-loading/global-loading.module.css'
 
 /**
  * 全屏加载态：应用启动、恢复登录态或等待首屏数据时使用。

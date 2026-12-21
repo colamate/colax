@@ -11,11 +11,11 @@ import { randomUUID } from 'node:crypto'
 
 import { desc, eq, inArray } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { managerRoles, managers } from '../../common/database/schema.js'
-import { conflict, notFound } from '../../common/libs/app-error.js'
-import { hashPassword } from '../../common/libs/password.js'
-import { writeAudit } from './audit.service.js'
+import { db } from '@common/database/client.js'
+import { managerRoles, managers } from '@common/database/schema.js'
+import { conflict, notFound } from '@common/libs/app-error.js'
+import { hashPassword } from '@common/libs/password.js'
+import { writeAudit } from '@widget/manager/audit.service.js'
 import {
   buildWhere,
   offsetOf,
@@ -26,7 +26,7 @@ import {
   type AdminContext,
   type PageQuery,
   type Paginated,
-} from './shared.js'
+} from '@widget/manager/shared.js'
 
 export interface PublicManager {
   id: string

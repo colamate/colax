@@ -17,9 +17,9 @@ import {
   type RefObject,
 } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import type { ConversationMark } from '../lib/conversation-marks'
-import styles from './ConversationMarks.module.css'
+import { cx } from '@widget/lib/cx'
+import type { ConversationMark } from '@pages/sessions/lib/conversation-marks'
+import styles from '@pages/sessions/components/ConversationMarks.module.css'
 
 /** 节点点击跳转时的顶部留白，避免目标轮次紧贴滚动区上沿。 */
 const JUMP_OFFSET = 16

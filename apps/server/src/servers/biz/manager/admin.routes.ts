@@ -9,31 +9,26 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 
-import { requestContext } from '../../common/libs/request-context.js'
-import { parseInput } from '../../common/libs/validation.js'
-import { listAuditLogs } from '../../widgets/manager/audit.service.js'
+import { requestContext } from '@common/libs/request-context.js'
+import { parseInput } from '@common/libs/validation.js'
+import { listAuditLogs } from '@widget/manager/audit.service.js'
 import {
   createManager,
   getManager,
   listManagers,
   setManagerRoles,
   setManagerStatus,
-} from '../../widgets/manager/managers.service.js'
+} from '@widget/manager/managers.service.js'
 import {
   createRole,
   deleteRole,
   listPermissions,
   listRoles,
   updateRole,
-} from '../../widgets/manager/roles.service.js'
-import {
-  getUser,
-  listUsers,
-  setUserRoles,
-  setUserStatus,
-} from '../../widgets/manager/users.service.js'
-import type { AdminContext } from '../../widgets/manager/shared.js'
-import { API_ROUTES } from '../router.js'
+} from '@widget/manager/roles.service.js'
+import { getUser, listUsers, setUserRoles, setUserStatus } from '@widget/manager/users.service.js'
+import type { AdminContext } from '@widget/manager/shared.js'
+import { API_ROUTES } from '@biz/router.js'
 import {
   AuditListQuerySchema,
   CreateManagerSchema,
@@ -45,7 +40,7 @@ import {
   SetRolesSchema,
   UpdateRoleSchema,
   UpdateStatusSchema,
-} from './admin.schemas.js'
+} from '@biz/manager/admin.schemas.js'
 
 function contextOf(request: FastifyRequest): AdminContext {
   const actorId = request.auth?.sub

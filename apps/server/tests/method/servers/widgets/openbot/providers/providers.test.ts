@@ -11,14 +11,10 @@ import { like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { db } from '../../../../../../src/servers/common/database/client.js'
-import { users } from '../../../../../../src/servers/common/database/schema.js'
-import {
-  buildTestApp,
-  closeTestDatabase,
-  prepareDatabase,
-} from '../../../../../support/database.js'
-import { resolveChatProvider } from '../../../../../../src/servers/widgets/openbot/providers/providers.service.js'
+import { db } from '@common/database/client.js'
+import { users } from '@common/database/schema.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { resolveChatProvider } from '@widget/openbot/providers/providers.service.js'
 
 const TEST_EMAIL_DOMAIN = '@colax.providers.test'
 let app: FastifyInstance
@@ -331,10 +327,8 @@ describe('/openbot/providers', () => {
 
   it('resolves keys stored-first then env, and cascades model rows on delete', async () => {
     const token = await register('provider-key-order')
-    const { resolveApiKey } =
-      await import('../../../../../../src/servers/widgets/openbot/providers/providers.service.js')
-    const { encryptSecret } =
-      await import('../../../../../../src/servers/common/libs/provider-cipher.js')
+    const { resolveApiKey } = await import('@widget/openbot/providers/providers.service.js')
+    const { encryptSecret } = await import('@common/libs/provider-cipher.js')
     process.env.COLAX_TEST_ORDER_KEY = 'env-key'
     try {
       expect(
@@ -367,9 +361,8 @@ describe('/openbot/providers', () => {
         })
       ).statusCode,
     ).toBe(204)
-    const { db: testDb } = await import('../../../../../../src/servers/common/database/client.js')
-    const { providerModels } =
-      await import('../../../../../../src/servers/common/database/schema.js')
+    const { db: testDb } = await import('@common/database/client.js')
+    const { providerModels } = await import('@common/database/schema.js')
     const { eq } = await import('drizzle-orm')
     expect(
       await testDb.select().from(providerModels).where(eq(providerModels.providerId, id)),
@@ -393,8 +386,7 @@ describe('/openbot/providers', () => {
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
     const home = await mkdtemp(join(tmpdir(), 'colax-patch-'))
-    const { resolveChatRoute } =
-      await import('../../../../../../src/servers/widgets/chat/chat.route.js')
+    const { resolveChatRoute } = await import('@widget/chat/chat.route.js')
     const route = await resolveChatRoute(userId, home, {
       id: 'patch-session',
       workspaceDir: null,
@@ -444,8 +436,7 @@ describe('/openbot/providers', () => {
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
     const home = await mkdtemp(join(tmpdir(), 'colax-patch-caps-'))
-    const { resolveChatRoute } =
-      await import('../../../../../../src/servers/widgets/chat/chat.route.js')
+    const { resolveChatRoute } = await import('@widget/chat/chat.route.js')
     const route = await resolveChatRoute(userId, home, {
       id: 'patch-caps-session',
       workspaceDir: null,

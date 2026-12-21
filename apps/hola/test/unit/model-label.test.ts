@@ -9,13 +9,13 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ProviderItem } from '@/widgets/api/interface/providers'
+import type { ProviderItem } from '@widget/api/interface/providers'
 import {
   pickDefaultProvider,
   resolveModelLabel,
   UNCONFIGURED_MODEL_LABEL,
   modelLabel,
-} from '@/widgets/lib/model-label'
+} from '@widget/lib/model-label'
 
 function provider(overrides: Partial<ProviderItem> = {}): ProviderItem {
   return {

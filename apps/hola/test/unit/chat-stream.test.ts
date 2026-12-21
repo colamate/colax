@@ -9,13 +9,13 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ChatLiveSnapshot, ChatMessage } from '@/widgets/api/interface/sessions'
+import type { ChatLiveSnapshot, ChatMessage } from '@widget/api/interface/sessions'
 import {
   appendDelta,
   finishStreaming,
   mergeLiveMessages,
   settleMessage,
-} from '@/pages/sessions/lib/chat-stream'
+} from '@pages/sessions/lib/chat-stream'
 
 function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {

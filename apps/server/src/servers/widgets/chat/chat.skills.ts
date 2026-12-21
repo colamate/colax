@@ -9,8 +9,8 @@
 
 import { and, eq } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { skills } from '../../common/database/schema.js'
+import { db } from '@common/database/client.js'
+import { skills } from '@common/database/schema.js'
 
 /** 已解析的技能调用：技能名与稳定保存的指令正文。 */
 export interface SkillInvocation {

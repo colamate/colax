@@ -26,17 +26,17 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/widgets/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import styles from './SessionHeader.module.css'
+} from '@widget/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import styles from '@pages/sessions/components/SessionHeader.module.css'
 
 /**
  * 会话页顶栏：标题（双击重命名）、副标题与操作入口。

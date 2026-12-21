@@ -16,11 +16,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import {
-  buildTestApp,
-  closeTestDatabase,
-  prepareDatabase,
-} from '../../../../../support/database.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 const PREFIX = `probe-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 

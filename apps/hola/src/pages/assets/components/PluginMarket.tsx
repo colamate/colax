@@ -10,22 +10,22 @@
 import { Search, Settings2, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
-import { Input } from '@/widgets/ui/input'
-import { Switch } from '@/widgets/ui/switch'
-import type { SkillItem } from '../../../widgets/api/interface/assets'
-import type { MarketPlugin, PluginConfigValue } from '../interface/types'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { ConfirmDialog } from '@widget/ui/confirm-dialog'
+import { Input } from '@widget/ui/input'
+import { Switch } from '@widget/ui/switch'
+import type { SkillItem } from '@widget/api/interface/assets'
+import type { MarketPlugin, PluginConfigValue } from '@pages/assets/interface/types'
 import {
   PLUGIN_CATALOG,
   filterMarketPlugins,
   pluginCategories,
   pluginPermissionLabel,
-} from '../lib/plugin-catalog'
-import { PluginConfigDialog } from './PluginConfigDialog'
-import styles from './PluginMarket.module.css'
+} from '@pages/assets/lib/plugin-catalog'
+import { PluginConfigDialog } from '@pages/assets/components/PluginConfigDialog'
+import styles from '@pages/assets/components/PluginMarket.module.css'
 
 interface PluginMarketProps {
   readonly skills: readonly SkillItem[]

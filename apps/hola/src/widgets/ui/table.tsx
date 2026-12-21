@@ -9,8 +9,8 @@
 
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './table.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/table.module.css'
 
 /** 表格容器（横向滚动）。 */
 export function Table({ className, ...props }: ComponentProps<'table'>) {

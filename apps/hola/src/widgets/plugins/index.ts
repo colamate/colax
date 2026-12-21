@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-export { PluginRegistry } from './registry'
+export { PluginRegistry } from '@widget/plugins/registry'
 export type {
   AnyContribution,
   CommandContribution,
@@ -25,4 +25,4 @@ export type {
   SettingsSectionContribution,
   SettingsSectionProps,
   SidebarPanelContribution,
-} from './types'
+} from '@widget/plugins/types'

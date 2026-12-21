@@ -10,19 +10,23 @@
 import { CircleHelp, Clock, Send } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Textarea } from '@/widgets/ui/textarea'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Textarea } from '@widget/ui/textarea'
 import type {
   PendingQuestionInfo,
   QuestionAnswer,
   QuestionItem,
-} from '../../../widgets/api/interface/sessions'
-import { describe } from '../../../widgets/lib/describe-error'
-import { cx } from '../../../widgets/lib/cx'
-import { approvalRemainingSeconds } from '../lib/approval'
-import { clearQuestionDraft, readQuestionDraft, writeQuestionDraft } from '../lib/question-draft'
-import styles from './QuestionPanel.module.css'
+} from '@widget/api/interface/sessions'
+import { describe } from '@widget/lib/describe-error'
+import { cx } from '@widget/lib/cx'
+import { approvalRemainingSeconds } from '@pages/sessions/lib/approval'
+import {
+  clearQuestionDraft,
+  readQuestionDraft,
+  writeQuestionDraft,
+} from '@pages/sessions/lib/question-draft'
+import styles from '@pages/sessions/components/QuestionPanel.module.css'
 
 /**
  * 代理提问卡片：选项、补充文本、跳过与批量提交；显示倒计时，聚焦暂停、可申请延时。

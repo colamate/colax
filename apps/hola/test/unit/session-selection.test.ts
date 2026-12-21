@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { resolveLoadedSelectedId } from '@/pages/sessions/lib/session-selection'
+import { resolveLoadedSelectedId } from '@pages/sessions/lib/session-selection'
 
 describe('会话列表刷新后的选中态', () => {
   it('新建会话草稿态在列表刷新时保持 null，不被首条会话劫持', () => {

@@ -12,8 +12,8 @@ import type {
   AutomationItem,
   AutomationPatch,
   AutomationRunItem,
-} from '../interface/automations'
-import { request } from '../lib/client'
+} from '@widget/api/interface/automations'
+import { request } from '@widget/api/lib/client'
 
 /** 自动化任务接口：CRUD、暂停/恢复与手动触发。 */
 export const automationsApi = {

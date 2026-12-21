@@ -9,9 +9,9 @@
 
 import { useSyncExternalStore } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { ProviderItem } from '../../../../widgets/api/interface/providers'
-import { describe } from '../../../../widgets/lib/describe-error'
+import { api } from '@widget/api/api'
+import type { ProviderItem } from '@widget/api/interface/providers'
+import { describe } from '@widget/lib/describe-error'
 
 /**
  * 供应商目录的单一数据源。

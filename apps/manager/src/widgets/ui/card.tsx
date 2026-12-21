@@ -9,8 +9,8 @@
 
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './card.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/card.module.css'
 
 /** 内容卡片。 */
 export function Card({ className, ...props }: ComponentProps<'div'>) {

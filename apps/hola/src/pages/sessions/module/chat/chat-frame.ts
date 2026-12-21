@@ -9,8 +9,8 @@
 
 import type { Dispatch, SetStateAction } from 'react'
 
-import type { ChatFrame, ChatMessage } from '../../../../widgets/api/interface/sessions'
-import { appendDelta, finishStreaming, settleMessage } from '../../lib/chat-stream'
+import type { ChatFrame, ChatMessage } from '@widget/api/interface/sessions'
+import { appendDelta, finishStreaming, settleMessage } from '@pages/sessions/lib/chat-stream'
 
 /** SSE 帧处理器依赖的状态写入函数。 */
 export interface ChatFrameTargets {

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { branchSessionTitle } from '../../../../../src/servers/widgets/session/session.branch.js'
+import { branchSessionTitle } from '@widget/session/session.branch.js'
 
 describe('编辑分支标题', () => {
   it('保留源标题并追加分支后缀', () => {

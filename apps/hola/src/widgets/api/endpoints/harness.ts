@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { HarnessStatus } from '../interface/harness'
-import { request } from '../lib/client'
+import type { HarnessStatus } from '@widget/api/interface/harness'
+import { request } from '@widget/api/lib/client'
 
 /** Harness 聚合只读接口：资产计数 + 探针 + 能力面。 */
 export const harnessApi = {

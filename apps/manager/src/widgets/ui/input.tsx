@@ -9,8 +9,8 @@
 
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './input.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/input.module.css'
 
 /** 标准文本输入框。 */
 export function Input({ className, ...props }: ComponentProps<'input'>) {

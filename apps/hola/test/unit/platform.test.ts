@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { isDesktopTarget } from '../../src/widgets/platform/index'
+import { isDesktopTarget } from '@widget/platform/index'
 
 describe('isDesktopTarget', () => {
   it('honours the build-time VITE_PLATFORM flag', () => {

@@ -31,8 +31,8 @@ import { createWriteStream, existsSync } from 'node:fs'
 import { lstat, mkdir, realpath, stat, symlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 
-import { env } from '../../common/libs/env.js'
-import { AppError, badRequest } from '../../common/libs/app-error.js'
+import { env } from '@common/libs/env.js'
+import { AppError, badRequest } from '@common/libs/app-error.js'
 
 /** Browser-facing facts about a running per-user Host. */
 export interface UserHost {

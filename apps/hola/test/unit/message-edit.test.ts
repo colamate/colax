@@ -9,8 +9,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ChatMessage } from '@/widgets/api/interface/sessions'
-import { canEditMessage, normalizeEditText } from '@/pages/sessions/lib/message-edit'
+import type { ChatMessage } from '@widget/api/interface/sessions'
+import { canEditMessage, normalizeEditText } from '@pages/sessions/lib/message-edit'
 
 function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
   return {

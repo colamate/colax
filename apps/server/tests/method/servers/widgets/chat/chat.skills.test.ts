@@ -9,10 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  expandSkillPrompt,
-  extractSkillInstructions,
-} from '../../../../../src/servers/widgets/chat/chat.skills.js'
+import { expandSkillPrompt, extractSkillInstructions } from '@widget/chat/chat.skills.js'
 
 describe('技能指令解析', () => {
   it('兼容 instructions / prompt / content 并忽略空白值', () => {

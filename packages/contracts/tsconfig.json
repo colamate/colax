@@ -4,7 +4,11 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "declaration": true,
-    "noEmit": false
+    "noEmit": false,
+    "baseUrl": ".",
+    "paths": {
+      "@contract/*": ["src/*"]
+    }
   },
   "include": ["src/**/*.ts"]
 }

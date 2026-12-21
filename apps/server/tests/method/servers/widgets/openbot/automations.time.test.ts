@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { nextRunAt } from '../../../../../src/servers/widgets/openbot/automations/automations.time.js'
+import { nextRunAt } from '@widget/openbot/automations/automations.time.js'
 
 describe('自动化任务下次运行时间', () => {
   it('按分钟间隔推进，非法间隔回退 1 分钟', () => {

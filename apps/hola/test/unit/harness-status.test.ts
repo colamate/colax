@@ -9,8 +9,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { HarnessStatus } from '@/widgets/api/interface/harness'
-import { describeHarnessStatus } from '@/widgets/lib/harness-status'
+import type { HarnessStatus } from '@widget/api/interface/harness'
+import { describeHarnessStatus } from '@widget/lib/harness-status'
 
 function status(overrides: Partial<HarnessStatus> = {}): HarnessStatus {
   return {

@@ -10,7 +10,7 @@
 import type { ReactElement } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
-import styles from './LeftSider.module.css'
+import styles from '@pages/sessions/components/LeftSider.module.css'
 
 /** 全局面板区的一个导航入口：图标以组件形式传入，由本组件实例化。 */
 export interface AssetNavItem {

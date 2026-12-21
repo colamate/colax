@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { applyMigrations, closeDatabase, withSchemaLock } from './migrate.js'
-import { seedDatabase } from './seed.js'
+import { applyMigrations, closeDatabase, withSchemaLock } from '@common/database/migrate.js'
+import { seedDatabase } from '@common/database/seed.js'
 
 try {
   const summary = await withSchemaLock(async () => {

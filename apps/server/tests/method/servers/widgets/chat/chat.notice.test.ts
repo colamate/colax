@@ -9,10 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  noticeFromEvent,
-  subagentNotice,
-} from '../../../../../src/servers/widgets/chat/chat.service.js'
+import { noticeFromEvent, subagentNotice } from '@widget/chat/chat.service.js'
 
 describe('DSH 语义通知映射', () => {
   it('命令事件映射为命令卡片', () => {

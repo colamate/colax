@@ -10,10 +10,10 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { toolSummary, type ProcessGroup, type ProcessRow } from '../../../widgets/lib/chat-turns'
-import { CategoryIcon } from './ChatMessageIcons'
-import styles from './ProcessRows.module.css'
-import { ProcessRowView } from './ProcessRowView'
+import { toolSummary, type ProcessGroup, type ProcessRow } from '@widget/lib/chat-turns'
+import { CategoryIcon } from '@pages/sessions/components/ChatMessageIcons'
+import styles from '@pages/sessions/components/ProcessRows.module.css'
+import { ProcessRowView } from '@pages/sessions/components/ProcessRowView'
 
 /**
  * 过程组：组头汇总做了什么（类别 + 进行中工具摘要），组内逐行展开。

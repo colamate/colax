@@ -9,9 +9,9 @@
 
 import { and, asc, eq } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessionEvents } from '../../common/database/schema.js'
-import { appendEvent } from '../session/session.service.js'
+import { db } from '@common/database/client.js'
+import { holaSessionEvents } from '@common/database/schema.js'
+import { appendEvent } from '@widget/session/session.service.js'
 
 export type FeedbackRating = 'like' | 'dislike'
 

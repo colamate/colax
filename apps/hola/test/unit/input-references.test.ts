@@ -17,8 +17,8 @@ import {
   sessionReferenceCandidates,
   sessionReferenceToken,
   splitDirectoryQuery,
-} from '@/pages/sessions/lib/input-references'
-import type { SessionItem } from '@/widgets/api/interface/sessions'
+} from '@pages/sessions/lib/input-references'
+import type { SessionItem } from '@widget/api/interface/sessions'
 
 const sessions: SessionItem[] = [
   {

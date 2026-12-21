@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { CREDENTIAL_RULES, inspectCredential } from '../src/keys.js'
+import { CREDENTIAL_RULES, inspectCredential } from '@/keys.js'
 
 const deepseek = CREDENTIAL_RULES.find((rule) => rule.ref === 'DEEPSEEK_API_KEY')
 const openai = CREDENTIAL_RULES.find((rule) => rule.ref === 'OPENAI_API_KEY')

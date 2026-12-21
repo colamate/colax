@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { PlatformAdapter } from './types'
+import type { PlatformAdapter } from '@widget/platform/types'
 
 function isLoopback(hostname: string): boolean {
   return hostname === '127.0.0.1' || hostname === 'localhost'

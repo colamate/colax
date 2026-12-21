@@ -9,14 +9,14 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { parseInput } from '../../../common/libs/validation.js'
-import { API_ROUTES } from '../../router.js'
-import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
+import { parseInput } from '@common/libs/validation.js'
+import { API_ROUTES } from '@biz/router.js'
+import { IdParamsSchema, ownerIdOf } from '@widget/openbot/shared.js'
 import {
   CreateProviderSchema,
   TestProviderSchema,
   UpdateProviderSchema,
-} from '../../../widgets/openbot/providers/providers.schemas.js'
+} from '@widget/openbot/providers/providers.schemas.js'
 import {
   createProvider,
   deleteProvider,
@@ -24,8 +24,8 @@ import {
   listProviders,
   testProviderConnection,
   updateProvider,
-} from '../../../widgets/openbot/providers/providers.service.js'
-import { listVendors } from '../../../widgets/openbot/providers/vendors.catalog.js'
+} from '@widget/openbot/providers/providers.service.js'
+import { listVendors } from '@widget/openbot/providers/vendors.catalog.js'
 
 /** 供应商 CRUD 路由；凭据只写不读，所有查询按 owner 隔离。 */
 export async function providerRoutes(app: FastifyInstance): Promise<void> {

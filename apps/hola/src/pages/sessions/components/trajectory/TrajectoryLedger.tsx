@@ -10,9 +10,13 @@
 import { ChevronDown, ChevronRight, Wrench } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import type { TrajectoryKind, TrajectoryRecord, TrajectoryTurn } from '../../lib/trajectory'
-import styles from './TrajectoryLedger.module.css'
+import { cx } from '@widget/lib/cx'
+import type {
+  TrajectoryKind,
+  TrajectoryRecord,
+  TrajectoryTurn,
+} from '@pages/sessions/lib/trajectory'
+import styles from '@pages/sessions/components/trajectory/TrajectoryLedger.module.css'
 
 const KIND_LABEL: Record<TrajectoryKind, string | undefined> = {
   user: '用户',

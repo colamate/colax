@@ -12,13 +12,20 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../../common/database/client.js'
-import { aiProviders, providerModels } from '../../../common/database/schema.js'
-import { badRequest, notFound } from '../../../common/libs/app-error.js'
-import { decryptSecret, encryptSecret } from '../../../common/libs/provider-cipher.js'
-import { getVendor } from './vendors.catalog.js'
-import { probeEndpoint, wireForKind, type ProviderKind } from './probe.service.js'
-import type { CreateProviderSchema, UpdateProviderSchema } from './providers.schemas.js'
+import { db } from '@common/database/client.js'
+import { aiProviders, providerModels } from '@common/database/schema.js'
+import { badRequest, notFound } from '@common/libs/app-error.js'
+import { decryptSecret, encryptSecret } from '@common/libs/provider-cipher.js'
+import { getVendor } from '@widget/openbot/providers/vendors.catalog.js'
+import {
+  probeEndpoint,
+  wireForKind,
+  type ProviderKind,
+} from '@widget/openbot/providers/probe.service.js'
+import type {
+  CreateProviderSchema,
+  UpdateProviderSchema,
+} from '@widget/openbot/providers/providers.schemas.js'
 
 type CreateInput = z.infer<typeof CreateProviderSchema>
 type UpdateInput = z.infer<typeof UpdateProviderSchema>

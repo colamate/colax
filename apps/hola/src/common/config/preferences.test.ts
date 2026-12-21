@@ -16,7 +16,7 @@ import {
   readSidebarCollapsed,
   resolveDark,
   writeSidebarCollapsed,
-} from './preferences'
+} from '@common/config/preferences'
 
 describe('parsePreferences', () => {
   it('falls back to defaults for missing or malformed values', () => {

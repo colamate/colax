@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ProviderItem } from '@/widgets/api/interface/providers'
+import type { ProviderItem } from '@widget/api/interface/providers'
 import {
   formatRelativeTime,
   formatSessionTime,
@@ -17,7 +17,7 @@ import {
   sessionRuntimeView,
   sessionStatusView,
   sessionSubtitle,
-} from '@/pages/sessions/lib/session-content'
+} from '@pages/sessions/lib/session-content'
 
 function provider(overrides: Partial<ProviderItem> = {}): ProviderItem {
   return {

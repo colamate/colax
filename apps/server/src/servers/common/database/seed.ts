@@ -8,10 +8,16 @@
  */
 
 import { eq, inArray, sql } from 'drizzle-orm'
-import { env } from '../libs/env.js'
-import { db } from './client.js'
-import { managerRoles, managers, permissions, rolePermissions, roles } from './schema.js'
-import { hashPassword } from '../libs/password.js'
+import { env } from '@common/libs/env.js'
+import { db } from '@common/database/client.js'
+import {
+  managerRoles,
+  managers,
+  permissions,
+  rolePermissions,
+  roles,
+} from '@common/database/schema.js'
+import { hashPassword } from '@common/libs/password.js'
 import { randomUUID } from 'node:crypto'
 
 interface RoleSeed {

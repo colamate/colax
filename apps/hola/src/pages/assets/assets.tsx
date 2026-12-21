@@ -11,26 +11,26 @@ import { Plus, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Button } from '@/widgets/ui/button'
-import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
-import { api } from '../../widgets/api/api'
-import type { AgentItem, McpServerItem, SkillItem } from '../../widgets/api/interface/assets'
+import { Alert } from '@widget/ui/alert'
+import { Button } from '@widget/ui/button'
+import { ConfirmDialog } from '@widget/ui/confirm-dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@widget/ui/tabs'
+import { api } from '@widget/api/api'
+import type { AgentItem, McpServerItem, SkillItem } from '@widget/api/interface/assets'
 import type {
   AssetFormValues,
   AssetKind,
   AssetTab,
   MarketPlugin,
   PluginConfigValue,
-} from './interface/types'
-import { describe } from '../../widgets/lib/describe-error'
-import { parseConfig } from './lib/asset-config'
-import { PLUGIN_CATALOG, buildPluginSkillConfig } from './lib/plugin-catalog'
-import { AssetFormDialog } from './components/AssetFormDialog'
-import { AssetGrid } from './components/AssetGrid'
-import { PluginMarket } from './components/PluginMarket'
-import styles from './assets.module.css'
+} from '@pages/assets/interface/types'
+import { describe } from '@widget/lib/describe-error'
+import { parseConfig } from '@pages/assets/lib/asset-config'
+import { PLUGIN_CATALOG, buildPluginSkillConfig } from '@pages/assets/lib/plugin-catalog'
+import { AssetFormDialog } from '@pages/assets/components/AssetFormDialog'
+import { AssetGrid } from '@pages/assets/components/AssetGrid'
+import { PluginMarket } from '@pages/assets/components/PluginMarket'
+import styles from '@pages/assets/assets.module.css'
 
 function isPluginSkill(skill: SkillItem): boolean {
   return skill.source === 'registry' && typeof skill.config?.pluginId === 'string'

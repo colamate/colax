@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { RoleItem } from '../../../widgets/api/interface/roles'
+import type { RoleItem } from '@widget/api/interface/roles'
 
 /** 权限页私有类型：角色与管理员表单值约束。 */
 

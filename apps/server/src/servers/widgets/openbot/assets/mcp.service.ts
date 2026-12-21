@@ -12,10 +12,13 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq, ne } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../../common/database/client.js'
-import { mcpServers } from '../../../common/database/schema.js'
-import { conflict, notFound } from '../../../common/libs/app-error.js'
-import type { CreateMcpServerSchema, UpdateMcpServerSchema } from './assets.schemas.js'
+import { db } from '@common/database/client.js'
+import { mcpServers } from '@common/database/schema.js'
+import { conflict, notFound } from '@common/libs/app-error.js'
+import type {
+  CreateMcpServerSchema,
+  UpdateMcpServerSchema,
+} from '@widget/openbot/assets/assets.schemas.js'
 
 type CreateInput = z.infer<typeof CreateMcpServerSchema>
 type UpdateInput = z.infer<typeof UpdateMcpServerSchema>

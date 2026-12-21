@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { request } from '../lib/client'
+import { request } from '@widget/api/lib/client'
 
 /** 每用户 Harness Host 接口。 */
 export const hostApi = {

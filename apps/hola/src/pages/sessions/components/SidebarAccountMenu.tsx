@@ -17,9 +17,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/widgets/ui/dropdown-menu'
-import { cx } from '@/widgets/lib/cx'
-import styles from './SidebarAccountMenu.module.css'
+} from '@widget/ui/dropdown-menu'
+import { cx } from '@widget/lib/cx'
+import styles from '@pages/sessions/components/SidebarAccountMenu.module.css'
 
 /** 侧栏底部账户菜单属性：展开态显示邮箱，收起态保留同款入口。 */
 export interface SidebarAccountMenuProps {

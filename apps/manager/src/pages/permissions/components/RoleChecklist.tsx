@@ -9,9 +9,9 @@
 
 import type { ReactElement } from 'react'
 
-import { Checkbox } from '@/widgets/ui/checkbox'
-import type { RoleItem } from '../../../widgets/api/interface/roles'
-import styles from './RoleChecklist.module.css'
+import { Checkbox } from '@widget/ui/checkbox'
+import type { RoleItem } from '@widget/api/interface/roles'
+import styles from '@pages/permissions/components/RoleChecklist.module.css'
 
 /**
  * 角色勾选清单，供新建管理员与设置角色两处复用。

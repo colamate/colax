@@ -32,9 +32,9 @@ import type {
   ApprovalDecision,
   ApprovalRequestInfo,
   ApprovalResolutionSource,
-} from './chat.approvals.js'
-import type { PendingQuestionInfo } from './chat.questions.js'
-import type { DeliverableFile } from './chat.deliverables.js'
+} from '@widget/chat/chat.approvals.js'
+import type { PendingQuestionInfo } from '@widget/chat/chat.questions.js'
+import type { DeliverableFile } from '@widget/chat/chat.deliverables.js'
 
 /** DSH 语义事件卡片：命令 / 压缩 / 审批 / 提问 / 子代理 / 技能指令 / 交付物。 */
 export interface ChatNotice {

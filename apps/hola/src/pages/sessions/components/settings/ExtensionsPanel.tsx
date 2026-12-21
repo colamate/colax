@@ -10,9 +10,9 @@
 import { Blocks } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import styles from './ExtensionsPanel.module.css'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import styles from '@pages/sessions/components/settings/ExtensionsPanel.module.css'
 
 /** 扩展入口：跳转到独立的资产管理抽屉。 */
 export function ExtensionsPanel(props: { onOpenAssets(): void }): ReactElement {

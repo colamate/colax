@@ -9,13 +9,13 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ModelChoice } from '@/pages/sessions/components/Composer'
+import type { ModelChoice } from '@pages/sessions/components/Composer'
 import {
   contextOptions,
   filterModelChoices,
   outputOptions,
   reasoningOptions,
-} from '@/pages/sessions/lib/model-menu'
+} from '@pages/sessions/lib/model-menu'
 
 function choice(overrides: Partial<ModelChoice> = {}): ModelChoice {
   return {

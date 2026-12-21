@@ -12,11 +12,14 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq, inArray, lte } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../../common/database/client.js'
-import { holaAutomationRuns, holaAutomations } from '../../../common/database/schema.js'
-import { notFound } from '../../../common/libs/app-error.js'
-import { nextRunAt } from './automations.time.js'
-import type { CreateAutomationSchema, UpdateAutomationSchema } from './automations.schemas.js'
+import { db } from '@common/database/client.js'
+import { holaAutomationRuns, holaAutomations } from '@common/database/schema.js'
+import { notFound } from '@common/libs/app-error.js'
+import { nextRunAt } from '@widget/openbot/automations/automations.time.js'
+import type {
+  CreateAutomationSchema,
+  UpdateAutomationSchema,
+} from '@widget/openbot/automations/automations.schemas.js'
 
 type CreateInput = z.infer<typeof CreateAutomationSchema>
 type UpdateInput = z.infer<typeof UpdateAutomationSchema>

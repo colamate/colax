@@ -10,7 +10,7 @@
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
-import { badRequest, forbidden, notFound } from '../../common/libs/app-error.js'
+import { badRequest, forbidden, notFound } from '@common/libs/app-error.js'
 
 /** 右侧栏文件树的一行。 */
 export interface WorkspaceEntry {

@@ -9,9 +9,9 @@
 
 import type { ReactElement } from 'react'
 
-import { Separator } from '@/widgets/ui/separator'
-import { cx } from '@/widgets/lib/cx'
-import type { Locale } from '../../../../common/i18n/messages'
+import { Separator } from '@widget/ui/separator'
+import { cx } from '@widget/lib/cx'
+import type { Locale } from '@common/i18n/messages'
 import type {
   CollapseTiming,
   Density,
@@ -21,8 +21,8 @@ import type {
   RadiusScale,
   ThemeMode,
   TranscriptViewMode,
-} from '../../../../common/config/preferences'
-import styles from './AppearancePanel.module.css'
+} from '@common/config/preferences'
+import styles from '@pages/sessions/components/settings/AppearancePanel.module.css'
 
 /** 主题色预设：覆盖常用语义色，避免只能依赖取色器。 */
 const COLOR_SWATCHES: readonly string[] = [

@@ -11,28 +11,31 @@ import { ChevronDown, Settings2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { Spinner } from '@/widgets/ui/spinner'
-import { Switch } from '@/widgets/ui/switch'
-import { cx } from '@/widgets/lib/cx'
-import { api } from '../../../../widgets/api/api'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { Spinner } from '@widget/ui/spinner'
+import { Switch } from '@widget/ui/switch'
+import { cx } from '@widget/lib/cx'
+import { api } from '@widget/api/api'
 import type {
   ProviderItem,
   ProviderModelDraft,
   ProviderModelItem,
-} from '../../../../widgets/api/interface/providers'
-import { describe } from '../../../../widgets/lib/describe-error'
-import { useProviders } from '../../module/data/provider-store'
+} from '@widget/api/interface/providers'
+import { describe } from '@widget/lib/describe-error'
+import { useProviders } from '@pages/sessions/module/data/provider-store'
 import {
   collectNewModelIds,
   formatContextWindow,
   formatModelPrice,
   modalityLabel,
-} from '../../lib/provider-models'
-import { ModelEditDialog, type ModelAttributes } from './ModelEditDialog'
-import styles from './ModelPanel.module.css'
+} from '@pages/sessions/lib/provider-models'
+import {
+  ModelEditDialog,
+  type ModelAttributes,
+} from '@pages/sessions/components/settings/ModelEditDialog'
+import styles from '@pages/sessions/components/settings/ModelPanel.module.css'
 
 interface EditTarget {
   provider: ProviderItem

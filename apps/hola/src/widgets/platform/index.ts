@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { desktopPlatform } from './desktop'
-import type { PlatformAdapter } from './types'
-import { webPlatform } from './web'
+import { desktopPlatform } from '@widget/platform/desktop'
+import type { PlatformAdapter } from '@widget/platform/types'
+import { webPlatform } from '@widget/platform/web'
 
 /**
  * 判断当前是否运行在 Tauri 桌面外壳中。
@@ -37,4 +37,4 @@ export const platform: PlatformAdapter = isDesktopTarget(
   ? desktopPlatform
   : webPlatform
 
-export type { PlatformAdapter } from './types'
+export type { PlatformAdapter } from '@widget/platform/types'

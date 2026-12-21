@@ -9,12 +9,12 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
+import { api } from '@widget/api/api'
 import type {
   ApprovalDecision,
   ApprovalRequestInfo,
   ChatFrame,
-} from '../../../../widgets/api/interface/sessions'
+} from '@widget/api/interface/sessions'
 
 /**
  * 会话审批域：接收 SSE 审批帧、在刷新/后台运行时恢复未决审批，并提交用户决定。

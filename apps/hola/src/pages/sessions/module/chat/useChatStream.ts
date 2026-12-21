@@ -9,9 +9,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import { describe } from '../../../../widgets/lib/describe-error'
-import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
+import { api } from '@widget/api/api'
+import { describe } from '@widget/lib/describe-error'
+import type { ModelReadiness } from '@widget/lib/model-readiness'
 import type {
   ApprovalDecision,
   ApprovalRequestInfo,
@@ -21,16 +21,16 @@ import type {
   PendingQuestionInfo,
   QuestionAnswer,
   SessionDetail,
-} from '../../../../widgets/api/interface/sessions'
-import type { PermissionPresetId } from '../../../../common/config/permissions'
-import type { AttachmentDraft } from '../../interface/types'
-import { finishStreaming } from '../../lib/chat-stream'
-import { normalizeEditText } from '../../lib/message-edit'
-import { createSteeringQueue } from '../../lib/steering-queue'
-import { applyChatFrame } from './chat-frame'
-import { useChatApprovals } from './useChatApprovals'
-import { useChatQuestions } from './useChatQuestions'
-import { uploadPendingAttachments } from './upload-attachments'
+} from '@widget/api/interface/sessions'
+import type { PermissionPresetId } from '@common/config/permissions'
+import type { AttachmentDraft } from '@pages/sessions/interface/types'
+import { finishStreaming } from '@pages/sessions/lib/chat-stream'
+import { normalizeEditText } from '@pages/sessions/lib/message-edit'
+import { createSteeringQueue } from '@pages/sessions/lib/steering-queue'
+import { applyChatFrame } from '@pages/sessions/module/chat/chat-frame'
+import { useChatApprovals } from '@pages/sessions/module/chat/useChatApprovals'
+import { useChatQuestions } from '@pages/sessions/module/chat/useChatQuestions'
+import { uploadPendingAttachments } from '@pages/sessions/module/chat/upload-attachments'
 
 /** 草稿域句柄：流层只读文本与目标、按需清空，不拥有草稿状态。 */
 export interface ChatDraftHandle {

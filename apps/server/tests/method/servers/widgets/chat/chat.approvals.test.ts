@@ -16,7 +16,7 @@ import {
   parseApprovalRequest,
   requestApproval,
   resolveApproval,
-} from '../../../../../src/servers/widgets/chat/chat.approvals.js'
+} from '@widget/chat/chat.approvals.js'
 
 describe('parseApprovalRequest', () => {
   it('兼容多种字段命名并格式化输入', () => {

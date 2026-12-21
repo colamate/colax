@@ -9,11 +9,11 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { AssistantTurn, ConversationItem } from '@/widgets/lib/chat-turns'
+import type { AssistantTurn, ConversationItem } from '@widget/lib/chat-turns'
 import {
   buildConversationMarks,
   CONVERSATION_MARKS_THRESHOLD,
-} from '@/pages/sessions/lib/conversation-marks'
+} from '@pages/sessions/lib/conversation-marks'
 
 function turn(id: number, prompt: string, reply: string): ConversationItem {
   const user = { id, role: 'user' as const, text: prompt, createdAt: '2026-12-16T09:00:00.000Z' }

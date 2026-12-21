@@ -10,18 +10,18 @@
 import { Check, Copy, X } from 'lucide-react'
 import { useState, type ReactElement, type ReactNode } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Markdown } from '@/widgets/ui/markdown'
-import { cx } from '@/widgets/lib/cx'
-import { copyText } from '../../../../widgets/lib/clipboard'
-import { prettyJson } from '../../../../widgets/lib/format'
+import { Button } from '@widget/ui/button'
+import { Markdown } from '@widget/ui/markdown'
+import { cx } from '@widget/lib/cx'
+import { copyText } from '@widget/lib/clipboard'
+import { prettyJson } from '@widget/lib/format'
 import {
   formatTrajectoryClock,
   formatTrajectoryDuration,
   type TrajectoryKind,
   type TrajectoryRecord,
-} from '../../lib/trajectory'
-import styles from './TrajectoryInspector.module.css'
+} from '@pages/sessions/lib/trajectory'
+import styles from '@pages/sessions/components/trajectory/TrajectoryInspector.module.css'
 
 type InspectorTab = 'overview' | 'input' | 'output' | 'timing'
 

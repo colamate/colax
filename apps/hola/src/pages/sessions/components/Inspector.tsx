@@ -25,22 +25,18 @@ import {
   Bot,
 } from 'lucide-react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Separator } from '@/widgets/ui/separator'
-import { cx } from '@/widgets/lib/cx'
-import type { AgentItem } from '../../../widgets/api/interface/assets'
-import type { ProjectItem } from '../../../widgets/api/interface/projects'
-import type {
-  SessionDetail,
-  SessionItem,
-  SubagentSummary,
-} from '../../../widgets/api/interface/sessions'
-import { useProviders } from '../module/data/provider-store'
-import { sessionModelView, sessionStatusView } from '../lib/session-content'
-import { KIND_LABELS } from '../lib/ui-text'
-import { isManagedWorkspace } from '../lib/workspace'
-import styles from './Inspector.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Separator } from '@widget/ui/separator'
+import { cx } from '@widget/lib/cx'
+import type { AgentItem } from '@widget/api/interface/assets'
+import type { ProjectItem } from '@widget/api/interface/projects'
+import type { SessionDetail, SessionItem, SubagentSummary } from '@widget/api/interface/sessions'
+import { useProviders } from '@pages/sessions/module/data/provider-store'
+import { sessionModelView, sessionStatusView } from '@pages/sessions/lib/session-content'
+import { KIND_LABELS } from '@pages/sessions/lib/ui-text'
+import { isManagedWorkspace } from '@pages/sessions/lib/workspace'
+import styles from '@pages/sessions/components/Inspector.module.css'
 
 /** 会话属性抽屉内容：状态、工作区目录、模型、成员、附件与底部操作。 */
 export function Inspector(props: {

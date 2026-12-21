@@ -17,7 +17,7 @@ import {
   onQuestionEvent,
   parseQuestionRequest,
   requestQuestion,
-} from '../../../../../src/servers/widgets/chat/chat.questions.js'
+} from '@widget/chat/chat.questions.js'
 
 describe('parseQuestionRequest', () => {
   it('解析单问题与选项对象', () => {

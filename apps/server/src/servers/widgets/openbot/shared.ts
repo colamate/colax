@@ -11,9 +11,9 @@ import { and, eq } from 'drizzle-orm'
 import type { FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
-import { db } from '../../common/database/client.js'
-import { agents, openbotProjects } from '../../common/database/schema.js'
-import { notFound } from '../../common/libs/app-error.js'
+import { db } from '@common/database/client.js'
+import { agents, openbotProjects } from '@common/database/schema.js'
+import { notFound } from '@common/libs/app-error.js'
 
 /** Owner id comes from the verified JWT, never from client input. */
 export function ownerIdOf(request: FastifyRequest): string {

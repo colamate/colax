@@ -11,11 +11,11 @@ import { randomUUID } from 'node:crypto'
 
 import { and, eq, isNull } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessionEvents, holaSessions } from '../../common/database/schema.js'
-import { badRequest, notFound } from '../../common/libs/app-error.js'
-import { copySessionContents } from './session.clone.js'
-import { getSession } from './session.service.js'
+import { db } from '@common/database/client.js'
+import { holaSessionEvents, holaSessions } from '@common/database/schema.js'
+import { badRequest, notFound } from '@common/libs/app-error.js'
+import { copySessionContents } from '@widget/session/session.clone.js'
+import { getSession } from '@widget/session/session.service.js'
 
 const BRANCH_SUFFIX = ' 分支'
 const TITLE_MAX_LENGTH = 255

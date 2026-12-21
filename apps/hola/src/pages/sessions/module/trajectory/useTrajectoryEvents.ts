@@ -9,9 +9,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import { describe } from '../../../../widgets/lib/describe-error'
-import type { SessionEvent } from '../../../../widgets/api/interface/sessions'
+import { api } from '@widget/api/api'
+import { describe } from '@widget/lib/describe-error'
+import type { SessionEvent } from '@widget/api/interface/sessions'
 
 /**
  * 拉取会话原始事件，供轨迹视图投影。

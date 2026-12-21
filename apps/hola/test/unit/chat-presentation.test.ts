@@ -16,9 +16,9 @@ import {
   defaultTurnExpanded,
   shouldShowProcess,
   visibleReplies,
-} from '@/pages/sessions/lib/chat-presentation'
-import { DEFAULT_PREFERENCES } from '@/common/config/preferences'
-import type { AssistantTurn } from '@/widgets/lib/chat-turns'
+} from '@pages/sessions/lib/chat-presentation'
+import { DEFAULT_PREFERENCES } from '@common/config/preferences'
+import type { AssistantTurn } from '@widget/lib/chat-turns'
 
 function turn(completed = true): AssistantTurn {
   return {

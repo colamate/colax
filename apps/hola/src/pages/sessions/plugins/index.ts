@@ -7,11 +7,11 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { PluginRegistry, type PluginDefinition } from '@/widgets/plugins'
-import { commandsPlugin } from './commands'
-import { contextMenuPlugin } from './context-menu'
-import { settingsPlugin } from './settings'
-import { sidebarPlugin } from './sidebar'
+import { PluginRegistry, type PluginDefinition } from '@widget/plugins'
+import { commandsPlugin } from '@pages/sessions/plugins/commands'
+import { contextMenuPlugin } from '@pages/sessions/plugins/context-menu'
+import { settingsPlugin } from '@pages/sessions/plugins/settings'
+import { sidebarPlugin } from '@pages/sessions/plugins/sidebar'
 
 /** 会话工作台内置插件清单：按固定顺序激活，贡献点互不直接依赖。 */
 export const SESSION_PLUGINS: readonly PluginDefinition[] = [

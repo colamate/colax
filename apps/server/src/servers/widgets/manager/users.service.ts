@@ -9,10 +9,10 @@
 
 import { desc, eq, inArray } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { userRoles, users } from '../../common/database/schema.js'
-import { notFound } from '../../common/libs/app-error.js'
-import { writeAudit } from './audit.service.js'
+import { db } from '@common/database/client.js'
+import { userRoles, users } from '@common/database/schema.js'
+import { notFound } from '@common/libs/app-error.js'
+import { writeAudit } from '@widget/manager/audit.service.js'
 import {
   buildWhere,
   offsetOf,
@@ -23,7 +23,7 @@ import {
   type AdminContext,
   type PageQuery,
   type Paginated,
-} from './shared.js'
+} from '@widget/manager/shared.js'
 
 export interface PublicUser {
   id: string

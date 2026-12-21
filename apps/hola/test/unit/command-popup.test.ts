@@ -9,10 +9,10 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { commandPopupOptions, PERMISSION_PRESETS } from '@/pages/sessions/lib/command-popup'
-import { SLASH_COMMANDS } from '@/pages/sessions/plugins/commands'
-import type { ModelChoice } from '@/pages/sessions/components/Composer'
-import type { ModelSelection } from '@/pages/sessions/interface/types'
+import { commandPopupOptions, PERMISSION_PRESETS } from '@pages/sessions/lib/command-popup'
+import { SLASH_COMMANDS } from '@pages/sessions/plugins/commands'
+import type { ModelChoice } from '@pages/sessions/components/Composer'
+import type { ModelSelection } from '@pages/sessions/interface/types'
 
 const choice: ModelChoice = {
   id: 'p1:m1',

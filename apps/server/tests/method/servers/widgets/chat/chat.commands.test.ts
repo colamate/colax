@@ -9,11 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  CHAT_COMMANDS,
-  listChatCommands,
-  parseSlashCommand,
-} from '../../../../../src/servers/widgets/chat/chat.commands.js'
+import { CHAT_COMMANDS, listChatCommands, parseSlashCommand } from '@widget/chat/chat.commands.js'
 
 describe('Host 斜杠命令目录', () => {
   it('列出 DSH 内置命令与交互类型', () => {

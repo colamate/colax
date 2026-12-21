@@ -9,18 +9,18 @@
 
 import { useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import type { SettingsSectionProps } from '@/widgets/plugins'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import type { SettingsSectionProps } from '@widget/plugins'
 import {
   PERMISSION_PRESETS,
   permissionPresetLabel,
   type PermissionPresetId,
-} from '../../../../common/config/permissions'
-import { useChatCommands } from '../../module/data/useChatCommands'
-import { useHarnessCapabilities } from '../../module/data/useHarnessCapabilities'
-import styles from './ProgramsPanel.module.css'
+} from '@common/config/permissions'
+import { useChatCommands } from '@pages/sessions/module/data/useChatCommands'
+import { useHarnessCapabilities } from '@pages/sessions/module/data/useHarnessCapabilities'
+import styles from '@pages/sessions/components/settings/ProgramsPanel.module.css'
 
 const STATUS_LABELS: Record<string, string> = {
   supported: '可用',

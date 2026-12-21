@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { normalizeBrowserUrl } from '@/pages/sessions/lib/browser-url'
+import { normalizeBrowserUrl } from '@pages/sessions/lib/browser-url'
 
 describe('内嵌浏览器地址规范化', () => {
   it('缺省协议补 http，保留 http/https 地址', () => {

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { hasMoreSessions, visibleSessions } from '@/pages/sessions/lib/session-list'
+import { hasMoreSessions, visibleSessions } from '@pages/sessions/lib/session-list'
 
 const ITEMS = [
   { id: 's1' },

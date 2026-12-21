@@ -9,11 +9,11 @@
 
 import type { ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/widgets/ui/dialog'
-import type { ManagerItem } from '../../../widgets/api/interface/managers'
-import type { RoleItem } from '../../../widgets/api/interface/roles'
-import { RoleChecklist } from './RoleChecklist'
+import { Button } from '@widget/ui/button'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@widget/ui/dialog'
+import type { ManagerItem } from '@widget/api/interface/managers'
+import type { RoleItem } from '@widget/api/interface/roles'
+import { RoleChecklist } from '@pages/permissions/components/RoleChecklist'
 
 /**
  * 设置管理员角色弹窗。

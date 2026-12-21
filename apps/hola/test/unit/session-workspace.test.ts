@@ -14,8 +14,8 @@ import {
   parseSessionView,
   readSessionArchiveFilter,
   writeSessionArchiveFilter,
-} from '@/common/config/preferences'
-import { filterSessions, groupSessions } from '@/widgets/lib/session-groups'
+} from '@common/config/preferences'
+import { filterSessions, groupSessions } from '@widget/lib/session-groups'
 
 const PROJECTS = [
   { id: 'p1', name: 'Colax', path: '/repo/colax' },

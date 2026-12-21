@@ -16,7 +16,10 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@common/*": ["src/common/*"],
+      "@pages/*": ["src/pages/*"],
+      "@widget/*": ["src/widgets/*"]
     }
   },
   "include": ["src", "vite.config.ts"]

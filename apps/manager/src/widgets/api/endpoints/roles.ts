@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { RoleDraft, RoleItem } from '../interface/roles'
-import { queryString, request } from '../lib/http'
+import type { RoleDraft, RoleItem } from '@widget/api/interface/roles'
+import { queryString, request } from '@widget/api/lib/http'
 
 /** 角色接口。 */
 export const rolesApi = {

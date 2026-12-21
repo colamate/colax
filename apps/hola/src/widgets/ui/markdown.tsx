@@ -15,10 +15,10 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
 
-import { cx } from '@/widgets/lib/cx'
-import { parseFileLink, parseInlineCodeFile } from '@/widgets/lib/markdown-links'
-import { copyText } from '@/widgets/lib/clipboard'
-import styles from './markdown.module.css'
+import { cx } from '@widget/lib/cx'
+import { parseFileLink, parseInlineCodeFile } from '@widget/lib/markdown-links'
+import { copyText } from '@widget/lib/clipboard'
+import styles from '@widget/ui/markdown.module.css'
 
 function nodeText(node: ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node)

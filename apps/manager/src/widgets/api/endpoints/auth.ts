@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { LoginResponse, MeResponse } from '../interface/auth'
-import { request } from '../lib/http'
+import type { LoginResponse, MeResponse } from '@widget/api/interface/auth'
+import { request } from '@widget/api/lib/http'
 
 /** 管理端认证接口。 */
 export const authApi = {

@@ -9,10 +9,10 @@
 
 import { and, count, eq, inArray, like, or } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { managerRoles, managers, roles, userRoles, users } from '../../common/database/schema.js'
-import { badRequest } from '../../common/libs/app-error.js'
-import type { RequestContext } from '../../common/libs/request-context.js'
+import { db } from '@common/database/client.js'
+import { managerRoles, managers, roles, userRoles, users } from '@common/database/schema.js'
+import { badRequest } from '@common/libs/app-error.js'
+import type { RequestContext } from '@common/libs/request-context.js'
 
 /** Request metadata plus the authenticated manager id, used for audit rows. */
 export interface AdminContext extends RequestContext {

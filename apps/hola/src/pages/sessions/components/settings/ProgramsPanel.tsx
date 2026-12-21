@@ -9,9 +9,9 @@
 
 import type { ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Card, CardContent } from '@/widgets/ui/card'
-import styles from './ProgramsPanel.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Card, CardContent } from '@widget/ui/card'
+import styles from '@pages/sessions/components/settings/ProgramsPanel.module.css'
 
 const PROGRAMS = [
   { name: 'Gmail', description: '读取邮件、生成回复草稿' },

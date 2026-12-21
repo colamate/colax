@@ -9,9 +9,9 @@
 
 import { useEffect, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { HarnessCapability } from '../../../../widgets/api/interface/harness'
-import { describe } from '../../../../widgets/lib/describe-error'
+import { api } from '@widget/api/api'
+import type { HarnessCapability } from '@widget/api/interface/harness'
+import { describe } from '@widget/lib/describe-error'
 
 /** 读取 Harness 能力面声明；失败时降级为空列表并返回错误文案。 */
 export function useHarnessCapabilities(): {

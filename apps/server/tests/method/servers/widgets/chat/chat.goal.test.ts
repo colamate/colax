@@ -9,10 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  parseGoalCommand,
-  withGoalContext,
-} from '../../../../../src/servers/widgets/chat/chat.goal.js'
+import { parseGoalCommand, withGoalContext } from '@widget/chat/chat.goal.js'
 
 describe('Goal 命令解析', () => {
   it('空参数查看，支持中英文暂停/恢复/清除，其余文本设置目标', () => {

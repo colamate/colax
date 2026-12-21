@@ -11,18 +11,18 @@ import cors from '@fastify/cors'
 import helmet from '@fastify/helmet'
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
 
-import { corsOrigins, env } from '../common/libs/env.js'
-import { registerApiRoutes } from './routes.js'
-import { API_ROUTES } from './router.js'
-import { startChatRuntimeSweeper, stopChatRuntimes } from '../widgets/chat/chat.service.js'
+import { corsOrigins, env } from '@common/libs/env.js'
+import { registerApiRoutes } from '@biz/routes.js'
+import { API_ROUTES } from '@biz/router.js'
+import { startChatRuntimeSweeper, stopChatRuntimes } from '@widget/chat/chat.service.js'
 import {
   startAutomationSweeper,
   stopAutomationSweeper,
-} from '../widgets/openbot/automations/automations.service.js'
-import { stopUserHosts } from '../widgets/host/host.service.js'
-import { AppError } from '../common/libs/app-error.js'
-import { registerHealthRoutes } from '../common/router/health.js'
-import { closeRedis } from '../common/libs/redis.js'
+} from '@widget/openbot/automations/automations.service.js'
+import { stopUserHosts } from '@widget/host/host.service.js'
+import { AppError } from '@common/libs/app-error.js'
+import { registerHealthRoutes } from '@common/router/health.js'
+import { closeRedis } from '@common/libs/redis.js'
 
 /**
  * Browser origins allowed to call the API. Per-user Harness Hosts listen on

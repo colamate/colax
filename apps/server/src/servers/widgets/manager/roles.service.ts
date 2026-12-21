@@ -9,17 +9,17 @@
 
 import { asc, count, eq, inArray } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
+import { db } from '@common/database/client.js'
 import {
   managerRoles,
   permissions,
   rolePermissions,
   roles,
   userRoles,
-} from '../../common/database/schema.js'
-import { badRequest, conflict, notFound } from '../../common/libs/app-error.js'
-import { writeAudit } from './audit.service.js'
-import type { AdminContext } from './shared.js'
+} from '@common/database/schema.js'
+import { badRequest, conflict, notFound } from '@common/libs/app-error.js'
+import { writeAudit } from '@widget/manager/audit.service.js'
+import type { AdminContext } from '@widget/manager/shared.js'
 
 const BUILT_IN_ROLES = new Set(['user', 'super_admin', 'admin', 'operator'])
 

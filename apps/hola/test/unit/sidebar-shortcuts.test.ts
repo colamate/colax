@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { matchSidebarShortcut, sidebarShortcutHint } from '@/pages/sessions/lib/sidebar-shortcuts'
+import { matchSidebarShortcut, sidebarShortcutHint } from '@pages/sessions/lib/sidebar-shortcuts'
 
 function event(
   key: string,

@@ -9,10 +9,10 @@
 
 import type { ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import { ICONS } from './registry'
-import type { IconProps } from './types'
-import styles from './icon.module.css'
+import { cx } from '@widget/lib/cx'
+import { ICONS } from '@widget/icons/registry'
+import type { IconProps } from '@widget/icons/types'
+import styles from '@widget/icons/icon.module.css'
 
 /**
  * 全系统统一图标出口（iconfont）：按名取图、尺寸走令牌、颜色继承。

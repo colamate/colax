@@ -10,9 +10,9 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import overlay from './overlay.module.css'
-import styles from './tooltip.module.css'
+import { cx } from '@widget/lib/cx'
+import overlay from '@widget/ui/overlay.module.css'
+import styles from '@widget/ui/tooltip.module.css'
 
 /** Tooltip Provider；`delayDuration` 映射到 Base UI 的 `delay`。 */
 export function TooltipProvider({

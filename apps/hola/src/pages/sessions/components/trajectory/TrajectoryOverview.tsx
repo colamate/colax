@@ -9,15 +9,15 @@
 
 import type { ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
+import { cx } from '@widget/lib/cx'
 import {
   TIMELINE_LANES,
   timelinePercent,
   type TrajectoryTimeline,
   type TrajectoryTimelineSpan,
-} from '../../lib/trajectory-timeline'
-import { formatTrajectoryDuration } from '../../lib/trajectory'
-import styles from './TrajectoryOverview.module.css'
+} from '@pages/sessions/lib/trajectory-timeline'
+import { formatTrajectoryDuration } from '@pages/sessions/lib/trajectory'
+import styles from '@pages/sessions/components/trajectory/TrajectoryOverview.module.css'
 
 const KIND_CLASS: Record<TrajectoryTimelineSpan['kind'], string | undefined> = {
   user: styles.user,

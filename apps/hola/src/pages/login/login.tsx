@@ -9,19 +9,19 @@
 
 import { useState, type FormEvent, type ReactElement } from 'react'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { PasswordInput } from '@/widgets/ui/password-input'
-import { Tabs, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
-import { Spinner } from '@/widgets/ui/spinner'
-import { Brand } from '../../widgets/module/brand/brand'
-import { APP_VERSION } from '../../common/config/app-meta'
+import { Alert } from '@widget/ui/alert'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { PasswordInput } from '@widget/ui/password-input'
+import { Tabs, TabsList, TabsTrigger } from '@widget/ui/tabs'
+import { Spinner } from '@widget/ui/spinner'
+import { Brand } from '@widget/module/brand/brand'
+import { APP_VERSION } from '@common/config/app-meta'
 
-import type { AuthMode, LoginValues } from './interface/types'
-import styles from './login.module.css'
+import type { AuthMode, LoginValues } from '@pages/login/interface/types'
+import styles from '@pages/login/login.module.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

@@ -11,18 +11,18 @@ import type { ReactElement } from 'react'
 
 import { Bot } from 'lucide-react'
 
-import { Avatar, AvatarFallback } from '@/widgets/ui/avatar'
-import { Badge } from '@/widgets/ui/badge'
-import { Card, CardContent } from '@/widgets/ui/card'
+import { Avatar, AvatarFallback } from '@widget/ui/avatar'
+import { Badge } from '@widget/ui/badge'
+import { Card, CardContent } from '@widget/ui/card'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { AI_PRODUCTS } from '../../lib/ui-text'
-import styles from './AiProductsDialog.module.css'
+} from '@widget/ui/dialog'
+import { AI_PRODUCTS } from '@pages/sessions/lib/ui-text'
+import styles from '@pages/sessions/components/dialogs/AiProductsDialog.module.css'
 
 /** AI 产品占位弹窗：能力上线前只做敬请期待展示。 */
 export function AiProductsDialog(props: {

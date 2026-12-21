@@ -9,7 +9,7 @@
 
 import type { ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -17,9 +17,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import styles from './RenameDialogs.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import styles from '@pages/sessions/components/dialogs/RenameDialogs.module.css'
 
 /** 会话重命名弹窗：标题显示在历史列表和会话顶部。 */
 export function SessionRenameDialog(props: {

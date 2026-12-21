@@ -11,11 +11,11 @@ import { randomUUID } from 'node:crypto'
 
 import { and, eq, isNull } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessions } from '../../common/database/schema.js'
-import { notFound } from '../../common/libs/app-error.js'
-import { copySessionContents } from './session.clone.js'
-import { getSession } from './session.service.js'
+import { db } from '@common/database/client.js'
+import { holaSessions } from '@common/database/schema.js'
+import { notFound } from '@common/libs/app-error.js'
+import { copySessionContents } from '@widget/session/session.clone.js'
+import { getSession } from '@widget/session/session.service.js'
 
 /**
  * 分叉会话：复制源会话元数据、事件历史、附件索引与上传文件到新会话。

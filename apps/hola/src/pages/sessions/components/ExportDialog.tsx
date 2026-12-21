@@ -9,7 +9,7 @@
 
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -17,15 +17,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Spinner } from '@/widgets/ui/spinner'
-import { cx } from '@/widgets/lib/cx'
-import { copyText } from '@/widgets/lib/clipboard'
-import { describe } from '../../../widgets/lib/describe-error'
-import { api } from '../../../widgets/api/api'
-import type { SessionExportFormat } from '../../../widgets/api/interface/sessions'
-import { EXPORT_FORMAT_LABELS, exportFilename, exportMimeType } from '../lib/export'
-import styles from './ExportDialog.module.css'
+} from '@widget/ui/dialog'
+import { Spinner } from '@widget/ui/spinner'
+import { cx } from '@widget/lib/cx'
+import { copyText } from '@widget/lib/clipboard'
+import { describe } from '@widget/lib/describe-error'
+import { api } from '@widget/api/api'
+import type { SessionExportFormat } from '@widget/api/interface/sessions'
+import { EXPORT_FORMAT_LABELS, exportFilename, exportMimeType } from '@pages/sessions/lib/export'
+import styles from '@pages/sessions/components/ExportDialog.module.css'
 
 /**
  * 会话导出弹窗：选择 Markdown / JSON 后预览服务端导出内容，

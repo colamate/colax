@@ -11,15 +11,15 @@ import { randomUUID } from 'node:crypto'
 
 import { and, eq, gt, isNull } from 'drizzle-orm'
 
-import { env } from '../../common/libs/env.js'
-import { db } from '../../common/database/client.js'
-import { managers, refreshTokens, userRoles, users } from '../../common/database/schema.js'
-import { conflict, forbidden, unauthorized } from '../../common/libs/app-error.js'
-import { signAccessToken } from '../../common/libs/jwt.js'
-import { hashPassword, verifyPassword } from '../../common/libs/password.js'
-import { createRefreshToken, hashRefreshToken } from '../../common/libs/refresh-token.js'
-import type { RequestContext } from '../../common/libs/request-context.js'
-import { loadSubjectAccess, type SubjectKind } from '../access/access.service.js'
+import { env } from '@common/libs/env.js'
+import { db } from '@common/database/client.js'
+import { managers, refreshTokens, userRoles, users } from '@common/database/schema.js'
+import { conflict, forbidden, unauthorized } from '@common/libs/app-error.js'
+import { signAccessToken } from '@common/libs/jwt.js'
+import { hashPassword, verifyPassword } from '@common/libs/password.js'
+import { createRefreshToken, hashRefreshToken } from '@common/libs/refresh-token.js'
+import type { RequestContext } from '@common/libs/request-context.js'
+import { loadSubjectAccess, type SubjectKind } from '@widget/access/access.service.js'
 
 export interface AuthTokens {
   accessToken: string

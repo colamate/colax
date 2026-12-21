@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { parseInlineCodeFile, parseFileLink } from '@/widgets/lib/markdown-links'
+import { parseInlineCodeFile, parseFileLink } from '@widget/lib/markdown-links'
 
 describe('Markdown 文件链接解析', () => {
   it('支持相对路径与 #L 行号', () => {

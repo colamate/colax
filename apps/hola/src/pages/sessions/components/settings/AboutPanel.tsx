@@ -9,12 +9,12 @@
 
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 
-import { Card, CardContent } from '@/widgets/ui/card'
-import { Spinner } from '@/widgets/ui/spinner'
-import { APP_VERSION } from '../../../../common/config/app-meta'
-import { api } from '../../../../widgets/api/api'
-import { platform } from '../../../../widgets/platform'
-import styles from './AboutPanel.module.css'
+import { Card, CardContent } from '@widget/ui/card'
+import { Spinner } from '@widget/ui/spinner'
+import { APP_VERSION } from '@common/config/app-meta'
+import { api } from '@widget/api/api'
+import { platform } from '@widget/platform'
+import styles from '@pages/sessions/components/settings/AboutPanel.module.css'
 
 type HealthState =
   | { status: 'loading' }

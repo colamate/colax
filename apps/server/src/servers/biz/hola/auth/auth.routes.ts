@@ -9,17 +9,17 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { enforceRateLimit } from '../../../common/libs/rate-limit.js'
-import { requestContext } from '../../../common/libs/request-context.js'
-import { parseInput } from '../../../common/libs/validation.js'
-import { API_ROUTES } from '../../router.js'
-import { LoginSchema, RefreshSchema, RegisterSchema } from './auth.schemas.js'
+import { enforceRateLimit } from '@common/libs/rate-limit.js'
+import { requestContext } from '@common/libs/request-context.js'
+import { parseInput } from '@common/libs/validation.js'
+import { API_ROUTES } from '@biz/router.js'
+import { LoginSchema, RefreshSchema, RegisterSchema } from '@biz/hola/auth/auth.schemas.js'
 import {
   loginUser,
   refreshSession,
   registerUser,
   revokeSession,
-} from '../../../widgets/auth/auth.service.js'
+} from '@widget/auth/auth.service.js'
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post(API_ROUTES.auth.path.register, async (request, reply) => {

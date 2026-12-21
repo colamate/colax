@@ -9,9 +9,9 @@
 
 import { and, desc, inArray } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessionEvents } from '../../common/database/schema.js'
-import type { ChatErrorCopy } from './chat-errors.js'
+import { db } from '@common/database/client.js'
+import { holaSessionEvents } from '@common/database/schema.js'
+import type { ChatErrorCopy } from '@widget/chat/chat-errors.js'
 
 /** 会话运行时状态：空闲、正在生成、最近一次运行失败。 */
 export type SessionRuntimeState = 'idle' | 'running' | 'error'

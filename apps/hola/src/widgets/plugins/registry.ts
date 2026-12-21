@@ -14,7 +14,7 @@ import type {
   PluginContext,
   PluginDefinition,
   PluginErrorRecord,
-} from './types'
+} from '@widget/plugins/types'
 
 interface StoredContribution {
   readonly contribution: AnyContribution

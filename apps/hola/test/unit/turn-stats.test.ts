@@ -14,8 +14,8 @@ import {
   formatOutputSpeed,
   formatTokenCount,
   turnUsage,
-} from '@/pages/sessions/lib/turn-stats'
-import type { AssistantTurn, ConversationItem } from '@/widgets/lib/chat-turns'
+} from '@pages/sessions/lib/turn-stats'
+import type { AssistantTurn, ConversationItem } from '@widget/lib/chat-turns'
 
 function turn(overrides: Partial<AssistantTurn> = {}): AssistantTurn {
   return {

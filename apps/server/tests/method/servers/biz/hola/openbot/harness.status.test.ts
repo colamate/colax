@@ -16,11 +16,7 @@
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import {
-  buildTestApp,
-  closeTestDatabase,
-  prepareDatabase,
-} from '../../../../../support/database.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 let app: FastifyInstance
 let token: string

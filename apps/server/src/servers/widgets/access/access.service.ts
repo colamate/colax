@@ -9,14 +9,14 @@
 
 import { eq, inArray } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
+import { db } from '@common/database/client.js'
 import {
   managerRoles,
   managers,
   rolePermissions,
   userRoles,
   users,
-} from '../../common/database/schema.js'
+} from '@common/database/schema.js'
 
 export type SubjectKind = 'user' | 'manager'
 export type SubjectStatus = 'active' | 'disabled' | 'missing'

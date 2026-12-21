@@ -9,9 +9,9 @@
 
 import type { ReactElement } from 'react'
 
-import type { useSessionData } from '../module/data/useSessionData'
-import type { useSessionMutations } from '../module/mutations/useSessionMutations'
-import { LeftSider } from './LeftSider'
+import type { useSessionData } from '@pages/sessions/module/data/useSessionData'
+import type { useSessionMutations } from '@pages/sessions/module/mutations/useSessionMutations'
+import { LeftSider } from '@pages/sessions/components/LeftSider'
 
 /** 工作台左侧栏装配：把会话数据与变更动作映射为 LeftSider 的 props。 */
 export function SessionSidebar(props: {

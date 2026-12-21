@@ -11,7 +11,7 @@ import { exec } from 'node:child_process'
 import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 
-import { badRequest, forbidden, notFound } from '../../common/libs/app-error.js'
+import { badRequest, forbidden, notFound } from '@common/libs/app-error.js'
 
 /** 终端命令执行结果，输出总量超过上限时 truncated 为 true。 */
 export interface WorkspaceTerminalResult {

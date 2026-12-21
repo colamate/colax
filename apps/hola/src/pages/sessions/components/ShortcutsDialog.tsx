@@ -10,16 +10,16 @@
 import { Keyboard, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { cx } from '@/widgets/lib/cx'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { cx } from '@widget/lib/cx'
 import {
   captureShortcut,
   findShortcutConflict,
@@ -31,8 +31,8 @@ import {
   SHORTCUT_ACTIONS,
   writeShortcutOverrides,
   type ShortcutActionId,
-} from '../lib/shortcuts'
-import styles from './ShortcutsDialog.module.css'
+} from '@pages/sessions/lib/shortcuts'
+import styles from '@pages/sessions/components/ShortcutsDialog.module.css'
 
 /**
  * 快捷键参考面板：支持按动作/别名/按键搜索、录制新键位、冲突提示与恢复默认。

@@ -12,15 +12,15 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../../common/database/client.js'
-import { openbotResources } from '../../../common/database/schema.js'
-import { notFound } from '../../../common/libs/app-error.js'
-import { assertProjectRef } from '../shared.js'
+import { db } from '@common/database/client.js'
+import { openbotResources } from '@common/database/schema.js'
+import { notFound } from '@common/libs/app-error.js'
+import { assertProjectRef } from '@widget/openbot/shared.js'
 import type {
   CreateResourceSchema,
   ListResourcesQuerySchema,
   UpdateResourceSchema,
-} from './resources.schemas.js'
+} from '@widget/openbot/resources/resources.schemas.js'
 
 type CreateInput = z.infer<typeof CreateResourceSchema>
 type UpdateInput = z.infer<typeof UpdateResourceSchema>

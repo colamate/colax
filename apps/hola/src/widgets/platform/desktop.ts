@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { PlatformAdapter } from './types'
+import type { PlatformAdapter } from '@widget/platform/types'
 
 /**
  * Desktop target: the Tauri shell loads the same frontend bundle, and the

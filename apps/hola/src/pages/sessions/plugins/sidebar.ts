@@ -25,7 +25,7 @@ import type {
   PluginDefinition,
   SessionRowActionContribution,
   SidebarPanelContribution,
-} from '@/widgets/plugins'
+} from '@widget/plugins'
 
 /** 左侧全局面板入口目录（`sidebar.panel`）。 */
 export const SIDEBAR_PANELS: readonly SidebarPanelContribution[] = [

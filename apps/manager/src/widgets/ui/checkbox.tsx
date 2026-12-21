@@ -11,8 +11,8 @@ import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox'
 import { Check } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './checkbox.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/checkbox.module.css'
 
 /** 复选框；Base UI 通过 `data-checked` / `data-unchecked` 暴露状态。 */
 export function Checkbox({ className, ...props }: ComponentProps<typeof BaseCheckbox.Root>) {

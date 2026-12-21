@@ -9,8 +9,8 @@
 
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './badge.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/badge.module.css'
 
 /** 标签视觉变体。 */
 export type BadgeVariant = 'default' | 'secondary' | 'outline' | 'success' | 'destructive'

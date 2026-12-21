@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { summarizeJobs } from '../../../../../src/servers/widgets/chat/chat.jobs.js'
+import { summarizeJobs } from '@widget/chat/chat.jobs.js'
 
 describe('后台任务聚合', () => {
   it('只识别 job/background 工具并计算耗时与输出', () => {

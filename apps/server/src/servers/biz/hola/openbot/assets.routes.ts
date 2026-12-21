@@ -9,9 +9,9 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { parseInput } from '../../../common/libs/validation.js'
-import { API_ROUTES } from '../../router.js'
-import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
+import { parseInput } from '@common/libs/validation.js'
+import { API_ROUTES } from '@biz/router.js'
+import { IdParamsSchema, ownerIdOf } from '@widget/openbot/shared.js'
 import {
   CreateAgentSchema,
   CreateMcpServerSchema,
@@ -19,25 +19,25 @@ import {
   UpdateAgentSchema,
   UpdateMcpServerSchema,
   UpdateSkillSchema,
-} from '../../../widgets/openbot/assets/assets.schemas.js'
+} from '@widget/openbot/assets/assets.schemas.js'
 import {
   createAgent,
   deleteAgent,
   listAgents,
   updateAgent,
-} from '../../../widgets/openbot/assets/agent.service.js'
+} from '@widget/openbot/assets/agent.service.js'
 import {
   createMcpServer,
   deleteMcpServer,
   listMcpServers,
   updateMcpServer,
-} from '../../../widgets/openbot/assets/mcp.service.js'
+} from '@widget/openbot/assets/mcp.service.js'
 import {
   createSkill,
   deleteSkill,
   listSkills,
   updateSkill,
-} from '../../../widgets/openbot/assets/skill.service.js'
+} from '@widget/openbot/assets/skill.service.js'
 
 /** Asset library: Skills, MCP servers and Agents, all scoped to the JWT owner. */
 export async function assetRoutes(app: FastifyInstance): Promise<void> {

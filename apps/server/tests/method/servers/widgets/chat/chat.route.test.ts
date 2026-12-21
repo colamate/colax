@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { chatRouteKey, type ChatRoute } from '../../../../../src/servers/widgets/chat/chat.route.js'
+import { chatRouteKey, type ChatRoute } from '@widget/chat/chat.route.js'
 
 function route(overrides: Partial<ChatRoute> = {}): ChatRoute {
   return {

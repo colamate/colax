@@ -10,17 +10,17 @@
 import { FolderPlus, Search, X } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { cx } from '@/widgets/lib/cx'
-import type { ProjectItem } from '../../../widgets/api/interface/projects'
-import type { SessionItem } from '../../../widgets/api/interface/sessions'
-import type { SessionArchiveFilter, SessionView } from '../../../common/config/preferences'
-import type { SessionGroup } from '../../../widgets/lib/session-groups'
-import { SessionRow } from './SessionRow'
-import { ProjectGroup } from './ProjectGroup'
-import { WorkspaceMenu } from './WorkspaceMenu'
-import styles from './LeftSider.module.css'
+import { Button } from '@widget/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import { cx } from '@widget/lib/cx'
+import type { ProjectItem } from '@widget/api/interface/projects'
+import type { SessionItem } from '@widget/api/interface/sessions'
+import type { SessionArchiveFilter, SessionView } from '@common/config/preferences'
+import type { SessionGroup } from '@widget/lib/session-groups'
+import { SessionRow } from '@pages/sessions/components/SessionRow'
+import { ProjectGroup } from '@pages/sessions/components/ProjectGroup'
+import { WorkspaceMenu } from '@pages/sessions/components/WorkspaceMenu'
+import styles from '@pages/sessions/components/LeftSider.module.css'
 
 /** 工作区浏览器属性：搜索、视图菜单、分组列表与选择模式条。 */
 export interface WorkspaceBrowserProps {

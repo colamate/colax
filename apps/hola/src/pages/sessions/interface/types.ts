@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ModelModality, ProviderItem } from '../../../widgets/api/interface/providers'
+import type { ModelModality, ProviderItem } from '@widget/api/interface/providers'
 
 /** 会话页私有类型：附件草稿、项目表单、确认框与设置抽屉共享类型。 */
 
@@ -58,7 +58,7 @@ export type SettingsTab =
   | 'programs'
   | 'about'
 
-export type { PermissionPresetId } from '../../../common/config/permissions'
+export type { PermissionPresetId } from '@common/config/permissions'
 
 /** 表单中的模型目录条目：名称 + 容量、价格、启停与输入类型（null 表示继承/未设置）。 */
 export interface ProviderModelFormItem {

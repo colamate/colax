@@ -10,8 +10,8 @@
 import type { ComponentType } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
-import type { Preferences } from '../../common/config/preferences'
-import type { Account } from '../api/interface/auth'
+import type { Preferences } from '@common/config/preferences'
+import type { Account } from '@widget/api/interface/auth'
 
 /** 贡献点条目的排序与去重基础字段。 */
 export interface ContributionBase {

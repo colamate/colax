@@ -15,8 +15,8 @@ import type {
   SessionExportFormat,
   SessionItem,
   SessionPlanState,
-} from '../interface/sessions'
-import { request, requestBlob } from '../lib/client'
+} from '@widget/api/interface/sessions'
+import { request, requestBlob } from '@widget/api/lib/client'
 
 export interface UploadedSessionFile {
   readonly id: string

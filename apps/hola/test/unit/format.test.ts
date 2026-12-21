@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { prettyJson, timeLabel } from '@/widgets/lib/format'
+import { prettyJson, timeLabel } from '@widget/lib/format'
 
 describe('prettyJson', () => {
   it('合法 JSON 转为缩进格式', () => {

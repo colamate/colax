@@ -9,13 +9,13 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { forbidden } from '../../../common/libs/app-error.js'
-import { parseInput } from '../../../common/libs/validation.js'
-import { verifyAccessToken } from '../../../common/libs/jwt.js'
-import { loadSubjectAccess } from '../../../widgets/access/access.service.js'
-import { readAuthCookie } from '../../../widgets/host/host.cookie.js'
-import { ensureUserHost } from '../../../widgets/host/host.service.js'
-import { API_ROUTES } from '../../router.js'
+import { forbidden } from '@common/libs/app-error.js'
+import { parseInput } from '@common/libs/validation.js'
+import { verifyAccessToken } from '@common/libs/jwt.js'
+import { loadSubjectAccess } from '@widget/access/access.service.js'
+import { readAuthCookie } from '@widget/host/host.cookie.js'
+import { ensureUserHost } from '@widget/host/host.service.js'
+import { API_ROUTES } from '@biz/router.js'
 import { z } from 'zod'
 
 const EnsureHostSchema = z.object({

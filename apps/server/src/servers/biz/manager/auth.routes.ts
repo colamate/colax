@@ -9,17 +9,17 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { enforceRateLimit } from '../../common/libs/rate-limit.js'
-import { requestContext } from '../../common/libs/request-context.js'
-import { parseInput } from '../../common/libs/validation.js'
-import { LoginSchema, RefreshSchema } from '../hola/auth/auth.schemas.js'
-import { API_ROUTES } from '../router.js'
+import { enforceRateLimit } from '@common/libs/rate-limit.js'
+import { requestContext } from '@common/libs/request-context.js'
+import { parseInput } from '@common/libs/validation.js'
+import { LoginSchema, RefreshSchema } from '@biz/hola/auth/auth.schemas.js'
+import { API_ROUTES } from '@biz/router.js'
 import {
   getManagerAccount,
   loginManager,
   refreshSession,
   revokeSession,
-} from '../../widgets/auth/auth.service.js'
+} from '@widget/auth/auth.service.js'
 
 /** Manager sign-in and session routes. Mounted under `/manager`. */
 export async function managerRoutes(app: FastifyInstance): Promise<void> {

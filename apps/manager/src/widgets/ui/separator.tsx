@@ -10,8 +10,8 @@
 import { Separator as BaseSeparator } from '@base-ui/react/separator'
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './separator.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/separator.module.css'
 
 /** 分隔线。 */
 export function Separator({

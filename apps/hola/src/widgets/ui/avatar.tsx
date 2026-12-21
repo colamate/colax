@@ -10,8 +10,8 @@
 import { Avatar as BaseAvatar } from '@base-ui/react/avatar'
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './avatar.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/avatar.module.css'
 
 /** 圆形头像；无图片时显示 `AvatarFallback`。 */
 export function Avatar({ className, ...props }: ComponentProps<typeof BaseAvatar.Root>) {

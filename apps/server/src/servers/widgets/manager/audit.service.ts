@@ -11,9 +11,14 @@ import { randomUUID } from 'node:crypto'
 
 import { and, count, desc, like } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { auditLogs } from '../../common/database/schema.js'
-import { offsetOf, type AdminContext, type PageQuery, type Paginated } from './shared.js'
+import { db } from '@common/database/client.js'
+import { auditLogs } from '@common/database/schema.js'
+import {
+  offsetOf,
+  type AdminContext,
+  type PageQuery,
+  type Paginated,
+} from '@widget/manager/shared.js'
 
 export interface AuditItem {
   id: string

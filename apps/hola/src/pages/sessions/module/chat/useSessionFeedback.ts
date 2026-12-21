@@ -9,9 +9,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { MessageFeedback } from '../../../../widgets/api/interface/sessions'
-import type { FeedbackRating } from '../../lib/feedback'
+import { api } from '@widget/api/api'
+import type { MessageFeedback } from '@widget/api/interface/sessions'
+import type { FeedbackRating } from '@pages/sessions/lib/feedback'
 
 /** 会话反馈域：加载历史反馈、提交新反馈并按消息计算最新评分。 */
 export function useSessionFeedback(selectedId: string | null): {

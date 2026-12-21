@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { appendQuote } from '@/pages/sessions/lib/quote'
+import { appendQuote } from '@pages/sessions/lib/quote'
 
 describe('消息引用', () => {
   it('多行文本转为 Markdown 引用块', () => {

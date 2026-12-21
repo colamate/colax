@@ -9,11 +9,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest'
 
-import {
-  clearLiveActivity,
-  liveActivity,
-  recordLiveFrame,
-} from '../../../../../src/servers/widgets/chat/chat-live.js'
+import { clearLiveActivity, liveActivity, recordLiveFrame } from '@widget/chat/chat-live.js'
 
 /**
  * 实时快照只覆盖“尚未落库”的增量：落库帧到达后必须清空对应缓冲，

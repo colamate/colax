@@ -1,7 +1,14 @@
 {
   "extends": "../../packages/config/tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@biz/*": ["src/servers/biz/*"],
+      "@common/*": ["src/servers/common/*"],
+      "@widget/*": ["src/servers/widgets/*"],
+      "@support/*": ["tests/support/*"]
+    }
   },
   "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

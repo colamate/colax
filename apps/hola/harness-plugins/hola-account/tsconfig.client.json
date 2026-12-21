@@ -6,7 +6,11 @@
     "rootDir": "src",
     "outDir": "lib/types",
     "declaration": true,
-    "emitDeclarationOnly": true
+    "emitDeclarationOnly": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
   },
   "include": ["src/client/**/*.tsx", "src/client/**/*.ts"]
 }

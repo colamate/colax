@@ -9,9 +9,9 @@
 
 import type { ReactElement } from 'react'
 
-import { Checkbox } from '@/widgets/ui/checkbox'
-import type { PermissionItem } from '../../../widgets/api/interface/roles'
-import styles from './RolePermissionPicker.module.css'
+import { Checkbox } from '@widget/ui/checkbox'
+import type { PermissionItem } from '@widget/api/interface/roles'
+import styles from '@pages/permissions/components/RolePermissionPicker.module.css'
 
 /**
  * 权限勾选网格；内置角色只读时整体禁用。

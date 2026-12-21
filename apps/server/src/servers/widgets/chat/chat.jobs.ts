@@ -9,8 +9,8 @@
 
 import { and, asc, eq, inArray } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessionEvents } from '../../common/database/schema.js'
+import { db } from '@common/database/client.js'
+import { holaSessionEvents } from '@common/database/schema.js'
 
 export type BackgroundJobStatus = 'running' | 'done' | 'error'
 

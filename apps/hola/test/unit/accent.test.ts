@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { accentTokens } from '@/common/config/accent'
+import { accentTokens } from '@common/config/accent'
 
 describe('accentTokens', () => {
   it('把主色展开为柔光底与反白文字', () => {

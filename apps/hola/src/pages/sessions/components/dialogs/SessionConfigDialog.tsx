@@ -11,9 +11,9 @@ import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Button } from '@/widgets/ui/button'
-import { Checkbox } from '@/widgets/ui/checkbox'
+import { Alert } from '@widget/ui/alert'
+import { Button } from '@widget/ui/button'
+import { Checkbox } from '@widget/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -21,19 +21,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
-import { api } from '../../../../widgets/api/api'
-import { describe } from '../../../../widgets/lib/describe-error'
-import type { AgentItem } from '../../../../widgets/api/interface/assets'
-import type { ProjectItem } from '../../../../widgets/api/interface/projects'
-import type { SessionDetail } from '../../../../widgets/api/interface/sessions'
-import { KIND_LABELS } from '../../lib/ui-text'
-import { isManagedWorkspace } from '../../lib/workspace'
-import type { AttachmentDraft } from '../../interface/types'
-import styles from './SessionConfigDialog.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
+import { api } from '@widget/api/api'
+import { describe } from '@widget/lib/describe-error'
+import type { AgentItem } from '@widget/api/interface/assets'
+import type { ProjectItem } from '@widget/api/interface/projects'
+import type { SessionDetail } from '@widget/api/interface/sessions'
+import { KIND_LABELS } from '@pages/sessions/lib/ui-text'
+import { isManagedWorkspace } from '@pages/sessions/lib/workspace'
+import type { AttachmentDraft } from '@pages/sessions/interface/types'
+import styles from '@pages/sessions/components/dialogs/SessionConfigDialog.module.css'
 
 /**
  * 会话配置弹窗：标题、工作区、工作目录、成员与附件索引。

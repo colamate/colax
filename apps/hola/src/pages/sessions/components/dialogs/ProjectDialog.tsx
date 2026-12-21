@@ -9,8 +9,8 @@
 
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Button } from '@/widgets/ui/button'
+import { Alert } from '@widget/ui/alert'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -18,12 +18,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import type { ProjectItem } from '../../../../widgets/api/interface/projects'
-import type { ProjectValues } from '../../interface/types'
-import styles from './ProjectDialog.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import type { ProjectItem } from '@widget/api/interface/projects'
+import type { ProjectValues } from '@pages/sessions/interface/types'
+import styles from '@pages/sessions/components/dialogs/ProjectDialog.module.css'
 
 /** 工作区添加 / 编辑弹窗：目录必须为已存在的绝对路径。 */
 export function ProjectDialog(props: {

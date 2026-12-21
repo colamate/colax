@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { AUTH_COOKIE_MAX_AGE_SECONDS } from './session'
+import { AUTH_COOKIE_MAX_AGE_SECONDS } from '@common/config/session'
 
 describe('AUTH_COOKIE_MAX_AGE_SECONDS', () => {
   it('expires the product auth cookie one day after sign-in', () => {

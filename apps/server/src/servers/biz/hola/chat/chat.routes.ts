@@ -10,32 +10,28 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
-import { AppError, badRequest, notFound } from '../../../common/libs/app-error.js'
-import { env } from '../../../common/libs/env.js'
-import { parseInput } from '../../../common/libs/validation.js'
-import { API_ROUTES } from '../../router.js'
-import { getSession } from '../../../widgets/session/session.service.js'
-import { resolveChatProvider } from '../../../widgets/openbot/providers/providers.service.js'
-import { friendlyChatError } from '../../../widgets/chat/chat-errors.js'
-import { liveActivity } from '../../../widgets/chat/chat-live.js'
-import { listChatCommands } from '../../../widgets/chat/chat.commands.js'
-import { listPendingApprovals, resolveApproval } from '../../../widgets/chat/chat.approvals.js'
-import {
-  answerQuestion,
-  holdQuestion,
-  listPendingQuestions,
-} from '../../../widgets/chat/chat.questions.js'
-import { FeedbackSchema, SendChatMessageSchema } from './chat.schemas.js'
-import { createFeedback, listFeedback } from '../../../widgets/chat/chat.feedback.js'
-import { listSessionSubagents } from '../../../widgets/chat/chat.subagents.js'
-import { listSessionJobs } from '../../../widgets/chat/chat.jobs.js'
+import { AppError, badRequest, notFound } from '@common/libs/app-error.js'
+import { env } from '@common/libs/env.js'
+import { parseInput } from '@common/libs/validation.js'
+import { API_ROUTES } from '@biz/router.js'
+import { getSession } from '@widget/session/session.service.js'
+import { resolveChatProvider } from '@widget/openbot/providers/providers.service.js'
+import { friendlyChatError } from '@widget/chat/chat-errors.js'
+import { liveActivity } from '@widget/chat/chat-live.js'
+import { listChatCommands } from '@widget/chat/chat.commands.js'
+import { listPendingApprovals, resolveApproval } from '@widget/chat/chat.approvals.js'
+import { answerQuestion, holdQuestion, listPendingQuestions } from '@widget/chat/chat.questions.js'
+import { FeedbackSchema, SendChatMessageSchema } from '@biz/hola/chat/chat.schemas.js'
+import { createFeedback, listFeedback } from '@widget/chat/chat.feedback.js'
+import { listSessionSubagents } from '@widget/chat/chat.subagents.js'
+import { listSessionJobs } from '@widget/chat/chat.jobs.js'
 import {
   lastUserText,
   listChatMessages,
   stopChatRuntime,
   streamChat,
   type ChatFrame,
-} from '../../../widgets/chat/chat.service.js'
+} from '@widget/chat/chat.service.js'
 
 /**
  * 未配置任何可用模型时在进入 SSE 前拦住请求，避免把 DSH 的英文底层错误透给用户。

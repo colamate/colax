@@ -9,8 +9,8 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { API_ROUTES } from '../../router.js'
-import { getHarnessStatus } from '../../../widgets/harness/harness.service.js'
+import { API_ROUTES } from '@biz/router.js'
+import { getHarnessStatus } from '@widget/harness/harness.service.js'
 
 /**
  * Harness 聚合只读接口：本地资产计数 + 登录门探针 + 能力面声明。

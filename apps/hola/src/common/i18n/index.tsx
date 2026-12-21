@@ -9,7 +9,7 @@
 
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react'
 
-import { translate, type Locale, type MessageKey } from './messages'
+import { translate, type Locale, type MessageKey } from '@common/i18n/messages'
 
 const LocaleContext = createContext<Locale>('zh')
 

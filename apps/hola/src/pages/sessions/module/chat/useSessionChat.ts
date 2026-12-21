@@ -17,13 +17,13 @@ import type {
   PendingQuestionInfo,
   QuestionAnswer,
   SessionDetail,
-} from '../../../../widgets/api/interface/sessions'
-import type { PermissionPresetId } from '../../../../common/config/permissions'
-import type { AttachmentDraft } from '../../interface/types'
-import { stepNewer, stepOlder, userTextsOf } from '../../lib/draft-history'
-import type { ModelReadiness } from '../../../../widgets/lib/model-readiness'
-import { useChatDraft } from './useChatDraft'
-import { useChatStream } from './useChatStream'
+} from '@widget/api/interface/sessions'
+import type { PermissionPresetId } from '@common/config/permissions'
+import type { AttachmentDraft } from '@pages/sessions/interface/types'
+import { stepNewer, stepOlder, userTextsOf } from '@pages/sessions/lib/draft-history'
+import type { ModelReadiness } from '@widget/lib/model-readiness'
+import { useChatDraft } from '@pages/sessions/module/chat/useChatDraft'
+import { useChatStream } from '@pages/sessions/module/chat/useChatStream'
 
 /** 历史召回的进行态：展示中下标 -1 表示未在浏览。 */
 interface RecallState {

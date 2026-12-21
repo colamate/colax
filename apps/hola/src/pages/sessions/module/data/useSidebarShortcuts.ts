@@ -9,8 +9,8 @@
 
 import { useEffect, useRef } from 'react'
 
-import { matchShortcutAction, readShortcutBindings } from '../../lib/shortcuts'
-import { isEditableTarget } from '../../lib/sidebar-shortcuts'
+import { matchShortcutAction, readShortcutBindings } from '@pages/sessions/lib/shortcuts'
+import { isEditableTarget } from '@pages/sessions/lib/sidebar-shortcuts'
 
 /** 侧边栏快捷键动作集合。 */
 export interface SidebarShortcutHandlers {

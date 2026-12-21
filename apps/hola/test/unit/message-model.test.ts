@@ -13,9 +13,9 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
-import { settleMessage } from '@/pages/sessions/lib/chat-stream'
-import { buildConversation } from '@/widgets/lib/chat-turns'
-import type { ChatMessage } from '@/widgets/api/interface/sessions'
+import { settleMessage } from '@pages/sessions/lib/chat-stream'
+import { buildConversation } from '@widget/lib/chat-turns'
+import type { ChatMessage } from '@widget/api/interface/sessions'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const turnView = readFileSync(

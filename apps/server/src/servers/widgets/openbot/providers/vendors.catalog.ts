@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ProviderKind } from './probe.service.js'
+import type { ProviderKind } from '@widget/openbot/providers/probe.service.js'
 
 /**
  * 厂商目录：建供应商时的预设来源。

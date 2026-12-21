@@ -12,8 +12,8 @@ import type {
   ResourceItem,
   ResourcePatch,
   ResourcesQuery,
-} from '../interface/resources'
-import { request } from '../lib/client'
+} from '@widget/api/interface/resources'
+import { request } from '@widget/api/lib/client'
 
 /** 资源接口。 */
 export const resourcesApi = {

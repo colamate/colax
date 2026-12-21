@@ -9,8 +9,8 @@
 
 import type { FormEvent, ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Checkbox } from '@/widgets/ui/checkbox'
+import { Button } from '@widget/ui/button'
+import { Checkbox } from '@widget/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -18,14 +18,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
-import { Textarea } from '@/widgets/ui/textarea'
-import type { McpServerItem, SkillItem } from '../../../widgets/api/interface/assets'
-import type { AssetFormValues, AssetKind } from '../interface/types'
-import styles from './AssetFormDialog.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
+import { Textarea } from '@widget/ui/textarea'
+import type { McpServerItem, SkillItem } from '@widget/api/interface/assets'
+import type { AssetFormValues, AssetKind } from '@pages/assets/interface/types'
+import styles from '@pages/assets/components/AssetFormDialog.module.css'
 
 /**
  * 资产新建 / 编辑弹窗：名称、类型相关字段与 JSON 配置。

@@ -15,8 +15,8 @@ import {
   renderSessionMarkdown,
   sessionExportFilename,
   type ExportableSession,
-} from '../../../../../src/servers/widgets/chat/chat.export.js'
-import type { ChatMessage } from '../../../../../src/servers/widgets/chat/chat.types.js'
+} from '@widget/chat/chat.export.js'
+import type { ChatMessage } from '@widget/chat/chat.types.js'
 
 const session: ExportableSession = {
   id: 'session-export-1',

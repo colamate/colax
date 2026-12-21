@@ -16,7 +16,7 @@ import {
 } from '@deepseek-ai/dsh-session-persistence'
 import { describe, expect, it } from 'vitest'
 
-import { MysqlSessionPersistence } from '../src/index.js'
+import { MysqlSessionPersistence } from '@/index.js'
 
 /**
  * 上游持久化契约在本仓库的锁定测试（无需 MySQL）。
@@ -123,7 +123,7 @@ describe('mysql persistence contract parity (no DB)', () => {
   it('seq 断裂时 append 拒绝，保持 cursor 不前移', async () => {
     const { pool } = fakePool({})
     const backend = new MysqlSessionPersistence(new Context(), pool, 60, 64, 'user-a')
-    const { MysqlSessionHandle } = await import('../src/index.js')
+    const { MysqlSessionHandle } = await import('@/index.js')
     const handle = new MysqlSessionHandle(
       backend as never,
       pool,
@@ -147,7 +147,7 @@ describe('mysql persistence contract parity (no DB)', () => {
       connectionExecute: () => ({ affectedRows: 0 }),
     })
     const backend = new MysqlSessionPersistence(new Context(), pool, 60, 64, 'user-a')
-    const { MysqlSessionHandle } = await import('../src/index.js')
+    const { MysqlSessionHandle } = await import('@/index.js')
     const handle = new MysqlSessionHandle(
       backend as never,
       pool,

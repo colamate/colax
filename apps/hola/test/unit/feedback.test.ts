@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { FEEDBACK_RATING_LABELS, feedbackCategories } from '@/pages/sessions/lib/feedback'
+import { FEEDBACK_RATING_LABELS, feedbackCategories } from '@pages/sessions/lib/feedback'
 
 describe('消息反馈分类', () => {
   it('好评与差评分类独立且包含其他', () => {

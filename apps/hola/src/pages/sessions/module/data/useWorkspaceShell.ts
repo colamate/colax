@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import type { SessionView } from '../../components/SessionViewTabs'
+import type { SessionView } from '@pages/sessions/components/SessionViewTabs'
 
 const RIGHTBAR_STORAGE_KEY = 'colax.hola.rightbar.v1'
 

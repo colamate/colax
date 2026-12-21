@@ -9,5 +9,5 @@
 
 /** 样式入口：令牌 → 基础层。组件样式各自在 `*.module.css` 中声明。 */
 
-@import './tokens.css';
-@import './base.css';
+@import '@common/styles/tokens.css';
+@import '@common/styles/base.css';

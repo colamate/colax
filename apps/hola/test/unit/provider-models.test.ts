@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ProviderItem } from '@/widgets/api/interface/providers'
+import type { ProviderItem } from '@widget/api/interface/providers'
 import {
   collectNewModelIds,
   describeDetectResult,
@@ -20,7 +20,7 @@ import {
   normalizeModelList,
   parseCompatJson,
   parseOptionalPrice,
-} from '@/pages/sessions/lib/provider-models'
+} from '@pages/sessions/lib/provider-models'
 
 function provider(overrides: Partial<ProviderItem> = {}): ProviderItem {
   return {

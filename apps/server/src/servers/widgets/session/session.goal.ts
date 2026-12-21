@@ -9,9 +9,9 @@
 
 import { and, eq } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessions } from '../../common/database/schema.js'
-import { badRequest } from '../../common/libs/app-error.js'
+import { db } from '@common/database/client.js'
+import { holaSessions } from '@common/database/schema.js'
+import { badRequest } from '@common/libs/app-error.js'
 
 export type GoalStatus = 'active' | 'paused'
 

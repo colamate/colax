@@ -18,7 +18,7 @@ import {
   resetShortcutOverride,
   resolveShortcutBindings,
   writeShortcutOverrides,
-} from '@/pages/sessions/lib/shortcuts'
+} from '@pages/sessions/lib/shortcuts'
 
 function memoryStorage() {
   const data = new Map<string, string>()

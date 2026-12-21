@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { createHop, isBounce, isSameOrigin } from '../src/client/hop.js'
+import { createHop, isBounce, isSameOrigin } from '@/client/hop.js'
 
 const PORTAL = 'http://127.0.0.1:4517'
 const HOST_A = 'http://127.0.0.1:50455'

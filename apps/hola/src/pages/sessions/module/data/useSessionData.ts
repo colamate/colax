@@ -10,26 +10,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { api } from '../../../../widgets/api/api'
-import { describe } from '../../../../widgets/lib/describe-error'
-import { modelLabel } from '../../../../widgets/lib/model-label'
-import { filterSessions, groupSessions } from '../../../../widgets/lib/session-groups'
-import { readSessionIdFromSearch, sessionUrl } from '../../../../widgets/lib/session-link'
-import { resolveLoadedSelectedId } from '../../lib/session-selection'
-import type { AgentItem } from '../../../../widgets/api/interface/assets'
-import type { ProjectItem } from '../../../../widgets/api/interface/projects'
-import type { ProviderItem } from '../../../../widgets/api/interface/providers'
-import type {
-  PlanStatus,
-  SessionDetail,
-  SessionItem,
-} from '../../../../widgets/api/interface/sessions'
-import type { ModelSelection } from '../../interface/types'
-import { refreshProviders, useProviders } from './provider-store'
-import {
-  permissionPresetLabel,
-  type PermissionPresetId,
-} from '../../../../common/config/permissions'
+import { api } from '@widget/api/api'
+import { describe } from '@widget/lib/describe-error'
+import { modelLabel } from '@widget/lib/model-label'
+import { filterSessions, groupSessions } from '@widget/lib/session-groups'
+import { readSessionIdFromSearch, sessionUrl } from '@widget/lib/session-link'
+import { resolveLoadedSelectedId } from '@pages/sessions/lib/session-selection'
+import type { AgentItem } from '@widget/api/interface/assets'
+import type { ProjectItem } from '@widget/api/interface/projects'
+import type { ProviderItem } from '@widget/api/interface/providers'
+import type { PlanStatus, SessionDetail, SessionItem } from '@widget/api/interface/sessions'
+import type { ModelSelection } from '@pages/sessions/interface/types'
+import { refreshProviders, useProviders } from '@pages/sessions/module/data/provider-store'
+import { permissionPresetLabel, type PermissionPresetId } from '@common/config/permissions'
 import {
   readLastSessionId,
   readSessionArchiveFilter,
@@ -41,7 +34,7 @@ import {
   writeSidebarCollapsed,
   type SessionArchiveFilter,
   type SessionView,
-} from '../../../../common/config/preferences'
+} from '@common/config/preferences'
 
 /**
  * 会话列表数据：加载会话/项目/Agent/供应商，维护选择、历史、搜索与分组。

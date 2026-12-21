@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { Dispatch, SetStateAction } from 'react'
 
-import type { ChatFrame, ChatMessage } from '@/widgets/api/interface/sessions'
-import { applyChatFrame, type ChatFrameTargets } from '@/pages/sessions/module/chat/chat-frame'
+import type { ChatFrame, ChatMessage } from '@widget/api/interface/sessions'
+import { applyChatFrame, type ChatFrameTargets } from '@pages/sessions/module/chat/chat-frame'
 
 function createTargets(initial: ChatMessage[] = []): {
   targets: ChatFrameTargets

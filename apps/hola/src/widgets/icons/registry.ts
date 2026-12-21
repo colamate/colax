@@ -9,7 +9,7 @@
 
 import type { ComponentType } from 'react'
 
-import type { IconCategory } from './types'
+import type { IconCategory } from '@widget/icons/types'
 import {
   ArchiveIcon,
   ArrowUpIcon,
@@ -36,7 +36,7 @@ import {
   TimerIcon,
   TrashIcon,
   XIcon,
-} from './control-icons'
+} from '@widget/icons/control-icons'
 import {
   FileDiffIcon,
   FileIcon,
@@ -50,7 +50,7 @@ import {
   Link2Icon,
   LinkIcon,
   PaperclipIcon,
-} from './file-icons'
+} from '@widget/icons/file-icons'
 import {
   AppWindowIcon,
   BlocksIcon,
@@ -62,7 +62,7 @@ import {
   SettingsIcon,
   UserIcon,
   UserRoundIcon,
-} from './sys-icons'
+} from '@widget/icons/sys-icons'
 import {
   NavAccountIcon,
   NavAssetsIcon,
@@ -74,7 +74,7 @@ import {
   NavSidebarCloseIcon,
   NavSidebarOpenIcon,
   NavTrajectoryIcon,
-} from './nav-icons'
+} from '@widget/icons/nav-icons'
 import {
   ProviderAnthropicIcon,
   ProviderCustomIcon,
@@ -82,7 +82,7 @@ import {
   ProviderOllamaIcon,
   ProviderOpenaiIcon,
   ProviderOpenrouterIcon,
-} from './provider-icons'
+} from '@widget/icons/provider-icons'
 import {
   ServiceAudioIcon,
   ServiceChatIcon,
@@ -91,7 +91,7 @@ import {
   ServiceReasoningIcon,
   ServiceVideoIcon,
   ServiceVisionIcon,
-} from './service-icons'
+} from '@widget/icons/service-icons'
 import {
   ErrorIcon,
   HelpIcon,
@@ -99,7 +99,7 @@ import {
   LoadingIcon,
   SparklesIcon,
   SuccessIcon,
-} from './status-icons'
+} from '@widget/icons/status-icons'
 import {
   ToolCodeIcon,
   ToolCommandsIcon,
@@ -115,7 +115,7 @@ import {
   ToolSubagentsIcon,
   ToolWebIcon,
   ToolWriteIcon,
-} from './tool-icons'
+} from '@widget/icons/tool-icons'
 
 /** 注册表项的组件形态：只消费 `className`，尺寸由统一 `<Icon>` 的 CSS 控制。 */
 export type IconComponent = ComponentType<{ className?: string }>

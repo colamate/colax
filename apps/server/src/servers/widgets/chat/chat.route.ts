@@ -11,11 +11,11 @@ import { existsSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { env } from '../../common/libs/env.js'
-import { resolveChatProvider } from '../openbot/providers/providers.service.js'
-import { wireForKind, type ProviderKind } from '../openbot/providers/probe.service.js'
-import { repoRoot } from '../host/host.service.js'
-import type { SessionLike } from './chat.types.js'
+import { env } from '@common/libs/env.js'
+import { resolveChatProvider } from '@widget/openbot/providers/providers.service.js'
+import { wireForKind, type ProviderKind } from '@widget/openbot/providers/probe.service.js'
+import { repoRoot } from '@widget/host/host.service.js'
+import type { SessionLike } from '@widget/chat/chat.types.js'
 
 /**
  * 单个聊天运行时使用的模型路由。

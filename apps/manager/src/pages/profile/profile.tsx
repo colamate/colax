@@ -12,11 +12,11 @@ import type { ReactElement } from 'react'
 import { Copy } from 'lucide-react'
 import { toast } from 'sonner'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/widgets/ui/card'
-import type { MeResponse } from '../../widgets/api/interface/auth'
-import { formatDate } from '../../widgets/lib/format-date'
-import styles from './profile.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@widget/ui/card'
+import type { MeResponse } from '@widget/api/interface/auth'
+import { formatDate } from '@widget/lib/format-date'
+import styles from '@pages/profile/profile.module.css'
 
 /** 个人中心：账号信息、角色与权限。 */
 export function Profile(props: { me: MeResponse | null; loading: boolean }) {

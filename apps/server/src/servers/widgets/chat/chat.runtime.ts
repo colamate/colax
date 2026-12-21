@@ -14,14 +14,22 @@ import { join } from 'node:path'
 
 import { and, eq, inArray } from 'drizzle-orm'
 
-import { env } from '../../common/libs/env.js'
-import { db } from '../../common/database/client.js'
-import { holaSessionEvents } from '../../common/database/schema.js'
-import { badRequest, conflict } from '../../common/libs/app-error.js'
-import { prepareHome, repoRoot } from '../host/host.service.js'
-import { chatRouteKey, resolveChatRoute, type ChatRoute } from './chat.route.js'
-import { JsonRpcTransport, STREAM_MARKER, type ServerRequestHandler } from './chat.rpc.js'
-import type { AssistantStreamPayload, NotificationHandler, SessionLike } from './chat.types.js'
+import { env } from '@common/libs/env.js'
+import { db } from '@common/database/client.js'
+import { holaSessionEvents } from '@common/database/schema.js'
+import { badRequest, conflict } from '@common/libs/app-error.js'
+import { prepareHome, repoRoot } from '@widget/host/host.service.js'
+import { chatRouteKey, resolveChatRoute, type ChatRoute } from '@widget/chat/chat.route.js'
+import {
+  JsonRpcTransport,
+  STREAM_MARKER,
+  type ServerRequestHandler,
+} from '@widget/chat/chat.rpc.js'
+import type {
+  AssistantStreamPayload,
+  NotificationHandler,
+  SessionLike,
+} from '@widget/chat/chat.types.js'
 
 const MAX_RUNTIME_SECONDS = 15 * 60
 const MAX_RUNTIMES = 4

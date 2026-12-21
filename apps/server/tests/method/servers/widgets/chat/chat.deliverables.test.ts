@@ -13,7 +13,7 @@ import {
   mergeDeliverable,
   toolCallDeliverable,
   toolCallDelivered,
-} from '../../../../../src/servers/widgets/chat/chat.deliverables.js'
+} from '@widget/chat/chat.deliverables.js'
 
 describe('交付物工具调用解析', () => {
   it('write_file 从内容估算新增行数，编辑类从输出 diff 统计增删', () => {

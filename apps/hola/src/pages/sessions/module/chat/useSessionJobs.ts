@@ -9,8 +9,8 @@
 
 import { useEffect, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { BackgroundJob } from '../../../../widgets/api/interface/sessions'
+import { api } from '@widget/api/api'
+import type { BackgroundJob } from '@widget/api/interface/sessions'
 
 /** 读取会话后台任务列表；消息变化或运行中定时刷新。 */
 export function useSessionJobs(

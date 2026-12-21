@@ -9,19 +9,19 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { parseInput } from '../../../common/libs/validation.js'
-import { API_ROUTES } from '../../router.js'
-import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
+import { parseInput } from '@common/libs/validation.js'
+import { API_ROUTES } from '@biz/router.js'
+import { IdParamsSchema, ownerIdOf } from '@widget/openbot/shared.js'
 import {
   CreateProjectSchema,
   UpdateProjectSchema,
-} from '../../../widgets/openbot/projects/projects.schemas.js'
+} from '@widget/openbot/projects/projects.schemas.js'
 import {
   createProject,
   deleteProject,
   listProjects,
   updateProject,
-} from '../../../widgets/openbot/projects/projects.service.js'
+} from '@widget/openbot/projects/projects.service.js'
 
 export async function projectRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)

@@ -10,22 +10,22 @@
 import { Check, ChevronDown, Cpu, Search } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Input } from '@/widgets/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/widgets/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
-import { cx } from '@/widgets/lib/cx'
-import type { ModelModality } from '../../../widgets/api/interface/providers'
-import type { ModelSelection } from '../interface/types'
+import { Button } from '@widget/ui/button'
+import { Input } from '@widget/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@widget/ui/popover'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
+import { cx } from '@widget/lib/cx'
+import type { ModelModality } from '@widget/api/interface/providers'
+import type { ModelSelection } from '@pages/sessions/interface/types'
 import {
   contextOptions,
   filterModelChoices,
   outputOptions,
   reasoningOptions,
-} from '../lib/model-menu'
-import { formatContextWindow } from '../lib/provider-models'
-import type { ModelChoice } from './Composer'
-import styles from './ModelMenu.module.css'
+} from '@pages/sessions/lib/model-menu'
+import { formatContextWindow } from '@pages/sessions/lib/provider-models'
+import type { ModelChoice } from '@pages/sessions/components/Composer'
+import styles from '@pages/sessions/components/ModelMenu.module.css'
 
 const DEFAULT_KEY = '__default__'
 

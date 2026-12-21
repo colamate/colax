@@ -17,8 +17,8 @@ import type {
   SkillDraft,
   SkillItem,
   SkillPatch,
-} from '../interface/assets'
-import { request } from '../lib/client'
+} from '@widget/api/interface/assets'
+import { request } from '@widget/api/lib/client'
 
 /** 资产接口：技能、MCP 服务、智能体。 */
 export const assetsApi = {

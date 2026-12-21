@@ -9,8 +9,8 @@
 
 import { forwardRef, type ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './label.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/label.module.css'
 
 /** 表单标签；聚焦语义由原生 label + htmlFor 提供。 */
 export const Label = forwardRef<HTMLLabelElement, ComponentProps<'label'>>(

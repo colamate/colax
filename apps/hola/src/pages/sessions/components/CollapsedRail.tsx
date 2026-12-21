@@ -11,11 +11,11 @@ import type { ReactElement } from 'react'
 
 import { Blocks, CirclePlus, FolderPlus, PanelLeftOpen, Search } from 'lucide-react'
 
-import { Button } from '@/widgets/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { sidebarShortcutHint } from '../lib/sidebar-shortcuts'
-import { SidebarAccountMenu } from './SidebarAccountMenu'
-import styles from './CollapsedRail.module.css'
+import { Button } from '@widget/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import { sidebarShortcutHint } from '@pages/sessions/lib/sidebar-shortcuts'
+import { SidebarAccountMenu } from '@pages/sessions/components/SidebarAccountMenu'
+import styles from '@pages/sessions/components/CollapsedRail.module.css'
 
 /** 折叠态图标栏：品牌/展开、新建会话、扩展、添加工作区、搜索与账户。 */
 export function CollapsedRail(props: {

@@ -21,7 +21,7 @@ import {
   loginViaUi,
   registerAccount,
   type Account,
-} from './helpers/auth'
+} from '@test/ui/helpers/auth'
 
 /**
  * 用例与验收项对应见同目录 README。断言用 data-testid 契约，避免绑样式类名；

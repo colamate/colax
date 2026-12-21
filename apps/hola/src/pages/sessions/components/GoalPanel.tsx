@@ -10,10 +10,10 @@
 import { Flag, Pencil, Play, RotateCcw, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Input } from '@/widgets/ui/input'
-import styles from './GoalPanel.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Input } from '@widget/ui/input'
+import styles from '@pages/sessions/components/GoalPanel.module.css'
 
 /**
  * Goal 目标面板：展示持久化目标与激活状态，支持编辑、暂停、恢复与清除。

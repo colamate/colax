@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_PREFERENCES, parsePreferences } from '@/common/config/preferences'
+import { DEFAULT_PREFERENCES, parsePreferences } from '@common/config/preferences'
 
 describe('偏好解析', () => {
   it('空输入返回默认偏好', () => {

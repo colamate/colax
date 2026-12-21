@@ -9,8 +9,8 @@
 
 import type { FormEvent, ReactElement } from 'react'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Button } from '@/widgets/ui/button'
+import { Alert } from '@widget/ui/alert'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -18,14 +18,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { PasswordInput } from '@/widgets/ui/password-input'
-import type { RoleItem } from '../../../widgets/api/interface/roles'
-import type { ManagerFormValues } from '../interface/types'
-import { RoleChecklist } from './RoleChecklist'
-import styles from './ManagerCreateDialog.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { PasswordInput } from '@widget/ui/password-input'
+import type { RoleItem } from '@widget/api/interface/roles'
+import type { ManagerFormValues } from '@pages/permissions/interface/types'
+import { RoleChecklist } from '@pages/permissions/components/RoleChecklist'
+import styles from '@pages/permissions/components/ManagerCreateDialog.module.css'
 
 /**
  * 新建管理员弹窗。

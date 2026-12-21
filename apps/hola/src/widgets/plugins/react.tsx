@@ -15,8 +15,8 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { PluginRegistry } from './registry'
-import type { ContributionFor, ContributionPoint } from './types'
+import type { PluginRegistry } from '@widget/plugins/registry'
+import type { ContributionFor, ContributionPoint } from '@widget/plugins/types'
 
 const PluginRegistryContext = createContext<PluginRegistry | null>(null)
 

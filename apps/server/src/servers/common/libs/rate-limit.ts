@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { AppError, tooManyRequests } from './app-error.js'
-import { env } from './env.js'
-import { getRedis } from './redis.js'
+import { AppError, tooManyRequests } from '@common/libs/app-error.js'
+import { env } from '@common/libs/env.js'
+import { getRedis } from '@common/libs/redis.js'
 
 interface MemoryCounter {
   count: number

@@ -12,11 +12,11 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq, ne } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../../common/database/client.js'
-import { agents } from '../../../common/database/schema.js'
-import { conflict } from '../../../common/libs/app-error.js'
-import { ownedAgent } from '../shared.js'
-import type { CreateAgentSchema, UpdateAgentSchema } from './assets.schemas.js'
+import { db } from '@common/database/client.js'
+import { agents } from '@common/database/schema.js'
+import { conflict } from '@common/libs/app-error.js'
+import { ownedAgent } from '@widget/openbot/shared.js'
+import type { CreateAgentSchema, UpdateAgentSchema } from '@widget/openbot/assets/assets.schemas.js'
 
 type CreateInput = z.infer<typeof CreateAgentSchema>
 type UpdateInput = z.infer<typeof UpdateAgentSchema>

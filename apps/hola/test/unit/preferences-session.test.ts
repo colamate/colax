@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { readLastSessionId, rememberSessionId } from '@/common/config/preferences'
+import { readLastSessionId, rememberSessionId } from '@common/config/preferences'
 
 function memoryStorage(
   initial: Record<string, string> = {},

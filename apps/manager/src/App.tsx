@@ -11,24 +11,24 @@ import { ClipboardList, IdCard, Settings, ShieldCheck, UserRound, Users } from '
 import { useEffect, useLayoutEffect, useState, type ReactElement } from 'react'
 import { Toaster, toast } from 'sonner'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Avatar, AvatarFallback, AvatarImage } from '@/widgets/ui/avatar'
-import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
-import { TooltipProvider } from '@/widgets/ui/tooltip'
-import { cx } from '@/widgets/lib/cx'
-import { api } from './widgets/api/api'
-import { apiBase } from './common/config/api'
-import type { AuthTokens, MeResponse } from './widgets/api/interface/auth'
-import { Brand } from './widgets/module/brand/brand'
-import { SettingsPanel } from './widgets/module/settingsPanel/settingsPanel'
-import { describe } from './widgets/lib/describe-error'
-import styles from './App.module.css'
-import { SESSION_KEY } from './common/config/session'
-import { Audit } from './pages/audit/audit'
-import { Login } from './pages/login/login'
-import { Permissions } from './pages/permissions/permissions'
-import { Profile } from './pages/profile/profile'
-import { Users as UsersPage } from './pages/users/users'
+import { Alert } from '@widget/ui/alert'
+import { Avatar, AvatarFallback, AvatarImage } from '@widget/ui/avatar'
+import { ConfirmDialog } from '@widget/ui/confirm-dialog'
+import { TooltipProvider } from '@widget/ui/tooltip'
+import { cx } from '@widget/lib/cx'
+import { api } from '@widget/api/api'
+import { apiBase } from '@common/config/api'
+import type { AuthTokens, MeResponse } from '@widget/api/interface/auth'
+import { Brand } from '@widget/module/brand/brand'
+import { SettingsPanel } from '@widget/module/settingsPanel/settingsPanel'
+import { describe } from '@widget/lib/describe-error'
+import styles from '@/App.module.css'
+import { SESSION_KEY } from '@common/config/session'
+import { Audit } from '@pages/audit/audit'
+import { Login } from '@pages/login/login'
+import { Permissions } from '@pages/permissions/permissions'
+import { Profile } from '@pages/profile/profile'
+import { Users as UsersPage } from '@pages/users/users'
 import {
   applyDocumentTheme,
   DEFAULT_THEME,
@@ -37,7 +37,7 @@ import {
   saveTheme,
   watchSystemTheme,
   type ThemeSettings,
-} from './common/config/themes'
+} from '@common/config/themes'
 
 interface StoredSession {
   tokens: AuthTokens

@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { aiProviders } from '../../../common/database/schema.js'
+import { aiProviders } from '@common/database/schema.js'
 
 /** 供应商类型，与 `ai_providers.kind` 保持一致。 */
 export type ProviderKind = typeof aiProviders.$inferSelect.kind

@@ -7,12 +7,12 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { auditApi } from './endpoints/audit'
-import { authApi } from './endpoints/auth'
-import { managersApi } from './endpoints/managers'
-import { permissionsApi } from './endpoints/permissions'
-import { rolesApi } from './endpoints/roles'
-import { usersApi } from './endpoints/users'
+import { auditApi } from '@widget/api/endpoints/audit'
+import { authApi } from '@widget/api/endpoints/auth'
+import { managersApi } from '@widget/api/endpoints/managers'
+import { permissionsApi } from '@widget/api/endpoints/permissions'
+import { rolesApi } from '@widget/api/endpoints/roles'
+import { usersApi } from '@widget/api/endpoints/users'
 
 /**
  * 对外统一 API 入口。
@@ -27,4 +27,4 @@ export const api = {
   ...auditApi,
 }
 
-export { ApiError } from './lib/http'
+export { ApiError } from '@widget/api/lib/http'

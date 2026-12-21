@@ -9,20 +9,20 @@
 
 import type { FastifyInstance } from 'fastify'
 
-import { parseInput } from '../../../common/libs/validation.js'
-import { API_ROUTES } from '../../router.js'
-import { IdParamsSchema, ownerIdOf } from '../../../widgets/openbot/shared.js'
+import { parseInput } from '@common/libs/validation.js'
+import { API_ROUTES } from '@biz/router.js'
+import { IdParamsSchema, ownerIdOf } from '@widget/openbot/shared.js'
 import {
   CreateTaskSchema,
   ListTasksQuerySchema,
   UpdateTaskSchema,
-} from '../../../widgets/openbot/tasks/tasks.schemas.js'
+} from '@widget/openbot/tasks/tasks.schemas.js'
 import {
   createTask,
   deleteTask,
   listTasks,
   updateTask,
-} from '../../../widgets/openbot/tasks/tasks.service.js'
+} from '@widget/openbot/tasks/tasks.service.js'
 
 export async function taskRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', app.authenticateUser)

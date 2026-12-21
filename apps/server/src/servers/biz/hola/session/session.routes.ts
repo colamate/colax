@@ -10,17 +10,17 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 
-import { parseInput } from '../../../common/libs/validation.js'
-import { API_ROUTES } from '../../router.js'
+import { parseInput } from '@common/libs/validation.js'
+import { API_ROUTES } from '@biz/router.js'
 import {
   listWorkspace,
   readWorkspaceFile,
   readWorkspaceRaw,
   searchWorkspace,
-} from '../../../widgets/workspace/workspace-files.service.js'
-import { runWorkspaceTerminal } from '../../../widgets/workspace/workspace-terminal.service.js'
-import { stopChatSessions } from '../../../widgets/chat/chat.service.js'
-import { decorateSessionRuntime } from '../../../widgets/chat/chat-status.js'
+} from '@widget/workspace/workspace-files.service.js'
+import { runWorkspaceTerminal } from '@widget/workspace/workspace-terminal.service.js'
+import { stopChatSessions } from '@widget/chat/chat.service.js'
+import { decorateSessionRuntime } from '@widget/chat/chat-status.js'
 import {
   AppendEventSchema,
   BatchDeleteSessionsSchema,
@@ -34,16 +34,16 @@ import {
   SetGoalSchema,
   UpdateSessionSchema,
   UploadSessionFileSchema,
-} from '../../../widgets/session/session.schemas.js'
-import { readSessionFile, saveSessionFile } from '../../../widgets/session/session.files.js'
-import { forkSession } from '../../../widgets/session/session.fork.js'
-import { branchSession } from '../../../widgets/session/session.branch.js'
-import { exportSession } from '../../../widgets/chat/chat.export.js'
+} from '@widget/session/session.schemas.js'
+import { readSessionFile, saveSessionFile } from '@widget/session/session.files.js'
+import { forkSession } from '@widget/session/session.fork.js'
+import { branchSession } from '@widget/session/session.branch.js'
+import { exportSession } from '@widget/chat/chat.export.js'
 import {
   clearSessionGoal,
   setSessionGoal,
   setSessionGoalStatus,
-} from '../../../widgets/session/session.goal.js'
+} from '@widget/session/session.goal.js'
 import {
   appendEvent,
   createSession,
@@ -56,7 +56,7 @@ import {
   searchSessions,
   setSessionPlanMode,
   updateSession,
-} from '../../../widgets/session/session.service.js'
+} from '@widget/session/session.service.js'
 
 function ownerIdOf(request: { auth?: { sub: string } }): string {
   const ownerId = request.auth?.sub

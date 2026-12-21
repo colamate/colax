@@ -19,7 +19,7 @@ import {
   pluginPermissionLabel,
   readPluginConfig,
   validatePluginConfig,
-} from '@/pages/assets/lib/plugin-catalog'
+} from '@pages/assets/lib/plugin-catalog'
 
 const webSearch = findMarketPlugin('web-search')!
 const gitReview = findMarketPlugin('git-review')!

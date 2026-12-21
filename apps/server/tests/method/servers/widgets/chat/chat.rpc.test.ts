@@ -16,8 +16,8 @@ import {
   parseRpcFrame,
   parseStreamLine,
   serverRequestResult,
-} from '../../../../../src/servers/widgets/chat/chat.rpc.js'
-import type { RpcFrame } from '../../../../../src/servers/widgets/chat/chat.types.js'
+} from '@widget/chat/chat.rpc.js'
+import type { RpcFrame } from '@widget/chat/chat.types.js'
 
 /** 最小的子进程替身：可写 stdin，stdout/stderr 为真实流以喂给 readline。 */
 class FakeChild extends EventEmitter {

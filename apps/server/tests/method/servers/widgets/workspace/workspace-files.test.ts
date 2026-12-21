@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { guessWorkspaceMime } from '../../../../../src/servers/widgets/workspace/workspace-files.service.js'
+import { guessWorkspaceMime } from '@widget/workspace/workspace-files.service.js'
 
 describe('工作区文件 MIME 推断', () => {
   it('按扩展名识别图片/PDF/文本，未知回退二进制流', () => {

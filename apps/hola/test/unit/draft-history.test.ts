@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { IDLE_CURSOR, stepNewer, stepOlder, userTextsOf } from '@/pages/sessions/lib/draft-history'
+import { IDLE_CURSOR, stepNewer, stepOlder, userTextsOf } from '@pages/sessions/lib/draft-history'
 
 const MESSAGES = [
   { role: 'assistant', text: 'hi' },

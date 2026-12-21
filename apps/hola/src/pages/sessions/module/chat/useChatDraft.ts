@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import type { AttachmentDraft } from '../../interface/types'
+import type { AttachmentDraft } from '@pages/sessions/interface/types'
 
 /** 草稿跨会话持久化的 localStorage 键：会话 id → 未发送的草稿文本。 */
 const DRAFT_STORE_KEY = 'colax.hola.draft.v1'

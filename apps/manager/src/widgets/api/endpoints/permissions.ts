@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { PermissionItem } from '../interface/roles'
-import { request } from '../lib/http'
+import type { PermissionItem } from '@widget/api/interface/roles'
+import { request } from '@widget/api/lib/http'
 
 /** 权限目录接口。 */
 export const permissionsApi = {

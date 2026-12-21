@@ -13,8 +13,8 @@ import type {
   WorkspaceSearchResult,
   WorkspaceTerminalInput,
   WorkspaceTerminalResult,
-} from '../interface/workspace'
-import { request, requestBlob } from '../lib/client'
+} from '@widget/api/interface/workspace'
+import { request, requestBlob } from '@widget/api/lib/client'
 
 /** 会话工作区文件：右侧栏目录树与预览。 */
 export const workspaceApi = {

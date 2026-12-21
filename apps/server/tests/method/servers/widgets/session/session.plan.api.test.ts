@@ -11,10 +11,10 @@ import { inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { db } from '../../../../../src/servers/common/database/client.js'
-import { holaSessions, users } from '../../../../../src/servers/common/database/schema.js'
-import { saveSessionPlan } from '../../../../../src/servers/widgets/session/session.service.js'
-import { buildTestApp, closeTestDatabase, prepareDatabase } from '../../../../support/database.js'
+import { db } from '@common/database/client.js'
+import { holaSessions, users } from '@common/database/schema.js'
+import { saveSessionPlan } from '@widget/session/session.service.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 const PREFIX = `v035-session-plan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 

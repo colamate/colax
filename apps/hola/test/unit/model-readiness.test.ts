@@ -16,12 +16,12 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 
-import type { ProviderItem } from '@/widgets/api/interface/providers'
+import type { ProviderItem } from '@widget/api/interface/providers'
 import {
   canSendMessage,
   resolveModelReadiness,
   sendChatWhenReady,
-} from '@/widgets/lib/model-readiness'
+} from '@widget/lib/model-readiness'
 
 function provider(overrides: Partial<ProviderItem> = {}): ProviderItem {
   return {

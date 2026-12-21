@@ -11,7 +11,7 @@ import { inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { db } from '../../../../../../src/servers/common/database/client.js'
+import { db } from '@common/database/client.js'
 import {
   agents,
   mcpServers,
@@ -20,12 +20,8 @@ import {
   openbotTasks,
   skills,
   users,
-} from '../../../../../../src/servers/common/database/schema.js'
-import {
-  buildTestApp,
-  closeTestDatabase,
-  prepareDatabase,
-} from '../../../../../support/database.js'
+} from '@common/database/schema.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 /**
  * 需求 v0.2.0 资产管理：Skill / MCP / Agent / 项目 / 任务 / 资源，

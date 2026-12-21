@@ -9,10 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  buildTitlePrompt,
-  cleanGeneratedTitle,
-} from '../../../../../src/servers/widgets/chat/title.service.js'
+import { buildTitlePrompt, cleanGeneratedTitle } from '@widget/chat/title.service.js'
 
 describe('会话标题生成', () => {
   it('取首个非空行并去掉引号/标点', () => {

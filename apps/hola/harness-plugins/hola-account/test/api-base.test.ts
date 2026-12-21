@@ -17,7 +17,7 @@ import {
   loginHostnameFor,
   productHostnameFor,
   usesSharedOrigin,
-} from '../src/client/api-base.js'
+} from '@/client/api-base.js'
 
 describe('apiBaseFor', () => {
   it('keeps the direct Server address for loopback development', () => {

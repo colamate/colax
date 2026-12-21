@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { buildApp } from './servers/biz/app.js'
-import { env } from './servers/common/libs/env.js'
+import { buildApp } from '@biz/app.js'
+import { env } from '@common/libs/env.js'
 
 const app = await buildApp()
 

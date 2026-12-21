@@ -9,18 +9,18 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { SessionEvent } from '../../src/widgets/api/interface/sessions'
+import type { SessionEvent } from '@widget/api/interface/sessions'
 import {
   buildTrajectory,
   filterTrajectory,
   formatTrajectoryDuration,
   trajectoryRecordMatches,
-} from '../../src/pages/sessions/lib/trajectory'
+} from '@pages/sessions/lib/trajectory'
 import {
   deriveTrajectoryTimeline,
   findTrajectoryRecord,
   timelinePercent,
-} from '../../src/pages/sessions/lib/trajectory-timeline'
+} from '@pages/sessions/lib/trajectory-timeline'
 
 const BASE = Date.parse('2026-12-10T10:00:00.000Z')
 

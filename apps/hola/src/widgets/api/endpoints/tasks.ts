@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { TaskDraft, TaskItem, TaskPatch, TasksQuery } from '../interface/tasks'
-import { request } from '../lib/client'
+import type { TaskDraft, TaskItem, TaskPatch, TasksQuery } from '@widget/api/interface/tasks'
+import { request } from '@widget/api/lib/client'
 
 /** 任务接口。 */
 export const tasksApi = {

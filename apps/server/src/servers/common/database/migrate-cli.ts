@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { closeDatabase, runMigrations } from './migrate.js'
+import { closeDatabase, runMigrations } from '@common/database/migrate.js'
 
 try {
   await runMigrations()

@@ -10,10 +10,10 @@
 import { Brain, ChevronDown, ChevronRight, Copy } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Markdown } from '@/widgets/ui/markdown'
-import { cx } from '@/widgets/lib/cx'
-import { copyText as copyToClipboard } from '../../../widgets/lib/clipboard'
+import { Button } from '@widget/ui/button'
+import { Markdown } from '@widget/ui/markdown'
+import { cx } from '@widget/lib/cx'
+import { copyText as copyToClipboard } from '@widget/lib/clipboard'
 import {
   categorizeTool,
   compactText,
@@ -21,10 +21,10 @@ import {
   toolDurationMs,
   toolSummary,
   type ProcessRow,
-} from '../../../widgets/lib/chat-turns'
-import { formatDurationMs, prettyJson } from '../../../widgets/lib/format'
-import { CategoryIcon, STATUS_LABEL, StatusDot } from './ChatMessageIcons'
-import styles from './ProcessRows.module.css'
+} from '@widget/lib/chat-turns'
+import { formatDurationMs, prettyJson } from '@widget/lib/format'
+import { CategoryIcon, STATUS_LABEL, StatusDot } from '@pages/sessions/components/ChatMessageIcons'
+import styles from '@pages/sessions/components/ProcessRows.module.css'
 
 /**
  * 过程行：思考或工具调用，点击展开详情（参数/结果/耗时）。

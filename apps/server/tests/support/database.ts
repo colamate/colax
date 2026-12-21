@@ -7,13 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { buildApp } from '../../src/servers/biz/app.js'
-import {
-  applyMigrations,
-  closeDatabase,
-  withSchemaLock,
-} from '../../src/servers/common/database/migrate.js'
-import { seedDatabase } from '../../src/servers/common/database/seed.js'
+import { buildApp } from '@biz/app.js'
+import { applyMigrations, closeDatabase, withSchemaLock } from '@common/database/migrate.js'
+import { seedDatabase } from '@common/database/seed.js'
 
 /**
  * Per-file preparation. Migrations are idempotent and cheap once applied; the

@@ -11,31 +11,39 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactEl
 
 import { ArrowUp, Cpu, Folder, Image, ListChecks, Paperclip, Shield, Square, X } from 'lucide-react'
 
-import { Button } from '@/widgets/ui/button'
-import { canSendMessage, type ModelReadiness } from '@/widgets/lib/model-readiness'
-import { cx } from '@/widgets/lib/cx'
-import { Textarea } from '@/widgets/ui/textarea'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import type { SkillItem } from '../../../widgets/api/interface/assets'
-import type { ModelModality } from '../../../widgets/api/interface/providers'
-import type { SessionExportFormat, SessionItem } from '../../../widgets/api/interface/sessions'
-import type { CommandContribution } from '@/widgets/plugins'
+import { Button } from '@widget/ui/button'
+import { canSendMessage, type ModelReadiness } from '@widget/lib/model-readiness'
+import { cx } from '@widget/lib/cx'
+import { Textarea } from '@widget/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import type { SkillItem } from '@widget/api/interface/assets'
+import type { ModelModality } from '@widget/api/interface/providers'
+import type { SessionExportFormat, SessionItem } from '@widget/api/interface/sessions'
+import type { CommandContribution } from '@widget/plugins'
 import {
   isPermissionPresetId,
   PERMISSION_PRESETS,
   permissionPresetLabel,
   type PermissionPresetId,
-} from '../../../common/config/permissions'
-import type { AttachmentDraft, ModelSelection } from '../interface/types'
-import { commandPopupOptions } from '../lib/command-popup'
-import { parseExportCommandArg } from '../lib/export'
-import { insertReference, mentionQuery, sessionReferenceToken } from '../lib/input-references'
-import { filterSlashCommands, resolveSlashInput, slashCommandQuery } from '../lib/slash-commands'
-import { useChatCommands } from '../module/data/useChatCommands'
-import { useReferenceCandidates } from '../module/data/useReferenceCandidates'
-import { useSkills } from '../module/data/useSkills'
-import { ModelMenu } from './ModelMenu'
-import styles from './Composer.module.css'
+} from '@common/config/permissions'
+import type { AttachmentDraft, ModelSelection } from '@pages/sessions/interface/types'
+import { commandPopupOptions } from '@pages/sessions/lib/command-popup'
+import { parseExportCommandArg } from '@pages/sessions/lib/export'
+import {
+  insertReference,
+  mentionQuery,
+  sessionReferenceToken,
+} from '@pages/sessions/lib/input-references'
+import {
+  filterSlashCommands,
+  resolveSlashInput,
+  slashCommandQuery,
+} from '@pages/sessions/lib/slash-commands'
+import { useChatCommands } from '@pages/sessions/module/data/useChatCommands'
+import { useReferenceCandidates } from '@pages/sessions/module/data/useReferenceCandidates'
+import { useSkills } from '@pages/sessions/module/data/useSkills'
+import { ModelMenu } from '@pages/sessions/components/ModelMenu'
+import styles from '@pages/sessions/components/Composer.module.css'
 
 /** 输入区可选的模型供应商组合：主行 + 完整表达所需的元数据行。 */
 export interface ModelChoice {

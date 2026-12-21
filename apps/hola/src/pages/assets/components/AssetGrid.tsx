@@ -11,12 +11,12 @@ import type { ReactElement } from 'react'
 
 import { Pencil, Trash2 } from 'lucide-react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { Switch } from '@/widgets/ui/switch'
-import { cx } from '@/widgets/lib/cx'
-import styles from './AssetGrid.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { Switch } from '@widget/ui/switch'
+import { cx } from '@widget/lib/cx'
+import styles from '@pages/assets/components/AssetGrid.module.css'
 
 /** 资产卡片网格：图标开关 + 编辑/删除。 */
 export function AssetGrid(props: {

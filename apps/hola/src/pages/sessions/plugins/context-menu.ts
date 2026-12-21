@@ -9,7 +9,7 @@
 
 import { Copy, Quote } from 'lucide-react'
 
-import type { MessageContextMenuContribution, PluginDefinition } from '@/widgets/plugins'
+import type { MessageContextMenuContribution, PluginDefinition } from '@widget/plugins'
 
 /** 消息右键菜单目录（`context.menu.message`）。 */
 export const MESSAGE_CONTEXT_MENU: readonly MessageContextMenuContribution[] = [

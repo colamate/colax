@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { api } from '../../../../widgets/api/api'
+import { api } from '@widget/api/api'
 
 const cache = new Map<string, Promise<string>>()
 

@@ -7,19 +7,19 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { assetsApi } from './endpoints/assets'
-import { authApi } from './endpoints/auth'
-import { automationsApi } from './endpoints/automations'
-import { chatApi } from './endpoints/chat'
-import { harnessApi } from './endpoints/harness'
-import { healthApi } from './endpoints/health'
-import { hostApi } from './endpoints/host'
-import { projectsApi } from './endpoints/projects'
-import { providersApi } from './endpoints/providers'
-import { resourcesApi } from './endpoints/resources'
-import { sessionsApi } from './endpoints/sessions'
-import { tasksApi } from './endpoints/tasks'
-import { workspaceApi } from './endpoints/workspace'
+import { assetsApi } from '@widget/api/endpoints/assets'
+import { authApi } from '@widget/api/endpoints/auth'
+import { automationsApi } from '@widget/api/endpoints/automations'
+import { chatApi } from '@widget/api/endpoints/chat'
+import { harnessApi } from '@widget/api/endpoints/harness'
+import { healthApi } from '@widget/api/endpoints/health'
+import { hostApi } from '@widget/api/endpoints/host'
+import { projectsApi } from '@widget/api/endpoints/projects'
+import { providersApi } from '@widget/api/endpoints/providers'
+import { resourcesApi } from '@widget/api/endpoints/resources'
+import { sessionsApi } from '@widget/api/endpoints/sessions'
+import { tasksApi } from '@widget/api/endpoints/tasks'
+import { workspaceApi } from '@widget/api/endpoints/workspace'
 
 /**
  * 对外统一 API 入口。
@@ -42,5 +42,11 @@ export const api = {
 }
 
 /** 登录态与过期事件属于公共 API 能力，对外保持同一入口导出。 */
-export { AUTH_EXPIRED_EVENT, clearAuth, decode, readAuth, writeAuth } from './lib/auth-session'
-export { ApiError } from './lib/http'
+export {
+  AUTH_EXPIRED_EVENT,
+  clearAuth,
+  decode,
+  readAuth,
+  writeAuth,
+} from '@widget/api/lib/auth-session'
+export { ApiError } from '@widget/api/lib/http'

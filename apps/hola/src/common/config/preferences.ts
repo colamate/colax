@@ -7,12 +7,12 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { Locale } from '../i18n/messages'
+import type { Locale } from '@common/i18n/messages'
 import {
   DEFAULT_PERMISSION_PRESET,
   isPermissionPresetId,
   type PermissionPresetId,
-} from './permissions'
+} from '@common/config/permissions'
 
 /** 产品偏好只属于当前浏览器，无需同步到服务端。 */
 export const PREFERENCES_KEY = 'colax.hola.preferences.v1'

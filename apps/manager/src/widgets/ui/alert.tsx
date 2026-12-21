@@ -10,8 +10,8 @@
 import { X } from 'lucide-react'
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './alert.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/alert.module.css'
 
 /** 提示条视觉变体。 */
 export type AlertVariant = 'default' | 'destructive'

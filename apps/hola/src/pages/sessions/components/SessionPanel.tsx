@@ -10,18 +10,18 @@
 import { Bot, Folder, ListChecks, X } from 'lucide-react'
 import { useEffect, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import type { ProjectItem } from '../../../widgets/api/interface/projects'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import type { ProjectItem } from '@widget/api/interface/projects'
 import type {
   BackgroundJob,
   SessionDetail,
   SessionItem,
   SubagentSummary,
-} from '../../../widgets/api/interface/sessions'
-import { cx } from '../../../widgets/lib/cx'
-import { permissionPresetLabel, type PermissionPresetId } from '../../../common/config/permissions'
-import styles from './SessionPanel.module.css'
+} from '@widget/api/interface/sessions'
+import { cx } from '@widget/lib/cx'
+import { permissionPresetLabel, type PermissionPresetId } from '@common/config/permissions'
+import styles from '@pages/sessions/components/SessionPanel.module.css'
 
 const JOB_STATUS_LABELS: Record<BackgroundJob['status'], string> = {
   running: '运行中',

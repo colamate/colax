@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { getSession } from '../session/session.service.js'
-import { listChatMessages } from './chat.history.js'
-import type { ChatMessage, ChatNotice } from './chat.types.js'
+import { getSession } from '@widget/session/session.service.js'
+import { listChatMessages } from '@widget/chat/chat.history.js'
+import type { ChatMessage, ChatNotice } from '@widget/chat/chat.types.js'
 
 /** 会话导出格式：Markdown 便于阅读分享，JSON 便于二次处理。 */
 export type SessionExportFormat = 'markdown' | 'json'

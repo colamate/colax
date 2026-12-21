@@ -12,20 +12,20 @@ import { randomUUID } from 'node:crypto'
 import { inArray } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { db } from '../../../../../../src/servers/common/database/client.js'
-import { openbotProjects, users } from '../../../../../../src/servers/common/database/schema.js'
-import { AbsolutePathSchema } from '../../../../../../src/servers/widgets/openbot/shared.js'
+import { db } from '@common/database/client.js'
+import { openbotProjects, users } from '@common/database/schema.js'
+import { AbsolutePathSchema } from '@widget/openbot/shared.js'
 import {
   CreateProjectSchema,
   UpdateProjectSchema,
-} from '../../../../../../src/servers/widgets/openbot/projects/projects.schemas.js'
+} from '@widget/openbot/projects/projects.schemas.js'
 import {
   createProject,
   deleteProject,
   listProjects,
   updateProject,
-} from '../../../../../../src/servers/widgets/openbot/projects/projects.service.js'
-import { closeTestDatabase, prepareDatabase } from '../../../../../support/database.js'
+} from '@widget/openbot/projects/projects.service.js'
+import { closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 const PREFIX = `openbot-proj-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const ownerId = randomUUID()

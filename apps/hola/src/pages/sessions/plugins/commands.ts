@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { CommandContribution, PluginDefinition } from '@/widgets/plugins'
+import type { CommandContribution, PluginDefinition } from '@widget/plugins'
 
 /** DSH 原生斜杠命令内置目录（与 dsh-commands 内置定义保持一致）。 */
 export const SLASH_COMMANDS: readonly CommandContribution[] = [

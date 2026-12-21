@@ -10,8 +10,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Blocks, Copy } from 'lucide-react'
 
-import { PluginRegistry } from '@/widgets/plugins'
-import { createSessionPluginRegistry } from '@/pages/sessions/plugins'
+import { PluginRegistry } from '@widget/plugins'
+import { createSessionPluginRegistry } from '@pages/sessions/plugins'
 
 const icon = Blocks
 

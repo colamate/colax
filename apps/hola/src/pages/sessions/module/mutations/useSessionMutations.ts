@@ -10,14 +10,14 @@
 import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 
-import { api } from '../../../../widgets/api/api'
-import { copyText } from '../../../../widgets/lib/clipboard'
-import { describe } from '../../../../widgets/lib/describe-error'
-import { sessionUrl } from '../../../../widgets/lib/session-link'
-import type { ProjectItem } from '../../../../widgets/api/interface/projects'
-import type { PendingConfirm, ProjectValues, SettingsTab } from '../../interface/types'
-import type { useSessionData } from '../data/useSessionData'
-import type { useSessionChat } from '../chat/useSessionChat'
+import { api } from '@widget/api/api'
+import { copyText } from '@widget/lib/clipboard'
+import { describe } from '@widget/lib/describe-error'
+import { sessionUrl } from '@widget/lib/session-link'
+import type { ProjectItem } from '@widget/api/interface/projects'
+import type { PendingConfirm, ProjectValues, SettingsTab } from '@pages/sessions/interface/types'
+import type { useSessionData } from '@pages/sessions/module/data/useSessionData'
+import type { useSessionChat } from '@pages/sessions/module/chat/useSessionChat'
 
 type SessionData = ReturnType<typeof useSessionData>
 type SessionChat = ReturnType<typeof useSessionChat>

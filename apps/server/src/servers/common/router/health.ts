@@ -10,9 +10,9 @@
 import { sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 
-import { db } from '../database/client.js'
-import { env } from '../libs/env.js'
-import { pingRedis } from '../libs/redis.js'
+import { db } from '@common/database/client.js'
+import { env } from '@common/libs/env.js'
+import { pingRedis } from '@common/libs/redis.js'
 
 /** 健康探针路径表；由 `biz/router.ts` 统一提供，避免公共层反向依赖业务层。 */
 export interface HealthRoutePaths {

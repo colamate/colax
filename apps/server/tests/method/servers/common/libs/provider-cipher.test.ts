@@ -9,10 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import {
-  decryptSecret,
-  encryptSecret,
-} from '../../../../../src/servers/common/libs/provider-cipher.js'
+import { decryptSecret, encryptSecret } from '@common/libs/provider-cipher.js'
 
 describe('provider API key cipher', () => {
   it('round-trips a secret without keeping the plaintext in the payload', () => {

@@ -7,10 +7,10 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { AuthResponse, AuthState, MeResponse } from '../interface/auth'
-import { clearAuth, readAuth, writeAuth } from '../lib/auth-session'
-import { request } from '../lib/client'
-import { raw } from '../lib/http'
+import type { AuthResponse, AuthState, MeResponse } from '@widget/api/interface/auth'
+import { clearAuth, readAuth, writeAuth } from '@widget/api/lib/auth-session'
+import { request } from '@widget/api/lib/client'
+import { raw } from '@widget/api/lib/http'
 
 /** 认证与账号接口。 */
 export const authApi = {

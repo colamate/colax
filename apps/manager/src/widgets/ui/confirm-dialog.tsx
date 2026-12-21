@@ -18,8 +18,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/widgets/ui/alert-dialog'
-import { buttonClass } from '@/widgets/ui/button'
+} from '@widget/ui/alert-dialog'
+import { buttonClass } from '@widget/ui/button'
 
 /** 受控的二次确认对话框，默认按危险操作处理。 */
 export function ConfirmDialog(props: {

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { nextPlanMode } from '../../../../../src/servers/widgets/chat/chat.plan.js'
+import { nextPlanMode } from '@widget/chat/chat.plan.js'
 
 describe('计划模式命令解析', () => {
   it('无参数翻转开关，on/off 与中英文显式设置', () => {

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { ALL_ICON_NAMES, ICON_CATEGORIES, ICONS, iconCategoryOf } from '@/widgets/icons/registry'
+import { ALL_ICON_NAMES, ICON_CATEGORIES, ICONS, iconCategoryOf } from '@widget/icons/registry'
 
 /**
  * 字库注册表契约：名到组件唯一映射、分类划分无遗漏无重复，

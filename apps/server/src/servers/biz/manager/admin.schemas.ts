@@ -9,7 +9,7 @@
 
 import { z } from 'zod'
 
-import { EmailSchema, PasswordSchema } from '../hola/auth/auth.schemas.js'
+import { EmailSchema, PasswordSchema } from '@biz/hola/auth/auth.schemas.js'
 
 export const AccountStatusSchema = z.enum(['active', 'disabled'])
 export const RoleScopeSchema = z.enum(['user', 'manager', 'both'])

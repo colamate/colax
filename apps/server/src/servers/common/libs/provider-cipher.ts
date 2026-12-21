@@ -9,7 +9,7 @@
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 
-import { env } from './env.js'
+import { env } from '@common/libs/env.js'
 
 const VERSION = 'v1'
 const IV_BYTES = 12

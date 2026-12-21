@@ -9,8 +9,8 @@
 
 import type { ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './skeleton.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@widget/ui/skeleton.module.css'
 
 /** 加载占位块。 */
 export function Skeleton({ className, ...props }: ComponentProps<'div'>) {

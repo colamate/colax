@@ -10,10 +10,10 @@
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { buttonClass } from '@/widgets/ui/button'
-import { cx } from '@/widgets/lib/cx'
-import overlay from './overlay.module.css'
-import styles from './alert-dialog.module.css'
+import { buttonClass } from '@widget/ui/button'
+import { cx } from '@widget/lib/cx'
+import overlay from '@widget/ui/overlay.module.css'
+import styles from '@widget/ui/alert-dialog.module.css'
 
 export const AlertDialog = BaseAlertDialog.Root
 

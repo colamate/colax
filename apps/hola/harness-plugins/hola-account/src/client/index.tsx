@@ -35,7 +35,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { createHop, isBounce as isBounceHop, isSameOrigin, type RouteHop } from './hop.js'
+import { createHop, isBounce as isBounceHop, isSameOrigin, type RouteHop } from '@/client/hop.js'
 import {
   AUTH_COOKIE_MAX_AGE_SECONDS,
   apiBaseFor,
@@ -44,7 +44,7 @@ import {
   loginHostnameFor,
   productHostnameFor,
   usesSharedOrigin,
-} from './api-base.js'
+} from '@/client/api-base.js'
 
 const API_BASE = apiBaseFor(typeof location === 'undefined' ? '127.0.0.1' : location.hostname)
 /** Legacy per-origin store; only removed now, never read (see `readAuth`). */

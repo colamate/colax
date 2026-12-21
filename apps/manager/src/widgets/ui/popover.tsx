@@ -10,9 +10,9 @@
 import { Popover as BasePopover } from '@base-ui/react/popover'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import overlay from './overlay.module.css'
-import styles from './popover.module.css'
+import { cx } from '@widget/lib/cx'
+import overlay from '@widget/ui/overlay.module.css'
+import styles from '@widget/ui/popover.module.css'
 
 export const Popover = BasePopover.Root
 

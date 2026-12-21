@@ -9,7 +9,7 @@
 
 import { useState, type FormEvent, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -17,20 +17,24 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
-import { Switch } from '@/widgets/ui/switch'
-import type { SkillItem } from '../../../widgets/api/interface/assets'
-import type { MarketPlugin, PluginConfigField, PluginConfigValue } from '../interface/types'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
+import { Switch } from '@widget/ui/switch'
+import type { SkillItem } from '@widget/api/interface/assets'
+import type {
+  MarketPlugin,
+  PluginConfigField,
+  PluginConfigValue,
+} from '@pages/assets/interface/types'
 import {
   defaultPluginConfig,
   pluginPermissionLabel,
   readPluginConfig,
   validatePluginConfig,
-} from '../lib/plugin-catalog'
-import styles from './PluginConfigDialog.module.css'
+} from '@pages/assets/lib/plugin-catalog'
+import styles from '@pages/assets/components/PluginConfigDialog.module.css'
 
 interface PluginConfigDialogProps {
   readonly plugin: MarketPlugin

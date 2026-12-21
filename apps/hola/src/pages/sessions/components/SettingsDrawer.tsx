@@ -15,14 +15,14 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { cx } from '@/widgets/lib/cx'
-import { useContributions } from '@/widgets/plugins/react'
-import { APP_VERSION } from '../../../common/config/app-meta'
-import type { Account } from '../../../widgets/api/interface/auth'
-import type { SettingsTab } from '../interface/types'
-import type { Preferences } from '../../../common/config/preferences'
-import styles from './SettingsDrawer.module.css'
+} from '@widget/ui/dialog'
+import { cx } from '@widget/lib/cx'
+import { useContributions } from '@widget/plugins/react'
+import { APP_VERSION } from '@common/config/app-meta'
+import type { Account } from '@widget/api/interface/auth'
+import type { SettingsTab } from '@pages/sessions/interface/types'
+import type { Preferences } from '@common/config/preferences'
+import styles from '@pages/sessions/components/SettingsDrawer.module.css'
 
 /**
  * 应用设置弹窗：页签与内容全部由 `settings.section` 贡献点驱动。

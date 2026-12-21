@@ -11,14 +11,10 @@ import { like, eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { env } from '../../../../../../src/servers/common/libs/env.js'
-import { db } from '../../../../../../src/servers/common/database/client.js'
-import { users } from '../../../../../../src/servers/common/database/schema.js'
-import {
-  buildTestApp,
-  closeTestDatabase,
-  prepareDatabase,
-} from '../../../../../support/database.js'
+import { env } from '@common/libs/env.js'
+import { db } from '@common/database/client.js'
+import { users } from '@common/database/schema.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 interface Tokens {
   accessToken: string

@@ -9,8 +9,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import packageJson from '../../package.json'
-import { APP_VERSION } from '@/common/config/app-meta'
+import packageJson from '@root/package.json'
+import { APP_VERSION } from '@common/config/app-meta'
 
 describe('应用版本', () => {
   it('版本号与 package.json 一致', () => {

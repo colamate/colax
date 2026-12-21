@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { accentTokens } from './accent'
+import { accentTokens } from '@common/config/accent'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type FontScale = 'small' | 'standard' | 'large'

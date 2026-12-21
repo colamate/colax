@@ -12,24 +12,27 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../common/database/client.js'
+import { db } from '@common/database/client.js'
 import {
   holaSessionAgents,
   holaSessionAttachments,
   holaSessionEvents,
   holaSessions,
-} from '../../common/database/schema.js'
-import { badRequest, notFound } from '../../common/libs/app-error.js'
-import { nextPlanMode } from '../chat/chat.plan.js'
-import { assertAgentRefs, assertProjectRef } from '../openbot/shared.js'
+} from '@common/database/schema.js'
+import { badRequest, notFound } from '@common/libs/app-error.js'
+import { nextPlanMode } from '@widget/chat/chat.plan.js'
+import { assertAgentRefs, assertProjectRef } from '@widget/openbot/shared.js'
 import type {
   AppendEventSchema,
   CreateSessionSchema,
   ListSessionsQuerySchema,
   SessionPermissionPreset,
   UpdateSessionSchema,
-} from './session.schemas.js'
-import { ensureSessionWorkspace, removeSessionWorkspace } from './session.workspace.js'
+} from '@widget/session/session.schemas.js'
+import {
+  ensureSessionWorkspace,
+  removeSessionWorkspace,
+} from '@widget/session/session.workspace.js'
 
 type CreateInput = z.infer<typeof CreateSessionSchema>
 type UpdateInput = z.infer<typeof UpdateSessionSchema>

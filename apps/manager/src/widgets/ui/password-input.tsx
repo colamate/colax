@@ -10,9 +10,9 @@
 import { Eye, EyeOff } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import { Input } from '@/widgets/ui/input'
-import styles from './password-input.module.css'
+import { cx } from '@widget/lib/cx'
+import { Input } from '@widget/ui/input'
+import styles from '@widget/ui/password-input.module.css'
 
 /** 带显隐切换的密码输入框。 */
 export function PasswordInput({ className, ...props }: ComponentProps<'input'>) {

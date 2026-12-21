@@ -16,8 +16,8 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { ApiError } from '@/widgets/api/lib/http'
-import { describe as describeError } from '@/widgets/lib/describe-error'
+import { ApiError } from '@widget/api/lib/http'
+import { describe as describeError } from '@widget/lib/describe-error'
 
 const INTERNAL_TOKENS = [
   'DEEPSEEK_API_KEY',

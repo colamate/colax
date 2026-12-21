@@ -10,7 +10,7 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -18,12 +18,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Textarea } from '@/widgets/ui/textarea'
-import { cx } from '@/widgets/lib/cx'
-import { describe } from '../../../widgets/lib/describe-error'
-import { FEEDBACK_RATING_LABELS, feedbackCategories, type FeedbackRating } from '../lib/feedback'
-import styles from './FeedbackDialog.module.css'
+} from '@widget/ui/dialog'
+import { Textarea } from '@widget/ui/textarea'
+import { cx } from '@widget/lib/cx'
+import { describe } from '@widget/lib/describe-error'
+import {
+  FEEDBACK_RATING_LABELS,
+  feedbackCategories,
+  type FeedbackRating,
+} from '@pages/sessions/lib/feedback'
+import styles from '@pages/sessions/components/FeedbackDialog.module.css'
 
 /**
  * 消息反馈弹窗：可切换好评/差评，选择分类并填写可选说明后提交。

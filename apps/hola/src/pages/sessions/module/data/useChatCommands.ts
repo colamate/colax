@@ -9,11 +9,11 @@
 
 import { useEffect, useMemo, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { HostChatCommand } from '../../../../widgets/api/interface/commands'
-import type { CommandContribution } from '@/widgets/plugins'
-import { useContributions } from '@/widgets/plugins/react'
-import { mergeHostCommands } from '../../lib/slash-commands'
+import { api } from '@widget/api/api'
+import type { HostChatCommand } from '@widget/api/interface/commands'
+import type { CommandContribution } from '@widget/plugins'
+import { useContributions } from '@widget/plugins/react'
+import { mergeHostCommands } from '@pages/sessions/lib/slash-commands'
 
 /**
  * 读取本地命令贡献并合并 Host 命令目录；Host 目录请求失败时保留本地目录。

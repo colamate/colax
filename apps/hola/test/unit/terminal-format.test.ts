@@ -9,8 +9,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { terminalExitSummary, terminalOutputText } from '@/pages/sessions/lib/terminal-format'
-import type { WorkspaceTerminalResult } from '@/widgets/api/interface/workspace'
+import { terminalExitSummary, terminalOutputText } from '@pages/sessions/lib/terminal-format'
+import type { WorkspaceTerminalResult } from '@widget/api/interface/workspace'
 
 function result(overrides: Partial<WorkspaceTerminalResult> = {}): WorkspaceTerminalResult {
   return {

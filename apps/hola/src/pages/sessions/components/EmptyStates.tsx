@@ -11,8 +11,8 @@ import type { ReactElement, ReactNode } from 'react'
 
 import { ArrowUpRight } from 'lucide-react'
 
-import { SUGGESTIONS } from '../lib/ui-text'
-import styles from './EmptyStates.module.css'
+import { SUGGESTIONS } from '@pages/sessions/lib/ui-text'
+import styles from '@pages/sessions/components/EmptyStates.module.css'
 
 /**
  * 空态：无选中是欢迎（问候 + 输入区 + 建议卡），有选中无消息是会话引导。

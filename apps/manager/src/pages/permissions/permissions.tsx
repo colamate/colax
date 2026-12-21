@@ -9,11 +9,11 @@
 
 import type { ReactElement } from 'react'
 
-import { Card, CardContent } from '@/widgets/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/widgets/ui/tabs'
-import { ManagersPanel } from './components/ManagersPanel'
-import { RolesPanel } from './components/RolesPanel'
-import styles from './permissions.module.css'
+import { Card, CardContent } from '@widget/ui/card'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@widget/ui/tabs'
+import { ManagersPanel } from '@pages/permissions/components/ManagersPanel'
+import { RolesPanel } from '@pages/permissions/components/RolesPanel'
+import styles from '@pages/permissions/permissions.module.css'
 
 /**
  * 权限管理页：角色与管理员账号两个页签。

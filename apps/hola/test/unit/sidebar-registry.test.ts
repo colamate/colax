@@ -9,8 +9,8 @@
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { assetPanelEntries, sessionRowActions } from '@/pages/sessions/lib/sidebar-registry'
-import { SESSION_ROW_ACTIONS, SIDEBAR_PANELS } from '@/pages/sessions/plugins/sidebar'
+import { assetPanelEntries, sessionRowActions } from '@pages/sessions/lib/sidebar-registry'
+import { SESSION_ROW_ACTIONS, SIDEBAR_PANELS } from '@pages/sessions/plugins/sidebar'
 
 function handlers() {
   return {

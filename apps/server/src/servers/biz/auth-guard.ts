@@ -9,9 +9,9 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 
-import { forbidden } from '../common/libs/app-error.js'
-import { verifyAccessToken, type AccessClaims, type SubjectKind } from '../common/libs/jwt.js'
-import { loadSubjectAccess } from '../widgets/access/access.service.js'
+import { forbidden } from '@common/libs/app-error.js'
+import { verifyAccessToken, type AccessClaims, type SubjectKind } from '@common/libs/jwt.js'
+import { loadSubjectAccess } from '@widget/access/access.service.js'
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<void>
 

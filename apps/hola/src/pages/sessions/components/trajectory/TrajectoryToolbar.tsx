@@ -10,8 +10,8 @@
 import { RefreshCw, Rows3, Search, Timer, Wrench } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './TrajectoryToolbar.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@pages/sessions/components/trajectory/TrajectoryToolbar.module.css'
 
 /**
  * 轨迹工具栏：时间线模式、折叠全部、搜索与刷新。

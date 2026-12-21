@@ -9,8 +9,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { createSteeringQueue } from '@/pages/sessions/lib/steering-queue'
-import { translate } from '@/common/i18n/messages'
+import { createSteeringQueue } from '@pages/sessions/lib/steering-queue'
+import { translate } from '@common/i18n/messages'
 
 describe('steering 队列', () => {
   it('按提交顺序入队与出队，清空后不残留', () => {

@@ -11,8 +11,8 @@ import { inArray } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { env } from '../../../../../src/servers/common/libs/env.js'
-import { db } from '../../../../../src/servers/common/database/client.js'
+import { env } from '@common/libs/env.js'
+import { db } from '@common/database/client.js'
 import {
   auditLogs,
   managers,
@@ -20,8 +20,8 @@ import {
   roles,
   userRoles,
   users,
-} from '../../../../../src/servers/common/database/schema.js'
-import { buildTestApp, closeTestDatabase, prepareDatabase } from '../../../../support/database.js'
+} from '@common/database/schema.js'
+import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 const PREFIX = `mgr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const USER_EMAIL = `${PREFIX}-user@colax.manager.test`

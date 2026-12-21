@@ -10,8 +10,8 @@
 import { MessageSquare, Route } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import styles from './SessionViewTabs.module.css'
+import { cx } from '@widget/lib/cx'
+import styles from '@pages/sessions/components/SessionViewTabs.module.css'
 
 /** 会话主视图：对话或运行轨迹。 */
 export type SessionView = 'chat' | 'trajectory'

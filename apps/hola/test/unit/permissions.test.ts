@@ -9,12 +9,12 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { parsePreferences, DEFAULT_PREFERENCES } from '@/common/config/preferences'
+import { parsePreferences, DEFAULT_PREFERENCES } from '@common/config/preferences'
 import {
   PERMISSION_PRESETS,
   isPermissionPresetId,
   permissionPresetLabel,
-} from '@/common/config/permissions'
+} from '@common/config/permissions'
 
 describe('权限预设偏好', () => {
   it('默认工作区可写并校验合法值', () => {

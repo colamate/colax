@@ -13,7 +13,7 @@ import {
   clearQuestionDraft,
   readQuestionDraft,
   writeQuestionDraft,
-} from '@/pages/sessions/lib/question-draft'
+} from '@pages/sessions/lib/question-draft'
 
 function memoryStorage() {
   const data = new Map<string, string>()

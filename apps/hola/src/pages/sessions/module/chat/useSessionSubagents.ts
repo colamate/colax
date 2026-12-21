@@ -9,8 +9,8 @@
 
 import { useEffect, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { SubagentSummary } from '../../../../widgets/api/interface/sessions'
+import { api } from '@widget/api/api'
+import type { SubagentSummary } from '@widget/api/interface/sessions'
 
 /**
  * 读取会话子代理活动列表；消息变化或运行中定时刷新，历史刷新后仍可恢复。

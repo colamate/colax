@@ -9,11 +9,8 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  fetchJson,
-  probeHostHealth,
-} from '../../../../../src/servers/widgets/harness/harness.remote.js'
-import { listHarnessCapabilities } from '../../../../../src/servers/widgets/harness/harness.capabilities.js'
+import { fetchJson, probeHostHealth } from '@widget/harness/harness.remote.js'
+import { listHarnessCapabilities } from '@widget/harness/harness.capabilities.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()

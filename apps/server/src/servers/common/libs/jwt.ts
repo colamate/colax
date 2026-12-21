@@ -9,8 +9,8 @@
 
 import { jwtVerify, SignJWT } from 'jose'
 
-import { env } from './env.js'
-import { unauthorized } from './app-error.js'
+import { env } from '@common/libs/env.js'
+import { unauthorized } from '@common/libs/app-error.js'
 
 export type SubjectKind = 'user' | 'manager'
 

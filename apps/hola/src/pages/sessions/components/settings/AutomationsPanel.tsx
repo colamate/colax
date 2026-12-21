@@ -10,17 +10,17 @@
 import { Play, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { Input } from '@/widgets/ui/input'
-import { Textarea } from '@/widgets/ui/textarea'
-import type { SettingsSectionProps } from '@/widgets/plugins'
-import { api } from '../../../../widgets/api/api'
-import type { AutomationItem } from '../../../../widgets/api/interface/automations'
-import { describe } from '../../../../widgets/lib/describe-error'
-import { permissionPresetLabel } from '../../../../common/config/permissions'
-import styles from './AutomationsPanel.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { Input } from '@widget/ui/input'
+import { Textarea } from '@widget/ui/textarea'
+import type { SettingsSectionProps } from '@widget/plugins'
+import { api } from '@widget/api/api'
+import type { AutomationItem } from '@widget/api/interface/automations'
+import { describe } from '@widget/lib/describe-error'
+import { permissionPresetLabel } from '@common/config/permissions'
+import styles from '@pages/sessions/components/settings/AutomationsPanel.module.css'
 
 function timeLabel(value: string | null): string {
   return value === null ? '—' : new Date(value).toLocaleString('zh-CN')

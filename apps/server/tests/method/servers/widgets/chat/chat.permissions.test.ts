@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { isPermissionPresetId } from '../../../../../src/servers/widgets/chat/chat.permissions.js'
+import { isPermissionPresetId } from '@widget/chat/chat.permissions.js'
 
 describe('权限预设校验', () => {
   it('只接受三个已知预设', () => {

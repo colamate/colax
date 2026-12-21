@@ -9,8 +9,8 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { AssistantTurn, ConversationItem } from '@/widgets/lib/chat-turns'
-import { runningLabel, runningSeconds } from '@/pages/sessions/lib/running-status'
+import type { AssistantTurn, ConversationItem } from '@widget/lib/chat-turns'
+import { runningLabel, runningSeconds } from '@pages/sessions/lib/running-status'
 
 function turn(startedAt: string, withUser = true): ConversationItem {
   const item: AssistantTurn = {

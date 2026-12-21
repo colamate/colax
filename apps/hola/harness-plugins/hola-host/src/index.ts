@@ -33,7 +33,7 @@ import type {} from '@deepseek-ai/dsh-client-connection'
 import type { CredentialProvider, CredentialRef } from '@deepseek-ai/dsh-credentials'
 import z from '@deepseek-ai/schemastery'
 
-import { CREDENTIAL_RULES, inspectCredential, type CredentialWarning } from './keys.js'
+import { CREDENTIAL_RULES, inspectCredential, type CredentialWarning } from '@/keys.js'
 
 /** Plugin label for diagnostics. */
 export const name = 'hola-host'

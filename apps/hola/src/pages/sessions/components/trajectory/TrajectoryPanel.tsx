@@ -9,25 +9,25 @@
 
 import { useEffect, useMemo, useState, type ReactElement } from 'react'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Spinner } from '@/widgets/ui/spinner'
-import { useTrajectoryEvents } from '../../module/trajectory/useTrajectoryEvents'
+import { Alert } from '@widget/ui/alert'
+import { Spinner } from '@widget/ui/spinner'
+import { useTrajectoryEvents } from '@pages/sessions/module/trajectory/useTrajectoryEvents'
 import {
   buildTrajectory,
   filterTrajectory,
   formatTrajectoryDuration,
   type TrajectoryRecord,
-} from '../../lib/trajectory'
+} from '@pages/sessions/lib/trajectory'
 import {
   deriveTrajectoryTimeline,
   findTrajectoryRecord,
   type TrajectoryTimelineMode,
-} from '../../lib/trajectory-timeline'
-import { TrajectoryOverview } from './TrajectoryOverview'
-import { TrajectoryLedger } from './TrajectoryLedger'
-import { TrajectoryInspector } from './TrajectoryInspector'
-import { TrajectoryToolbar } from './TrajectoryToolbar'
-import styles from './TrajectoryPanel.module.css'
+} from '@pages/sessions/lib/trajectory-timeline'
+import { TrajectoryOverview } from '@pages/sessions/components/trajectory/TrajectoryOverview'
+import { TrajectoryLedger } from '@pages/sessions/components/trajectory/TrajectoryLedger'
+import { TrajectoryInspector } from '@pages/sessions/components/trajectory/TrajectoryInspector'
+import { TrajectoryToolbar } from '@pages/sessions/components/trajectory/TrajectoryToolbar'
+import styles from '@pages/sessions/components/trajectory/TrajectoryPanel.module.css'
 
 /**
  * 轨迹视图：时间线概览 + 按轮次组织的只读记录表 + 右侧详情。

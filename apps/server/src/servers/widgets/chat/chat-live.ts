@@ -15,7 +15,7 @@
  * “当前一条尚未落库的模型增量”（思考、正文、工具状态），
  * 由只读接口轮询读取。落库完成的片段会被清空，避免与历史消息重复。
  */
-import type { ChatFrame } from './chat.types.js'
+import type { ChatFrame } from '@widget/chat/chat.types.js'
 
 /** 当前这一轮处于启动、生成还是空闲。 */
 export type ChatLiveStatus = 'starting' | 'running' | 'idle'

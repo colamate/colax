@@ -10,12 +10,7 @@
 import Fastify from 'fastify'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import {
-  API_ROUTES,
-  defineRouteGroup,
-  joinRoutePath,
-  mountRouteGroup,
-} from '../../../../src/servers/biz/router.js'
+import { API_ROUTES, defineRouteGroup, joinRoutePath, mountRouteGroup } from '@biz/router.js'
 
 let app: ReturnType<typeof Fastify> | undefined
 

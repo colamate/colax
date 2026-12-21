@@ -9,7 +9,7 @@
 
 import type { ReactElement } from 'react'
 
-import styles from './RunningStatus.module.css'
+import styles from '@pages/sessions/components/RunningStatus.module.css'
 
 /**
  * 运行中尾部状态：旋转弧 + 呼吸光晕 + 渐变闪光文字。

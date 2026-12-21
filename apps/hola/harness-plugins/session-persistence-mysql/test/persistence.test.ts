@@ -12,7 +12,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import { createPool, type Pool } from 'mysql2/promise'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ensureSchema, MysqlSessionPersistence, type MysqlSessionHandle } from '../src/index.js'
+import { ensureSchema, MysqlSessionPersistence, type MysqlSessionHandle } from '@/index.js'
 
 /**
  * These tests talk to a real MySQL server; set `TEST_DATABASE_URL`

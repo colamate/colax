@@ -9,22 +9,25 @@
 
 import { Suspense, lazy, type ReactElement, type ReactNode } from 'react'
 
-import { ConfirmDialog } from '@/widgets/ui/confirm-dialog'
-import { Sheet, SheetContent } from '@/widgets/ui/sheet'
-import { Spinner } from '@/widgets/ui/spinner'
-import type { Account } from '../../../widgets/api/interface/auth'
-import type { Preferences } from '../../../common/config/preferences'
-import type { useSessionData } from '../module/data/useSessionData'
-import type { useSessionMutations } from '../module/mutations/useSessionMutations'
-import { SettingsDrawer } from './SettingsDrawer'
-import { ProjectDialog } from './dialogs/ProjectDialog'
-import { ProjectRenameDialog, SessionRenameDialog } from './dialogs/RenameDialogs'
-import { AiProductsDialog } from './dialogs/AiProductsDialog'
-import { SessionConfigDialog } from './dialogs/SessionConfigDialog'
-import styles from '../sessions.module.css'
+import { ConfirmDialog } from '@widget/ui/confirm-dialog'
+import { Sheet, SheetContent } from '@widget/ui/sheet'
+import { Spinner } from '@widget/ui/spinner'
+import type { Account } from '@widget/api/interface/auth'
+import type { Preferences } from '@common/config/preferences'
+import type { useSessionData } from '@pages/sessions/module/data/useSessionData'
+import type { useSessionMutations } from '@pages/sessions/module/mutations/useSessionMutations'
+import { SettingsDrawer } from '@pages/sessions/components/SettingsDrawer'
+import { ProjectDialog } from '@pages/sessions/components/dialogs/ProjectDialog'
+import {
+  ProjectRenameDialog,
+  SessionRenameDialog,
+} from '@pages/sessions/components/dialogs/RenameDialogs'
+import { AiProductsDialog } from '@pages/sessions/components/dialogs/AiProductsDialog'
+import { SessionConfigDialog } from '@pages/sessions/components/dialogs/SessionConfigDialog'
+import styles from '@pages/sessions/sessions.module.css'
 
 const Assets = lazy(() =>
-  import('../../assets/assets').then((module) => ({ default: module.Assets })),
+  import('@pages/assets/assets').then((module) => ({ default: module.Assets })),
 )
 
 /**

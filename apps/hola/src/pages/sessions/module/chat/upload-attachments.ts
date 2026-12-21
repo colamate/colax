@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { api } from '../../../../widgets/api/api'
-import type { ChatAttachment } from '../../../../widgets/api/interface/sessions'
-import type { AttachmentDraft } from '../../interface/types'
+import { api } from '@widget/api/api'
+import type { ChatAttachment } from '@widget/api/interface/sessions'
+import type { AttachmentDraft } from '@pages/sessions/interface/types'
 
 /**
  * 把待发送附件上传到会话并返回可持久化的附件引用。

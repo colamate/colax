@@ -11,13 +11,13 @@ import { randomUUID } from 'node:crypto'
 
 import { and, asc, eq, lt } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
+import { db } from '@common/database/client.js'
 import {
   holaSessionAgents,
   holaSessionAttachments,
   holaSessionEvents,
   holaSessionFiles,
-} from '../../common/database/schema.js'
+} from '@common/database/schema.js'
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 

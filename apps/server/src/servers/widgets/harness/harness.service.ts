@@ -10,7 +10,7 @@
 import { count } from 'drizzle-orm'
 import type { MySqlTable } from 'drizzle-orm/mysql-core'
 
-import { db } from '../../common/database/client.js'
+import { db } from '@common/database/client.js'
 import {
   agents,
   mcpServers,
@@ -18,10 +18,10 @@ import {
   openbotResources,
   openbotTasks,
   skills,
-} from '../../common/database/schema.js'
-import { env } from '../../common/libs/env.js'
-import { listHarnessCapabilities } from './harness.capabilities.js'
-import { probeHostHealth, type HealthProbe } from './harness.remote.js'
+} from '@common/database/schema.js'
+import { env } from '@common/libs/env.js'
+import { listHarnessCapabilities } from '@widget/harness/harness.capabilities.js'
+import { probeHostHealth, type HealthProbe } from '@widget/harness/harness.remote.js'
 
 export interface HarnessAssetCounts {
   skills: number

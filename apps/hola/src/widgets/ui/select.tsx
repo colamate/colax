@@ -18,9 +18,9 @@ import {
   type ReactNode,
 } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import overlay from './overlay.module.css'
-import styles from './select.module.css'
+import { cx } from '@widget/lib/cx'
+import overlay from '@widget/ui/overlay.module.css'
+import styles from '@widget/ui/select.module.css'
 
 interface SelectOption {
   value: string

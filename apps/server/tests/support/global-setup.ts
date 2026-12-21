@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { seedTestDatabase } from './database.js'
+import { seedTestDatabase } from '@support/database.js'
 
 /**
  * vitest global setup: seed once, before any worker starts. Kept out of

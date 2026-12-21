@@ -10,9 +10,9 @@
 import { FileText, X } from 'lucide-react'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import type { ChatAttachment } from '../../../widgets/api/interface/sessions'
-import { loadAttachmentImageUrl } from '../module/chat/attachment-images'
-import styles from './AttachmentImages.module.css'
+import type { ChatAttachment } from '@widget/api/interface/sessions'
+import { loadAttachmentImageUrl } from '@pages/sessions/module/chat/attachment-images'
+import styles from '@pages/sessions/components/AttachmentImages.module.css'
 
 function AttachmentThumb(props: {
   sessionId: string | null

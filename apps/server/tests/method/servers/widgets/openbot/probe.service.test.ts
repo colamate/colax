@@ -14,7 +14,7 @@ import {
   listingUrl,
   probeEndpoint,
   wireForKind,
-} from '../../../../../src/servers/widgets/openbot/providers/probe.service.js'
+} from '@widget/openbot/providers/probe.service.js'
 
 afterEach(() => {
   vi.unstubAllGlobals()

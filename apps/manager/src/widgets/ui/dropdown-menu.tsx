@@ -11,9 +11,9 @@ import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { Check } from 'lucide-react'
 import type { ComponentProps, ReactElement } from 'react'
 
-import { cx } from '@/widgets/lib/cx'
-import overlay from './overlay.module.css'
-import styles from './dropdown-menu.module.css'
+import { cx } from '@widget/lib/cx'
+import overlay from '@widget/ui/overlay.module.css'
+import styles from '@widget/ui/dropdown-menu.module.css'
 
 export const DropdownMenu = BaseMenu.Root
 

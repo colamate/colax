@@ -14,8 +14,8 @@ import {
   mergeHostCommands,
   resolveSlashInput,
   slashCommandQuery,
-} from '@/pages/sessions/lib/slash-commands'
-import { SLASH_COMMANDS } from '@/pages/sessions/plugins/commands'
+} from '@pages/sessions/lib/slash-commands'
+import { SLASH_COMMANDS } from '@pages/sessions/plugins/commands'
 
 describe('斜杠命令目录', () => {
   it('覆盖 DSH 内置命令与客户端选择器命令并支持中英文筛选', () => {

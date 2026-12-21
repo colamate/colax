@@ -9,10 +9,10 @@
 
 import { and, desc, eq, inArray, lt } from 'drizzle-orm'
 
-import { db } from '../../common/database/client.js'
-import { holaSessionEvents } from '../../common/database/schema.js'
-import { readUsage } from './chat.content.js'
-import type { ChatMessage, ChatNotice, SessionLike } from './chat.types.js'
+import { db } from '@common/database/client.js'
+import { holaSessionEvents } from '@common/database/schema.js'
+import { readUsage } from '@widget/chat/chat.content.js'
+import type { ChatMessage, ChatNotice, SessionLike } from '@widget/chat/chat.types.js'
 
 /** 历史消息分页结果；nextCursor 是最早一条消息的事件 id，用于向前翻页。 */
 export interface ChatHistoryPage {

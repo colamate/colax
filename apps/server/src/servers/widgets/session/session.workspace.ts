@@ -10,8 +10,8 @@
 import { mkdir, realpath, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 
-import { env } from '../../common/libs/env.js'
-import { repoRoot } from '../host/host.service.js'
+import { env } from '@common/libs/env.js'
+import { repoRoot } from '@widget/host/host.service.js'
 
 /**
  * 托管工作区位于仓库树之外，删除时只允许清理本模块创建的这一层目录。

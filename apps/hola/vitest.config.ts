@@ -19,6 +19,11 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@common': fileURLToPath(new URL('./src/common', import.meta.url)),
+      '@pages': fileURLToPath(new URL('./src/pages', import.meta.url)),
+      '@widget': fileURLToPath(new URL('./src/widgets', import.meta.url)),
+      '@test': fileURLToPath(new URL('./test', import.meta.url)),
+      '@root': fileURLToPath(new URL('.', import.meta.url)),
     },
   },
   test: {

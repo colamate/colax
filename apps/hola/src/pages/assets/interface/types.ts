@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { McpServerItem, SkillItem } from '../../../widgets/api/interface/assets'
+import type { McpServerItem, SkillItem } from '@widget/api/interface/assets'
 
 /** 资产页私有类型：页签、资产种别、市场插件与表单值约束。 */
 

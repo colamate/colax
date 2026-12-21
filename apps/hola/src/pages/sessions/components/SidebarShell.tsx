@@ -10,12 +10,12 @@
 import { MessageSquarePlus, PanelLeftClose } from 'lucide-react'
 import type { ReactElement, ReactNode } from 'react'
 
-import { Button } from '@/widgets/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/widgets/ui/tooltip'
-import { Brand } from '../../../widgets/module/brand/brand'
-import { sidebarShortcutHint } from '../lib/sidebar-shortcuts'
-import { SidebarAccountMenu } from './SidebarAccountMenu'
-import styles from './LeftSider.module.css'
+import { Button } from '@widget/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
+import { Brand } from '@widget/module/brand/brand'
+import { sidebarShortcutHint } from '@pages/sessions/lib/sidebar-shortcuts'
+import { SidebarAccountMenu } from '@pages/sessions/components/SidebarAccountMenu'
+import styles from '@pages/sessions/components/LeftSider.module.css'
 
 /** 侧栏外壳属性：只管品牌、新建、折叠与底部账户，中间内容由调用方注入。 */
 export interface SidebarShellProps {

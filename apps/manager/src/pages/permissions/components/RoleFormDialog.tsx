@@ -9,8 +9,8 @@
 
 import type { FormEvent, ReactElement } from 'react'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Button } from '@/widgets/ui/button'
+import { Alert } from '@widget/ui/alert'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -18,14 +18,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
-import type { PermissionItem, RoleItem } from '../../../widgets/api/interface/roles'
-import type { RoleFormValues } from '../interface/types'
-import { RolePermissionPicker } from './RolePermissionPicker'
-import styles from './RoleFormDialog.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
+import type { PermissionItem, RoleItem } from '@widget/api/interface/roles'
+import type { RoleFormValues } from '@pages/permissions/interface/types'
+import { RolePermissionPicker } from '@pages/permissions/components/RolePermissionPicker'
+import styles from '@pages/permissions/components/RoleFormDialog.module.css'
 
 /**
  * 角色新建/编辑弹窗。

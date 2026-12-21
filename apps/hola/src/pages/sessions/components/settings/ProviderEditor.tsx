@@ -9,28 +9,24 @@
 
 import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { PasswordInput } from '@/widgets/ui/password-input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
-import { Switch } from '@/widgets/ui/switch'
-import { cx } from '@/widgets/lib/cx'
-import type {
-  ProviderItem,
-  ProviderKindMeta,
-  VendorEntry,
-} from '../../../../widgets/api/interface/providers'
-import type { ProviderFormValues } from '../../interface/types'
-import { kindMetaOf, FALLBACK_KINDS } from '../../lib/provider-kind'
-import styles from './ProviderPanel.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { PasswordInput } from '@widget/ui/password-input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
+import { Switch } from '@widget/ui/switch'
+import { cx } from '@widget/lib/cx'
+import type { ProviderItem, ProviderKindMeta, VendorEntry } from '@widget/api/interface/providers'
+import type { ProviderFormValues } from '@pages/sessions/interface/types'
+import { kindMetaOf, FALLBACK_KINDS } from '@pages/sessions/lib/provider-kind'
+import styles from '@pages/sessions/components/settings/ProviderPanel.module.css'
 
 interface ProviderEditorProps {
   form: ProviderFormValues

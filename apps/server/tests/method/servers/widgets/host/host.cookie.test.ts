@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { AUTH_COOKIE, readAuthCookie } from '../../../../../src/servers/widgets/host/host.cookie.js'
+import { AUTH_COOKIE, readAuthCookie } from '@widget/host/host.cookie.js'
 
 function cookieHeader(value: string): string {
   return `other=1; ${AUTH_COOKIE}=${encodeURIComponent(value)}; tail=2`

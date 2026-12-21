@@ -7,4 +7,4 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-export * from './sessions.js'
+export * from '@contract/sessions.js'

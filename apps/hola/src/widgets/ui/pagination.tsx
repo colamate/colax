@@ -9,8 +9,8 @@
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-import { Button } from '@/widgets/ui/button'
-import styles from './pagination.module.css'
+import { Button } from '@widget/ui/button'
+import styles from '@widget/ui/pagination.module.css'
 
 /** 简洁分页器；总页数由 total / pageSize 推导。 */
 export function Pagination(props: {

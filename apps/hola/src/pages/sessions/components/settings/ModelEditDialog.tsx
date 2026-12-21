@@ -10,7 +10,7 @@
 import { useState, type FormEvent, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
-import { Button } from '@/widgets/ui/button'
+import { Button } from '@widget/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -18,15 +18,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Label } from '@/widgets/ui/label'
-import { Switch } from '@/widgets/ui/switch'
-import { cx } from '@/widgets/lib/cx'
-import type { ModelModality, ProviderModelItem } from '../../../../widgets/api/interface/providers'
-import { describe } from '../../../../widgets/lib/describe-error'
-import { MODALITY_OPTIONS, parseOptionalInt, parseOptionalPrice } from '../../lib/provider-models'
-import styles from './ModelEditDialog.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
+import { Switch } from '@widget/ui/switch'
+import { cx } from '@widget/lib/cx'
+import type { ModelModality, ProviderModelItem } from '@widget/api/interface/providers'
+import { describe } from '@widget/lib/describe-error'
+import {
+  MODALITY_OPTIONS,
+  parseOptionalInt,
+  parseOptionalPrice,
+} from '@pages/sessions/lib/provider-models'
+import styles from '@pages/sessions/components/settings/ModelEditDialog.module.css'
 
 /** 提交给上层的模型属性，容量与价格已完成解析。 */
 export interface ModelAttributes {

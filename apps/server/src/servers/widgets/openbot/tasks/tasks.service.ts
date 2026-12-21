@@ -12,11 +12,15 @@ import { randomUUID } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '../../../common/database/client.js'
-import { openbotTasks } from '../../../common/database/schema.js'
-import { notFound } from '../../../common/libs/app-error.js'
-import { assertAgentRefs, assertProjectRef } from '../shared.js'
-import type { CreateTaskSchema, ListTasksQuerySchema, UpdateTaskSchema } from './tasks.schemas.js'
+import { db } from '@common/database/client.js'
+import { openbotTasks } from '@common/database/schema.js'
+import { notFound } from '@common/libs/app-error.js'
+import { assertAgentRefs, assertProjectRef } from '@widget/openbot/shared.js'
+import type {
+  CreateTaskSchema,
+  ListTasksQuerySchema,
+  UpdateTaskSchema,
+} from '@widget/openbot/tasks/tasks.schemas.js'
 
 type CreateInput = z.infer<typeof CreateTaskSchema>
 type UpdateInput = z.infer<typeof UpdateTaskSchema>

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { saveSessionFile } from '../../../../../src/servers/widgets/session/session.files.js'
+import { saveSessionFile } from '@widget/session/session.files.js'
 
 describe('上传附件校验', () => {
   it('拒绝空名称、空内容与非法 base64', async () => {

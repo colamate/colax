@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { streamLine } from '../src/index.js'
+import { streamLine } from '@/index.js'
 
 describe('streamLine', () => {
   it('输出带标记的单行 JSON，保留增量文本', () => {

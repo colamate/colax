@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { HostChatCommand } from '../interface/commands'
+import type { HostChatCommand } from '@widget/api/interface/commands'
 import type {
   ApprovalDecision,
   ApprovalRequestInfo,
@@ -20,8 +20,8 @@ import type {
   PendingQuestionInfo,
   QuestionAnswer,
   SubagentSummary,
-} from '../interface/sessions'
-import { postChatStream, request } from '../lib/client'
+} from '@widget/api/interface/sessions'
+import { postChatStream, request } from '@widget/api/lib/client'
 
 /** 会话内 AI 对话接口（含 SSE 流）。 */
 export const chatApi = {

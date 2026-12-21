@@ -9,8 +9,8 @@
 
 import { useEffect, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type { SkillItem } from '../../../../widgets/api/interface/assets'
+import { api } from '@widget/api/api'
+import type { SkillItem } from '@widget/api/interface/assets'
 
 /**
  * 读取当前用户已启用的 Skills，供 `/` 补全与技能命令识别使用。

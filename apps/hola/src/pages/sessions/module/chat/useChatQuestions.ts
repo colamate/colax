@@ -9,12 +9,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { api } from '../../../../widgets/api/api'
-import type {
-  ChatFrame,
-  PendingQuestionInfo,
-  QuestionAnswer,
-} from '../../../../widgets/api/interface/sessions'
+import { api } from '@widget/api/api'
+import type { ChatFrame, PendingQuestionInfo, QuestionAnswer } from '@widget/api/interface/sessions'
 
 /**
  * 会话提问域：消费 SSE 提问帧、恢复未决提问、批量提交回答与申请延长等待。

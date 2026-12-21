@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ChatUsage } from './chat.types.js'
+import type { ChatUsage } from '@widget/chat/chat.types.js'
 
 /** 会话事件中的消息内容块投影。 */
 export interface ContentBlock {

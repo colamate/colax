@@ -10,13 +10,13 @@
 import { RefreshCw, Server } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import type { SettingsSectionProps } from '@/widgets/plugins'
-import { api } from '../../../../widgets/api/api'
-import { APP_VERSION } from '../../../../common/config/app-meta'
-import styles from './ProgramsPanel.module.css'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import type { SettingsSectionProps } from '@widget/plugins'
+import { api } from '@widget/api/api'
+import { APP_VERSION } from '@common/config/app-meta'
+import styles from '@pages/sessions/components/settings/ProgramsPanel.module.css'
 
 const ONBOARDING_KEY = 'colax.hola.onboarding.v1'
 

@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { IconName } from './registry'
+import type { IconName } from '@widget/icons/registry'
 
 /**
  * 图标分类：与 `widgets/icons` 下的分类模块一一对应。

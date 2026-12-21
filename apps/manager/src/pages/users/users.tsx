@@ -11,11 +11,11 @@ import { RefreshCw, Search } from 'lucide-react'
 import { useEffect, useState, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
-import { Alert } from '@/widgets/ui/alert'
-import { Badge } from '@/widgets/ui/badge'
-import { Button } from '@/widgets/ui/button'
-import { Card, CardContent } from '@/widgets/ui/card'
-import { Checkbox } from '@/widgets/ui/checkbox'
+import { Alert } from '@widget/ui/alert'
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
+import { Card, CardContent } from '@widget/ui/card'
+import { Checkbox } from '@widget/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -23,18 +23,18 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/widgets/ui/dialog'
-import { Input } from '@/widgets/ui/input'
-import { Pagination } from '@/widgets/ui/pagination'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/widgets/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/widgets/ui/table'
-import { cx } from '@/widgets/lib/cx'
-import { api } from '../../widgets/api/api'
-import type { RoleItem } from '../../widgets/api/interface/roles'
-import type { UserItem } from '../../widgets/api/interface/users'
-import { describe } from '../../widgets/lib/describe-error'
-import { formatDate } from '../../widgets/lib/format-date'
-import styles from './users.module.css'
+} from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
+import { Pagination } from '@widget/ui/pagination'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
+import { cx } from '@widget/lib/cx'
+import { api } from '@widget/api/api'
+import type { RoleItem } from '@widget/api/interface/roles'
+import type { UserItem } from '@widget/api/interface/users'
+import { describe } from '@widget/lib/describe-error'
+import { formatDate } from '@widget/lib/format-date'
+import styles from '@pages/users/users.module.css'
 
 const PAGE_SIZE = 20
 
