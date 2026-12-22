@@ -68,6 +68,15 @@ button:active:not(:disabled) {
   animation: button-tap var(--dur) var(--ease);
 }
 
+/* 所有不能交互的输入控件与按钮统一置灰，避免自定义元素漏掉禁用态。 */
+button:disabled,
+input:disabled,
+textarea:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 a {
   color: inherit;
   text-decoration: none;

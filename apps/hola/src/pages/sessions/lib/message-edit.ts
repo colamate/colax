@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ChatMessage } from '../../../widgets/api/interface/sessions'
+import type { ChatMessage } from '@widget/api/interface/sessions'
 
 /**
  * 判断一条消息是否允许编辑重发：只支持已落库的真实用户消息，

@@ -68,7 +68,34 @@ describe('对话用量统计', () => {
       durationMs: 4000,
     })
     expect(stats.outputSpeed).toBeCloseTo(50)
-    expect(stats.cacheRate).toBeCloseTo(0.4)
+    // DSH 的 inputTokens 不含缓存读取，命中率分母需加上缓存读取与写入。
+    expect(stats.cacheRate).toBeCloseTo(400 / (1000 + 400))
+  })
+
+  it('缓存读取大于未缓存输入时命中率仍不超过 100%', () => {
+    const stats = turnUsage(
+      turn({
+        parts: [
+          {
+            kind: 'reply',
+            message: {
+              id: 2,
+              role: 'assistant',
+              text: '你好',
+              createdAt: '2026-12-16T03:00:03.000Z',
+              usage: {
+                inputTokens: 1534,
+                outputTokens: 393,
+                totalTokens: 47838,
+                cacheReadTokens: 45911,
+              },
+            },
+          },
+        ],
+      }),
+    )
+    expect(stats.cacheRate).toBeCloseTo(45911 / (1534 + 45911))
+    expect(Math.round((stats.cacheRate ?? 0) * 100)).toBe(97)
   })
 
   it('扣除工具耗时后计算速度，无用量时不伪造速度', () => {
@@ -128,6 +155,16 @@ describe('对话用量统计', () => {
     expect(stats.calls).toBe(2)
     expect(stats.totalTokens).toBe(2400)
     expect(stats.outputSpeed).toBeCloseTo(50)
+    expect(formatTokenCount(2400)).toBe('2.4k')
+
+    // 没有用量的历史轮次不得拉低会话级输出速度，口径应与单轮页脚一致。
+    const withOldTurn: ConversationItem[] = [
+      { kind: 'turn', turn: turn({ key: 'old', parts: [], durationMs: 60_000 }) },
+      { kind: 'turn', turn: turn({ key: 'turn-1' }) },
+    ]
+    const mixed = conversationUsage(withOldTurn)
+    expect(mixed.calls).toBe(1)
+    expect(mixed.outputSpeed).toBeCloseTo(turnUsage(turn()).outputSpeed ?? 0)
     expect(formatTokenCount(2400)).toBe('2.4k')
     expect(formatTokenCount(1_500_000)).toBe('1.5M')
     expect(formatOutputSpeed(32.44)).toBe('32.4 tok/s')

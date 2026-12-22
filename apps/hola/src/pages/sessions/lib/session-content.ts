@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ProviderItem } from '../../../widgets/api/interface/providers'
-import type { SessionItem, SessionRuntimeState } from '../../../widgets/api/interface/sessions'
-import { modelLabel, pickDefaultProvider, resolveModelLabel } from '../../../widgets/lib/model-label'
+import type { ProviderItem } from '@widget/api/interface/providers'
+import type { SessionItem, SessionRuntimeState } from '@widget/api/interface/sessions'
+import { modelLabel, pickDefaultProvider, resolveModelLabel } from '@widget/lib/model-label'
 
 /** 会话状态在列表、页头与属性抽屉中的统一表达。 */
 export interface SessionStatusView {

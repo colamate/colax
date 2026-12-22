@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { AssetNavItem } from '../components/AssetNav'
+import type { AssetNavItem } from '@pages/sessions/components/AssetNav'
 import type {
   SessionRowActionContribution,
   SessionRowActionHandlerKey,

@@ -11,7 +11,7 @@ import {
   toolDurationMs,
   type AssistantTurn,
   type ConversationItem,
-} from '../../../widgets/lib/chat-turns'
+} from '@widget/lib/chat-turns'
 
 /** 单轮或整段会话的用量与性能统计。 */
 export interface UsageStats {
@@ -21,11 +21,12 @@ export interface UsageStats {
   readonly outputTokens: number
   readonly totalTokens: number
   readonly cacheReadTokens: number
+  readonly cacheWriteTokens: number
   readonly toolMs: number
   readonly durationMs: number
   /** 输出 token / 秒；无有效时长或输出时为空。 */
   readonly outputSpeed: number | null
-  /** 缓存读取 / 输入 token；无输入时为空。 */
+  /** 缓存读取 / 全部提示 token（未缓存输入 + 缓存读取 + 缓存写入）；无输入时为空。 */
   readonly cacheRate: number | null
 }
 
@@ -35,10 +36,21 @@ const EMPTY: UsageStats = {
   outputTokens: 0,
   totalTokens: 0,
   cacheReadTokens: 0,
+  cacheWriteTokens: 0,
   toolMs: 0,
   durationMs: 0,
   outputSpeed: null,
   cacheRate: null,
+}
+
+/**
+ * 计算缓存命中率：DSH 的 `inputTokens` 只含未命中缓存的输入，
+ * 提示总量还需加上缓存读取与缓存写入，否则命中率会超过 100%。
+ */
+function cacheHitRate(inputTokens: number, cacheReadTokens: number, cacheWriteTokens: number): number | null {
+  const promptTokens = inputTokens + cacheReadTokens + cacheWriteTokens
+  if (promptTokens <= 0) return null
+  return Math.min(1, Math.max(0, cacheReadTokens / promptTokens))
 }
 
 /**
@@ -53,6 +65,7 @@ export function turnUsage(turn: AssistantTurn): UsageStats {
   let outputTokens = 0
   let totalTokens = 0
   let cacheReadTokens = 0
+  let cacheWriteTokens = 0
   let toolMs = 0
   for (const part of turn.parts) {
     if (part.kind === 'reply') {
@@ -63,6 +76,9 @@ export function turnUsage(turn: AssistantTurn): UsageStats {
         outputTokens += usage.outputTokens
         totalTokens += usage.totalTokens
         cacheReadTokens += usage.cacheReadTokens ?? 0
+        // 服务端已透传 cacheWriteTokens，共享契约暂未声明该可选字段。
+        cacheWriteTokens +=
+          (usage as { readonly cacheWriteTokens?: number }).cacheWriteTokens ?? 0
       }
     } else if (part.kind === 'group') {
       for (const row of part.group.rows) {
@@ -79,10 +95,11 @@ export function turnUsage(turn: AssistantTurn): UsageStats {
     outputTokens,
     totalTokens,
     cacheReadTokens,
+    cacheWriteTokens,
     toolMs,
     durationMs,
     outputSpeed: outputTokens > 0 && durationMs > 0 ? outputTokens / (effectiveMs / 1000) : null,
-    cacheRate: inputTokens > 0 ? cacheReadTokens / inputTokens : null,
+    cacheRate: cacheHitRate(inputTokens, cacheReadTokens, cacheWriteTokens),
   }
 }
 
@@ -97,14 +114,18 @@ export function conversationUsage(conversation: readonly ConversationItem[]): Us
   for (const entry of conversation) {
     if (entry.kind !== 'turn') continue
     const next = turnUsage(entry.turn)
+    // 没有用量的轮次不参与输出速度分母，避免历史空轮/旧消息把会话速度拉低，
+    // 保证输入框上方的会话统计与单轮页脚采用同一口径。
+    const countedDuration = next.calls > 0
     stats = {
       calls: stats.calls + next.calls,
       inputTokens: stats.inputTokens + next.inputTokens,
       outputTokens: stats.outputTokens + next.outputTokens,
       totalTokens: stats.totalTokens + next.totalTokens,
       cacheReadTokens: stats.cacheReadTokens + next.cacheReadTokens,
-      toolMs: stats.toolMs + next.toolMs,
-      durationMs: stats.durationMs + next.durationMs,
+      cacheWriteTokens: stats.cacheWriteTokens + next.cacheWriteTokens,
+      toolMs: stats.toolMs + (countedDuration ? next.toolMs : 0),
+      durationMs: stats.durationMs + (countedDuration ? next.durationMs : 0),
       outputSpeed: null,
       cacheRate: null,
     }
@@ -115,7 +136,7 @@ export function conversationUsage(conversation: readonly ConversationItem[]): Us
       stats.outputTokens > 0 && stats.durationMs > 0
         ? stats.outputTokens / (Math.max(1, stats.durationMs - stats.toolMs) / 1000)
         : null,
-    cacheRate: stats.inputTokens > 0 ? stats.cacheReadTokens / stats.inputTokens : null,
+    cacheRate: cacheHitRate(stats.inputTokens, stats.cacheReadTokens, stats.cacheWriteTokens),
   }
 }
 

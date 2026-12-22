@@ -39,15 +39,19 @@ export function noticeFromEvent(type: string, rawData: unknown): ChatNotice | nu
       detail: str(data, 'text') || undefined,
     }
   }
+  // 上下文压缩是模型侧内部过程，不进入对话流；仅保留失败提示，避免刷屏与误解。
   if (type === 'compaction/start') {
-    return { kind: 'compaction', status: 'running', title: '正在压缩上下文' }
+    return null
   }
   if (type === 'compaction/end') {
     const error = asRecord(data.error)
+    if (Object.keys(error).length === 0) {
+      return null
+    }
     return {
       kind: 'compaction',
-      status: Object.keys(error).length > 0 ? 'error' : 'done',
-      title: Object.keys(error).length > 0 ? '上下文压缩失败' : '上下文已压缩',
+      status: 'error',
+      title: '上下文压缩失败',
       detail: str(error, 'message') || undefined,
     }
   }

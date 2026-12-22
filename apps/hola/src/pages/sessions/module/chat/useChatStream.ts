@@ -25,6 +25,7 @@ import type {
 import type { PermissionPresetId } from '@common/config/permissions'
 import type { AttachmentDraft } from '@pages/sessions/interface/types'
 import { finishStreaming } from '@pages/sessions/lib/chat-stream'
+import { isNearBottom, isProgrammaticScroll } from '@pages/sessions/lib/chat-scroll'
 import { normalizeEditText } from '@pages/sessions/lib/message-edit'
 import { createSteeringQueue } from '@pages/sessions/lib/steering-queue'
 import { applyChatFrame } from '@pages/sessions/module/chat/chat-frame'
@@ -115,6 +116,7 @@ export function useChatStream(options: {
   const scrollRef = useRef<HTMLDivElement>(null)
   const messageSeq = useRef(0)
   const stickRef = useRef(true)
+  const expectedScrollTopRef = useRef<number | null>(null)
   const [atBottom, setAtBottom] = useState(true)
   const [failedPrompt, setFailedPrompt] = useState<string | null>(null)
   const selectedIdRef = useRef(selectedId)
@@ -129,6 +131,7 @@ export function useChatStream(options: {
     const node = scrollRef.current
     if (node === null) return
     node.scrollTop = node.scrollHeight
+    expectedScrollTopRef.current = node.scrollTop
     stickRef.current = true
     setAtBottom(true)
   }, [])
@@ -136,8 +139,16 @@ export function useChatStream(options: {
   const onScroll = useCallback(() => {
     const node = scrollRef.current
     if (node === null) return
+    const expected = expectedScrollTopRef.current
+    expectedScrollTopRef.current = null
+    // 自动贴底触发的 scroll 事件可能在内容继续长高后才到达，不能把它误判成用户上滚。
+    if (isProgrammaticScroll(node.scrollTop, expected)) {
+      stickRef.current = true
+      setAtBottom(true)
+      return
+    }
     // 距底部 64px 内视为跟随尾部，避免流式输出时把正在阅读的历史顶走。
-    const near = node.scrollHeight - node.scrollTop - node.clientHeight < 64
+    const near = isNearBottom(node)
     stickRef.current = near
     setAtBottom(near)
     // 滚到顶部附近自动拉取更早历史；进行中的请求由 loadOlder 内部去重。
@@ -153,12 +164,47 @@ export function useChatStream(options: {
     if (anchor !== null) {
       scrollAnchorRef.current = null
       node.scrollTop = anchor.top + (node.scrollHeight - anchor.height)
+      expectedScrollTopRef.current = null
       return
     }
     if (stickRef.current) {
       node.scrollTop = node.scrollHeight
+      expectedScrollTopRef.current = node.scrollTop
+      setAtBottom(true)
     }
   }, [live, messages, streaming])
+
+  // 桌面端窗口缩放、输入区增高或消息内容异步撑高时不产生 scroll 事件，
+  // 用 ResizeObserver 在仍跟随尾部时重新贴底，避免最新输出被输入区遮住。
+  useEffect(() => {
+    const node = scrollRef.current
+    if (node === null || typeof ResizeObserver === 'undefined') return undefined
+    const follow = (): void => {
+      if (stickRef.current) scrollToBottom()
+    }
+    const viewportObserver = new ResizeObserver(follow)
+    viewportObserver.observe(node)
+    const contentObserver = new ResizeObserver(follow)
+    let observedContent: Element | null = null
+    const observeContent = (): void => {
+      const content = node.firstElementChild
+      if (content === observedContent) return
+      if (observedContent !== null) contentObserver.unobserve(observedContent)
+      observedContent = content
+      if (content !== null) contentObserver.observe(content)
+    }
+    observeContent()
+    const mutations = new MutationObserver(() => {
+      observeContent()
+      follow()
+    })
+    mutations.observe(node, { childList: true })
+    return () => {
+      viewportObserver.disconnect()
+      contentObserver.disconnect()
+      mutations.disconnect()
+    }
+  }, [scrollToBottom])
 
   const loadHistory = useCallback(
     async (id: string): Promise<void> => {

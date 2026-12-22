@@ -10,6 +10,7 @@
 import type { ReactElement } from 'react'
 
 import { Checkbox } from '@widget/ui/checkbox'
+import { cx } from '@widget/lib/cx'
 import type { PermissionItem } from '@widget/api/interface/roles'
 import styles from '@pages/permissions/components/RolePermissionPicker.module.css'
 
@@ -31,7 +32,10 @@ export function RolePermissionPicker(props: {
   return (
     <div className={styles.grid}>
       {props.permissions.map((permission) => (
-        <label key={permission.code} className={styles.row}>
+        <label
+          key={permission.code}
+          className={cx(styles.row, props.disabled && styles.rowDisabled)}
+        >
           <Checkbox
             className={styles.checkbox}
             checked={props.selected.includes(permission.code)}

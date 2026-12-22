@@ -9,7 +9,7 @@
 
 .grid {
   display: grid;
-  max-height: 240px;
+  height: 240px;
   gap: var(--sp-1-5);
   overflow-y: auto;
   border: 1px solid var(--c-border);
@@ -29,6 +29,11 @@
   align-items: flex-start;
   gap: var(--sp-2);
   font-size: var(--fs-sm);
+}
+
+.rowDisabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .checkbox {

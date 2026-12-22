@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { SessionEvent } from '../../../widgets/api/interface/sessions'
-import { formatDurationMs } from '../../../widgets/lib/format'
+import type { SessionEvent } from '@widget/api/interface/sessions'
+import { formatDurationMs } from '@widget/lib/format'
 
 /** 轨迹记录类型：与 Harness 的账本语义对齐，但不依赖其内部节点。 */
 export type TrajectoryKind = 'user' | 'reasoning' | 'assistant' | 'tool' | 'stop'

@@ -29,6 +29,7 @@
   top: 50%;
   z-index: var(--z-overlay);
   display: grid;
+  align-content: start;
   width: calc(100% - 32px);
   max-width: 512px;
   transform: translate(-50%, -50%);

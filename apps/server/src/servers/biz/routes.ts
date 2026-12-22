@@ -14,6 +14,7 @@ import { accountRoutes } from '@biz/hola/auth/account.routes.js'
 import { authRoutes } from '@biz/hola/auth/auth.routes.js'
 import { automationRoutes } from '@biz/hola/openbot/automations.routes.js'
 import { assetRoutes } from '@biz/hola/openbot/assets.routes.js'
+import { fsRoutes } from '@biz/hola/openbot/fs.routes.js'
 import { harnessRoutes } from '@biz/hola/openbot/harness.routes.js'
 import { projectRoutes } from '@biz/hola/openbot/projects.routes.js'
 import { providerRoutes } from '@biz/hola/openbot/providers.routes.js'
@@ -41,6 +42,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await mountRouteGroup(app, API_ROUTES.auth, authRoutes)
   await mountRouteGroup(app, API_ROUTES.account, accountRoutes)
   await mountRouteGroup(app, API_ROUTES.sessions, sessionRoutes)
+  await mountRouteGroup(app, API_ROUTES.fs, fsRoutes)
   await mountRouteGroup(app, API_ROUTES.assets, assetRoutes)
   await mountRouteGroup(app, API_ROUTES.projects, projectRoutes)
   await mountRouteGroup(app, API_ROUTES.providers, providerRoutes)

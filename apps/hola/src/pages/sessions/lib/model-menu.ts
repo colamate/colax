@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ModelChoice } from '../components/Composer'
-import { formatContextWindow } from './provider-models'
+import type { ModelChoice } from '@pages/sessions/components/Composer'
+import { formatContextWindow } from '@pages/sessions/lib/provider-models'
 
 /** 推理等级选项；空值表示跟随模型默认。 */
 export const REASONING_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [

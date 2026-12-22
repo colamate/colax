@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ChatMessage, ChatTool } from '../api/interface/sessions'
+import type { ChatMessage, ChatTool } from '@widget/api/interface/sessions'
 
 /** 工具分类：决定过程组的汇总文案与行图标。 */
 export type ToolCategory =
@@ -376,6 +376,10 @@ export function buildConversation(
 
   for (const message of messages) {
     if (message.role === 'notice') {
+      // 历史里旧的压缩成功/进行中卡片不再回放，只保留压缩失败提示。
+      if (message.notice?.kind === 'compaction' && message.notice.status !== 'error') {
+        continue
+      }
       if (turn === null) {
         turn = {
           key: `turn-${message.id}`,

@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { readSessionIdFromSearch, sessionUrl } from './session-link'
+import { readSessionIdFromSearch, sessionUrl } from '@widget/lib/session-link'
 
 describe('session link', () => {
   it('reads and trims the session_id parameter', () => {

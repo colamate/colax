@@ -7,6 +7,11 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+.content {
+  height: min(640px, 85vh);
+  overflow-y: auto;
+}
+
 .form {
   display: flex;
   flex-direction: column;

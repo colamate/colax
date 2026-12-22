@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ProviderItem, ProviderKindMeta } from '../../../widgets/api/interface/providers'
+import type { ProviderItem, ProviderKindMeta } from '@widget/api/interface/providers'
 
 /** 类型选择器的后备常量：服务端 `/kinds` 不可用时使用。 */
 export const FALLBACK_KINDS: readonly ProviderKindMeta[] = [

@@ -8,11 +8,14 @@
  */
 
 .content {
+  height: min(520px, 85vh);
   width: min(calc(var(--content-w) * 0.7), 92vw);
+  overflow-y: auto;
 }
 
 .body {
   display: flex;
+  min-height: 300px;
   flex-direction: column;
   gap: var(--sp-3);
 }

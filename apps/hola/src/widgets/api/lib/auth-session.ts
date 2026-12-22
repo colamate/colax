@@ -7,9 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { AUTH_COOKIE_MAX_AGE_SECONDS, SESSION_KEY } from '../../../common/config/session'
-import { platform } from '../../platform'
-import type { AuthState } from '../interface/auth'
+import { AUTH_COOKIE_MAX_AGE_SECONDS, SESSION_KEY } from '@common/config/session'
+import { platform } from '@widget/platform'
+import type { AuthState } from '@widget/api/interface/auth'
 
 const COOKIE_NAME = 'colax.auth.v1'
 

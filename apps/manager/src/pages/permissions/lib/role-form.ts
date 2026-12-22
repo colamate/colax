@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { RoleDraft } from '../../../widgets/api/interface/roles'
-import type { RoleFormValues } from '../interface/types'
+import type { RoleDraft } from '@widget/api/interface/roles'
+import type { RoleFormValues } from '@pages/permissions/interface/types'
 
 /** 新建角色的空表单。 */
 export const EMPTY_ROLE: RoleFormValues = {

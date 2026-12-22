@@ -11,6 +11,7 @@ import { assetsApi } from '@widget/api/endpoints/assets'
 import { authApi } from '@widget/api/endpoints/auth'
 import { automationsApi } from '@widget/api/endpoints/automations'
 import { chatApi } from '@widget/api/endpoints/chat'
+import { fsApi } from '@widget/api/endpoints/fs'
 import { harnessApi } from '@widget/api/endpoints/harness'
 import { healthApi } from '@widget/api/endpoints/health'
 import { hostApi } from '@widget/api/endpoints/host'
@@ -28,6 +29,7 @@ import { workspaceApi } from '@widget/api/endpoints/workspace'
 export const api = {
   ...authApi,
   ...sessionsApi,
+  ...fsApi,
   ...hostApi,
   ...chatApi,
   ...projectsApi,

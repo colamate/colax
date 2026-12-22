@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ProviderItem } from '../api/interface/providers'
+import type { ProviderItem } from '@widget/api/interface/providers'
 
 const PROVIDER_KIND_LABELS: Record<string, string> = {
   openai: 'OpenAI',

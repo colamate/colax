@@ -169,7 +169,7 @@
 /* 表单：弹窗比设置抽屉更小，避免盖住设置上下文。 */
 .formContent {
   display: flex;
-  max-height: min(600px, 82vh);
+  height: min(600px, 82vh);
   max-width: 640px;
   flex-direction: column;
   gap: 0;

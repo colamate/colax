@@ -12,8 +12,8 @@ import type {
   FoldedReplies,
   Preferences,
   TranscriptViewMode,
-} from '../../../common/config/preferences'
-import type { AssistantTurn, TurnOutcome } from '../../../widgets/lib/chat-turns'
+} from '@common/config/preferences'
+import type { AssistantTurn, TurnOutcome } from '@widget/lib/chat-turns'
 
 /** 对话展示策略：由外观偏好的三个字段组合而成。 */
 export interface ChatPresentation {

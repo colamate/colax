@@ -7,11 +7,11 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { platform } from '../../platform'
-import type { AuthState, AuthTokens } from '../interface/auth'
-import type { ChatFrame } from '../interface/sessions'
-import { clearAuth, notifyAuthExpired, readAuth, writeAuth } from './auth-session'
-import { ApiError, raw } from './http'
+import { platform } from '@widget/platform'
+import type { AuthState, AuthTokens } from '@widget/api/interface/auth'
+import type { ChatFrame } from '@widget/api/interface/sessions'
+import { clearAuth, notifyAuthExpired, readAuth, writeAuth } from '@widget/api/lib/auth-session'
+import { ApiError, raw } from '@widget/api/lib/http'
 
 let refreshing: Promise<AuthState | undefined> | undefined
 

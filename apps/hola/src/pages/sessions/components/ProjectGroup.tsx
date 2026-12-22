@@ -10,6 +10,7 @@
 import { useState, type ReactElement } from 'react'
 
 import {
+  ChevronRight,
   Folder,
   FolderOpen,
   MessageSquarePlus,
@@ -17,7 +18,6 @@ import {
   Pencil,
   Settings,
   Trash2,
-  TriangleRight,
 } from 'lucide-react'
 
 import { Button } from '@widget/ui/button'
@@ -99,7 +99,7 @@ export function ProjectGroup(props: {
                 )}
               </span>
               <span className={styles.chevron}>
-                <TriangleRight className={cx(styles.arrow, !props.collapsed && styles.arrowOpen)} />
+                <ChevronRight className={cx(styles.arrow, !props.collapsed && styles.arrowOpen)} />
               </span>
               <span className={styles.label}>{props.label}</span>
             </button>

@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ManagerDraft } from '../../../widgets/api/interface/managers'
-import type { ManagerFormValues } from '../interface/types'
+import type { ManagerDraft } from '@widget/api/interface/managers'
+import type { ManagerFormValues } from '@pages/permissions/interface/types'
 
 /** 新建管理员的空表单。 */
 export const EMPTY_MANAGER: ManagerFormValues = {

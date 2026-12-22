@@ -27,6 +27,7 @@ const siderCss = readFileSync(join(COMPONENTS, 'LeftSider.module.css'), 'utf8')
 const sessionCss = readFileSync(join(COMPONENTS, 'SessionRow.module.css'), 'utf8')
 const sessionTsx = readFileSync(join(COMPONENTS, 'SessionRow.tsx'), 'utf8')
 const accountCss = readFileSync(join(COMPONENTS, 'SidebarAccountMenu.module.css'), 'utf8')
+const projectGroupTsx = readFileSync(join(COMPONENTS, 'ProjectGroup.tsx'), 'utf8')
 
 describe('侧栏复合行悬停', () => {
   it('工作区行由行容器提供整块底色，悬停才显示更多与新会话', () => {
@@ -54,6 +55,20 @@ describe('侧栏复合行悬停', () => {
       /\.trigger:hover,\s*\.trigger:focus-visible\s*\{[^}]*background:\s*var\(--c-hover\)/s,
     )
     expect(siderCss).not.toMatch(/\.settingsButton/)
+  })
+
+  it('搜索输入框聚焦不出现强调色描边', () => {
+    expect(siderCss).toMatch(
+      /\.searchInput:focus,\s*\.searchInput:focus-visible\s*\{[^}]*outline:\s*none/s,
+    )
+    expect(siderCss).toMatch(/\.search:focus-within\s*\{[^}]*border-color:\s*var\(--c-border\)/s)
+    expect(siderCss).not.toMatch(/\.search:focus-within\s*\{[^}]*--c-border-strong/s)
+  })
+
+  it('工作区悬停展开图标使用 ChevronRight 而不是空心三角', () => {
+    expect(projectGroupTsx).toContain('import {')
+    expect(projectGroupTsx).toContain('ChevronRight')
+    expect(projectGroupTsx).not.toContain('TriangleRight')
   })
 
   it('侧栏新会话按钮与搜索区使用对齐后的几何令牌', () => {

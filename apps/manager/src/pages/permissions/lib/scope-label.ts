@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { RoleItem } from '../../../widgets/api/interface/roles'
+import type { RoleItem } from '@widget/api/interface/roles'
 
 /**
  * 角色范围的展示文案。

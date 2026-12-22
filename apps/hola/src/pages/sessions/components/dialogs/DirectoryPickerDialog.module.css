@@ -1,0 +1,111 @@
+/**
+ * @name DirectoryPickerDialog.module.css
+ * @description 目录选择弹窗：顶部路径工具栏、可滚动子目录列表与底部确认区。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/* 固定弹窗高度，目录内容多少只影响列表内部滚动，弹窗本身不跳动。 */
+.content {
+  display: flex;
+  height: min(560px, 85vh);
+  max-width: 560px;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.path {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-sunken);
+  padding: var(--sp-1-5) var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loading {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.loading svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.list {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-0);
+  overflow-y: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  padding: var(--sp-1);
+}
+
+.item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--sp-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1-5) var(--sp-2);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
+  text-align: left;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.item:hover,
+.item:focus-visible {
+  background: var(--c-hover);
+}
+
+.item svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+.itemName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.center {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-8);
+}
+
+.empty {
+  padding: var(--sp-8) var(--sp-3);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-3);
+}

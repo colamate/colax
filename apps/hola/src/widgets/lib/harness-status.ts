@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { HarnessStatus } from '../api/interface/harness'
+import type { HarnessStatus } from '@widget/api/interface/harness'
 
 /**
  * 把 Harness 聚合状态翻译成资产页可直接展示的一行文案。

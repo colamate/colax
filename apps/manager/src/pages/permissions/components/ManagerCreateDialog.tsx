@@ -54,7 +54,7 @@ export function ManagerCreateDialog(props: {
 
   return (
     <Dialog open={props.open} onOpenChange={(open) => (open ? null : props.onClose())}>
-      <DialogContent>
+      <DialogContent className={styles.content}>
         <DialogHeader>
           <DialogTitle>新建管理员</DialogTitle>
           <DialogDescription>管理端账号与 Hola 产品账号不互通。</DialogDescription>

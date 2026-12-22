@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { ApiError } from '../api/lib/http'
+import { ApiError } from '@widget/api/lib/http'
 
 /** 用户可见文案里绝不能出现的内部实现词。 */
 const INTERNAL_TOKENS = [

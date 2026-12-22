@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ModelChoice } from '../components/Composer'
-import type { ModelModality, ProviderItem } from '../../../widgets/api/interface/providers'
+import type { ModelChoice } from '@pages/sessions/components/Composer'
+import type { ModelModality, ProviderItem } from '@widget/api/interface/providers'
 
 /** 允许写入 patch 的 compat 开关，与服务端 `ProviderCompatSchema` 对齐。 */
 export const COMPAT_KEYS = ['maxTokensField', 'supportsDeveloperRole', 'thinkingFormat'] as const

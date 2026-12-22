@@ -55,6 +55,7 @@ export function RoleFormDialog(props: {
   onClose: () => void
 }): ReactElement {
   const { form, onFormChange } = props
+  const readOnly = props.editing?.builtIn === true
 
   return (
     <Dialog
@@ -88,6 +89,7 @@ export function RoleFormDialog(props: {
               <Input
                 id="role-name"
                 value={form.name}
+                disabled={readOnly}
                 onChange={(event) => onFormChange({ ...form, name: event.target.value })}
                 autoComplete="off"
               />
@@ -98,6 +100,7 @@ export function RoleFormDialog(props: {
             <Input
               id="role-description"
               value={form.description}
+              disabled={readOnly}
               onChange={(event) => onFormChange({ ...form, description: event.target.value })}
               autoComplete="off"
             />
@@ -108,7 +111,7 @@ export function RoleFormDialog(props: {
               value={form.scope}
               onValueChange={(value: RoleItem['scope']) => onFormChange({ ...form, scope: value })}
             >
-              <SelectTrigger>
+              <SelectTrigger disabled={readOnly}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -123,7 +126,7 @@ export function RoleFormDialog(props: {
             <RolePermissionPicker
               permissions={props.permissions}
               selected={form.permissionCodes}
-              disabled={props.editing?.builtIn === true}
+              disabled={readOnly}
               onChange={(permissionCodes) => onFormChange({ ...form, permissionCodes })}
             />
           </div>
@@ -132,7 +135,7 @@ export function RoleFormDialog(props: {
             <Button type="button" variant="outline" onClick={props.onClose}>
               取消
             </Button>
-            <Button type="submit" disabled={props.busy}>
+            <Button type="submit" disabled={props.busy || readOnly}>
               保存
             </Button>
           </DialogFooter>

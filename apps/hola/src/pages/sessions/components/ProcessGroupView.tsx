@@ -11,6 +11,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { ReactElement } from 'react'
 
 import { toolSummary, type ProcessGroup, type ProcessRow } from '@widget/lib/chat-turns'
+import { cx } from '@widget/lib/cx'
 import { CategoryIcon } from '@pages/sessions/components/ChatMessageIcons'
 import styles from '@pages/sessions/components/ProcessRows.module.css'
 import { ProcessRowView } from '@pages/sessions/components/ProcessRowView'
@@ -59,19 +60,24 @@ export function ProcessGroupView(props: {
           {props.open ? <ChevronDown /> : <ChevronRight />}
         </span>
       </button>
-      {props.open && (
-        <div className={styles.groupBody}>
-          {props.group.rows.map((row) => (
-            <ProcessRowView
-              key={row.key}
-              row={row}
-              open={props.rowOpen(row.key)}
-              onToggle={() => props.onToggleRow(row)}
-              onOpenFile={props.onOpenFile}
-            />
-          ))}
+      <div
+        className={cx(styles.groupReveal, props.open && styles.groupRevealOpen)}
+        aria-hidden={!props.open}
+      >
+        <div className={styles.groupRevealInner}>
+          <div className={styles.groupBody}>
+            {props.group.rows.map((row) => (
+              <ProcessRowView
+                key={row.key}
+                row={row}
+                open={props.rowOpen(row.key)}
+                onToggle={() => props.onToggleRow(row)}
+                onOpenFile={props.onOpenFile}
+              />
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

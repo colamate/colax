@@ -8,9 +8,9 @@
  */
 
 import type { CommandContribution } from '@/widgets/plugins'
-import { PERMISSION_PRESETS } from '../../../common/config/permissions'
-import type { ModelChoice } from '../components/Composer'
-import type { ModelSelection } from '../interface/types'
+import { PERMISSION_PRESETS } from '@common/config/permissions'
+import type { ModelChoice } from '@pages/sessions/components/Composer'
+import type { ModelSelection } from '@pages/sessions/interface/types'
 
 export { PERMISSION_PRESETS }
 

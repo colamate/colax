@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { groupSessions } from './session-groups'
+import { groupSessions } from '@widget/lib/session-groups'
 
 const projects = [
   { id: 'p1', name: '项目一', path: '/tmp/one' },

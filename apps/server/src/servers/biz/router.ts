@@ -142,6 +142,9 @@ export const API_ROUTES = {
     sessionLive: '/sessions/:id/live',
     sessionRegenerate: '/sessions/:id/regenerate',
   }),
+  fs: defineRouteGroup('/openbot/fs', {
+    directories: '/directories',
+  }),
   assets: defineRouteGroup('/openbot/assets', {
     skills: '/skills',
     skill: '/skills/:id',

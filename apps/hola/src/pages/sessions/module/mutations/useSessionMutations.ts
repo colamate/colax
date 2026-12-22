@@ -18,6 +18,7 @@ import type { ProjectItem } from '@widget/api/interface/projects'
 import type { PendingConfirm, ProjectValues, SettingsTab } from '@pages/sessions/interface/types'
 import type { useSessionData } from '@pages/sessions/module/data/useSessionData'
 import type { useSessionChat } from '@pages/sessions/module/chat/useSessionChat'
+import { shouldResetConversationForSelection } from '@pages/sessions/lib/session-selection'
 
 type SessionData = ReturnType<typeof useSessionData>
 type SessionChat = ReturnType<typeof useSessionChat>
@@ -109,8 +110,12 @@ export function useSessionMutations(options: {
       data.toggleCheck(id)
       return
     }
-    data.setSelectedId(id)
-    chat.resetForSelect()
+    // 重复点击当前会话时不要清空聊天区，否则 selectedId 未变化不会重新拉取历史，
+    // 界面会退化成欢迎页。
+    if (shouldResetConversationForSelection(data.selectedId, id)) {
+      data.setSelectedId(id)
+      chat.resetForSelect()
+    }
     data.setSidebarOpen(false)
   }
 

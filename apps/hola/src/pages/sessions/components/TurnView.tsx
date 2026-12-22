@@ -176,29 +176,36 @@ export function TurnView(props: {
         </div>
       )}
 
-      {turnOpen &&
-        processVisible &&
-        groups.map((part) => (
-          <ProcessGroupView
-            key={part.group.key}
-            group={part.group}
-            open={groupOverrides[part.group.key] ?? groupFallback}
-            rowOpen={(key) => rowOverrides[key] ?? false}
-            onToggle={() =>
-              setGroupOverrides((current) => ({
-                ...current,
-                [part.group.key]: !(current[part.group.key] ?? groupFallback),
-              }))
-            }
-            onToggleRow={(row: ProcessRow) =>
-              setRowOverrides((current) => ({
-                ...current,
-                [row.key]: !(current[row.key] ?? false),
-              }))
-            }
-            onOpenFile={props.onOpenFile}
-          />
-        ))}
+      {processVisible && groups.length > 0 && (
+        <div
+          className={cx(styles.turnCollapse, turnOpen && styles.turnCollapseOpen)}
+          aria-hidden={!turnOpen}
+        >
+          <div className={styles.turnCollapseInner}>
+            {groups.map((part) => (
+              <ProcessGroupView
+                key={part.group.key}
+                group={part.group}
+                open={groupOverrides[part.group.key] ?? groupFallback}
+                rowOpen={(key) => rowOverrides[key] ?? false}
+                onToggle={() =>
+                  setGroupOverrides((current) => ({
+                    ...current,
+                    [part.group.key]: !(current[part.group.key] ?? groupFallback),
+                  }))
+                }
+                onToggleRow={(row: ProcessRow) =>
+                  setRowOverrides((current) => ({
+                    ...current,
+                    [row.key]: !(current[row.key] ?? false),
+                  }))
+                }
+                onOpenFile={props.onOpenFile}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {notices.map((part) => {
         const notice = part.message.notice

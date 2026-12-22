@@ -23,7 +23,6 @@
   align-items: center;
   border-bottom: 1px solid var(--c-border);
   padding-bottom: var(--sp-2);
-  animation: fade-in var(--dur) var(--ease) both;
 }
 
 .turnToggle {
@@ -41,6 +40,44 @@
 
 .turnToggle:hover {
   color: var(--c-fg-2);
+}
+
+/* 折叠头只做展开/收起动画，不能继承全局按钮按压缩放，否则会闪缩。 */
+.turnToggle.turnToggle:active:not(:disabled) {
+  animation: none;
+}
+
+.turnCollapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: calc(-1 * var(--sp-3));
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur) var(--ease),
+    margin-top var(--dur) var(--ease),
+    opacity var(--dur-fast) var(--ease),
+    visibility 0s linear var(--dur);
+}
+
+.turnCollapseOpen {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur) var(--ease),
+    margin-top var(--dur) var(--ease),
+    opacity var(--dur-fast) var(--ease),
+    visibility 0s;
+}
+
+.turnCollapseInner {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--sp-3);
+  overflow: hidden;
 }
 
 .turnState {
@@ -97,6 +134,39 @@
 .groupHead:hover {
   background: var(--c-hover);
   color: var(--c-fg-2);
+}
+
+.groupHead.groupHead:active:not(:disabled) {
+  animation: none;
+}
+
+.groupReveal,
+.processBodyReveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--dur) var(--ease),
+    opacity var(--dur-fast) var(--ease),
+    visibility 0s linear var(--dur);
+}
+
+.groupRevealOpen,
+.processBodyRevealOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--dur) var(--ease),
+    opacity var(--dur-fast) var(--ease),
+    visibility 0s;
+}
+
+.groupRevealInner,
+.processBodyRevealInner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .groupIcon {
@@ -175,6 +245,10 @@
 .processRow:hover {
   background: var(--c-hover);
   color: var(--c-fg-2);
+}
+
+.processRow.processRow:active:not(:disabled) {
+  animation: none;
 }
 
 .processIcon {
@@ -431,7 +505,6 @@
   gap: var(--sp-2);
   font-size: var(--fs-md);
   color: var(--c-fg-3);
-  animation: fade-in var(--dur) var(--ease) both;
 }
 
 .metaButton {

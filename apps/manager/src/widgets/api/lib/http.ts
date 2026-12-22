@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { apiBase } from '../../../common/config/api'
-import type { ErrorBody } from '../interface/common'
+import { apiBase } from '@common/config/api'
+import type { ErrorBody } from '@widget/api/interface/common'
 
 /** 统一 API 错误：携带稳定错误码与 HTTP 状态，供调用方区分网络/鉴权/业务失败。 */
 export class ApiError extends Error {

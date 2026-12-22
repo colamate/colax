@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest'
 
-import type { ChatMessage } from '../api/interface/sessions'
+import type { ChatMessage } from '@widget/api/interface/sessions'
 import {
   buildConversation,
   categorizeTool,
@@ -19,7 +19,7 @@ import {
   toolSummary,
   turnOutcome,
   turnText,
-} from './chat-turns'
+} from '@widget/lib/chat-turns'
 
 function message(
   id: number,
@@ -99,6 +99,34 @@ describe('buildConversation', () => {
       'reply',
     ])
     expect(turnText(turn.turn)).toBe('第一步完成\n\n全部完成')
+  })
+
+  it('过滤历史里的压缩上下文成功卡片，只保留失败提示', () => {
+    const compaction = (id: number, status: 'running' | 'done' | 'error') => ({
+      ...message(id, 'notice', '压缩'),
+      notice: {
+        kind: 'compaction',
+        status,
+        title: status === 'error' ? '上下文压缩失败' : '正在压缩上下文',
+      },
+    })
+    const items = buildConversation(
+      [
+        message(1, 'user', '今天天气'),
+        compaction(2, 'running'),
+        compaction(3, 'done'),
+        compaction(4, 'running'),
+        compaction(5, 'done'),
+        compaction(6, 'error'),
+        message(7, 'assistant', '回复'),
+      ],
+      false,
+    )
+    const turn = items[0]
+    if (turn?.kind !== 'turn') throw new Error('应为轮次')
+    const notices = turn.turn.parts.filter((part) => part.kind === 'notice')
+    expect(notices).toHaveLength(1)
+    expect(notices[0]?.kind === 'notice' && notices[0].message.notice?.status).toBe('error')
   })
 
   it('停止标记挂到当前轮次而不是独立气泡', () => {

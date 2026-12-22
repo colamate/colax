@@ -8,7 +8,9 @@
  */
 
 .content {
+  height: min(620px, 85vh);
   width: min(calc(var(--content-w) * 0.78), 92vw);
+  overflow-y: auto;
 }
 
 .body {
@@ -24,15 +26,16 @@
 
 .loading {
   display: flex;
+  height: 360px;
   align-items: center;
+  justify-content: center;
   gap: var(--sp-2);
-  padding: var(--sp-6) 0;
   font-size: var(--fs-sm);
   color: var(--c-fg-2);
 }
 
 .preview {
-  max-height: 360px;
+  height: 360px;
   margin: 0;
   overflow: auto;
   border: 1px solid var(--c-border);
@@ -48,6 +51,9 @@
 }
 
 .error {
+  display: flex;
+  height: 360px;
+  align-items: center;
   font-size: var(--fs-base);
   color: var(--c-danger);
 }

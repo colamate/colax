@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { TrajectoryKind, TrajectoryModel, TrajectoryRecord } from './trajectory'
+import type { TrajectoryKind, TrajectoryModel, TrajectoryRecord } from '@pages/sessions/lib/trajectory'
 
 /** 时间线布局：按操作顺序等宽，或按实际耗时压缩空闲。 */
 export type TrajectoryTimelineMode = 'sequence' | 'duration'

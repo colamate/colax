@@ -130,6 +130,15 @@ describe('UI 令牌守卫', () => {
     expect(holaCss).not.toContain('data-manager-theme')
   })
 
+  it('所有禁用的输入控件与按钮统一置灰', () => {
+    for (const app of ['hola', 'manager']) {
+      const base = readFileSync(join(APPS_ROOT, `${app}/src/common/styles/base.css`), 'utf8')
+      expect(base).toMatch(
+        /button:disabled,\s*input:disabled,\s*textarea:disabled,\s*select:disabled\s*\{[^}]*opacity:\s*0\.5/s,
+      )
+    }
+  })
+
   it('按钮具备统一按下动画', () => {
     for (const app of ['hola', 'manager']) {
       const base = readFileSync(join(APPS_ROOT, `${app}/src/common/styles/base.css`), 'utf8')

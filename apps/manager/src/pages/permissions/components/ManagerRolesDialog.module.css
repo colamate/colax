@@ -1,0 +1,13 @@
+/**
+ * @name ManagerRolesDialog.module.css
+ * @description Manager 设置角色弹窗：固定高度避免角色数量影响弹窗尺寸。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.content {
+  height: min(560px, 85vh);
+  overflow-y: auto;
+}

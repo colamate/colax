@@ -11,7 +11,7 @@ import type {
   ChatLiveSnapshot,
   ChatMessage,
   ChatUsage,
-} from '../../../widgets/api/interface/sessions'
+} from '@widget/api/interface/sessions'
 
 export type StreamRole = 'assistant' | 'reasoning'
 

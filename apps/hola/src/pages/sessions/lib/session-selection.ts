@@ -25,6 +25,20 @@ export interface SessionSelectionInput {
  * @param input 当前选择、列表与草稿态
  * @returns 下一次选中的会话 id；无会话时为 null
  */
+/**
+ * 点击会话行时是否需要重置聊天区：重复点击当前会话不得清空已加载消息。
+ *
+ * @param currentId 当前选中的会话 id
+ * @param nextId 即将选中的会话 id
+ * @returns 目标与当前不同时返回 true
+ */
+export function shouldResetConversationForSelection(
+  currentId: string | null,
+  nextId: string,
+): boolean {
+  return currentId !== nextId
+}
+
 export function resolveLoadedSelectedId(input: SessionSelectionInput): string | null {
   const { current, sessionIds, remembered, draftNewChat, createdSessionId } = input
   if (

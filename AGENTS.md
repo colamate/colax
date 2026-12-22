@@ -127,8 +127,8 @@ pnpm build
   `HOLA_AUTO_TITLE=false` 可关闭；仅覆盖首句自动标题，不覆盖手动重命名。
   用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
   `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
-- v0.28.0 起对话交互补齐：输入区 `/` 斜杠命令补全与 `session/query` 路由、command/compaction/approval/subagent
-  语义 notice 卡片、顶层 `subagent.started` / `subagent.finished` 活动徽标、zh/en 基础 i18n 与语言偏好、
+- v0.28.0 起对话交互补齐：输入区 `/` 斜杠命令补全与 `session/query` 路由、command/approval/subagent
+  语义 notice 卡片（上下文压缩过程不进入对话流，仅失败时提示）、顶层 `subagent.started` / `subagent.finished` 活动徽标、zh/en 基础 i18n 与语言偏好、
   本地 steering 队列，以及消息右键复制/引用；设置抽屉新增「对话能力」分区说明命令与审批策略。
 - v0.29.0 起前端具备客户端插件内核：`widgets/plugins` 提供类型化贡献点、注册表与 React hook，
   `pages/sessions/plugins/` 注册侧栏面板、会话行菜单、设置分区、斜杠命令与消息右键菜单；

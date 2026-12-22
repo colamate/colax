@@ -102,6 +102,27 @@ describe('会话主区对齐 Harness conversation.session', () => {
     expect(composerCss).toMatch(/\.send\s*\{[^}]*width:\s*var\(--ctrl-h-sm\)/s)
   })
 
+  it('轮次头与过程组点击使用展开收起动画，不继承按钮按压缩放', () => {
+    expect(processCss).toMatch(
+      /\.turnToggle\.turnToggle:active:not\(:disabled\)\s*\{[^}]*animation:\s*none/s,
+    )
+    expect(processCss).toMatch(
+      /\.groupHead\.groupHead:active:not\(:disabled\)\s*\{[^}]*animation:\s*none/s,
+    )
+    expect(processCss).toMatch(/\.turnCollapse\s*\{[^}]*grid-template-rows:\s*0fr/s)
+    expect(processCss).toMatch(/\.turnCollapseOpen\s*\{[^}]*grid-template-rows:\s*1fr/s)
+    expect(processCss).toMatch(
+      /\.groupReveal,\s*\.processBodyReveal\s*\{[^}]*grid-template-rows:\s*0fr/s,
+    )
+    expect(processCss).toMatch(
+      /\.groupRevealOpen,\s*\.processBodyRevealOpen\s*\{[^}]*grid-template-rows:\s*1fr/s,
+    )
+    expect(turnViewTsx).toContain('styles.turnCollapse')
+    expect(readFileSync(join(COMPONENTS, 'ProcessGroupView.tsx'), 'utf8')).toContain(
+      'styles.groupReveal',
+    )
+  })
+
   it('运行中只保留一个稳定状态，过程进度不重复播报', () => {
     // 轮次未完成时不显示过程头、耗时页脚与工具计数，避免与尾部状态互相覆盖。
     expect(turnViewTsx).toMatch(/const showHead\s*=\s*turn\.completed &&/s)

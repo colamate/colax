@@ -254,7 +254,7 @@ export function Users(props: { token: string }): ReactElement {
           if (!open) setEditing(null)
         }}
       >
-        <DialogContent>
+        <DialogContent className={styles.dialogContent}>
           <DialogHeader>
             <DialogTitle>
               {editing === null ? '设置角色' : `设置角色 · ${editing.displayName}`}

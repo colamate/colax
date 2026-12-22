@@ -9,7 +9,8 @@
 
 .list {
   display: grid;
-  max-height: 288px;
+  height: 288px;
+  align-content: start;
   gap: var(--sp-1-5);
   overflow-y: auto;
   border: 1px solid var(--c-border);

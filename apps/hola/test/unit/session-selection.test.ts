@@ -9,7 +9,10 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { resolveLoadedSelectedId } from '@pages/sessions/lib/session-selection'
+import {
+  resolveLoadedSelectedId,
+  shouldResetConversationForSelection,
+} from '@pages/sessions/lib/session-selection'
 
 describe('会话列表刷新后的选中态', () => {
   it('新建会话草稿态在列表刷新时保持 null，不被首条会话劫持', () => {
@@ -61,6 +64,12 @@ describe('会话列表刷新后的选中态', () => {
         createdSessionId: null,
       }),
     ).toBeNull()
+  })
+
+  it('重复点击当前会话不重置聊天区，切换会话才重置', () => {
+    expect(shouldResetConversationForSelection('s1', 's1')).toBe(false)
+    expect(shouldResetConversationForSelection('s1', 's2')).toBe(true)
+    expect(shouldResetConversationForSelection(null, 's2')).toBe(true)
   })
 
   it('新建会话落库后即使暂未进入列表也保留其选中态', () => {

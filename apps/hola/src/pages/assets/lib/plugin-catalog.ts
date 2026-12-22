@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { MarketPlugin, PluginConfigValue } from '../interface/types'
+import type { MarketPlugin, PluginConfigValue } from '@pages/assets/interface/types'
 
 const TEXT = 'text' as const
 

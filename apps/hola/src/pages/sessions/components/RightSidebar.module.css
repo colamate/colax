@@ -382,6 +382,11 @@
   background: var(--c-hover);
 }
 
+.result:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .resultName {
   font-size: var(--fs-sm);
   color: var(--c-fg);

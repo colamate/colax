@@ -14,6 +14,11 @@
   padding: var(--sp-5);
 }
 
+.dialogContent {
+  height: min(560px, 85vh);
+  overflow-y: auto;
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

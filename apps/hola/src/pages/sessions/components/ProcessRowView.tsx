@@ -77,75 +77,80 @@ export function ProcessRowView(props: {
         </span>
       </button>
 
-      {props.open && (
-        <div className={styles.processBody}>
-          {row.kind === 'reasoning' ? (
-            <Markdown className={styles.reasoningMarkdown} onOpenFile={props.onOpenFile}>
-              {row.message.text}
-            </Markdown>
-          ) : tool === undefined ? (
-            <pre className={styles.toolPre}>{compactText(row.message.text)}</pre>
-          ) : (
-            <>
-              <div className={styles.toolMeta}>
-                <span
-                  className={cx(
-                    styles.toolStatus,
-                    tool.status === 'error' && styles.toolStatusError,
-                  )}
-                >
-                  <StatusDot status={tool.status} />
-                  {STATUS_LABEL[tool.status]}
-                </span>
-                {duration !== null && <span className={styles.toolDuration}>{duration}</span>}
-                <span className={styles.toolSpacer} />
-                {tool.arguments !== '' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={styles.toolAction}
-                    onClick={() => copyToClipboard(tool.arguments)}
-                  >
-                    <Copy />
-                    复制参数
-                  </Button>
-                )}
-                {tool.output !== undefined && tool.output !== '' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className={styles.toolAction}
-                    onClick={() => copyToClipboard(tool.output ?? '')}
-                  >
-                    <Copy />
-                    复制结果
-                  </Button>
-                )}
-              </div>
-              {tool.arguments !== '' && (
-                <div className={styles.toolSection}>
-                  <div className={styles.toolSectionTitle}>参数</div>
-                  <pre className={styles.toolPre}>{prettyJson(tool.arguments)}</pre>
-                </div>
-              )}
-              {tool.output !== undefined && (
-                <div className={styles.toolSection}>
-                  <div className={styles.toolSectionTitle}>结果</div>
-                  <pre
+      <div
+        className={cx(styles.processBodyReveal, props.open && styles.processBodyRevealOpen)}
+        aria-hidden={!props.open}
+      >
+        <div className={styles.processBodyRevealInner}>
+          <div className={styles.processBody}>
+            {row.kind === 'reasoning' ? (
+              <Markdown className={styles.reasoningMarkdown} onOpenFile={props.onOpenFile}>
+                {row.message.text}
+              </Markdown>
+            ) : tool === undefined ? (
+              <pre className={styles.toolPre}>{compactText(row.message.text)}</pre>
+            ) : (
+              <>
+                <div className={styles.toolMeta}>
+                  <span
                     className={cx(
-                      styles.toolPre,
-                      styles.toolOutput,
-                      tool.isError && styles.toolPreError,
+                      styles.toolStatus,
+                      tool.status === 'error' && styles.toolStatusError,
                     )}
                   >
-                    {tool.output === '' ? '（无输出）' : tool.output}
-                  </pre>
+                    <StatusDot status={tool.status} />
+                    {STATUS_LABEL[tool.status]}
+                  </span>
+                  {duration !== null && <span className={styles.toolDuration}>{duration}</span>}
+                  <span className={styles.toolSpacer} />
+                  {tool.arguments !== '' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={styles.toolAction}
+                      onClick={() => copyToClipboard(tool.arguments)}
+                    >
+                      <Copy />
+                      复制参数
+                    </Button>
+                  )}
+                  {tool.output !== undefined && tool.output !== '' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className={styles.toolAction}
+                      onClick={() => copyToClipboard(tool.output ?? '')}
+                    >
+                      <Copy />
+                      复制结果
+                    </Button>
+                  )}
                 </div>
-              )}
-            </>
-          )}
+                {tool.arguments !== '' && (
+                  <div className={styles.toolSection}>
+                    <div className={styles.toolSectionTitle}>参数</div>
+                    <pre className={styles.toolPre}>{prettyJson(tool.arguments)}</pre>
+                  </div>
+                )}
+                {tool.output !== undefined && (
+                  <div className={styles.toolSection}>
+                    <div className={styles.toolSectionTitle}>结果</div>
+                    <pre
+                      className={cx(
+                        styles.toolPre,
+                        styles.toolOutput,
+                        tool.isError && styles.toolPreError,
+                      )}
+                    >
+                      {tool.output === '' ? '（无输出）' : tool.output}
+                    </pre>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

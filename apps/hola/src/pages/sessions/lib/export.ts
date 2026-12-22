@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { SessionExportFormat } from '../../../widgets/api/interface/sessions'
+import type { SessionExportFormat } from '@widget/api/interface/sessions'
 
 /** 导出格式展示文案。 */
 export const EXPORT_FORMAT_LABELS: Record<SessionExportFormat, string> = {

@@ -8,7 +8,9 @@
  */
 
 .dialogContent {
+  height: min(560px, 85vh);
   max-width: 560px;
+  overflow-y: auto;
 }
 
 .form {

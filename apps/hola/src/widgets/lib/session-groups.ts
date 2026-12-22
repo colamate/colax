@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { SessionArchiveFilter, SessionView } from '../../common/config/preferences'
+import type { SessionArchiveFilter, SessionView } from '@common/config/preferences'
 
 /** 分组所需的最小会话字段。 */
 export interface GroupableSession {

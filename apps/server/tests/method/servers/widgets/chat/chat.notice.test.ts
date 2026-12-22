@@ -27,6 +27,18 @@ describe('DSH 语义通知映射', () => {
     })
   })
 
+  it('上下文压缩过程不进入对话卡片，仅失败时返回错误卡片', () => {
+    expect(noticeFromEvent('compaction/start', {})).toBeNull()
+    expect(noticeFromEvent('compaction/end', {})).toBeNull()
+    expect(noticeFromEvent('compaction/end', { error: {} })).toBeNull()
+    expect(noticeFromEvent('compaction/end', { error: { message: '上下文过长' } })).toEqual({
+      kind: 'compaction',
+      status: 'error',
+      title: '上下文压缩失败',
+      detail: '上下文过长',
+    })
+  })
+
   it('顶层子代理通知只接受本会话并映射进行中/完成/失败', () => {
     const started = subagentNotice(
       'subagent.started',

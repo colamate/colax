@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { ProviderItem } from '../api/interface/providers'
+import type { ProviderItem } from '@widget/api/interface/providers'
 
 /** 当前账号是否具备可发送的模型路由。 */
 export type ModelReadinessState = 'ready' | 'unconfigured'

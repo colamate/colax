@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { AttachmentDraft } from '../interface/types'
+import type { AttachmentDraft } from '@pages/sessions/interface/types'
 
 /** 附件类型标签；会话配置与附件 chips 共用。 */
 export const KIND_LABELS: Record<AttachmentDraft['kind'], string> = {

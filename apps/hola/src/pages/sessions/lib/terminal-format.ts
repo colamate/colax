@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { WorkspaceTerminalResult } from '../../../widgets/api/interface/workspace'
+import type { WorkspaceTerminalResult } from '@widget/api/interface/workspace'
 
 /** 终端输出摘要：合并 stdout/stderr，空输出给出占位说明。 */
 export function terminalOutputText(result: WorkspaceTerminalResult): string {

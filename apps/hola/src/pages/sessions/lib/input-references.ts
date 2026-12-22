@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { SessionItem } from '../../../widgets/api/interface/sessions'
-import type { WorkspaceEntry } from '../../../widgets/api/interface/workspace'
+import type { SessionItem } from '@widget/api/interface/sessions'
+import type { WorkspaceEntry } from '@widget/api/interface/workspace'
 
 /** 输入框中当前光标所在的 `@` 引用区间。 */
 export interface MentionRange {

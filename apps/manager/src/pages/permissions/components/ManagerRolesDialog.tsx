@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import type { ManagerItem } from '@widget/api/interface/managers'
 import type { RoleItem } from '@widget/api/interface/roles'
 import { RoleChecklist } from '@pages/permissions/components/RoleChecklist'
+import styles from '@pages/permissions/components/ManagerRolesDialog.module.css'
 
 /**
  * 设置管理员角色弹窗。
@@ -38,7 +39,7 @@ export function ManagerRolesDialog(props: {
 }): ReactElement {
   return (
     <Dialog open={props.manager !== null} onOpenChange={(open) => (open ? null : props.onClose())}>
-      <DialogContent>
+      <DialogContent className={styles.content}>
         <DialogHeader>
           <DialogTitle>
             {props.manager === null ? '设置角色' : `设置角色 · ${props.manager.displayName}`}

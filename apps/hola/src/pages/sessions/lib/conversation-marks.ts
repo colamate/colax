@@ -12,7 +12,7 @@ import {
   turnText,
   type AssistantTurn,
   type ConversationItem,
-} from '../../../widgets/lib/chat-turns'
+} from '@widget/lib/chat-turns'
 
 /** 会话节点：一个用户轮次对应一个点，悬停时展示标题与摘要。 */
 export interface ConversationMark {
