@@ -32,6 +32,14 @@ describe('弹窗高度稳定性', () => {
     expect(picker).not.toMatch(/\.list\s*\{[^}]*max-height:/s)
   })
 
+  it('反馈弹窗底部按钮贴住弹窗下沿', () => {
+    const feedbackCss = css(join(HOLA, 'pages/sessions/components/FeedbackDialog.module.css'))
+    expect(feedbackCss).toMatch(/\.footer\s*\{[^}]*margin-top:\s*auto/s)
+    expect(
+      readFileSync(join(HOLA, 'pages/sessions/components/FeedbackDialog.tsx'), 'utf8'),
+    ).toContain('className={styles.footer}')
+  })
+
   it('固定高度弹窗内容从上向下排列，不被网格拉伸造成大空隙', () => {
     const holaOverlay = css(join(HOLA, 'widgets/ui/overlay.module.css'))
     const managerOverlay = css(join(MANAGER, 'widgets/ui/overlay.module.css'))
@@ -51,7 +59,10 @@ describe('弹窗高度稳定性', () => {
       ],
       ['pages/sessions/components/ExportDialog.module.css', /\.preview\s*\{[^}]*height:/s],
       ['pages/sessions/components/ShortcutsDialog.module.css', /\.list\s*\{[^}]*height:/s],
-      ['pages/sessions/components/FeedbackDialog.module.css', /\.content\s*\{[^}]*height:/s],
+      [
+        'pages/sessions/components/FeedbackDialog.module.css',
+        /\.content\s*\{[^}]*height:\s*min\(400px, 85vh\)/s,
+      ],
       ['pages/sessions/components/settings/ModelEditDialog.module.css', /height:/],
       [
         'pages/sessions/components/settings/ProviderPanel.module.css',

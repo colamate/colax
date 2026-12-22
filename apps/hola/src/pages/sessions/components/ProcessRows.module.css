@@ -522,7 +522,12 @@
 }
 
 .metaButton[aria-pressed='true'] {
+  background: var(--c-accent-soft);
   color: var(--c-accent);
+}
+
+.metaButton[aria-pressed='true']:hover {
+  background: var(--c-accent-soft);
 }
 
 .metaButton svg {

@@ -27,10 +27,6 @@ body,
   height: 100%;
 }
 
-#root {
-  isolation: isolate;
-}
-
 body {
   position: relative;
   background: var(--c-bg);

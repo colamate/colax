@@ -136,6 +136,8 @@ describe('会话主区对齐 Harness conversation.session', () => {
     expect(messageThreadTsx).not.toContain('props.activity')
     expect(chatStreamTs).not.toContain('setActivity')
     expect(sessionsTsx).not.toContain('liveActivityLabel')
+    // 命令类 notice 不再把原始 `/compact` 等命令名放进页头徽标。
+    expect(sessionsTsx).toContain("part.message.notice.kind !== 'command'")
   })
 
   it('运行中图标旋转、文字渐变闪光且动画不被 CSS Modules 改名', () => {

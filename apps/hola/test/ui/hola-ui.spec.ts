@@ -415,6 +415,59 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await page.getByRole('button', { name: '搜索会话' }).click()
     await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toBeFocused()
   })
+
+  test('会话配置切换工作区时同步工作目录，并可回到默认托管目录', async ({ page, request }) => {
+    const tag = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const projectName = `目录同步-${tag}`
+    const projectPath = `/tmp/hola-ui-sync-${tag}`
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    const createdProject = await request.post(`${API_URL}/openbot/projects`, {
+      headers,
+      data: { name: projectName, path: projectPath },
+    })
+    expect(createdProject.ok(), '创建测试工作区失败').toBe(true)
+    const projectId = ((await createdProject.json()) as { project: { id: string } }).project.id
+
+    const sessionId = await createSession(request, account!, '工作目录同步用例')
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+
+    await page.getByTestId('session-config').click()
+    const dialog = page.getByTestId('session-config-dialog')
+    await expect(dialog).toBeVisible()
+    const workspaceInput = dialog.locator('#config-workspace')
+
+    await dialog.getByTestId('config-project').click()
+    await page.getByRole('option', { name: new RegExp(projectName) }).click()
+    await expect(workspaceInput, '切换工作区后工作目录应同步为该工作区目录').toHaveValue(
+      projectPath,
+    )
+    await dialog.getByTestId('config-save').click()
+    await expect(dialog).toHaveCount(0)
+
+    const detail = await request.get(`${API_URL}/sessions/${sessionId}`, { headers })
+    expect(detail.ok()).toBe(true)
+    expect((await detail.json()).session).toMatchObject({
+      projectId,
+      workspaceDir: projectPath,
+    })
+
+    await page.getByTestId('session-config').click()
+    await dialog.getByTestId('config-project').click()
+    await page.getByRole('option', { name: '默认工作区' }).click()
+    await expect(workspaceInput, '切换回默认工作区后工作目录清空').toHaveValue('')
+    await dialog.getByTestId('config-save').click()
+    await expect(dialog).toHaveCount(0)
+    const cleared = await request.get(`${API_URL}/sessions/${sessionId}`, { headers })
+    const clearedSession = (await cleared.json()).session as {
+      projectId: string | null
+      workspaceDir: string
+    }
+    expect(clearedSession.projectId).toBeNull()
+    expect(clearedSession.workspaceDir).toContain('/.dsh/workspaces/')
+
+    await request.delete(`${API_URL}/openbot/projects/${projectId}`, { headers })
+  })
 })
 
 /**
@@ -944,6 +997,9 @@ test.describe('AC-06 消息完成用时', () => {
     await page.getByTestId('feedback-note').fill('很有帮助')
     await page.getByTestId('feedback-submit').click()
     await expect(page.getByTestId('feedback-dialog')).toHaveCount(0)
+    await expect(page.getByTestId('feedback-like')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('feedback-dislike')).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByTestId('feedback-note')).toHaveCount(0)
 
     const sessionId = await page.evaluate(() =>
       new URLSearchParams(window.location.search).get('session_id'),
@@ -953,15 +1009,18 @@ test.describe('AC-06 消息完成用时', () => {
       headers: { authorization: `Bearer ${account!.accessToken}` },
     })
     const feedback = (await listed.json()).feedback as Array<{
+      messageId: number | null
       rating: string
       category: string | null
       note: string | null
     }>
     expect(feedback.at(-1)).toMatchObject({
+      messageId: expect.any(Number),
       rating: 'like',
       category: '回答准确',
       note: '很有帮助',
     })
+    expect(feedback.at(-1)?.messageId).toBeGreaterThan(0)
 
     await input.fill('/feedback ')
     await input.press('Enter')

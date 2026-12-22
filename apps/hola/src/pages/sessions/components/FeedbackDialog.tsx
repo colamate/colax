@@ -36,8 +36,15 @@ import styles from '@pages/sessions/components/FeedbackDialog.module.css'
 export function FeedbackDialog(props: {
   open: boolean
   initialRating: FeedbackRating
+  /** 被反馈的助手消息 id；裸 `/feedback` 未指定消息时为空。 */
+  messageId?: number
   onOpenChange: (open: boolean) => void
-  onSubmit: (input: { rating: FeedbackRating; category?: string; note?: string }) => Promise<void>
+  onSubmit: (input: {
+    messageId?: number
+    rating: FeedbackRating
+    category?: string
+    note?: string
+  }) => Promise<void>
 }): ReactElement {
   const [rating, setRating] = useState<FeedbackRating>(props.initialRating)
   const [category, setCategory] = useState<string>('')
@@ -64,6 +71,7 @@ export function FeedbackDialog(props: {
     try {
       await props.onSubmit({
         rating,
+        ...(props.messageId === undefined ? {} : { messageId: props.messageId }),
         ...(category === '' ? {} : { category }),
         ...(note.trim() === '' ? {} : { note: note.trim() }),
       })
@@ -129,7 +137,7 @@ export function FeedbackDialog(props: {
             </div>
           )}
         </div>
-        <DialogFooter>
+        <DialogFooter className={styles.footer}>
           <Button
             variant="outline"
             size="sm"

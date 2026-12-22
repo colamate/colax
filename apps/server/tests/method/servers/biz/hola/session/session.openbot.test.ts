@@ -236,11 +236,14 @@ describe('PATCH /sessions/:id OpenBot fields', () => {
     expect(rows.map((row) => row.agentId)).toEqual([agentA2])
   })
 
-  it('moves a session to another project of the same owner', async () => {
+  it('moves a session to another project and keeps workspaceDir in sync', async () => {
     const first = await createProject(tokenA, 'move-a')
     const second = await createProject(tokenA, 'move-b')
     const created = await createSession(tokenA, { title: '换项目', projectId: first })
-    const sessionId = created.json().session.id
+    expect(created.statusCode).toBe(201)
+    const createdSession = created.json().session
+    expect(createdSession.workspaceDir).toBe(`/tmp/${PREFIX}/move-a`)
+    const sessionId = createdSession.id
 
     const patched = await app.inject({
       method: 'PATCH',
@@ -250,6 +253,37 @@ describe('PATCH /sessions/:id OpenBot fields', () => {
     })
     expect(patched.statusCode).toBe(200)
     expect(patched.json().session.projectId).toBe(second)
+    expect(patched.json().session.workspaceDir).toBe(`/tmp/${PREFIX}/move-b`)
+
+    const cleared = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(tokenA),
+      payload: { projectId: null },
+    })
+    expect(cleared.statusCode).toBe(200)
+    expect(cleared.json().session.projectId).toBeNull()
+    const managed = cleared.json().session.workspaceDir as string
+    expect(managed).toContain('/.dsh/workspaces/')
+    expect(managed.endsWith(`/${sessionId}`)).toBe(true)
+
+    const backToProject = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(tokenA),
+      payload: { projectId: second, workspaceDir: null },
+    })
+    expect(backToProject.statusCode).toBe(200)
+    expect(backToProject.json().session.workspaceDir).toBe(`/tmp/${PREFIX}/move-b`)
+
+    const custom = await app.inject({
+      method: 'PATCH',
+      url: `/sessions/${sessionId}`,
+      headers: bearer(tokenA),
+      payload: { workspaceDir: `/tmp/${PREFIX}/move-custom` },
+    })
+    expect(custom.statusCode).toBe(200)
+    expect(custom.json().session.workspaceDir).toBe(`/tmp/${PREFIX}/move-custom`)
   })
 
   it("hides another owner's session with 404 even when adding valid refs", async () => {

@@ -16,14 +16,25 @@ describe('DSH 语义通知映射', () => {
     expect(noticeFromEvent('command/run', { name: 'compact', args: '--all' })).toEqual({
       kind: 'command',
       status: 'running',
-      title: '/compact',
+      title: '压缩上下文',
       detail: '--all',
     })
     expect(noticeFromEvent('command/done', { kind: 'error', text: '命令不可用' })).toEqual({
       kind: 'command',
       status: 'error',
-      title: '命令执行完成',
+      title: '命令执行失败',
       detail: '命令不可用',
+    })
+    expect(
+      noticeFromEvent('command/done', {
+        kind: 'success',
+        text: 'Compacted 18 history items (~11590 tokens).',
+      }),
+    ).toEqual({
+      kind: 'command',
+      status: 'done',
+      title: '命令执行完成',
+      detail: '已压缩 18 条历史消息（约 11590 tokens）',
     })
   })
 

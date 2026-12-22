@@ -21,7 +21,7 @@ import {
 } from '@common/database/schema.js'
 import { badRequest, notFound } from '@common/libs/app-error.js'
 import { nextPlanMode } from '@widget/chat/chat.plan.js'
-import { assertAgentRefs, assertProjectRef } from '@widget/openbot/shared.js'
+import { assertAgentRefs, assertProjectRef, ownedProject } from '@widget/openbot/shared.js'
 import type {
   AppendEventSchema,
   CreateSessionSchema,
@@ -332,20 +332,41 @@ async function insertAttachments(
   )
 }
 
+/** 所选工作区的本机目录；未选择工作区时返回 null。 */
+async function projectWorkspacePath(
+  ownerId: string,
+  projectId: string | null | undefined,
+): Promise<string | null> {
+  if (projectId === null || projectId === undefined) {
+    return null
+  }
+  return (await ownedProject(ownerId, projectId)).path
+}
+
+/**
+ * 会话默认目录：有工作区时跟随工作区目录，否则使用服务端托管目录。
+ * 只读部署无法创建托管目录时回退 null，由运行时回退到仓库根目录。
+ */
+async function defaultWorkspaceDir(
+  ownerId: string,
+  sessionId: string,
+  projectPath: string | null,
+): Promise<string | null> {
+  if (projectPath !== null) {
+    return projectPath
+  }
+  return ensureSessionWorkspace(ownerId, sessionId).catch(() => null)
+}
+
 export async function createSession(ownerId: string, input: CreateInput) {
-  await assertProjectRef(ownerId, input.projectId)
+  const projectPath = await projectWorkspacePath(ownerId, input.projectId)
   if (input.agentIds !== undefined) {
     await assertAgentRefs(ownerId, input.agentIds)
   }
 
   const id = randomUUID()
-  // 未指定目录的会话获得独立托管目录；删除时也只清理这一层，不动用户项目。
-  const workspaceDir =
-    input.workspaceDir ??
-    (await ensureSessionWorkspace(ownerId, id).catch(() => {
-      // 只读部署无法创建托管目录时仍允许建会话，运行时回退到仓库根目录。
-      return null
-    }))
+  // 未指定目录的会话跟随工作区目录；没有工作区则使用独立托管目录。
+  const workspaceDir = input.workspaceDir ?? (await defaultWorkspaceDir(ownerId, id, projectPath))
   await db.transaction(async (tx) => {
     await tx.insert(holaSessions).values({
       id,
@@ -484,6 +505,18 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
     await assertAgentRefs(ownerId, input.agentIds)
   }
 
+  const projectChanged = input.projectId !== undefined && input.projectId !== current.projectId
+  let nextWorkspaceDir = input.workspaceDir
+  // 切换工作区或显式清空目录时，目录跟随生效工作区；因此不能保留旧工作区目录。
+  if (nextWorkspaceDir === null || (nextWorkspaceDir === undefined && projectChanged)) {
+    const effectiveProjectId = input.projectId !== undefined ? input.projectId : current.projectId
+    nextWorkspaceDir = await defaultWorkspaceDir(
+      ownerId,
+      sessionId,
+      await projectWorkspacePath(ownerId, effectiveProjectId),
+    )
+  }
+
   // 只切换置顶不应改写 updatedAt，否则取消置顶会把旧会话顶到列表最前面。
   const onlyPinned = input.pinned !== undefined && Object.keys(input).length === 1
 
@@ -499,7 +532,7 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
     ...(input.contextWindow !== undefined ? { contextWindow: input.contextWindow } : {}),
     ...(input.maxOutput !== undefined ? { maxOutput: input.maxOutput } : {}),
     ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
-    ...(input.workspaceDir !== undefined ? { workspaceDir: input.workspaceDir } : {}),
+    ...(nextWorkspaceDir !== undefined ? { workspaceDir: nextWorkspaceDir } : {}),
     ...(input.permissionPreset !== undefined ? { permissionPreset: input.permissionPreset } : {}),
   }
 

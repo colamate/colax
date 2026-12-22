@@ -18,6 +18,44 @@ function str(data: Record<string, unknown>, key: string): string {
   return typeof value === 'string' ? value : ''
 }
 
+const COMMAND_LABELS: Record<string, string> = {
+  compact: '压缩上下文',
+  goal: '设置目标',
+  plan: '切换计划模式',
+  feedback: '提交反馈',
+  permission: '切换权限策略',
+  export: '导出会话',
+  model: '切换模型',
+}
+
+/**
+ * 把 DSH 斜杠命令名翻译为面向用户的中文标题。
+ *
+ * @param name 命令名（可带前导 `/`）
+ * @returns 已知命令的中文名称；未知命令保留 `/name` 原文
+ */
+export function commandLabel(name: string): string {
+  const normalized = name.trim().replace(/^\/+/, '')
+  return COMMAND_LABELS[normalized] ?? (normalized === '' ? '命令' : `/${normalized}`)
+}
+
+/**
+ * 翻译压缩命令的结果文本，保留其他命令的原始提示。
+ *
+ * @param text DSH 返回的命令结果文本
+ * @returns 中文结果文本；空文本返回 undefined
+ */
+export function commandResultText(text: string): string | undefined {
+  const trimmed = text.trim()
+  if (trimmed === '') return undefined
+  if (/^No compactable history yet\.?$/i.test(trimmed)) return '暂无可压缩的历史上下文'
+  const compacted = /^Compacted (\d+) history items? \(~?(\d+) tokens?\)\.?$/i.exec(trimmed)
+  if (compacted !== null) {
+    return `已压缩 ${compacted[1] ?? ''} 条历史消息（约 ${compacted[2] ?? ''} tokens）`
+  }
+  return trimmed
+}
+
 /** 将 DSH 的命令/压缩/审批/子代理事件投影为可展示的语义卡片。 */
 export function noticeFromEvent(type: string, rawData: unknown): ChatNotice | null {
   const data = asRecord(rawData)
@@ -26,7 +64,7 @@ export function noticeFromEvent(type: string, rawData: unknown): ChatNotice | nu
     return {
       kind: 'command',
       status: 'running',
-      title: name === '' ? '执行命令' : `/${name}`,
+      title: name === '' ? '执行命令' : commandLabel(name),
       detail: str(data, 'args') || undefined,
     }
   }
@@ -35,8 +73,8 @@ export function noticeFromEvent(type: string, rawData: unknown): ChatNotice | nu
     return {
       kind: 'command',
       status: kind === 'error' ? 'error' : 'done',
-      title: '命令执行完成',
-      detail: str(data, 'text') || undefined,
+      title: kind === 'error' ? '命令执行失败' : '命令执行完成',
+      detail: commandResultText(str(data, 'text')),
     }
   }
   // 上下文压缩是模型侧内部过程，不进入对话流；仅保留失败提示，避免刷屏与误解。

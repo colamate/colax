@@ -131,7 +131,7 @@
 }
 
 .positioner {
-  z-index: var(--z-overlay);
+  z-index: var(--z-tip);
   outline: none;
 }
 

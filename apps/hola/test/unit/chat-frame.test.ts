@@ -85,6 +85,36 @@ describe('applyChatFrame', () => {
     expect(state.stopped).toBe(true)
   })
 
+  it('命令进行中与完成帧更新同一张卡片，只保留最终状态', () => {
+    const harness = createTargets()
+    apply(
+      {
+        type: 'notice',
+        notice: { kind: 'command', status: 'running', title: '压缩上下文' },
+      },
+      harness,
+    )
+    apply(
+      {
+        type: 'notice',
+        notice: {
+          kind: 'command',
+          status: 'done',
+          title: '命令执行完成',
+          detail: '已压缩 18 条历史消息（约 11590 tokens）',
+        },
+      },
+      harness,
+    )
+    const notices = harness.state().messages.filter((item) => item.role === 'notice')
+    expect(notices).toHaveLength(1)
+    expect(notices[0]?.notice).toMatchObject({
+      kind: 'command',
+      status: 'done',
+      title: '压缩上下文',
+    })
+  })
+
   it('error 帧写入错误并停止流式', () => {
     const harness = createTargets()
     apply({ type: 'error', message: '模型不可用' }, harness)

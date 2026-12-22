@@ -414,6 +414,7 @@ export function useChatStream(options: {
     )
 
     let sessionId = sendOptions?.targetSessionId ?? selectedIdRef.current
+    let streamCompleted = false
     try {
       if (sessionId === null) {
         const result = await api.createSession({
@@ -467,6 +468,7 @@ export function useChatStream(options: {
         controller.signal,
         attachmentRefs,
       )
+      streamCompleted = true
     } catch (caught) {
       if (!controller.signal.aborted) {
         setFailedPrompt(text)
@@ -475,6 +477,10 @@ export function useChatStream(options: {
     } finally {
       if (activeRef.current?.sessionId === sessionId) {
         activeRef.current = null
+      }
+      // 先回读落库事件拿到稳定的消息 id，再结束流式态，保证反馈等按消息 id 的功能可用。
+      if (streamCompleted && sessionId !== null && selectedIdRef.current === sessionId) {
+        await loadHistory(sessionId)
       }
       setStreaming(false)
       setMessages((current) => finishStreaming(current))
@@ -587,6 +593,7 @@ export function useChatStream(options: {
     setError(null)
     setStreaming(true)
     activeRef.current = { sessionId, controller }
+    let streamCompleted = false
     try {
       await api.regenerateChatMessage(
         sessionId,
@@ -595,10 +602,14 @@ export function useChatStream(options: {
         },
         controller.signal,
       )
+      streamCompleted = true
     } catch (caught) {
       if (!controller.signal.aborted) setError(describe(caught))
     } finally {
       if (activeRef.current?.sessionId === sessionId) activeRef.current = null
+      if (streamCompleted && selectedIdRef.current === sessionId) {
+        await loadHistory(sessionId)
+      }
       setStreaming(false)
       setMessages((current) => finishStreaming(current))
       void load()

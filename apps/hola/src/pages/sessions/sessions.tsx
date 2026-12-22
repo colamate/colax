@@ -85,7 +85,10 @@ export function Sessions(props: {
   const data = useSessionData()
   const shell = useWorkspaceShell(data.selectedId)
   const [riskPreset, setRiskPreset] = useState<PermissionPresetId | null>(null)
-  const [feedbackTarget, setFeedbackTarget] = useState<{ rating: FeedbackRating } | null>(null)
+  const [feedbackTarget, setFeedbackTarget] = useState<{
+    rating: FeedbackRating
+    messageId?: number
+  } | null>(null)
   const [exportTarget, setExportTarget] = useState<{
     sessionId: string
     title: string
@@ -222,7 +225,12 @@ export function Sessions(props: {
       if (entry?.kind !== 'turn') continue
       for (let partIndex = entry.turn.parts.length - 1; partIndex >= 0; partIndex -= 1) {
         const part = entry.turn.parts[partIndex]
-        if (part?.kind === 'notice' && part.message.notice?.status === 'running') {
+        // 命令类 notice 已在对话流卡片里展示，不再把 `/compact` 这类内部命令名放进页头徽标。
+        if (
+          part?.kind === 'notice' &&
+          part.message.notice?.status === 'running' &&
+          part.message.notice.kind !== 'command'
+        ) {
           return part.message.notice.title
         }
       }
@@ -562,7 +570,7 @@ export function Sessions(props: {
                     onEditChange={changeEdit}
                     onEditCancel={cancelEdit}
                     onEditSubmit={() => void submitEdit()}
-                    onFeedback={(rating) => setFeedbackTarget({ rating })}
+                    onFeedback={(rating, messageId) => setFeedbackTarget({ rating, messageId })}
                     feedbackFor={feedback.ratingFor}
                   />
                 )}
@@ -649,6 +657,7 @@ export function Sessions(props: {
       <FeedbackDialog
         open={feedbackTarget !== null}
         initialRating={feedbackTarget?.rating ?? 'like'}
+        messageId={feedbackTarget?.messageId}
         onOpenChange={(open) => {
           if (!open) setFeedbackTarget(null)
         }}

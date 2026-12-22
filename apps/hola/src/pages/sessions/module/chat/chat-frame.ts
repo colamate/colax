@@ -88,16 +88,45 @@ export function applyChatFrame(frame: ChatFrame, targets: ChatFrameTargets): voi
       },
     ])
   } else if (frame.type === 'notice') {
-    setMessages((current) => [
-      ...current,
-      {
-        id: -Date.now() - Math.random(),
-        role: 'notice',
-        text: frame.notice.title,
-        createdAt: new Date().toISOString(),
-        notice: frame.notice,
-      },
-    ])
+    const notice = frame.notice
+    setMessages((current) => {
+      if (notice.kind === 'command' && notice.status !== 'running') {
+        for (let index = current.length - 1; index >= 0; index -= 1) {
+          const item = current[index]
+          if (item?.role === 'user' || item?.role === 'assistant') break
+          if (
+            item?.role === 'notice' &&
+            item.notice?.kind === 'command' &&
+            item.notice.status === 'running'
+          ) {
+            return current.map((entry, entryIndex) =>
+              entryIndex === index
+                ? {
+                    ...entry,
+                    text: entry.notice?.title ?? notice.title,
+                    createdAt: new Date().toISOString(),
+                    notice: {
+                      ...entry.notice,
+                      ...notice,
+                      title: entry.notice?.title ?? notice.title,
+                    },
+                  }
+                : entry,
+            )
+          }
+        }
+      }
+      return [
+        ...current,
+        {
+          id: -Date.now() - Math.random(),
+          role: 'notice',
+          text: notice.title,
+          createdAt: new Date().toISOString(),
+          notice,
+        },
+      ]
+    })
   } else if (frame.type === 'error') {
     setError(frame.message)
     setStreaming(false)

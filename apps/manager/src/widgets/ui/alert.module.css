@@ -9,6 +9,7 @@
 
 .alert {
   position: relative;
+  z-index: var(--z-tip);
   display: flex;
   width: 100%;
   align-items: flex-start;

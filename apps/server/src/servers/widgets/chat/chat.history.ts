@@ -12,6 +12,7 @@ import { and, desc, eq, inArray, lt } from 'drizzle-orm'
 import { db } from '@common/database/client.js'
 import { holaSessionEvents } from '@common/database/schema.js'
 import { readUsage } from '@widget/chat/chat.content.js'
+import { commandLabel, commandResultText } from '@widget/chat/chat.notices.js'
 import type { ChatMessage, ChatNotice, SessionLike } from '@widget/chat/chat.types.js'
 
 /** 历史消息分页结果；nextCursor 是最早一条消息的事件 id，用于向前翻页。 */
@@ -71,6 +72,18 @@ export async function listChatMessages(
     messages,
     hasMore,
     nextCursor: hasMore ? (pageRows[0]?.id ?? null) : null,
+  }
+}
+
+/** 把历史中旧版斜杠命令标题/结果和原始命令名统一翻译为中文。 */
+function normalizeCommandNotice(notice: ChatNotice): ChatNotice {
+  if (notice.kind !== 'command') return notice
+  const title = typeof notice.title === 'string' ? notice.title : ''
+  const detail = typeof notice.detail === 'string' ? commandResultText(notice.detail) : undefined
+  return {
+    ...notice,
+    title: title.startsWith('/') ? commandLabel(title) : title,
+    ...(detail === undefined ? {} : { detail }),
   }
 }
 
@@ -137,7 +150,31 @@ function buildChatMessages(
       continue
     }
     if (row.type === 'chat/notice') {
-      const notice = row.payload as unknown as ChatNotice
+      const notice = normalizeCommandNotice(row.payload as unknown as ChatNotice)
+      let merged = false
+      if (notice.kind === 'command' && notice.status !== 'running') {
+        // 同一条命令的进行中与完成事件合并为一张卡片，只保留一个最终状态。
+        for (let index = messages.length - 1; index >= 0; index -= 1) {
+          const item = messages[index]
+          if (item?.role === 'user' || item?.role === 'assistant') break
+          if (
+            item?.role === 'notice' &&
+            item.notice?.kind === 'command' &&
+            item.notice.status === 'running'
+          ) {
+            const previous = item.notice
+            messages[index] = {
+              ...item,
+              text: previous.title,
+              createdAt: row.createdAt.toISOString(),
+              notice: { ...previous, ...notice, title: previous.title },
+            }
+            merged = true
+            break
+          }
+        }
+      }
+      if (merged) continue
       messages.push({
         id: row.id,
         role: 'notice',

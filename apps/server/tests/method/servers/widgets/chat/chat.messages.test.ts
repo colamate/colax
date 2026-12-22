@@ -188,7 +188,49 @@ describe('P0-2 消息契约', () => {
     }>
     expect(messages[0]).toMatchObject({
       role: 'notice',
-      notice: { kind: 'command', status: 'done', title: '/compact' },
+      notice: { kind: 'command', status: 'done', title: '压缩上下文' },
+    })
+  })
+
+  it('命令进行中与完成事件合并为一张卡片，并翻译旧命令名与结果', async () => {
+    const id = await createSession()
+    await appendEvent(id, 'chat/notice', {
+      kind: 'command',
+      status: 'running',
+      title: '/compact',
+    })
+    await appendEvent(id, 'chat/notice', {
+      kind: 'compaction',
+      status: 'running',
+      title: '正在压缩上下文',
+    })
+    await appendEvent(id, 'chat/notice', {
+      kind: 'command',
+      status: 'done',
+      title: '命令执行完成',
+      detail: 'Compacted 18 history items (~11590 tokens).',
+    })
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/openbot/chat/sessions/${id}/messages`,
+      headers: bearer(),
+    })
+    expect(response.statusCode).toBe(200)
+    const messages = response.json().messages as Array<{
+      role: string
+      text: string
+      notice?: { kind: string; status: string; title: string; detail?: string }
+    }>
+    const commandNotices = messages.filter(
+      (item) => item.role === 'notice' && item.notice?.kind === 'command',
+    )
+    expect(commandNotices).toHaveLength(1)
+    expect(commandNotices[0]?.notice).toMatchObject({
+      kind: 'command',
+      status: 'done',
+      title: '压缩上下文',
+      detail: '已压缩 18 条历史消息（约 11590 tokens）',
     })
   })
 
