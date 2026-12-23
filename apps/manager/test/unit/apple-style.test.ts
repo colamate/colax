@@ -105,4 +105,23 @@ describe('Alpha Admin Ant Design 迁移规范', () => {
     expect(read('common/styles/base.css')).not.toContain('button:active')
     expect(read('common/styles/tokens.css')).toContain('--r-panel')
   })
+
+  it('顶栏与侧栏固定，只有内容区滚动，避免页面上下波动', () => {
+    const app = read('App.module.css')
+    const sidebar = read('widgets/module/sidebar/managerSidebar.module.css')
+    expect(app).toMatch(/\.shell\s*\{[^}]*height:\s*100dvh/s)
+    expect(app).toMatch(/\.shell\s*\{[^}]*overflow:\s*hidden/s)
+    expect(app).toMatch(/\.shell\s*\{[^}]*flex-direction:\s*column/s)
+    expect(app).not.toMatch(/\.topbar\s*\{[^}]*position:\s*sticky/s)
+    expect(app).toMatch(/\.topbar\s*\{[^}]*flex-shrink:\s*0/s)
+    expect(app).toMatch(/\.body\s*\{[^}]*min-height:\s*0[^}]*overflow:\s*hidden/s)
+    expect(app).toMatch(/\.main\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/s)
+    expect(app).toMatch(/\.main\s*\{[^}]*overscroll-behavior:\s*contain/s)
+    expect(app).toMatch(
+      /\.mobileBody\s*\{[^}]*min-height:\s*0[^}]*flex:\s*1[^}]*overflow-y:\s*auto/s,
+    )
+    expect(sidebar).not.toMatch(/\.sider\s*\{[^}]*position:\s*sticky/s)
+    expect(sidebar).toMatch(/\.sider\s*\{[^}]*height:\s*100%/s)
+    expect(sidebar).toMatch(/\.nav\s*\{[^}]*overflow-y:\s*auto/s)
+  })
 })

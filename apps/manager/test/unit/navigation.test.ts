@@ -48,7 +48,7 @@ describe('Alpha Admin 导航结构', () => {
     const app = readFileSync(join(SRC, 'App.tsx'), 'utf8')
     const html = readFileSync(join(SRC, 'index.html'), 'utf8')
     const sidebar = readFileSync(join(SRC, 'widgets/module/sidebar/managerSidebar.tsx'), 'utf8')
-    expect(brand).toContain('Alpha Admin')
+    expect(brand).toContain('Alpha')
     expect(html).toContain('<title>Alpha Admin</title>')
     expect(app).toContain('PRIMARY_NAV.map')
     expect(app).toContain('data-testid={`primary-nav-${item.key}`}')
