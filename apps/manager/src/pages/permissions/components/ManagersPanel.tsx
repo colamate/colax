@@ -19,6 +19,7 @@ import { Pagination } from '@widget/ui/pagination'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
 import { cx } from '@widget/lib/cx'
+import { pageParam, updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { ManagerItem } from '@widget/api/interface/managers'
 import type { RoleItem } from '@widget/api/interface/roles'
@@ -43,12 +44,16 @@ const PAGE_SIZE = 20
  * @returns 管理员管理区域
  */
 export function ManagersPanel(props: { token: string }): ReactElement {
+  const location = useManagerLocation()
+  const params = new URLSearchParams(location.search)
+  const search = params.get('query')?.trim() ?? ''
+  const rawStatus = params.get('status')
+  const status: 'active' | 'disabled' | 'all' =
+    rawStatus === 'active' || rawStatus === 'disabled' ? rawStatus : 'all'
+  const page = pageParam(params)
   const [managers, setManagers] = useState<ManagerItem[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [input, setInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<'active' | 'disabled' | 'all'>('all')
+  const [input, setInput] = useState(search)
   const [busy, setBusy] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [roles, setRoles] = useState<RoleItem[]>([])
@@ -61,9 +66,17 @@ export function ManagersPanel(props: { token: string }): ReactElement {
   const refresh = (): void => setReloadKey((value) => value + 1)
 
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(input.trim()), 300)
+    setInput(search)
+  }, [search])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (input.trim() !== search) {
+        updateQuery({ query: input.trim() === '' ? undefined : input.trim(), page: undefined })
+      }
+    }, 300)
     return () => clearTimeout(timer)
-  }, [input])
+  }, [input, search])
 
   useEffect(() => {
     let cancelled = false
@@ -174,18 +187,14 @@ export function ManagersPanel(props: { token: string }): ReactElement {
             className={styles.searchInput}
             placeholder="搜索邮箱或名称"
             value={input}
-            onChange={(event) => {
-              setInput(event.target.value)
-              setPage(1)
-            }}
+            onChange={(event) => setInput(event.target.value)}
           />
         </div>
         <Select
           value={status}
-          onValueChange={(value: 'active' | 'disabled' | 'all') => {
-            setStatus(value)
-            setPage(1)
-          }}
+          onValueChange={(value: 'active' | 'disabled' | 'all') =>
+            updateQuery({ status: value, page: undefined })
+          }
         >
           <SelectTrigger className={styles.statusSelect}>
             <SelectValue placeholder="全部状态" />
@@ -220,7 +229,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
             <TableHead>状态</TableHead>
             <TableHead>角色</TableHead>
             <TableHead>创建时间</TableHead>
-            <TableHead>操作</TableHead>
+            <TableHead align="right">操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -250,7 +259,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
                   </div>
                 </TableCell>
                 <TableCell className={styles.time}>{formatDate(manager.createdAt)}</TableCell>
-                <TableCell>
+                <TableCell align="right">
                   <div className={styles.actions}>
                     <Button variant="ghost" size="sm" onClick={() => openRoles(manager)}>
                       角色
@@ -271,7 +280,12 @@ export function ManagersPanel(props: { token: string }): ReactElement {
         </TableBody>
       </Table>
 
-      <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+      <Pagination
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={total}
+        onPageChange={(next) => updateQuery({ page: next === 1 ? undefined : next })}
+      />
 
       <ManagerCreateDialog
         open={creating}

@@ -17,14 +17,10 @@
   padding-bottom: var(--sp-3);
 }
 
-.cardTitle {
-  font-size: var(--fs-sm);
-}
-
 .grid {
   display: grid;
-  gap: var(--sp-3);
-  font-size: var(--fs-sm);
+  gap: var(--sp-4);
+  font-size: var(--fs-base);
   grid-template-columns: 1fr;
 }
 
@@ -48,7 +44,9 @@
 }
 
 .label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: var(--lh-none);
   color: var(--c-fg-2);
 }
 
@@ -56,7 +54,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
+  color: var(--c-fg);
 }
 
 .idButton {
@@ -83,13 +82,13 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: var(--sp-5);
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1-5);
+  gap: var(--sp-2);
 }
 
 .badges {
@@ -99,12 +98,12 @@
 }
 
 .muted {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   color: var(--c-fg-2);
 }
 
 .emptyText {
-  padding: var(--sp-5);
-  font-size: var(--fs-sm);
+  padding: var(--sp-8);
+  font-size: var(--fs-base);
   color: var(--c-fg-2);
 }

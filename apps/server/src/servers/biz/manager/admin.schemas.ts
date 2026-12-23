@@ -34,6 +34,10 @@ export const AuditListQuerySchema = ListQuerySchema.extend({
   action: z.string().trim().max(128).optional(),
 })
 
+export const UserListQuerySchema = ListQuerySchema.extend({
+  operatorId: z.string().min(1).max(64).optional(),
+})
+
 export const IdParamSchema = z.object({ id: z.string().min(1) })
 export const RoleCodeParamSchema = z.object({ code: RoleCodeSchema })
 
@@ -41,6 +45,58 @@ export const UpdateStatusSchema = z.object({ status: AccountStatusSchema })
 
 export const SetRolesSchema = z.object({
   roleCodes: z.array(z.string().min(1).max(64)).max(64),
+})
+
+export const SetUserOperatorSchema = z.object({
+  operatorId: z.string().min(1).max(64).nullable(),
+})
+
+export const OperatorCodeSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(64)
+  .regex(/^[a-z0-9][a-z0-9_-]*$/, '运营商编码只能包含小写字母、数字、短横线与下划线')
+
+const OperatorFields = {
+  name: z.string().trim().min(1).max(128),
+  contactName: z.string().trim().max(64).nullable().optional(),
+  contactEmail: z.union([z.email().max(254), z.literal(''), z.null()]).optional(),
+  contactPhone: z.string().trim().max(32).nullable().optional(),
+  description: z.string().trim().max(255).nullable().optional(),
+  status: AccountStatusSchema.optional(),
+}
+
+export const CreateOperatorSchema = z.object({
+  code: OperatorCodeSchema,
+  ...OperatorFields,
+})
+
+export const UpdateOperatorSchema = z
+  .object({
+    code: OperatorCodeSchema.optional(),
+    name: OperatorFields.name.optional(),
+    contactName: OperatorFields.contactName,
+    contactEmail: OperatorFields.contactEmail,
+    contactPhone: OperatorFields.contactPhone,
+    description: OperatorFields.description,
+    status: OperatorFields.status,
+  })
+  .refine((value) => Object.keys(value).length > 0, { message: '至少提供一个待更新字段' })
+
+export const HolaSessionListQuerySchema = z.object({
+  query: z.string().trim().max(128).optional(),
+  searchField: z.enum(['all', 'title', 'user', 'sessionId', 'model']).optional(),
+  status: z.enum(['active', 'archived']).optional(),
+  userId: z.string().min(1).max(64).optional(),
+  operatorId: z.string().min(1).max(64).optional(),
+  page: z.coerce.number().int().min(1).max(100_000).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+})
+
+export const DashboardQuerySchema = z.object({
+  granularity: z.enum(['today', 'day', 'week', 'month']).default('day'),
+  operatorId: z.string().min(1).max(64).optional(),
 })
 
 export const CreateRoleSchema = z.object({

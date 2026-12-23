@@ -51,6 +51,9 @@ const MANAGER_PERMISSIONS = [
   'manager:write',
   'audit:read',
   'provider:read',
+  'hola:session:read',
+  'operator:read',
+  'operator:write',
 ]
 
 const PERMISSION_NAMES: Record<string, string> = {
@@ -67,13 +70,16 @@ const PERMISSION_NAMES: Record<string, string> = {
   'manager:write': '编辑管理员',
   'audit:read': '查看审计日志',
   'provider:read': '查看全局服务商',
+  'hola:session:read': '查看 Hola 会话看板与会话日志',
+  'operator:read': '查看运营商',
+  'operator:write': '编辑运营商',
 }
 
 const ROLE_PERMISSIONS: Record<string, string[]> = {
   user: USER_PERMISSIONS,
   super_admin: [...USER_PERMISSIONS, ...MANAGER_PERMISSIONS],
   admin: MANAGER_PERMISSIONS,
-  operator: ['user:read', 'audit:read'],
+  operator: ['user:read', 'audit:read', 'hola:session:read', 'operator:read'],
 }
 
 export interface SeedSummary {

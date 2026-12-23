@@ -36,7 +36,7 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }) {
     <div className={styles.page}>
       <Card>
         <CardHeader className={styles.cardHead}>
-          <CardTitle className={styles.cardTitle}>账号信息</CardTitle>
+          <CardTitle>账号信息</CardTitle>
         </CardHeader>
         <CardContent className={styles.grid}>
           <Info label="显示名称" value={manager.displayName} />
@@ -71,7 +71,7 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }) {
 
       <Card>
         <CardHeader className={styles.cardHead}>
-          <CardTitle className={styles.cardTitle}>角色与权限</CardTitle>
+          <CardTitle>角色与权限</CardTitle>
         </CardHeader>
         <CardContent className={styles.section}>
           <div className={styles.group}>

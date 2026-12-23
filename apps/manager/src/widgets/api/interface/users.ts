@@ -15,9 +15,16 @@ export interface UserItem {
   displayName: string
   status: 'active' | 'disabled'
   avatarUrl: string | null
+  operatorId: string | null
+  operatorName: string | null
   lastLoginAt: string | null
   createdAt: string
   roles: string[]
+}
+
+export interface UserDetail extends UserItem {
+  sessionCount: number
+  lastSessionAt: string | null
 }
 
 export interface UserPageResponse {

@@ -16,7 +16,7 @@
   gap: var(--sp-2);
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
-  background: var(--c-surface);
+  background: var(--c-bg);
   padding: 0 var(--sp-3);
   font-size: var(--fs-base);
   color: var(--c-fg);

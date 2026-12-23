@@ -41,7 +41,7 @@
 }
 
 .default:hover {
-  opacity: 0.9;
+  background: color-mix(in srgb, var(--c-accent) 88%, var(--c-fg));
 }
 
 .destructive {
@@ -50,7 +50,7 @@
 }
 
 .destructive:hover {
-  opacity: 0.9;
+  background: color-mix(in srgb, var(--c-danger) 88%, var(--c-fg));
 }
 
 .outline {

@@ -51,20 +51,24 @@
   --c-tooltip-bg: #1d1d1f;
   --c-tooltip-fg: #ffffff;
 
-  /* 圆角 */
+  /* 圆角（Apple 风格阶梯：4/8/12/16/20/28） */
   --r-xs: 4px;
   --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-xl: 18px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 20px;
+  --r-panel: 28px;
   --r-full: 999px;
 
   /* 尺寸 */
-  --row-h: 40px;
+  --row-h: 44px;
   --ctrl-h: 36px;
   --ctrl-h-sm: 32px;
   --ctrl-h-lg: 40px;
   --icon-btn: 32px;
+  --topbar-h: 56px;
+  --sidebar-w: 224px;
+  --sidebar-w-collapsed: 56px;
 
   /* 间距（密度维度覆盖） */
   --sp-0: 2px;
@@ -81,13 +85,13 @@
   --sp-12: 48px;
   --sp-16: 64px;
 
-  /* 字号（字号维度覆盖；组件禁止写死 px 字号） */
-  --fs-xs: 12px;
-  --fs-sm: 14px;
-  --fs-md: 13px;
-  --fs-base: 14px;
-  --fs-title: 17px;
-  --fs-lg: 17px;
+  /* 字号（对齐 OpenCode Console 的紧凑信息密度；组件禁止写死 px 字号） */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 12px;
+  --fs-base: 13px;
+  --fs-title: 16px;
+  --fs-lg: 16px;
   --fs-xl: 20px;
   --fs-2xl: 24px;
   /* 行高阶梯（唯一合法来源，正文禁止写死小数行高） */
@@ -163,36 +167,36 @@
 
 /* 字号：小 / 标准 / 大，只改文字不改留白。 */
 [data-manager-font='small'] {
+  --fs-xs: 10px;
+  --fs-sm: 11px;
+  --fs-md: 11px;
+  --fs-base: 12px;
+  --fs-title: 15px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+}
+
+[data-manager-font='standard'] {
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 12px;
   --fs-base: 13px;
   --fs-title: 16px;
-  --fs-lg: 15px;
-  --fs-xl: 17px;
-  --fs-2xl: 20px;
-}
-
-[data-manager-font='standard'] {
-  --fs-xs: 12px;
-  --fs-sm: 14px;
-  --fs-md: 14px;
-  --fs-base: 14px;
-  --fs-title: 17px;
   --fs-lg: 16px;
-  --fs-xl: 18px;
-  --fs-2xl: 22px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
 }
 
 [data-manager-font='large'] {
-  --fs-xs: 13px;
-  --fs-sm: 16px;
-  --fs-md: 15px;
-  --fs-base: 16px;
-  --fs-title: 19px;
-  --fs-lg: 19px;
-  --fs-xl: 21px;
-  --fs-2xl: 26px;
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --fs-title: 18px;
+  --fs-lg: 18px;
+  --fs-xl: 23px;
+  --fs-2xl: 28px;
 }
 
 /* 密度：紧凑 / 标准 / 宽松。 */
@@ -207,7 +211,7 @@
   --sp-6: 20px;
   --sp-8: 26px;
   --sp-10: 32px;
-  --row-h: 36px;
+  --row-h: 38px;
   --ctrl-h: 32px;
   --ctrl-h-sm: 28px;
   --icon-btn: 28px;
@@ -224,7 +228,7 @@
   --sp-6: 30px;
   --sp-8: 40px;
   --sp-10: 48px;
-  --row-h: 44px;
+  --row-h: 52px;
   --ctrl-h: 40px;
   --ctrl-h-sm: 36px;
   --icon-btn: 36px;

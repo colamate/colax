@@ -51,7 +51,7 @@ export function ManagerRolesDialog(props: {
           onChange={props.onChange}
           showPermissionCount={true}
         />
-        <DialogFooter>
+        <DialogFooter className={styles.footer}>
           <Button variant="outline" onClick={props.onClose}>
             取消
           </Button>

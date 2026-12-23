@@ -18,6 +18,7 @@ import { Input } from '@widget/ui/input'
 import { Pagination } from '@widget/ui/pagination'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
 import { cx } from '@widget/lib/cx'
+import { pageParam, updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { AuditItem } from '@widget/api/interface/audit'
 import { formatDate } from '@widget/lib/format-date'
@@ -27,19 +28,29 @@ const PAGE_SIZE = 20
 
 /** 审计日志：按操作前缀筛选管理端写操作记录。 */
 export function Audit(props: { token: string }): ReactElement {
+  const location = useManagerLocation()
+  const params = new URLSearchParams(location.search)
+  const action = params.get('action')?.trim() ?? ''
+  const page = pageParam(params)
   const [logs, setLogs] = useState<AuditItem[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [input, setInput] = useState('')
-  const [action, setAction] = useState('')
+  const [input, setInput] = useState(action)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    const timer = setTimeout(() => setAction(input.trim()), 300)
+    setInput(action)
+  }, [action])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (input.trim() !== action) {
+        updateQuery({ action: input.trim() === '' ? undefined : input.trim(), page: undefined })
+      }
+    }, 300)
     return () => clearTimeout(timer)
-  }, [input])
+  }, [input, action])
 
   useEffect(() => {
     let cancelled = false
@@ -85,10 +96,7 @@ export function Audit(props: { token: string }): ReactElement {
               className={styles.searchInput}
               placeholder="按操作筛选，例如 user.status.update"
               value={input}
-              onChange={(event) => {
-                setInput(event.target.value)
-                setPage(1)
-              }}
+              onChange={(event) => setInput(event.target.value)}
             />
           </div>
           <Button
@@ -150,7 +158,12 @@ export function Audit(props: { token: string }): ReactElement {
           </TableBody>
         </Table>
 
-        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          onPageChange={(next) => updateQuery({ page: next === 1 ? undefined : next })}
+        />
       </CardContent>
     </Card>
   )

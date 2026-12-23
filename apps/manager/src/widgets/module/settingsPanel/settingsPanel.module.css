@@ -45,8 +45,9 @@
 }
 
 .sectionTitle {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-lg);
   font-weight: 600;
+  line-height: var(--lh-tight);
 }
 
 .group {

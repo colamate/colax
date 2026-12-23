@@ -35,7 +35,7 @@ export interface Paginated<T> {
 
 export type AccountTable = typeof users | typeof managers
 
-export function offsetOf(query: PageQuery): number {
+export function offsetOf(query: Pick<PageQuery, 'page' | 'pageSize'>): number {
   return (query.page - 1) * query.pageSize
 }
 

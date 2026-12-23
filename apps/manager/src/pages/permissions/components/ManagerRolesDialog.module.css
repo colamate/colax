@@ -8,6 +8,12 @@
  */
 
 .content {
+  display: flex;
   height: min(560px, 85vh);
+  flex-direction: column;
   overflow-y: auto;
+}
+
+.footer {
+  margin-top: auto;
 }

@@ -23,7 +23,7 @@
 }
 
 .destructive {
-  border-color: color-mix(in srgb, var(--c-danger) 30%, transparent);
+  border-color: var(--c-danger);
   background: var(--c-danger-soft);
   color: var(--c-danger);
 }

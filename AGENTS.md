@@ -76,19 +76,21 @@ pnpm build
 - Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）与
   `apps/hola/src`（Web/桌面共享 React 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
   `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。
-- Manager：`apps/manager`（React 18 + Vite 8 + **CSS Modules + 设计令牌**）已实现四个模块：个人中心、
-  用户管理（注册用户的检索/启停/角色分配）、权限管理（角色 + 权限目录 + 管理员账号）、审计日志。
+- Manager：`apps/manager`（React 18 + Vite 8 + **CSS Modules + 设计令牌**）自 v0.60.0 起更名
+  **Alpha Admin**，顶栏一级菜单为「首页｜Hola｜权限管理」，Hola 下按左侧二级/三级菜单组织：
+  会话管理（会话看板、会话日志）、运营商管理（运营商看板、运营商 CRUD）、用户管理（用户查询、
+  详情、运营商归属与黑名单）。权限管理保留角色/权限目录/管理员账号，并纳入审计日志页签。
   UI 全部用 `src/widgets/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/common/config/themes.ts`
   （CSS 变量 + `data-manager-*` 属性）。Web 目录已按规范 §3.3 落地：`common/`、
   `pages/<page>/`、`widgets/{api,ui,lib,module}`，`index.html` 在 `src/`
-  （Vite `root: 'src'`）。侧边栏底部为账户入口，点开「设置」可独立调整外观（浅色/深色/跟随系统）、
+  （Vite `root: 'src'`）。账户入口在顶栏，点开「设置」可独立调整外观（浅色/深色/跟随系统）、
   字体大小（小/标准/大）、布局密度（紧凑/标准/宽松）与强调色，并可退出登录；
   偏好存 `colax.manager.theme.v2`（自动迁移 v1）。
-  对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）与
-  `src/servers/biz/manager/admin.routes.ts`（RBAC + 审计）；业务按实体拆在
-  `src/servers/widgets/manager/{users,managers,roles,audit}.service.ts`，测试在
-  `tests/method/servers/biz/manager/admin.test.ts`（11 例）。前端按 §3.3 拆为 `pages/<page>/`、`widgets/{api,ui,lib,module}/`，
-  保持侧边栏 tab 切换、不改变 URL。
+  对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）、
+  `admin.routes.ts`（RBAC + 审计）与 `hola.routes.ts`（Hola 运营）；业务按实体拆在
+  `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
+  数据表新增 `operators` 与 `users.operator_id`（迁移 0014）。测试在
+  `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
 - Hola 前端自 v0.10.0 起**移除 Tailwind**：UI 统一为 **CSS Modules + 全局设计令牌**（`apps/hola/src/widgets/ui/*.module.css`，
   令牌在 `src/common/styles/{tokens,base,layout}.module.css`）。仍在用 shadcn 风格的组件 API，但类名由各组件自己的
   `*.module.css` 声明，禁止再写工具类。Manager 已按同一规则迁移（见下方样式规则）。

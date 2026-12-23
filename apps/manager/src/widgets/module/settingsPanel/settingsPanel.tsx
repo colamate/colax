@@ -35,7 +35,7 @@ const FONT_PREVIEW_PX: Record<FontScale, number> = {
 
 /**
  * 设置面板：主题相关的三项（外观 / 字号 / 布局）与账户操作集中在这里，
- * 左侧栏底部只保留一个用户入口，避免侧栏出现多套并列控件。
+ * 顶栏账户入口只保留一个，避免出现多套并列控件。
  */
 export function SettingsPanel(props: {
   open: boolean

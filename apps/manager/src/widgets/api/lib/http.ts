@@ -34,7 +34,10 @@ export class ApiError extends Error {
  */
 export async function request<T>(path: string, init: RequestInit, token?: string): Promise<T> {
   const headers = new Headers(init.headers)
-  headers.set('content-type', 'application/json')
+  // GET/DELETE 没有请求体时不发送 JSON content-type，避免 Fastify 拒绝空 JSON 体。
+  if (init.body !== undefined && init.body !== null) {
+    headers.set('content-type', 'application/json')
+  }
   headers.set('accept', 'application/json')
   if (token !== undefined) {
     headers.set('authorization', `Bearer ${token}`)

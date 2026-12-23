@@ -8,14 +8,22 @@
  */
 
 .content {
+  display: flex;
   height: min(640px, 85vh);
+  flex-direction: column;
   overflow-y: auto;
 }
 
 .form {
   display: flex;
+  min-height: 0;
+  flex: 1;
   flex-direction: column;
   gap: var(--sp-4);
+}
+
+.footer {
+  margin-top: auto;
 }
 
 .field {

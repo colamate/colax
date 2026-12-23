@@ -97,7 +97,7 @@ export function ManagerCreateDialog(props: {
             />
           </div>
           {props.error !== null && <Alert variant="destructive">{props.error}</Alert>}
-          <DialogFooter>
+          <DialogFooter className={styles.footer}>
             <Button type="button" variant="outline" onClick={props.onClose}>
               取消
             </Button>

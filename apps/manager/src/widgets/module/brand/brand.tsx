@@ -18,11 +18,11 @@ export function Brand(props: { color?: string; className?: string }) {
         className={styles.mark}
         style={props.color === undefined ? undefined : { background: props.color }}
       >
-        C
+        A
       </span>
       <span className={styles.text}>
-        <strong className={styles.name}>Colax</strong>
-        <small className={styles.sub}>管理端 · Manager</small>
+        <strong className={styles.name}>Alpha Admin</strong>
+        <small className={styles.sub}>Hola 运营管理端</small>
       </span>
     </div>
   )
