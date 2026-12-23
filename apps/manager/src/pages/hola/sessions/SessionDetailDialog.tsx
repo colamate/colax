@@ -1,30 +1,19 @@
 /**
  * @name SessionDetailDialog.tsx
- * @description 会话详情弹窗：展示会话归属、模型、目录与事件/消息计数。
+ * @description 会话详情弹窗（Ant Design Modal/Descriptions）：归属、模型、目录与统计。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { Alert, Button, Descriptions, Modal, Tag } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Badge } from '@widget/ui/badge'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@widget/ui/dialog'
-import { Button } from '@widget/ui/button'
 import { api } from '@widget/api/api'
 import type { AdminSessionDetail } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
 import { formatDate } from '@widget/lib/format-date'
-import styles from '@pages/hola/hola.module.css'
 
 /** 会话详情弹窗：展示会话归属、模型、目录与事件/消息计数。 */
 export function SessionDetailDialog(props: {
@@ -63,68 +52,56 @@ export function SessionDetailDialog(props: {
   }, [props.token, props.sessionId])
 
   return (
-    <Dialog open={props.sessionId !== null} onOpenChange={props.onOpenChange}>
-      <DialogContent
-        className={`wgt-SessionDetailDialog ${styles.dialogContent}`}
-        data-testid="manager-session-detail"
-      >
-        <DialogHeader>
-          <DialogTitle>会话详情</DialogTitle>
-          <DialogDescription>查看跨用户会话的归属信息与运行统计。</DialogDescription>
-        </DialogHeader>
-        {error !== null && <Alert variant="destructive">{error}</Alert>}
-        {loading && detail === null ? (
-          <p className={styles.empty}>加载中…</p>
-        ) : detail !== null ? (
-          <div className={styles.detailGrid}>
-            <Detail label="标题" value={detail.title} />
-            <Detail label="会话 ID" value={detail.id} mono />
-            <Detail label="状态">
-              <Badge variant={detail.status === 'active' ? 'success' : 'secondary'}>
-                {detail.status === 'active' ? '进行中' : '已归档'}
-              </Badge>
-            </Detail>
-            <Detail label="用户" value={`${detail.ownerName} · ${detail.ownerEmail}`} />
-            <Detail label="运营商" value={detail.operatorName ?? '未归属运营商'} />
-            <Detail label="模型" value={detail.model ?? '跟随默认模型'} mono />
-            <Detail label="供应商类型" value={detail.providerKind ?? '—'} />
-            <Detail label="工作目录" value={detail.workspaceDir ?? '—'} mono />
-            <Detail label="消息数" value={String(detail.messageCount)} />
-            <Detail label="事件总数" value={String(detail.eventCount)} />
-            <Detail label="附件索引" value={String(detail.attachmentCount)} />
-            <Detail label="上传文件" value={String(detail.fileCount)} />
-            <Detail label="创建时间" value={formatDate(detail.createdAt)} />
-            <Detail label="更新时间" value={formatDate(detail.updatedAt)} />
-            <Detail
-              label="最后消息时间"
-              value={detail.lastMessageAt === null ? '—' : formatDate(detail.lastMessageAt)}
-            />
-          </div>
-        ) : null}
-        <DialogFooter className={styles.footer}>
-          <Button variant="outline" onClick={() => props.onOpenChange(false)}>
-            关闭
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function Detail(props: {
-  label: string
-  value?: string
-  mono?: boolean
-  children?: ReactElement
-}): ReactElement {
-  return (
-    <div className={styles.detailItem}>
-      <span className={styles.detailLabel}>{props.label}</span>
-      {props.children ?? (
-        <span className={`${styles.detailValue} ${props.mono === true ? styles.mono : ''}`}>
-          {props.value}
-        </span>
-      )}
-    </div>
+    <Modal
+      open={props.sessionId !== null}
+      title="会话详情"
+      width={760}
+      loading={loading && detail === null}
+      onCancel={() => props.onOpenChange(false)}
+      footer={<Button onClick={() => props.onOpenChange(false)}>关闭</Button>}
+    >
+      <div data-testid="manager-session-detail">
+        {error !== null && <Alert type="error" showIcon title={error} />}
+        {detail !== null && (
+          <Descriptions
+            size="medium"
+            column={{ xs: 1, sm: 2 }}
+            items={[
+              { key: 'title', label: '标题', children: detail.title },
+              { key: 'id', label: '会话 ID', children: detail.id },
+              {
+                key: 'status',
+                label: '状态',
+                children: (
+                  <Tag color={detail.status === 'active' ? 'success' : 'default'}>
+                    {detail.status === 'active' ? '进行中' : '已归档'}
+                  </Tag>
+                ),
+              },
+              {
+                key: 'owner',
+                label: '用户',
+                children: `${detail.ownerName} · ${detail.ownerEmail}`,
+              },
+              { key: 'operator', label: '运营商', children: detail.operatorName ?? '未归属运营商' },
+              { key: 'model', label: '模型', children: detail.model ?? '跟随默认模型' },
+              { key: 'provider', label: '供应商类型', children: detail.providerKind ?? '—' },
+              { key: 'workspace', label: '工作目录', children: detail.workspaceDir ?? '—' },
+              { key: 'messages', label: '消息数', children: detail.messageCount },
+              { key: 'events', label: '事件总数', children: detail.eventCount },
+              { key: 'attachments', label: '附件索引', children: detail.attachmentCount },
+              { key: 'files', label: '上传文件', children: detail.fileCount },
+              { key: 'created', label: '创建时间', children: formatDate(detail.createdAt) },
+              { key: 'updated', label: '更新时间', children: formatDate(detail.updatedAt) },
+              {
+                key: 'lastMessage',
+                label: '最后消息时间',
+                children: detail.lastMessageAt === null ? '—' : formatDate(detail.lastMessageAt),
+              },
+            ]}
+          />
+        )}
+      </div>
+    </Modal>
   )
 }

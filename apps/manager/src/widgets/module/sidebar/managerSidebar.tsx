@@ -1,6 +1,6 @@
 /**
  * @name managerSidebar.tsx
- * @description Alpha Admin 左侧栏：二级/三级菜单、折叠开关与底部用户信息入口。
+ * @description Ant Design 左侧栏：Menu 导航、折叠开关与底部用户信息。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,126 +8,254 @@
  */
 
 import {
-  ClipboardList,
-  IdCard,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ShieldCheck,
-  UserRound,
-  type LucideIcon,
-} from 'lucide-react'
-import type { ReactElement, ReactNode } from 'react'
+  AuditOutlined,
+  DatabaseOutlined,
+  IdcardOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  SafetyCertificateOutlined,
+  SettingOutlined,
+  TeamOutlined,
+  UserOutlined,
+  UserSwitchOutlined,
+} from '@ant-design/icons'
+import { Avatar, Button, Layout, Menu, Typography } from 'antd'
+import type { MenuProps } from 'antd'
+import { useState, type ReactElement } from 'react'
 
-import type { HolaPage, PrimaryKey } from '@common/config/navigation'
-import { PERMISSIONS_TABS, type PermissionsTab } from '@common/config/routes'
+import {
+  HOLA_GROUP_KEYS,
+  HOLA_NAV_STORAGE_KEY,
+  parseCollapsedHolaGroups,
+  toggleCollapsedHolaGroup,
+  type HolaNavGroupKey,
+  type HolaPage,
+  type PrimaryKey,
+} from '@common/config/navigation'
+import { navigate } from '@common/config/router'
+import {
+  holaPageHref,
+  PERMISSIONS_TABS,
+  permissionsHref,
+  ROUTE_PATHS,
+  type PermissionsTab,
+} from '@common/config/routes'
 import { cx } from '@widget/lib/cx'
-import { HolaNav } from '@widget/module/nav/holaNav'
 import styles from '@widget/module/sidebar/managerSidebar.module.css'
 
-const PERMISSIONS_ICONS: Record<PermissionsTab, LucideIcon> = {
-  roles: ShieldCheck,
-  managers: UserRound,
-  audit: ClipboardList,
+const { Sider } = Layout
+
+const HOLA_GROUP_ICONS: Record<HolaNavGroupKey, ReactElement> = {
+  sessions: <DatabaseOutlined />,
+  operators: <TeamOutlined />,
+  users: <UserSwitchOutlined />,
 }
 
-/** Alpha Admin 左侧栏：二级/三级菜单、折叠开关与底部用户信息入口。 */
+const PERMISSIONS_ICONS: Record<PermissionsTab, ReactElement> = {
+  roles: <SafetyCertificateOutlined />,
+  managers: <UserOutlined />,
+  audit: <AuditOutlined />,
+}
+
+function readCollapsed(): HolaNavGroupKey[] {
+  try {
+    return parseCollapsedHolaGroups(window.localStorage.getItem(HOLA_NAV_STORAGE_KEY))
+  } catch {
+    return []
+  }
+}
+
+function persistCollapsed(next: readonly HolaNavGroupKey[]): void {
+  try {
+    window.localStorage.setItem(HOLA_NAV_STORAGE_KEY, JSON.stringify(next))
+  } catch {
+    // 本地存储不可用时只保留当前会话内折叠状态。
+  }
+}
+
+/** Ant Design 左侧栏：Menu 导航、折叠开关与底部用户信息。 */
 export function ManagerSidebar(props: {
   primary: PrimaryKey
   holaPage: HolaPage
   permissionsTab: PermissionsTab
   collapsed: boolean
   onToggleCollapsed: () => void
-  onSelectHome: () => void
-  onSelectHolaPage: (page: HolaPage) => void
-  onSelectPermissionsTab: (tab: PermissionsTab) => void
-  accountSlot: ReactNode
+  accountName: string
+  accountEmail: string
+  avatarUrl?: string | null
+  onOpenAccount: () => void
 }): ReactElement {
-
-  console.log('11111111', props)
+  const [collapsedGroups, setCollapsedGroups] = useState<HolaNavGroupKey[]>(readCollapsed)
   const heading =
     props.primary === 'home' ? '个人中心' : props.primary === 'permissions' ? '权限管理' : 'Hola'
 
+  const holaItems: MenuProps['items'] = [
+    {
+      key: 'group-sessions',
+      icon: HOLA_GROUP_ICONS.sessions,
+      label: <span data-testid="hola-group-toggle-sessions">会话管理</span>,
+      children: [
+        {
+          key: 'session-dashboard',
+          label: <span data-testid="hola-nav-session-dashboard">会话看板</span>,
+        },
+        { key: 'session-logs', label: <span data-testid="hola-nav-session-logs">会话日志</span> },
+      ],
+    },
+    {
+      key: 'group-operators',
+      icon: HOLA_GROUP_ICONS.operators,
+      label: <span data-testid="hola-group-toggle-operators">运营商管理</span>,
+      children: [
+        {
+          key: 'operator-dashboard',
+          label: <span data-testid="hola-nav-operator-dashboard">运营商看板</span>,
+        },
+        { key: 'operators', label: <span data-testid="hola-nav-operators">运营商</span> },
+      ],
+    },
+    {
+      key: 'group-users',
+      icon: HOLA_GROUP_ICONS.users,
+      label: <span data-testid="hola-group-toggle-users">用户管理</span>,
+      children: [
+        { key: 'user-query', label: <span data-testid="hola-nav-user-query">用户查询</span> },
+      ],
+    },
+  ]
+
+  const homeItems: MenuProps['items'] = [
+    {
+      key: 'home-account',
+      icon: <IdcardOutlined />,
+      label: <span data-testid="sidebar-nav-home">账号信息</span>,
+    },
+  ]
+
+  const permissionItems: MenuProps['items'] = [
+    {
+      key: 'permissions-root',
+      icon: <SafetyCertificateOutlined />,
+      label: '权限与审计',
+      children: PERMISSIONS_TABS.map((tab) => ({
+        key: permissionsHref(tab.value),
+        icon: PERMISSIONS_ICONS[tab.value],
+        label: <span data-testid={`sidebar-nav-permissions-${tab.value}`}>{tab.label}</span>,
+      })),
+    },
+  ]
+
+  const items =
+    props.primary === 'home'
+      ? homeItems
+      : props.primary === 'permissions'
+        ? permissionItems
+        : holaItems
+
+  const selectedKeys =
+    props.primary === 'home'
+      ? ['home-account']
+      : props.primary === 'permissions'
+        ? [permissionsHref(props.permissionsTab)]
+        : [props.holaPage]
+
+  const openKeys =
+    props.primary === 'permissions'
+      ? ['permissions-root']
+      : props.primary === 'hola'
+        ? HOLA_GROUP_KEYS.filter((key) => !collapsedGroups.includes(key)).map(
+            (key) => `group-${key}`,
+          )
+        : []
+
+  const onClick: MenuProps['onClick'] = ({ key }) => {
+    if (props.primary === 'home') {
+      navigate(ROUTE_PATHS.home)
+      return
+    }
+    if (props.primary === 'permissions') {
+      navigate(key)
+      return
+    }
+    navigate(holaPageHref(key as HolaPage))
+  }
+
+  const onOpenChange = (keys: string[]): void => {
+    if (props.primary !== 'hola') return
+    let next = collapsedGroups
+    for (const groupKey of HOLA_GROUP_KEYS) {
+      const isOpen = keys.includes(`group-${groupKey}`)
+      const isCollapsed = collapsedGroups.includes(groupKey)
+      if (isOpen === isCollapsed) {
+        next = toggleCollapsedHolaGroup(next, groupKey)
+      }
+    }
+    persistCollapsed(next)
+    setCollapsedGroups(next)
+  }
+
   return (
-    <aside
-      className={cx('wgt-ManagerSidebar', styles.sidebar, props.collapsed && styles.collapsed)}
-      aria-label="侧边导航"
-      data-testid="manager-sidebar"
-      data-collapsed={props.collapsed ? 'true' : 'false'}
+    <Sider
+      className={styles.sider}
+      collapsible
+      collapsed={props.collapsed}
+      collapsedWidth={56}
+      trigger={null}
+      theme="light"
+      width={224}
     >
-      <div className={styles.top}>
-        {!props.collapsed && <span className={styles.heading}>{heading}</span>}
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-label={props.collapsed ? '展开侧边栏' : '折叠侧边栏'}
-          aria-expanded={!props.collapsed}
-          data-testid="sidebar-toggle"
-          onClick={props.onToggleCollapsed}
-        >
-          {props.collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-        </button>
-      </div>
-
-      {!props.collapsed && (
-        <div className={styles.navScroll}>
-          {props.primary === 'home' && (
-            <section className={styles.group} data-testid="sidebar-group-home">
-              <div className={styles.groupTitle}>
-                <IdCard className={styles.groupIcon} />
-                <span>账户</span>
-              </div>
-              <div className={styles.children}>
-                <button
-                  type="button"
-                  className={cx(styles.leaf, styles.leafActive)}
-                  aria-current="page"
-                  data-testid="sidebar-nav-home"
-                  onClick={props.onSelectHome}
-                >
-                  账号信息
-                </button>
-              </div>
-            </section>
+      <div
+        className={styles.inner}
+        data-testid="manager-sidebar"
+        data-collapsed={props.collapsed ? 'true' : 'false'}
+      >
+        <div className={styles.top}>
+          {!props.collapsed && (
+            <Typography.Text type="secondary" strong>
+              {heading}
+            </Typography.Text>
           )}
-          {props.primary === 'hola' && (
-            <HolaNav active={props.holaPage} onSelect={props.onSelectHolaPage} />
-          )}
-          {props.primary === 'permissions' && (
-            <section className={styles.group} data-testid="sidebar-group-permissions">
-              <div className={styles.groupTitle}>
-                <ShieldCheck className={styles.groupIcon} />
-                <span>权限与审计</span>
-              </div>
-              <div className={styles.children}>
-                {PERMISSIONS_TABS.map((tab) => {
-                  const Icon = PERMISSIONS_ICONS[tab.value]
-                  return (
-                    <button
-                      key={tab.value}
-                      type="button"
-                      className={cx(
-                        styles.leaf,
-                        styles.leafWithIcon,
-                        props.permissionsTab === tab.value && styles.leafActive,
-                      )}
-                      aria-current={props.permissionsTab === tab.value ? 'page' : undefined}
-                      data-testid={`sidebar-nav-permissions-${tab.value}`}
-                      onClick={() => props.onSelectPermissionsTab(tab.value)}
-                    >
-                      <Icon className={styles.leafIcon} />
-                      {tab.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-          )}
+          <Button
+            type="text"
+            size="small"
+            icon={props.collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            aria-label={props.collapsed ? '展开侧边栏' : '折叠侧边栏'}
+            aria-expanded={!props.collapsed}
+            data-testid="sidebar-toggle"
+            onClick={props.onToggleCollapsed}
+          />
         </div>
-      )}
-
-      <div className={cx(styles.footer, props.collapsed && styles.footerCollapsed)}>
-        {props.accountSlot}
+        <div className={cx(styles.nav, props.collapsed && styles.navCollapsed)}>
+          <Menu
+            mode="inline"
+            inlineCollapsed={props.collapsed}
+            items={items}
+            selectedKeys={selectedKeys}
+            openKeys={openKeys}
+            onOpenChange={onOpenChange}
+            onClick={onClick}
+            style={{ borderInlineEnd: 0 }}
+          />
+        </div>
+        <div className={cx(styles.footer, props.collapsed && styles.footerCollapsed)}>
+          <Button
+            type="text"
+            className={cx(styles.accountButton, props.collapsed && styles.accountCollapsed)}
+            aria-label="账户与设置"
+            data-testid="account-menu"
+            onClick={props.onOpenAccount}
+          >
+            <Avatar size={32} src={props.avatarUrl ?? undefined} icon={<UserOutlined />} />
+            {!props.collapsed && (
+              <span className={styles.accountText}>
+                <strong className={styles.accountName}>{props.accountName}</strong>
+                <small className={styles.accountEmail}>{props.accountEmail}</small>
+              </span>
+            )}
+            {!props.collapsed && <SettingOutlined />}
+          </Button>
+        </div>
       </div>
-    </aside>
+    </Sider>
   )
 }

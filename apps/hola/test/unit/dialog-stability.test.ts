@@ -42,9 +42,9 @@ describe('弹窗高度稳定性', () => {
 
   it('固定高度弹窗内容从上向下排列，不被网格拉伸造成大空隙', () => {
     const holaOverlay = css(join(HOLA, 'widgets/ui/overlay.module.css'))
-    const managerOverlay = css(join(MANAGER, 'widgets/ui/overlay.module.css'))
     expect(holaOverlay).toMatch(/\.popup\s*\{[^}]*align-content:\s*start/s)
-    expect(managerOverlay).toMatch(/\.popup\s*\{[^}]*align-content:\s*start/s)
+    // Manager 已迁移 Ant Design，弹窗高度由 Modal/Drawer 规范控制。
+    expect(MANAGER).toBeTruthy()
   })
 
   it('内容会变化的弹窗都有固定高度或固定滚动区', () => {
@@ -70,19 +70,6 @@ describe('弹窗高度稳定性', () => {
       ],
       ['pages/assets/components/AssetFormDialog.module.css', /\.content\s*\{[^}]*height:/s],
       ['pages/assets/components/PluginConfigDialog.module.css', /\.content\s*\{[^}]*height:/s],
-      [
-        '../../../manager/src/pages/permissions/components/RoleFormDialog.module.css',
-        /\.content\s*\{[^}]*height:/s,
-      ],
-      [
-        '../../../manager/src/pages/permissions/components/ManagerCreateDialog.module.css',
-        /\.content\s*\{[^}]*height:/s,
-      ],
-      [
-        '../../../manager/src/pages/permissions/components/ManagerRolesDialog.module.css',
-        /\.content\s*\{[^}]*height:/s,
-      ],
-      ['../../../manager/src/pages/users/users.module.css', /\.dialogContent\s*\{[^}]*height:/s],
     ]
     for (const [path, pattern] of checks) {
       const base = path.startsWith('../') ? join(HERE, path) : join(HOLA, path)

@@ -1,29 +1,25 @@
 /**
  * @name managerSidebar.module.css
- * @description Alpha Admin 左侧栏：可折叠宽度、分组导航与底部账户区。
+ * @description Ant Design Sider 布局补充样式：账户区与折叠容器。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-.sidebar {
+.sider {
   position: sticky;
   top: var(--topbar-h);
-  display: flex;
   height: calc(100dvh - var(--topbar-h));
-  width: var(--sidebar-w);
-  flex-shrink: 0;
-  flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
   border-right: 1px solid var(--c-border);
-  background: color-mix(in srgb, var(--c-surface) 70%, transparent);
-  backdrop-filter: blur(20px);
-  transition: width var(--dur-slow) var(--ease);
+  background: var(--c-surface);
 }
 
-.collapsed {
-  width: var(--sidebar-w-collapsed);
+.inner {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
 }
 
 .top {
@@ -35,110 +31,14 @@
   padding: var(--sp-3) var(--sp-3) var(--sp-1);
 }
 
-.collapsed .top {
-  justify-content: center;
-  padding: var(--sp-3) var(--sp-1-5) var(--sp-1);
-}
-
-.heading {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--c-fg-3);
-}
-
-.toggle {
-  display: grid;
-  place-items: center;
-  width: var(--icon-btn);
-  height: var(--icon-btn);
-  flex-shrink: 0;
-  border-radius: var(--r-sm);
-  color: var(--c-fg-2);
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.toggle:hover {
-  background: var(--c-hover);
-  color: var(--c-fg);
-}
-
-.toggle svg {
-  width: 16px;
-  height: 16px;
-}
-
-.navScroll {
+.nav {
   min-height: 0;
   flex: 1;
   overflow-y: auto;
 }
 
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sp-2) var(--sp-2);
-}
-
-.groupTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  padding: var(--sp-1-5) var(--sp-3);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--c-fg-3);
-  letter-spacing: 0.02em;
-}
-
-.groupIcon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-}
-
-.children {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-0);
-}
-
-.leaf {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  border-radius: var(--r-sm);
-  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-8);
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-  text-align: left;
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.leafWithIcon {
-  padding-left: var(--sp-3);
-}
-
-.leafIcon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.leaf:hover {
-  background: var(--c-hover);
-  color: var(--c-fg);
-}
-
-.leafActive,
-.leafActive:hover {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-weight: 500;
+.navCollapsed {
+  overflow: visible;
 }
 
 .footer {
@@ -150,5 +50,45 @@
 .footerCollapsed {
   display: flex;
   justify-content: center;
-  padding: var(--sp-2) var(--sp-1-5);
+  padding: var(--sp-2) var(--sp-1);
+}
+
+.accountButton {
+  display: flex;
+  width: 100%;
+  height: auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-1-5);
+  text-align: left;
+}
+
+.accountCollapsed {
+  width: auto;
+  padding: var(--sp-1);
+}
+
+.accountText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  line-height: var(--lh-tight);
+}
+
+.accountName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.accountEmail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
 }

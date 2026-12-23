@@ -1,26 +1,22 @@
 /**
  * @name App.tsx
- * @description Alpha Admin 入口：顶栏一级菜单（首页｜Hola｜权限管理）、Hola 三级菜单与业务模块。
+ * @description Alpha Admin 入口：Ant Design ConfigProvider/App/Layout/Menu 外壳与路由内容。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { Settings, UserRound } from 'lucide-react'
+import { UserOutlined } from '@ant-design/icons'
+import { Alert, App as AntdApp, Button, ConfigProvider, Layout, Menu, Modal } from 'antd'
+import type { MenuProps } from 'antd'
+import zhCN from 'antd/locale/zh_CN'
 import { useEffect, useLayoutEffect, useState, type ReactElement } from 'react'
-import { Toaster, toast } from 'sonner'
 
-import { Alert } from '@widget/ui/alert'
-import { Avatar, AvatarFallback, AvatarImage } from '@widget/ui/avatar'
-import { ConfirmDialog } from '@widget/ui/confirm-dialog'
-import { TooltipProvider } from '@widget/ui/tooltip'
-import { cx } from '@widget/lib/cx'
 import { api } from '@widget/api/api'
 import { apiBase } from '@common/config/api'
 import type { AuthTokens, MeResponse } from '@widget/api/interface/auth'
 import { Brand } from '@widget/module/brand/brand'
-import { HolaNav } from '@widget/module/nav/holaNav'
 import { ManagerSidebar } from '@widget/module/sidebar/managerSidebar'
 import { SettingsPanel } from '@widget/module/settingsPanel/settingsPanel'
 import { describe } from '@widget/lib/describe-error'
@@ -28,9 +24,10 @@ import styles from '@/App.module.css'
 import { SESSION_KEY } from '@common/config/session'
 import {
   DEFAULT_HOLA_PAGE,
+  HOLA_MENU,
   PRIMARY_NAV,
-  primaryPageMeta,
   parseSidebarCollapsed,
+  primaryPageMeta,
   SIDEBAR_COLLAPSED_STORAGE_KEY,
 } from '@common/config/navigation'
 import {
@@ -43,6 +40,7 @@ import {
   type PermissionsTab,
 } from '@common/config/routes'
 import { navigate, useManagerLocation } from '@common/config/router'
+import { buildAntdTheme } from '@common/config/antd-theme'
 import { Login } from '@pages/login/login'
 import { Permissions } from '@pages/permissions/permissions'
 import { Profile } from '@pages/profile/profile'
@@ -61,15 +59,15 @@ import {
   type ThemeSettings,
 } from '@common/config/themes'
 
+const { Header, Content } = Layout
+
 interface StoredSession {
   tokens: AuthTokens
 }
 
 function readSession(): StoredSession | null {
   const raw = localStorage.getItem(SESSION_KEY)
-  if (raw === null) {
-    return null
-  }
+  if (raw === null) return null
   try {
     const parsed = JSON.parse(raw) as StoredSession
     return typeof parsed?.tokens?.accessToken === 'string' ? parsed : null
@@ -94,6 +92,7 @@ export function App(): ReactElement {
   const [settings, setSettings] = useState<ThemeSettings>(() => loadTheme())
   const [systemTick, setSystemTick] = useState(0)
   const dark = isDark(settings.mode)
+  const themeConfig = buildAntdTheme(settings, dark)
 
   useLayoutEffect(() => {
     saveTheme(settings)
@@ -101,17 +100,16 @@ export function App(): ReactElement {
   }, [settings, systemTick])
 
   useEffect(() => {
-    if (settings.mode !== 'system') {
-      return
-    }
+    if (settings.mode !== 'system') return
     return watchSystemTheme(() => setSystemTick((tick) => tick + 1))
   }, [settings.mode])
 
   return (
-    <TooltipProvider delayDuration={180}>
-      <ManagerApp settings={settings} onThemeChange={setSettings} />
-      <Toaster theme={dark ? 'dark' : 'light'} position="top-center" richColors />
-    </TooltipProvider>
+    <ConfigProvider locale={zhCN} theme={themeConfig} button={{ autoInsertSpace: false }}>
+      <AntdApp>
+        <ManagerApp settings={settings} onThemeChange={setSettings} />
+      </AntdApp>
+    </ConfigProvider>
   )
 }
 
@@ -119,6 +117,7 @@ function ManagerApp(props: {
   settings: ThemeSettings
   onThemeChange: (settings: ThemeSettings) => void
 }): ReactElement {
+  const { message: messageApi } = AntdApp.useApp()
   const isMobile = useIsMobile()
   const location = useManagerLocation()
   const route = matchManagerRoute(location.pathname) ?? {
@@ -177,7 +176,7 @@ function ManagerApp(props: {
         ((caught as { status?: number }).status === 401 ||
           (caught as { code?: string }).code === 'ACCOUNT_MISSING')
       if (unauthorized) {
-        toast.warning('登录状态已失效，请重新登录')
+        messageApi.warning('登录状态已失效，请重新登录')
       } else {
         setError(describe(caught))
       }
@@ -205,7 +204,7 @@ function ManagerApp(props: {
       setMe({ manager: result.manager, roles: [], permissions: [] })
       const redirect = canonicalRedirect(window.location.pathname, window.location.search)
       if (redirect !== null) navigate(redirect, { replace: true })
-      toast.success(`欢迎回来，${result.manager.displayName}`)
+      messageApi.success(`欢迎回来，${result.manager.displayName}`)
       void loadMe(result.tokens)
     } catch (caught) {
       setError(describe(caught))
@@ -216,6 +215,7 @@ function ManagerApp(props: {
   const handleLogout = async (): Promise<void> => {
     const refreshToken = session?.tokens.refreshToken
     setSettingsOpen(false)
+    setConfirmLogout(false)
     clearSession()
     setError(null)
     if (refreshToken !== undefined) {
@@ -236,33 +236,6 @@ function ManagerApp(props: {
   const accountEmail = me?.manager.email ?? ''
   const token = session.tokens.accessToken
 
-  const accountButton = (compact: boolean): ReactElement => (
-    <button
-      type="button"
-      className={cx(styles.accountButton, compact && styles.accountCompact)}
-      aria-label="账户与设置"
-      aria-expanded={settingsOpen}
-      data-testid="account-menu"
-      onClick={() => setSettingsOpen(true)}
-    >
-      <Avatar className={styles.accountAvatar}>
-        {me?.manager.avatarUrl !== null && me?.manager.avatarUrl !== undefined ? (
-          <AvatarImage src={me.manager.avatarUrl} alt="" />
-        ) : null}
-        <AvatarFallback>
-          <UserRound />
-        </AvatarFallback>
-      </Avatar>
-      {!compact && (
-        <span className={styles.accountText}>
-          <span className={styles.accountName}>{accountName}</span>
-          <span className={styles.accountEmail}>{accountEmail}</span>
-        </span>
-      )}
-      <Settings className={styles.accountIcon} />
-    </button>
-  )
-
   const settingsPanel = (
     <SettingsPanel
       open={settingsOpen}
@@ -270,12 +243,11 @@ function ManagerApp(props: {
       accountName={accountName}
       accountEmail={accountEmail}
       apiBase={apiBase}
-      mobile={isMobile}
       onClose={() => setSettingsOpen(false)}
       onChange={props.onThemeChange}
       onReset={() => {
         props.onThemeChange(DEFAULT_THEME)
-        toast.success('已恢复默认外观')
+        messageApi.success('已恢复默认外观')
       }}
       onSignOut={() => {
         setSettingsOpen(false)
@@ -284,34 +256,45 @@ function ManagerApp(props: {
     />
   )
 
-  const primaryNav = (
-    <nav className={styles.primaryNav} aria-label="主导航">
-      {PRIMARY_NAV.map((item) => (
-        <button
-          key={item.key}
-          type="button"
-          className={cx(styles.primaryNavItem, primary === item.key && styles.primaryNavActive)}
-          aria-current={primary === item.key ? 'page' : undefined}
-          data-testid={`primary-nav-${item.key}`}
-          onClick={() => {
-            setSettingsOpen(false)
-            if (item.key === 'home') navigate(ROUTE_PATHS.home)
-            else if (item.key === 'permissions') navigate(permissionsHref('roles'))
-            else navigate(holaPageHref(DEFAULT_HOLA_PAGE))
-          }}
-        >
-          {item.label}
-        </button>
-      ))}
-    </nav>
+  const primaryItems: MenuProps['items'] = PRIMARY_NAV.map((item) => ({
+    key: item.key,
+    label: <span data-testid={`primary-nav-${item.key}`}>{item.label}</span>,
+  }))
+
+  const goPrimary = (key: string): void => {
+    setSettingsOpen(false)
+    if (key === 'home') navigate(ROUTE_PATHS.home)
+    else if (key === 'permissions') navigate(permissionsHref('roles'))
+    else navigate(holaPageHref(DEFAULT_HOLA_PAGE))
+  }
+
+  const primaryMenu = (
+    <Menu
+      mode="horizontal"
+      className={styles.primaryMenu}
+      selectedKeys={[primary]}
+      items={primaryItems}
+      onClick={({ key }) => goPrimary(key)}
+      style={{ borderBottom: 0, flex: 1, minWidth: 0 }}
+    />
   )
+
+  const mobileHolaItems: MenuProps['items'] = HOLA_MENU.map((group) => ({
+    key: `mobile-${group.key}`,
+    label: group.label,
+    children: group.children.map((leaf) => ({ key: leaf.key, label: leaf.label })),
+  }))
 
   const content = (
     <>
       {error !== null && (
-        <Alert variant="destructive" onClose={() => setError(null)} className={styles.banner}>
-          {error}
-        </Alert>
+        <Alert
+          className={styles.banner}
+          type="error"
+          showIcon
+          title={error}
+          closable={{ onClose: () => setError(null) }}
+        />
       )}
       {primary === 'home' && <Profile me={me} loading={loading} />}
       {primary === 'permissions' && (
@@ -331,41 +314,61 @@ function ManagerApp(props: {
     </>
   )
 
-  const statusDot = (
+  const statusBadge = (
     <span className={styles.connection} data-testid="connection-state">
       <span
-        className={cx(styles.dot, booting ? styles.dotBooting : styles.dotReady)}
+        className={booting ? styles.dotBooting : styles.dotReady}
         data-motion-essential={booting ? '' : undefined}
       />
       {booting ? '加载中' : '已连接'}
     </span>
   )
 
-  const logoutDialog = (
-    <ConfirmDialog
+  const logoutModal = (
+    <Modal
       open={confirmLogout}
       title="退出当前账号？"
-      description="退出后需要重新登录才能继续使用 Alpha Admin。"
-      confirmText="退出登录"
-      onOpenChange={setConfirmLogout}
-      onConfirm={() => void handleLogout()}
-    />
+      okText="退出登录"
+      cancelText="取消"
+      okButtonProps={{ danger: true }}
+      onOk={() => void handleLogout()}
+      onCancel={() => setConfirmLogout(false)}
+    >
+      退出后需要重新登录才能继续使用 Alpha Admin。
+    </Modal>
   )
 
   if (isMobile) {
     return (
-      <div className={styles.mobileShell}>
-        <header className={styles.mobileTop}>
+      <Layout className={styles.mobileShell}>
+        <Header className={styles.mobileTop}>
           <Brand />
-          {accountButton(true)}
-        </header>
-        <div className={styles.mobilePrimary}>{primaryNav}</div>
+          <Button
+            type="text"
+            icon={<UserOutlined />}
+            aria-label="账户与设置"
+            data-testid="account-menu"
+            onClick={() => setSettingsOpen(true)}
+          />
+        </Header>
+        <div className={styles.mobilePrimary}>{primaryMenu}</div>
         {primary === 'hola' && (
           <div className={styles.mobileSubNav}>
-            <HolaNav active={holaPage} onSelect={(page) => navigate(holaPageHref(page))} mobile />
+            <Menu
+              mode="horizontal"
+              selectedKeys={[holaPage]}
+              items={mobileHolaItems}
+              onClick={({ key }) => {
+                const page = HOLA_MENU.flatMap((group) => group.children).find(
+                  (leaf) => leaf.key === key,
+                )
+                if (page !== undefined) navigate(holaPageHref(page.key))
+              }}
+              style={{ borderBottom: 0 }}
+            />
           </div>
         )}
-        <main className={styles.mobileBody}>
+        <Content className={styles.mobileBody}>
           <div className={styles.content}>
             <div className={styles.pageHead}>
               <h1 className={styles.pageTitle}>{meta.title}</h1>
@@ -373,35 +376,35 @@ function ManagerApp(props: {
             </div>
             {content}
           </div>
-        </main>
+        </Content>
         {settingsPanel}
-        {logoutDialog}
-      </div>
+        {logoutModal}
+      </Layout>
     )
   }
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.topbar}>
+    <Layout className={styles.shell}>
+      <Header className={styles.topbar}>
         <div className={styles.brandWrap}>
           <Brand />
         </div>
-        {primaryNav}
-        <div className={styles.topbarRight}>{statusDot}</div>
-      </header>
-      <div className={styles.body}>
+        {primaryMenu}
+        <div className={styles.topbarRight}>{statusBadge}</div>
+      </Header>
+      <Layout className={styles.body}>
         <ManagerSidebar
           primary={primary}
           holaPage={holaPage}
           permissionsTab={permissionsTab}
           collapsed={sidebarCollapsed}
           onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
-          onSelectHome={() => navigate(ROUTE_PATHS.home)}
-          onSelectHolaPage={(page) => navigate(holaPageHref(page))}
-          onSelectPermissionsTab={(tab) => navigate(permissionsHref(tab))}
-          accountSlot={accountButton(sidebarCollapsed)}
+          accountName={accountName}
+          accountEmail={accountEmail}
+          avatarUrl={me?.manager.avatarUrl ?? null}
+          onOpenAccount={() => setSettingsOpen(true)}
         />
-        <main className={styles.main}>
+        <Content className={styles.main}>
           <div className={styles.content}>
             <div className={styles.pageHead}>
               <h1 className={styles.pageTitle}>{meta.title}</h1>
@@ -409,10 +412,10 @@ function ManagerApp(props: {
             </div>
             {content}
           </div>
-        </main>
-      </div>
+        </Content>
+      </Layout>
       {settingsPanel}
-      {logoutDialog}
-    </div>
+      {logoutModal}
+    </Layout>
   )
 }

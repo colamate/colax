@@ -1,24 +1,17 @@
 /**
  * @name ManagersPanel.tsx
- * @description 管理员账号面板：列表、搜索筛选、分页、新建、启停、分配角色。
+ * @description 管理员账号面板（Ant Design Table/Modal/Form/Select）：列表、筛选、分页、新建、启停、分配角色。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { Plus, RefreshCw, Search } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
-import { toast } from 'sonner'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Alert, App as AntdApp, Button, Flex, Input, Select, Space, Table, Tag } from 'antd'
+import type { TableProps } from 'antd'
+import { useEffect, useState, type ReactElement } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Badge } from '@widget/ui/badge'
-import { Button } from '@widget/ui/button'
-import { Input } from '@widget/ui/input'
-import { Pagination } from '@widget/ui/pagination'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
-import { cx } from '@widget/lib/cx'
 import { pageParam, updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { ManagerItem } from '@widget/api/interface/managers'
@@ -44,6 +37,7 @@ const PAGE_SIZE = 20
  * @returns 管理员管理区域
  */
 export function ManagersPanel(props: { token: string }): ReactElement {
+  const { message: messageApi } = AntdApp.useApp()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const search = params.get('query')?.trim() ?? ''
@@ -91,23 +85,17 @@ export function ManagersPanel(props: { token: string }): ReactElement {
       api.listRoles(props.token),
     ])
       .then(([result, roleList]) => {
-        if (cancelled) {
-          return
-        }
+        if (cancelled) return
         setManagers(result.items)
         setTotal(result.total)
         setRoles(roleList.filter((role) => role.scope !== 'user'))
         setError(null)
       })
       .catch((caught: unknown) => {
-        if (!cancelled) {
-          setError(describe(caught))
-        }
+        if (!cancelled) setError(describe(caught))
       })
       .finally(() => {
-        if (!cancelled) {
-          setBusy(false)
-        }
+        if (!cancelled) setBusy(false)
       })
     return () => {
       cancelled = true
@@ -120,8 +108,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
     setError(null)
   }
 
-  const create = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault()
+  const create = async (): Promise<void> => {
     const validationError = validateManagerForm(form)
     if (validationError !== null) {
       setError(validationError)
@@ -131,7 +118,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
     setError(null)
     try {
       await api.createManager(props.token, toManagerDraft(form))
-      toast.success(`管理员 ${form.email.trim()} 已创建`)
+      messageApi.success(`管理员 ${form.email.trim()} 已创建`)
       setCreating(false)
       refresh()
     } catch (caught) {
@@ -146,7 +133,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
     try {
       const next = manager.status === 'active' ? 'disabled' : 'active'
       await api.updateManagerStatus(props.token, manager.id, next)
-      toast.success(`已${next === 'active' ? '启用' : '禁用'} ${manager.displayName}`)
+      messageApi.success(`已${next === 'active' ? '启用' : '禁用'} ${manager.displayName}`)
       refresh()
     } catch (caught) {
       setError(describe(caught))
@@ -159,14 +146,12 @@ export function ManagersPanel(props: { token: string }): ReactElement {
   }
 
   const saveRoles = async (): Promise<void> => {
-    if (editing === null) {
-      return
-    }
+    if (editing === null) return
     setBusy(true)
     setError(null)
     try {
       await api.setManagerRoles(props.token, editing.id, selectedRoles)
-      toast.success('角色已更新')
+      messageApi.success('角色已更新')
       setEditing(null)
       refresh()
     } catch (caught) {
@@ -176,115 +161,115 @@ export function ManagersPanel(props: { token: string }): ReactElement {
     }
   }
 
+  const columns: TableProps<ManagerItem>['columns'] = [
+    {
+      title: '邮箱',
+      dataIndex: 'email',
+      key: 'email',
+      render: (value: string) => <span className={styles.email}>{value}</span>,
+    },
+    { title: '名称', dataIndex: 'displayName', key: 'displayName' },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      key: 'status',
+      render: (value: ManagerItem['status']) => (
+        <Tag color={value === 'active' ? 'success' : 'error'}>
+          {value === 'active' ? '启用' : '禁用'}
+        </Tag>
+      ),
+    },
+    {
+      title: '角色',
+      dataIndex: 'roles',
+      key: 'roles',
+      render: (value: string[]) => (
+        <Space size={4} wrap>
+          {value.map((role) => (
+            <Tag key={role}>{role}</Tag>
+          ))}
+        </Space>
+      ),
+    },
+    {
+      title: '创建时间',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      render: (value: string) => <span className={styles.time}>{formatDate(value)}</span>,
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      align: 'right',
+      render: (_, manager) => (
+        <Space size={0}>
+          <Button type="link" size="small" onClick={() => openRoles(manager)}>
+            角色
+          </Button>
+          <Button
+            type="link"
+            size="small"
+            danger={manager.status === 'active'}
+            onClick={() => void toggleStatus(manager)}
+          >
+            {manager.status === 'active' ? '禁用' : '启用'}
+          </Button>
+        </Space>
+      ),
+    },
+  ]
+
   return (
-    <div className={styles.panel}>
-      <div className={styles.toolbar}>
-        <div className={styles.searchWrap}>
-          <Search className={styles.searchIcon} />
-          <Input
-            id="managers-search"
-            name="managers-search"
-            className={styles.searchInput}
-            placeholder="搜索邮箱或名称"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-        </div>
-        <Select
+    <Flex vertical gap={16}>
+      <Flex wrap gap={8} align="center">
+        <Input
+          id="managers-search"
+          name="managers-search"
+          allowClear
+          prefix={<SearchOutlined />}
+          className={styles.searchInput}
+          placeholder="搜索邮箱或名称"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+        />
+        <Select<'active' | 'disabled' | 'all'>
           value={status}
-          onValueChange={(value: 'active' | 'disabled' | 'all') =>
-            updateQuery({ status: value, page: undefined })
-          }
-        >
-          <SelectTrigger className={styles.statusSelect}>
-            <SelectValue placeholder="全部状态" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">全部状态</SelectItem>
-            <SelectItem value="active">启用</SelectItem>
-            <SelectItem value="disabled">禁用</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button onClick={openCreate}>
-          <Plus />
+          className={styles.statusSelect}
+          onChange={(value) => updateQuery({ status: value, page: undefined })}
+          options={[
+            { value: 'all', label: '全部状态' },
+            { value: 'active', label: '启用' },
+            { value: 'disabled', label: '禁用' },
+          ]}
+        />
+        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
           新建管理员
         </Button>
-        <Button variant="outline" onClick={refresh} disabled={busy}>
-          <RefreshCw className={cx(busy && styles.spinning)} />
+        <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
           刷新
         </Button>
-      </div>
+      </Flex>
 
       {error !== null && (
-        <Alert variant="destructive" onClose={() => setError(null)}>
-          {error}
-        </Alert>
+        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
       )}
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>邮箱</TableHead>
-            <TableHead>名称</TableHead>
-            <TableHead>状态</TableHead>
-            <TableHead>角色</TableHead>
-            <TableHead>创建时间</TableHead>
-            <TableHead align="right">操作</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {managers.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={6} className={styles.empty}>
-                {busy ? '加载中…' : '没有匹配的管理员'}
-              </TableCell>
-            </TableRow>
-          ) : (
-            managers.map((manager) => (
-              <TableRow key={manager.id}>
-                <TableCell className={styles.email}>{manager.email}</TableCell>
-                <TableCell>{manager.displayName}</TableCell>
-                <TableCell>
-                  <Badge variant={manager.status === 'active' ? 'success' : 'destructive'}>
-                    {manager.status === 'active' ? '启用' : '禁用'}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className={styles.roles}>
-                    {manager.roles.map((role) => (
-                      <Badge key={role} variant="secondary">
-                        {role}
-                      </Badge>
-                    ))}
-                  </div>
-                </TableCell>
-                <TableCell className={styles.time}>{formatDate(manager.createdAt)}</TableCell>
-                <TableCell align="right">
-                  <div className={styles.actions}>
-                    <Button variant="ghost" size="sm" onClick={() => openRoles(manager)}>
-                      角色
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={cx(manager.status === 'active' && styles.danger)}
-                      onClick={() => void toggleStatus(manager)}
-                    >
-                      {manager.status === 'active' ? '禁用' : '启用'}
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
-
-      <Pagination
-        page={page}
-        pageSize={PAGE_SIZE}
-        total={total}
-        onPageChange={(next) => updateQuery({ page: next === 1 ? undefined : next })}
+      <Table<ManagerItem>
+        rowKey="id"
+        size="medium"
+        loading={busy}
+        columns={columns}
+        dataSource={managers}
+        scroll={{ x: 'max-content' }}
+        locale={{ emptyText: busy ? '加载中…' : '没有匹配的管理员' }}
+        pagination={{
+          current: page,
+          pageSize: PAGE_SIZE,
+          total,
+          showSizeChanger: false,
+          showTotal: (count) => `共 ${count} 条`,
+          onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
+        }}
       />
 
       <ManagerCreateDialog
@@ -294,7 +279,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
         busy={busy}
         error={error}
         onFormChange={setForm}
-        onSubmit={(event) => void create(event)}
+        onSubmit={() => void create()}
         onClose={() => setCreating(false)}
       />
 
@@ -307,6 +292,6 @@ export function ManagersPanel(props: { token: string }): ReactElement {
         onSave={() => void saveRoles()}
         onClose={() => setEditing(null)}
       />
-    </div>
+    </Flex>
   )
 }

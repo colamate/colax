@@ -1,20 +1,11 @@
 /**
  * @name settingsPanel.module.css
- * @description Manager widgets/module/settingsPanel/settingsPanel.module.css 的组件样式
+ * @description Ant Design Drawer 设置面板布局补充样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
-
-.sheetRight {
-  width: 380px;
-  max-width: 380px;
-}
-
-.sheetBottom {
-  max-height: 82vh;
-}
 
 .footer {
   display: flex;
@@ -27,9 +18,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  color: var(--c-fg-2);
 }
 
 .page {
@@ -41,58 +30,21 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: var(--sp-4);
 }
 
 .sectionTitle {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  line-height: var(--lh-tight);
+  margin: 0 !important;
 }
 
 .group {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1-5);
-}
-
-.groupLabel {
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.previewText {
-  color: var(--c-fg-2);
+  gap: var(--sp-2);
 }
 
 .hint {
   font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-}
-
-.swatch {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-full);
-  color: var(--c-invert-fg);
-  transition: transform var(--dur) var(--ease);
-}
-
-.swatch:hover {
-  transform: scale(1.05);
-}
-
-.swatch svg {
-  width: 14px;
-  height: 14px;
 }
 
 .accountRow {
@@ -101,21 +53,10 @@
   gap: var(--sp-3);
 }
 
-.accountAvatar {
-  width: 40px;
-  height: 40px;
-}
-
 .accountText {
+  display: flex;
   min-width: 0;
-}
-
-.accountName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-sm);
-  font-weight: 500;
+  flex-direction: column;
 }
 
 .accountEmail {
@@ -123,39 +64,4 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.signOut {
-  width: 100%;
-}
-
-.options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-1);
-  border-radius: var(--r-sm);
-  background: var(--c-sunken);
-  padding: var(--sp-1);
-}
-
-.option {
-  border-radius: var(--r-sm);
-  padding: var(--sp-1-5) var(--sp-2);
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.option:hover {
-  color: var(--c-fg);
-}
-
-.optionActive,
-.optionActive:hover {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-  font-weight: 500;
 }

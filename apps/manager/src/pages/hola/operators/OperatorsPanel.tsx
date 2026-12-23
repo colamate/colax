@@ -1,39 +1,35 @@
 /**
  * @name OperatorsPanel.tsx
- * @description 运营商管理页：列表检索、新建、编辑、启停与删除。
+ * @description 运营商管理页（Ant Design Table/Modal/Form/Popconfirm）：检索、新建、编辑、启停与删除。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { Plus, RefreshCw, Search } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
-import { toast } from 'sonner'
-
-import { Alert } from '@widget/ui/alert'
-import { Badge } from '@widget/ui/badge'
-import { Button } from '@widget/ui/button'
-import { Card, CardContent } from '@widget/ui/card'
-import { ConfirmDialog } from '@widget/ui/confirm-dialog'
+import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@widget/ui/dialog'
-import { Input } from '@widget/ui/input'
-import { Label } from '@widget/ui/label'
-import { Pagination } from '@widget/ui/pagination'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
-import { Textarea } from '@widget/ui/textarea'
+  Alert,
+  App as AntdApp,
+  Button,
+  Card,
+  Flex,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+} from 'antd'
+import type { TableProps } from 'antd'
+import { useEffect, useState, type ReactElement } from 'react'
+
 import { pageParam, updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { OperatorItem } from '@widget/api/interface/hola'
-import { cx } from '@widget/lib/cx'
 import { describe } from '@widget/lib/describe-error'
 import { formatDate } from '@widget/lib/format-date'
 import {
@@ -44,12 +40,12 @@ import {
   validateOperatorForm,
   type OperatorFormValues,
 } from '@pages/hola/operators/operator-form'
-import styles from '@pages/hola/hola.module.css'
 
 const PAGE_SIZE = 20
 
 /** 运营商管理页：列表检索、新建、编辑、启停与删除。 */
 export function OperatorsPanel(props: { token: string }): ReactElement {
+  const { message: messageApi } = AntdApp.useApp()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const query = params.get('query')?.trim() ?? ''
@@ -68,7 +64,6 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
   const [form, setForm] = useState<OperatorFormValues>(EMPTY_OPERATOR_FORM)
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [deleting, setDeleting] = useState<OperatorItem | null>(null)
 
   useEffect(() => {
     setInput(query)
@@ -126,8 +121,7 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     setDialogOpen(true)
   }
 
-  const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault()
+  const submit = async (): Promise<void> => {
     const validation = validateOperatorForm(form)
     if (validation !== null) {
       setFormError(validation)
@@ -138,10 +132,10 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     try {
       if (editing === null) {
         await api.createOperator(props.token, toOperatorDraft(form))
-        toast.success('运营商已创建')
+        messageApi.success('运营商已创建')
       } else {
         await api.updateOperator(props.token, editing.id, toOperatorPatch(form))
-        toast.success('运营商已更新')
+        messageApi.success('运营商已更新')
       }
       setDialogOpen(false)
       refresh()
@@ -156,20 +150,18 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     const next = item.status === 'active' ? 'disabled' : 'active'
     try {
       await api.updateOperator(props.token, item.id, { status: next })
-      toast.success(`已${next === 'active' ? '启用' : '停用'} ${item.name}`)
+      messageApi.success(`已${next === 'active' ? '启用' : '停用'} ${item.name}`)
       refresh()
     } catch (caught) {
       setError(describe(caught))
     }
   }
 
-  const remove = async (): Promise<void> => {
-    if (deleting === null) return
+  const remove = async (item: OperatorItem): Promise<void> => {
     setBusy(true)
     try {
-      await api.deleteOperator(props.token, deleting.id)
-      toast.success('运营商已删除，关联用户已解除归属')
-      setDeleting(null)
+      await api.deleteOperator(props.token, item.id)
+      messageApi.success('运营商已删除，关联用户已解除归属')
       refresh()
     } catch (caught) {
       setError(describe(caught))
@@ -178,230 +170,241 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     }
   }
 
+  const columns: TableProps<OperatorItem>['columns'] = [
+    {
+      title: '名称',
+      dataIndex: 'name',
+      key: 'name',
+      render: (value: string, item) => (
+        <div>
+          <div>{value}</div>
+          {item.description !== null && (
+            <Typography.Text type="secondary">{item.description}</Typography.Text>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: '编码',
+      dataIndex: 'code',
+      key: 'code',
+      render: (value: string) => <Typography.Text code>{value}</Typography.Text>,
+    },
+    {
+      title: '联系人',
+      key: 'contact',
+      render: (_, item) => (
+        <div>
+          <div>{item.contactName ?? '—'}</div>
+          {item.contactEmail !== null && (
+            <Typography.Text code>{item.contactEmail}</Typography.Text>
+          )}
+        </div>
+      ),
+    },
+    { title: '关联用户', dataIndex: 'userCount', key: 'userCount', align: 'right' },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      key: 'status',
+      render: (value: OperatorItem['status']) => (
+        <Tag color={value === 'active' ? 'success' : 'default'}>
+          {value === 'active' ? '启用' : '停用'}
+        </Tag>
+      ),
+    },
+    {
+      title: '创建时间',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      render: (value: string) => (
+        <Typography.Text type="secondary">{formatDate(value)}</Typography.Text>
+      ),
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      align: 'right',
+      render: (_, item) => (
+        <Space size={0}>
+          <Button type="link" size="small" onClick={() => openEdit(item)}>
+            编辑
+          </Button>
+          <Button type="link" size="small" onClick={() => void toggleStatus(item)}>
+            {item.status === 'active' ? '停用' : '启用'}
+          </Button>
+          <Popconfirm
+            title="删除这个运营商？"
+            description="删除后，关联的 Hola 用户会保留但变为「未归属运营商」。"
+            okText="删除"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => void remove(item)}
+          >
+            <Button type="link" size="small" danger>
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ]
+
   return (
     <Card>
-      <CardContent className={styles.pageBody}>
-        <div className={styles.toolbar}>
-          <div className={styles.searchWrap}>
-            <Search className={styles.searchIcon} />
-            <Input
-              id="operator-search"
-              className={styles.searchInput}
-              placeholder="搜索名称、编码或联系人"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-            />
-          </div>
-          <Select
+      <Flex vertical gap={16}>
+        <Flex wrap gap={8} align="center">
+          <Input
+            id="operator-search"
+            allowClear
+            prefix={<SearchOutlined />}
+            style={{ width: 260 }}
+            placeholder="搜索名称、编码或联系人"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+          />
+          <Select<'all' | 'active' | 'disabled'>
             value={status}
-            onValueChange={(value: 'all' | 'active' | 'disabled') =>
-              updateQuery({ status: value, page: undefined })
-            }
-          >
-            <SelectTrigger className={styles.filterSelect}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="active">启用</SelectItem>
-              <SelectItem value="disabled">停用</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={refresh} disabled={busy}>
-            <RefreshCw className={cx(busy && styles.spinning)} />
+            style={{ width: 150 }}
+            onChange={(value) => updateQuery({ status: value, page: undefined })}
+            options={[
+              { value: 'all', label: '全部状态' },
+              { value: 'active', label: '启用' },
+              { value: 'disabled', label: '停用' },
+            ]}
+          />
+          <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
             刷新
           </Button>
-          <Button onClick={openCreate} data-testid="operator-create">
-            <Plus />
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            data-testid="operator-create"
+            onClick={openCreate}
+          >
             新建运营商
           </Button>
-        </div>
+        </Flex>
 
         {error !== null && (
-          <Alert variant="destructive" onClose={() => setError(null)}>
-            {error}
-          </Alert>
+          <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
         )}
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>名称</TableHead>
-              <TableHead>编码</TableHead>
-              <TableHead>联系人</TableHead>
-              <TableHead align="right">关联用户</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>创建时间</TableHead>
-              <TableHead align="right">操作</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {operators.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className={styles.empty}>
-                  {busy ? '加载中…' : '暂无运营商，点击「新建运营商」创建'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              operators.map((item) => (
-                <TableRow key={item.id} data-testid="operator-row">
-                  <TableCell>
-                    <div>{item.name}</div>
-                    {item.description !== null && (
-                      <div className={styles.muted}>{item.description}</div>
-                    )}
-                  </TableCell>
-                  <TableCell className={styles.mono}>{item.code}</TableCell>
-                  <TableCell>
-                    <div>{item.contactName ?? '—'}</div>
-                    {item.contactEmail !== null && (
-                      <div className={styles.mono}>{item.contactEmail}</div>
-                    )}
-                  </TableCell>
-                  <TableCell align="right" numeric>
-                    {item.userCount}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={item.status === 'active' ? 'success' : 'secondary'}>
-                      {item.status === 'active' ? '启用' : '停用'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className={styles.time}>{formatDate(item.createdAt)}</TableCell>
-                  <TableCell align="right">
-                    <div className={styles.actions}>
-                      <Button variant="ghost" size="sm" onClick={() => openEdit(item)}>
-                        编辑
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => void toggleStatus(item)}>
-                        {item.status === 'active' ? '停用' : '启用'}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className={styles.danger}
-                        onClick={() => setDeleting(item)}
-                      >
-                        删除
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-
-        <Pagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={total}
-          onPageChange={(next) => updateQuery({ page: next === 1 ? undefined : next })}
+        <Table<OperatorItem>
+          rowKey="id"
+          size="medium"
+          loading={busy}
+          columns={columns}
+          dataSource={operators}
+          scroll={{ x: 'max-content' }}
+          onRow={() => ({ 'data-testid': 'operator-row' }) as React.HTMLAttributes<HTMLElement>}
+          locale={{ emptyText: busy ? '加载中…' : '暂无运营商，点击「新建运营商」创建' }}
+          pagination={{
+            current: page,
+            pageSize: PAGE_SIZE,
+            total,
+            showSizeChanger: false,
+            showTotal: (count) => `共 ${count} 条`,
+            onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
+          }}
         />
-      </CardContent>
+      </Flex>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className={styles.dialogContent} data-testid="operator-dialog">
-          <DialogHeader>
-            <DialogTitle>{editing === null ? '新建运营商' : '编辑运营商'}</DialogTitle>
-            <DialogDescription>运营商用于归属 Hola 用户并汇总运营看板。</DialogDescription>
-          </DialogHeader>
-          <form className={styles.form} onSubmit={(event) => void submit(event)}>
-            <div className={styles.fieldRow}>
-              <div className={styles.field}>
-                <Label htmlFor="operator-code">编码</Label>
+      <Modal
+        open={dialogOpen}
+        title={editing === null ? '新建运营商' : '编辑运营商'}
+        onCancel={() => setDialogOpen(false)}
+        footer={null}
+        destroyOnHidden
+        width={672}
+      >
+        <div data-testid="operator-dialog">
+          <Form layout="vertical" onFinish={() => void submit()}>
+            <Flex gap={16} wrap>
+              <Form.Item label="编码" htmlFor="operator-code" style={{ flex: 1, minWidth: 200 }}>
                 <Input
                   id="operator-code"
                   value={form.code}
                   placeholder="例如 east_china"
                   onChange={(event) => setForm({ ...form, code: event.target.value })}
                 />
-              </div>
-              <div className={styles.field}>
-                <Label htmlFor="operator-name">名称</Label>
+              </Form.Item>
+              <Form.Item label="名称" htmlFor="operator-name" style={{ flex: 1, minWidth: 200 }}>
                 <Input
                   id="operator-name"
                   value={form.name}
                   placeholder="例如 华东运营商"
                   onChange={(event) => setForm({ ...form, name: event.target.value })}
                 />
-              </div>
-            </div>
-            <div className={styles.fieldRow}>
-              <div className={styles.field}>
-                <Label htmlFor="operator-contact-name">联系人</Label>
+              </Form.Item>
+            </Flex>
+            <Flex gap={16} wrap>
+              <Form.Item
+                label="联系人"
+                htmlFor="operator-contact-name"
+                style={{ flex: 1, minWidth: 180 }}
+              >
                 <Input
                   id="operator-contact-name"
                   value={form.contactName}
                   onChange={(event) => setForm({ ...form, contactName: event.target.value })}
                 />
-              </div>
-              <div className={styles.field}>
-                <Label htmlFor="operator-contact-email">联系邮箱</Label>
+              </Form.Item>
+              <Form.Item
+                label="联系邮箱"
+                htmlFor="operator-contact-email"
+                style={{ flex: 1, minWidth: 180 }}
+              >
                 <Input
                   id="operator-contact-email"
                   value={form.contactEmail}
                   onChange={(event) => setForm({ ...form, contactEmail: event.target.value })}
                 />
-              </div>
-              <div className={styles.field}>
-                <Label htmlFor="operator-contact-phone">联系电话</Label>
+              </Form.Item>
+              <Form.Item
+                label="联系电话"
+                htmlFor="operator-contact-phone"
+                style={{ flex: 1, minWidth: 180 }}
+              >
                 <Input
                   id="operator-contact-phone"
                   value={form.contactPhone}
                   onChange={(event) => setForm({ ...form, contactPhone: event.target.value })}
                 />
-              </div>
-            </div>
-            <div className={styles.field}>
-              <Label htmlFor="operator-description">说明</Label>
-              <Textarea
+              </Form.Item>
+            </Flex>
+            <Form.Item label="说明" htmlFor="operator-description">
+              <Input.TextArea
                 id="operator-description"
                 rows={3}
                 value={form.description}
                 onChange={(event) => setForm({ ...form, description: event.target.value })}
               />
-            </div>
-            <div className={styles.field}>
-              <Label>状态</Label>
-              <Select
+            </Form.Item>
+            <Form.Item label="状态">
+              <Select<'active' | 'disabled'>
                 value={form.status}
-                onValueChange={(value: 'active' | 'disabled') =>
-                  setForm({ ...form, status: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="active">启用</SelectItem>
-                  <SelectItem value="disabled">停用</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {formError !== null && <Alert variant="destructive">{formError}</Alert>}
-            <DialogFooter className={styles.footer}>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                取消
+                onChange={(value) => setForm({ ...form, status: value })}
+                options={[
+                  { value: 'active', label: '启用' },
+                  { value: 'disabled', label: '停用' },
+                ]}
+              />
+            </Form.Item>
+            {formError !== null && (
+              <Form.Item>
+                <Alert type="error" showIcon title={formError} />
+              </Form.Item>
+            )}
+            <Flex justify="flex-end" gap={8}>
+              <Button onClick={() => setDialogOpen(false)}>取消</Button>
+              <Button type="primary" htmlType="submit" loading={saving} data-testid="operator-save">
+                保存
               </Button>
-              <Button type="submit" disabled={saving} data-testid="operator-save">
-                {saving ? '保存中…' : '保存'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialog
-        open={deleting !== null}
-        title="删除这个运营商？"
-        description="删除后，关联的 Hola 用户会保留但变为「未归属运营商」。"
-        confirmText="删除"
-        busy={busy}
-        onOpenChange={(open) => {
-          if (!open) setDeleting(null)
-        }}
-        onConfirm={() => void remove()}
-      />
+            </Flex>
+          </Form>
+        </div>
+      </Modal>
     </Card>
   )
 }

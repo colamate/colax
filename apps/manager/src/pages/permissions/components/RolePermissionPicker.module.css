@@ -1,6 +1,6 @@
 /**
  * @name RolePermissionPicker.module.css
- * @description Manager pages/permissions/components/RolePermissionPicker.module.css 的组件样式
+ * @description 权限勾选网格布局样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -9,12 +9,10 @@
 
 .grid {
   display: grid;
-  height: 240px;
-  gap: var(--sp-1-5);
+  max-height: 260px;
+  gap: var(--sp-2);
   overflow-y: auto;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  padding: var(--sp-3);
+  padding: var(--sp-1) 0;
   grid-template-columns: 1fr;
 }
 
@@ -25,17 +23,5 @@
 }
 
 .row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-
-.rowDisabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.checkbox {
-  margin-top: var(--sp-0);
+  margin-inline-start: 0;
 }

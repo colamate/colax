@@ -1,175 +1,27 @@
 /**
  * @name users.module.css
- * @description Manager pages/users/users.module.css 的组件样式
+ * @description 用户查询 Ant Design 表格补充样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-6);
-}
-
-.dialogContent {
-  display: flex;
-  height: min(560px, 85vh);
-  flex-direction: column;
-  overflow-y: auto;
-}
-
-.footer {
-  margin-top: auto;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.searchWrap {
-  position: relative;
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .searchWrap {
-    width: 260px;
-  }
-}
-
-.searchIcon {
-  position: absolute;
-  left: var(--sp-2-5);
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  transform: translateY(-50%);
-  color: var(--c-fg-2);
-  pointer-events: none;
-}
-
 .searchInput {
-  padding-left: var(--sp-8);
+  width: 260px;
 }
 
 .statusSelect {
   width: 150px;
 }
 
-.spinning {
-  animation: spin 900ms linear infinite;
-}
-
-.empty {
-  padding: var(--sp-10) 0;
-  text-align: center;
-  color: var(--c-fg-2);
-}
-
 .email {
   font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-}
-
-.roles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1);
-}
-
-.muted {
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
+  font-size: var(--fs-xs);
 }
 
 .time {
   white-space: nowrap;
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-1);
-}
-
-.danger {
-  color: var(--c-danger);
-}
-
-.danger:hover {
-  color: var(--c-danger);
-}
-
-.roleList {
-  display: grid;
-  max-height: 288px;
-  gap: var(--sp-2);
-  overflow-y: auto;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  padding: var(--sp-3);
-}
-
-.roleRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-
-.roleCheckbox {
-  margin-top: var(--sp-0);
-}
-
-.detailGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--sp-4);
-  padding: var(--sp-2) 0;
-}
-
-.detailItem {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.detailLabel {
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
-}
-
-.detailValue {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-base);
-}
-
-.mono {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
-.operatorField {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1-5);
-  border-top: 1px solid var(--c-border);
-  padding-top: var(--sp-3);
-}
-
-.operatorRow {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
 }

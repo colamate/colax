@@ -1,20 +1,20 @@
 /**
  * @name RoleChecklist.tsx
- * @description 角色勾选清单，供新建管理员与设置角色两处复用。
+ * @description 角色勾选清单（Ant Design Checkbox），供新建管理员与设置角色复用。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { Checkbox } from 'antd'
 import type { ReactElement } from 'react'
 
-import { Checkbox } from '@widget/ui/checkbox'
 import type { RoleItem } from '@widget/api/interface/roles'
 import styles from '@pages/permissions/components/RoleChecklist.module.css'
 
 /**
- * 角色勾选清单，供新建管理员与设置角色两处复用。
+ * 角色勾选清单（Ant Design Checkbox），供新建管理员与设置角色复用。
  *
  * @param props.roles 可选角色
  * @param props.selected 已选角色码
@@ -31,23 +31,21 @@ export function RoleChecklist(props: {
   return (
     <div className={styles.list}>
       {props.roles.map((role) => (
-        <label key={role.code} className={styles.row}>
-          <Checkbox
-            className={styles.checkbox}
-            checked={props.selected.includes(role.code)}
-            onCheckedChange={(value) =>
-              props.onChange(
-                value === true
-                  ? [...props.selected, role.code]
-                  : props.selected.filter((code) => code !== role.code),
-              )
-            }
-          />
-          <span>
-            {role.name}（{role.code}
-            {props.showPermissionCount ? ` · ${role.permissions.length} 项权限` : ''}）
-          </span>
-        </label>
+        <Checkbox
+          key={role.code}
+          className={styles.row}
+          checked={props.selected.includes(role.code)}
+          onChange={(event) =>
+            props.onChange(
+              event.target.checked
+                ? [...props.selected, role.code]
+                : props.selected.filter((code) => code !== role.code),
+            )
+          }
+        >
+          {role.name}（{role.code}
+          {props.showPermissionCount ? ` · ${role.permissions.length} 项权限` : ''}）
+        </Checkbox>
       ))}
     </div>
   )

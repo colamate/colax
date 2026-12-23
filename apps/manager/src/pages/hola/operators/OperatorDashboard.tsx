@@ -1,20 +1,21 @@
 /**
  * @name OperatorDashboard.tsx
- * @description 运营商看板页：按粒度查看总体指标与各运营商会话拆分，筛选同步 URL query。
+ * @description 运营商看板页（Ant Design Select/Table）：粒度与运营商筛选同步 URL query。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { Select, Table, Typography } from 'antd'
+import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
 import { updateQuery, useManagerLocation } from '@common/config/router'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
 import { api } from '@widget/api/api'
 import type {
   DashboardGranularity,
+  OperatorBreakdown,
   OperatorDashboardSummary,
   OperatorItem,
 } from '@widget/api/interface/hola'
@@ -78,6 +79,18 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
     }
   }, [props.token, granularity, operatorFilter])
 
+  const columns: TableProps<OperatorBreakdown>['columns'] = [
+    { title: '运营商', dataIndex: 'operatorName', key: 'operatorName' },
+    {
+      title: '编码',
+      dataIndex: 'operatorCode',
+      key: 'operatorCode',
+      render: (value: string | null) => value ?? '—',
+    },
+    { title: '会话用户数', dataIndex: 'users', key: 'users', align: 'right' },
+    { title: '会话次数', dataIndex: 'sessions', key: 'sessions', align: 'right' },
+  ]
+
   return (
     <MetricDashboard
       summary={summary}
@@ -87,64 +100,40 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
       error={error}
       onDismissError={() => setError(null)}
       extraToolbar={
-        <Select
-          value={operatorFilter}
-          onValueChange={(value) =>
-            updateQuery({ operatorId: value === ALL_OPERATORS ? undefined : String(value) })
-          }
-        >
-          <SelectTrigger className={styles.wideSelect} data-testid="operator-dashboard-filter">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_OPERATORS}>全部运营商</SelectItem>
-            {operators.map((operator) => (
-              <SelectItem key={operator.id} value={operator.id}>
-                {operator.name} · {operator.code}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div data-testid="operator-dashboard-filter">
+          <Select
+            value={operatorFilter}
+            className={styles.filterSelect}
+            onChange={(value) =>
+              updateQuery({ operatorId: value === ALL_OPERATORS ? undefined : String(value) })
+            }
+            options={[
+              { value: ALL_OPERATORS, label: '全部运营商' },
+              ...operators.map((operator) => ({
+                value: operator.id,
+                label: `${operator.name} · ${operator.code}`,
+              })),
+            ]}
+          />
+        </div>
       }
     >
       {summary !== null && (
         <>
-          <div className={styles.sectionTitle}>运营商拆分</div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>运营商</TableHead>
-                <TableHead>编码</TableHead>
-                <TableHead align="right">会话用户数</TableHead>
-                <TableHead align="right">会话次数</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {summary.breakdown.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className={styles.empty}>
-                    暂无运营商数据
-                  </TableCell>
-                </TableRow>
-              ) : (
-                summary.breakdown.map((item) => (
-                  <TableRow
-                    key={item.operatorId ?? 'unassigned'}
-                    data-testid="operator-breakdown-row"
-                  >
-                    <TableCell>{item.operatorName}</TableCell>
-                    <TableCell className={styles.mono}>{item.operatorCode ?? '—'}</TableCell>
-                    <TableCell align="right" numeric>
-                      {item.users}
-                    </TableCell>
-                    <TableCell align="right" numeric>
-                      {item.sessions}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <Typography.Title level={5} className={styles.sectionTitle}>
+            运营商拆分
+          </Typography.Title>
+          <Table<OperatorBreakdown>
+            rowKey={(item) => item.operatorId ?? 'unassigned'}
+            size="medium"
+            columns={columns}
+            dataSource={summary.breakdown}
+            pagination={false}
+            onRow={() =>
+              ({ 'data-testid': 'operator-breakdown-row' }) as React.HTMLAttributes<HTMLElement>
+            }
+            locale={{ emptyText: '暂无运营商数据' }}
+          />
         </>
       )}
     </MetricDashboard>

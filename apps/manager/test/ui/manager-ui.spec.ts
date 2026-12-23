@@ -50,14 +50,12 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
   await expect(page.getByTestId('hola-nav-operators')).toBeVisible()
   await expect(page.getByTestId('hola-nav-user-query')).toBeVisible()
 
-  // 二级菜单分组可折叠与展开。
+  // 二级菜单分组可折叠与展开（Ant Design Menu SubMenu）。
   const sessionsToggle = page.getByTestId('hola-group-toggle-sessions')
-  await expect(sessionsToggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByTestId('hola-nav-session-dashboard')).toBeVisible()
   await sessionsToggle.click()
-  await expect(sessionsToggle).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.getByTestId('hola-nav-session-dashboard')).toHaveCount(0)
+  await expect(page.getByTestId('hola-nav-session-dashboard')).toBeHidden()
   await sessionsToggle.click()
-  await expect(sessionsToggle).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByTestId('hola-nav-session-dashboard')).toBeVisible()
 
   await expect(page.getByTestId('metric-session-users')).toBeVisible()
@@ -100,15 +98,14 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
   await userRow.getByRole('button', { name: '详情' }).click()
   await expect(page.getByTestId('user-detail-dialog')).toBeVisible()
   await expect(page.getByTestId('user-operator-select')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByTestId('user-detail-dialog')).toHaveCount(0)
+  await page.getByRole('button', { name: '关闭', exact: true }).last().click()
+  await expect(page.getByTestId('user-detail-dialog')).toBeHidden()
 
   await page.getByTestId('primary-nav-permissions').click()
   await expect(page).toHaveURL(/\/permissions\?tab=roles$/)
   await page.getByRole('tab', { name: '审计日志' }).click()
   await expect(page).toHaveURL(/\/permissions\?tab=audit$/)
-  await expect(page.getByTestId('sidebar-nav-permissions-audit')).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
+  await expect(
+    page.getByTestId('sidebar-nav-permissions-audit').locator('xpath=ancestor::li[1]'),
+  ).toHaveClass(/ant-menu-item-selected/)
 })

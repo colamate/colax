@@ -1,104 +1,31 @@
 /**
  * @name audit.module.css
- * @description Manager pages/audit/audit.module.css 的组件样式
+ * @description 审计日志 Ant Design 表格补充样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-6);
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.searchWrap {
-  position: relative;
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .searchWrap {
-    width: 260px;
-  }
-}
-
-.searchIcon {
-  position: absolute;
-  left: var(--sp-2-5);
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  transform: translateY(-50%);
-  color: var(--c-fg-2);
-  pointer-events: none;
-}
-
 .searchInput {
-  padding-left: var(--sp-8);
+  width: 300px;
 }
 
-.spinning {
-  animation: spin 900ms linear infinite;
-}
-
-.empty {
-  padding: var(--sp-10) 0;
-  text-align: center;
-  color: var(--c-fg-2);
-}
-
-.time {
-  white-space: nowrap;
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.actorId {
-  margin-top: var(--sp-1);
-  overflow-wrap: anywhere;
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.action {
+.time,
+.mono {
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
-.targetKind {
-  font-size: var(--fs-sm);
-}
-
-.targetId {
-  overflow-wrap: anywhere;
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
 }
 
 .code {
   display: block;
-  max-width: 288px;
+  max-width: 280px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   border-radius: var(--r-xs);
   background: var(--c-sunken);
   padding: var(--sp-1) var(--sp-2);
   font-size: var(--fs-xs);
-}
-
-.ip {
-  white-space: nowrap;
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
 }
