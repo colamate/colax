@@ -18,6 +18,7 @@ import { ConfirmDialog } from '@widget/ui/confirm-dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
 import { cx } from '@widget/lib/cx'
+import { updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { PermissionItem, RoleDraft, RoleItem } from '@widget/api/interface/roles'
 import { describe } from '@widget/lib/describe-error'
@@ -34,9 +35,13 @@ import styles from '@pages/permissions/components/RolesPanel.module.css'
  * @returns 角色管理区域
  */
 export function RolesPanel(props: { token: string }): ReactElement {
+  const location = useManagerLocation()
+  const params = new URLSearchParams(location.search)
+  const rawScope = params.get('scope')
+  const scope: RoleItem['scope'] | 'all' =
+    rawScope === 'user' || rawScope === 'manager' || rawScope === 'both' ? rawScope : 'all'
   const [roles, setRoles] = useState<RoleItem[]>([])
   const [permissions, setPermissions] = useState<PermissionItem[]>([])
-  const [scope, setScope] = useState<RoleItem['scope'] | 'all'>('all')
   const [busy, setBusy] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [editing, setEditing] = useState<RoleItem | null>(null)
@@ -152,7 +157,12 @@ export function RolesPanel(props: { token: string }): ReactElement {
   return (
     <div className={styles.panel}>
       <div className={styles.toolbar}>
-        <Select value={scope} onValueChange={(value: RoleItem['scope'] | 'all') => setScope(value)}>
+        <Select
+          value={scope}
+          onValueChange={(value: RoleItem['scope'] | 'all') =>
+            updateQuery({ scope: value === 'all' ? undefined : value })
+          }
+        >
           <SelectTrigger className={styles.scopeSelect}>
             <SelectValue placeholder="全部范围" />
           </SelectTrigger>
@@ -187,7 +197,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
             <TableHead>范围</TableHead>
             <TableHead>权限</TableHead>
             <TableHead>使用量</TableHead>
-            <TableHead>操作</TableHead>
+            <TableHead align="right">操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -219,7 +229,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
                 <TableCell className={styles.usage}>
                   用户 {role.userCount} · 管理员 {role.managerCount}
                 </TableCell>
-                <TableCell>
+                <TableCell align="right">
                   <div className={styles.actions}>
                     <Button variant="ghost" size="sm" onClick={() => openEdit(role)}>
                       {role.builtIn ? '查看' : '编辑'}

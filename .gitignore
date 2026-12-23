@@ -49,3 +49,5 @@ apps/hola/src-tauri/gen/
 # playwright
 apps/hola/test-results/
 apps/hola/playwright-report/
+apps/manager/test-results/
+apps/manager/playwright-report/

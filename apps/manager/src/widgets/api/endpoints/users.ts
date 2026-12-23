@@ -8,7 +8,7 @@
  */
 
 import type { ListParams, Page } from '@widget/api/interface/common'
-import type { UserItem, UserPageResponse } from '@widget/api/interface/users'
+import type { UserDetail, UserItem, UserPageResponse } from '@widget/api/interface/users'
 import { queryString, request } from '@widget/api/lib/http'
 
 /** 注册用户管理接口。 */
@@ -22,10 +22,28 @@ export const usersApi = {
     return { items: body.users, total: body.total, page: body.page, pageSize: body.pageSize }
   },
 
+  async getUser(token: string, id: string): Promise<UserDetail> {
+    const body = await request<{ user: UserDetail }>(
+      `/manager/users/${encodeURIComponent(id)}`,
+      { method: 'GET' },
+      token,
+    )
+    return body.user
+  },
+
   async updateUserStatus(token: string, id: string, status: UserItem['status']): Promise<UserItem> {
     const body = await request<{ user: UserItem }>(
       `/manager/users/${encodeURIComponent(id)}/status`,
       { method: 'PATCH', body: JSON.stringify({ status }) },
+      token,
+    )
+    return body.user
+  },
+
+  async setUserOperator(token: string, id: string, operatorId: string | null): Promise<UserDetail> {
+    const body = await request<{ user: UserDetail }>(
+      `/manager/users/${encodeURIComponent(id)}/operator`,
+      { method: 'PUT', body: JSON.stringify({ operatorId }) },
       token,
     )
     return body.user

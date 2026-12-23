@@ -29,34 +29,52 @@ import { Pagination } from '@widget/ui/pagination'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
 import { cx } from '@widget/lib/cx'
+import { pageParam, updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
+import type { OperatorItem } from '@widget/api/interface/hola'
 import type { RoleItem } from '@widget/api/interface/roles'
 import type { UserItem } from '@widget/api/interface/users'
 import { describe } from '@widget/lib/describe-error'
 import { formatDate } from '@widget/lib/format-date'
+import { UserDetailDialog } from '@pages/users/UserDetailDialog'
 import styles from '@pages/users/users.module.css'
 
 const PAGE_SIZE = 20
 
 /** 注册用户管理：检索、启停与角色分配。 */
 export function Users(props: { token: string }): ReactElement {
+  const location = useManagerLocation()
+  const params = new URLSearchParams(location.search)
+  const search = params.get('query')?.trim() ?? ''
+  const rawStatus = params.get('status')
+  const status: 'active' | 'disabled' | 'all' =
+    rawStatus === 'active' || rawStatus === 'disabled' ? rawStatus : 'all'
+  const operatorFilter = params.get('operatorId') ?? '__all'
+  const page = pageParam(params)
   const [users, setUsers] = useState<UserItem[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [input, setInput] = useState('')
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<'active' | 'disabled' | 'all'>('all')
+  const [input, setInput] = useState(search)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const [roles, setRoles] = useState<RoleItem[]>([])
+  const [operators, setOperators] = useState<OperatorItem[]>([])
+  const [detailId, setDetailId] = useState<string | null>(null)
   const [editing, setEditing] = useState<UserItem | null>(null)
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
 
   useEffect(() => {
-    const timer = setTimeout(() => setSearch(input.trim()), 300)
+    setInput(search)
+  }, [search])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (input.trim() !== search) {
+        updateQuery({ query: input.trim() === '' ? undefined : input.trim(), page: undefined })
+      }
+    }, 300)
     return () => clearTimeout(timer)
-  }, [input])
+  }, [input, search])
 
   useEffect(() => {
     let cancelled = false
@@ -65,6 +83,7 @@ export function Users(props: { token: string }): ReactElement {
       .listUsers(props.token, {
         query: search === '' ? undefined : search,
         status: status === 'all' ? undefined : status,
+        operatorId: operatorFilter === '__all' ? undefined : operatorFilter,
         page,
         pageSize: PAGE_SIZE,
       })
@@ -89,13 +108,20 @@ export function Users(props: { token: string }): ReactElement {
     return () => {
       cancelled = true
     }
-  }, [props.token, search, status, page, reloadKey])
+  }, [props.token, search, status, operatorFilter, page, reloadKey])
 
   useEffect(() => {
     api
       .listRoles(props.token)
       .then((all) => setRoles(all.filter((role) => role.scope !== 'manager')))
       .catch((caught: unknown) => setError(describe(caught)))
+  }, [props.token])
+
+  useEffect(() => {
+    api
+      .listOperators(props.token, { page: 1, pageSize: 100 })
+      .then((result) => setOperators(result.items))
+      .catch(() => undefined)
   }, [props.token])
 
   const refresh = (): void => setReloadKey((value) => value + 1)
@@ -105,7 +131,7 @@ export function Users(props: { token: string }): ReactElement {
     try {
       const next = user.status === 'active' ? 'disabled' : 'active'
       await api.updateUserStatus(props.token, user.id, next)
-      toast.success(`已${next === 'active' ? '启用' : '禁用'} ${user.displayName}`)
+      toast.success(`已${next === 'active' ? '移出黑名单' : '加入黑名单'} ${user.displayName}`)
       refresh()
     } catch (caught) {
       setError(describe(caught))
@@ -148,26 +174,43 @@ export function Users(props: { token: string }): ReactElement {
               className={styles.searchInput}
               placeholder="搜索邮箱或名称"
               value={input}
-              onChange={(event) => {
-                setInput(event.target.value)
-                setPage(1)
-              }}
+              onChange={(event) => setInput(event.target.value)}
             />
           </div>
           <Select
             value={status}
-            onValueChange={(value: 'active' | 'disabled' | 'all') => {
-              setStatus(value)
-              setPage(1)
-            }}
+            onValueChange={(value: 'active' | 'disabled' | 'all') =>
+              updateQuery({ status: value, page: undefined })
+            }
           >
             <SelectTrigger className={styles.statusSelect}>
               <SelectValue placeholder="全部状态" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="active">启用</SelectItem>
-              <SelectItem value="disabled">禁用</SelectItem>
+              <SelectItem value="active">正常</SelectItem>
+              <SelectItem value="disabled">黑名单</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={operatorFilter}
+            onValueChange={(value) =>
+              updateQuery({
+                operatorId: value === '__all' ? undefined : String(value),
+                page: undefined,
+              })
+            }
+          >
+            <SelectTrigger className={styles.statusSelect}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all">全部运营商</SelectItem>
+              {operators.map((operator) => (
+                <SelectItem key={operator.id} value={operator.id}>
+                  {operator.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={refresh} disabled={busy}>
@@ -188,15 +231,16 @@ export function Users(props: { token: string }): ReactElement {
               <TableHead>邮箱</TableHead>
               <TableHead>名称</TableHead>
               <TableHead>状态</TableHead>
+              <TableHead>运营商</TableHead>
               <TableHead>角色</TableHead>
               <TableHead>注册时间</TableHead>
-              <TableHead>操作</TableHead>
+              <TableHead align="right">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className={styles.empty}>
+                <TableCell colSpan={7} className={styles.empty}>
                   {busy ? '加载中…' : '没有匹配的用户'}
                 </TableCell>
               </TableRow>
@@ -207,9 +251,10 @@ export function Users(props: { token: string }): ReactElement {
                   <TableCell>{user.displayName}</TableCell>
                   <TableCell>
                     <Badge variant={user.status === 'active' ? 'success' : 'destructive'}>
-                      {user.status === 'active' ? '启用' : '禁用'}
+                      {user.status === 'active' ? '正常' : '黑名单'}
                     </Badge>
                   </TableCell>
+                  <TableCell>{user.operatorName ?? '未归属'}</TableCell>
                   <TableCell>
                     {user.roles.length === 0 ? (
                       <span className={styles.muted}>无</span>
@@ -224,8 +269,11 @@ export function Users(props: { token: string }): ReactElement {
                     )}
                   </TableCell>
                   <TableCell className={styles.time}>{formatDate(user.createdAt)}</TableCell>
-                  <TableCell>
+                  <TableCell align="right">
                     <div className={styles.actions}>
+                      <Button variant="ghost" size="sm" onClick={() => setDetailId(user.id)}>
+                        详情
+                      </Button>
                       <Button variant="ghost" size="sm" onClick={() => openRoles(user)}>
                         角色
                       </Button>
@@ -235,7 +283,7 @@ export function Users(props: { token: string }): ReactElement {
                         className={cx(user.status === 'active' && styles.danger)}
                         onClick={() => void toggleStatus(user)}
                       >
-                        {user.status === 'active' ? '禁用' : '启用'}
+                        {user.status === 'active' ? '加入黑名单' : '移出黑名单'}
                       </Button>
                     </div>
                   </TableCell>
@@ -245,7 +293,12 @@ export function Users(props: { token: string }): ReactElement {
           </TableBody>
         </Table>
 
-        <Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} />
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={total}
+          onPageChange={(next) => updateQuery({ page: next === 1 ? undefined : next })}
+        />
       </CardContent>
 
       <Dialog
@@ -285,7 +338,7 @@ export function Users(props: { token: string }): ReactElement {
               ))
             )}
           </div>
-          <DialogFooter>
+          <DialogFooter className={styles.footer}>
             <Button variant="outline" onClick={() => setEditing(null)}>
               取消
             </Button>
@@ -295,6 +348,16 @@ export function Users(props: { token: string }): ReactElement {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <UserDetailDialog
+        token={props.token}
+        userId={detailId}
+        operators={operators}
+        onOpenChange={(open) => {
+          if (!open) setDetailId(null)
+        }}
+        onSaved={refresh}
+      />
     </Card>
   )
 }

@@ -36,14 +36,36 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
   return <tr className={cx(styles.row, className)} {...props} />
 }
 
-/** 表头单元格。 */
-export function TableHead({ className, ...props }: ComponentProps<'th'>) {
-  return <th className={cx(styles.head, className)} {...props} />
+type TableAlign = 'left' | 'center' | 'right'
+
+const ALIGN_CLASS: Record<TableAlign, string | undefined> = {
+  left: undefined,
+  center: styles.alignCenter,
+  right: styles.alignRight,
 }
 
-/** 数据单元格。 */
-export function TableCell({ className, ...props }: ComponentProps<'td'>) {
-  return <td className={cx(styles.cell, className)} {...props} />
+/** 表头单元格；`align` 控制列对齐，操作列固定右对齐。 */
+export function TableHead({
+  className,
+  align = 'left',
+  ...props
+}: ComponentProps<'th'> & { align?: TableAlign }) {
+  return <th className={cx(styles.head, ALIGN_CLASS[align], className)} {...props} />
+}
+
+/** 数据单元格；数值列可配合 `numeric` 使用等宽数字。 */
+export function TableCell({
+  className,
+  align = 'left',
+  numeric = false,
+  ...props
+}: ComponentProps<'td'> & { align?: TableAlign; numeric?: boolean }) {
+  return (
+    <td
+      className={cx(styles.cell, ALIGN_CLASS[align], numeric && styles.numeric, className)}
+      {...props}
+    />
+  )
 }
 
 /** 表格标题。 */

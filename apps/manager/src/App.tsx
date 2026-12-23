@@ -1,13 +1,13 @@
 /**
  * @name App.tsx
- * @description 管理端入口：主题、登录态与四个业务模块的骨架。
+ * @description Alpha Admin 入口：顶栏一级菜单（首页｜Hola｜权限管理）、Hola 三级菜单与业务模块。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { ClipboardList, IdCard, Settings, ShieldCheck, UserRound, Users } from 'lucide-react'
+import { Settings, UserRound } from 'lucide-react'
 import { useEffect, useLayoutEffect, useState, type ReactElement } from 'react'
 import { Toaster, toast } from 'sonner'
 
@@ -20,15 +20,37 @@ import { api } from '@widget/api/api'
 import { apiBase } from '@common/config/api'
 import type { AuthTokens, MeResponse } from '@widget/api/interface/auth'
 import { Brand } from '@widget/module/brand/brand'
+import { HolaNav } from '@widget/module/nav/holaNav'
+import { ManagerSidebar } from '@widget/module/sidebar/managerSidebar'
 import { SettingsPanel } from '@widget/module/settingsPanel/settingsPanel'
 import { describe } from '@widget/lib/describe-error'
 import styles from '@/App.module.css'
 import { SESSION_KEY } from '@common/config/session'
-import { Audit } from '@pages/audit/audit'
+import {
+  DEFAULT_HOLA_PAGE,
+  PRIMARY_NAV,
+  primaryPageMeta,
+  parseSidebarCollapsed,
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
+} from '@common/config/navigation'
+import {
+  canonicalRedirect,
+  holaPageHref,
+  matchManagerRoute,
+  parsePermissionsTab,
+  permissionsHref,
+  ROUTE_PATHS,
+  type PermissionsTab,
+} from '@common/config/routes'
+import { navigate, useManagerLocation } from '@common/config/router'
 import { Login } from '@pages/login/login'
 import { Permissions } from '@pages/permissions/permissions'
 import { Profile } from '@pages/profile/profile'
 import { Users as UsersPage } from '@pages/users/users'
+import { SessionDashboard } from '@pages/hola/sessions/SessionDashboard'
+import { SessionLogs } from '@pages/hola/sessions/SessionLogs'
+import { OperatorDashboard } from '@pages/hola/operators/OperatorDashboard'
+import { OperatorsPanel } from '@pages/hola/operators/OperatorsPanel'
 import {
   applyDocumentTheme,
   DEFAULT_THEME,
@@ -41,22 +63,6 @@ import {
 
 interface StoredSession {
   tokens: AuthTokens
-}
-
-type Tab = 'profile' | 'users' | 'permissions' | 'audit'
-
-const MENU_ITEMS: Array<{ key: Tab; icon: ReactElement; label: string }> = [
-  { key: 'profile', icon: <IdCard />, label: '个人中心' },
-  { key: 'users', icon: <Users />, label: '用户管理' },
-  { key: 'permissions', icon: <ShieldCheck />, label: '权限管理' },
-  { key: 'audit', icon: <ClipboardList />, label: '审计日志' },
-]
-
-const PAGE_SUBTITLE: Record<Tab, string> = {
-  profile: '账号信息、角色与权限',
-  users: '检索、启停与角色分配',
-  permissions: '角色与权限目录',
-  audit: '管理端操作记录',
 }
 
 function readSession(): StoredSession | null {
@@ -83,7 +89,7 @@ function useIsMobile(): boolean {
   return mobile
 }
 
-/** 管理端入口：主题、登录态与四个业务模块的骨架。 */
+/** Alpha Admin 入口：主题、登录态与一级/二级/三级菜单骨架。 */
 export function App(): ReactElement {
   const [settings, setSettings] = useState<ThemeSettings>(() => loadTheme())
   const [systemTick, setSystemTick] = useState(0)
@@ -114,7 +120,21 @@ function ManagerApp(props: {
   onThemeChange: (settings: ThemeSettings) => void
 }): ReactElement {
   const isMobile = useIsMobile()
-  const [tab, setTab] = useState<Tab>('profile')
+  const location = useManagerLocation()
+  const route = matchManagerRoute(location.pathname) ?? {
+    primary: 'home' as const,
+    holaPage: DEFAULT_HOLA_PAGE,
+  }
+  const primary = route.primary
+  const holaPage = route.holaPage
+  const permissionsTab = parsePermissionsTab(new URLSearchParams(location.search).get('tab'))
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return parseSidebarCollapsed(localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY))
+    } catch {
+      return false
+    }
+  })
   const [session, setSession] = useState<StoredSession | null>(() => readSession())
   const [me, setMe] = useState<MeResponse | null>(null)
   const [loading, setLoading] = useState(false)
@@ -122,6 +142,19 @@ function ManagerApp(props: {
   const [error, setError] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
+
+  useEffect(() => {
+    const redirect = canonicalRedirect(location.pathname, location.search)
+    if (redirect !== null) navigate(redirect, { replace: true })
+  }, [location.pathname, location.search])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(sidebarCollapsed))
+    } catch {
+      // 存储不可用时仅保留当前会话内折叠状态。
+    }
+  }, [sidebarCollapsed])
 
   const clearSession = (): void => {
     localStorage.removeItem(SESSION_KEY)
@@ -170,7 +203,8 @@ function ManagerApp(props: {
       localStorage.setItem(SESSION_KEY, JSON.stringify(next))
       setSession(next)
       setMe({ manager: result.manager, roles: [], permissions: [] })
-      setTab('profile')
+      const redirect = canonicalRedirect(window.location.pathname, window.location.search)
+      if (redirect !== null) navigate(redirect, { replace: true })
       toast.success(`欢迎回来，${result.manager.displayName}`)
       void loadMe(result.tokens)
     } catch (caught) {
@@ -197,9 +231,10 @@ function ManagerApp(props: {
     return <Login busy={loading} error={error} onSubmit={handleLogin} />
   }
 
-  const currentTitle = MENU_ITEMS.find((item) => item.key === tab)?.label ?? ''
+  const meta = primaryPageMeta(primary, holaPage)
   const accountName = me?.manager.displayName ?? '—'
   const accountEmail = me?.manager.email ?? ''
+  const token = session.tokens.accessToken
 
   const accountButton = (compact: boolean): ReactElement => (
     <button
@@ -207,6 +242,7 @@ function ManagerApp(props: {
       className={cx(styles.accountButton, compact && styles.accountCompact)}
       aria-label="账户与设置"
       aria-expanded={settingsOpen}
+      data-testid="account-menu"
       onClick={() => setSettingsOpen(true)}
     >
       <Avatar className={styles.accountAvatar}>
@@ -248,19 +284,22 @@ function ManagerApp(props: {
     />
   )
 
-  const nav = (mobile: boolean): ReactElement => (
-    <nav className={cx(styles.nav, mobile ? styles.navMobile : styles.navDesktop)}>
-      {MENU_ITEMS.map((item) => (
+  const primaryNav = (
+    <nav className={styles.primaryNav} aria-label="主导航">
+      {PRIMARY_NAV.map((item) => (
         <button
           key={item.key}
           type="button"
-          className={cx(styles.navItem, tab === item.key && styles.navItemActive)}
+          className={cx(styles.primaryNavItem, primary === item.key && styles.primaryNavActive)}
+          aria-current={primary === item.key ? 'page' : undefined}
+          data-testid={`primary-nav-${item.key}`}
           onClick={() => {
-            setTab(item.key)
             setSettingsOpen(false)
+            if (item.key === 'home') navigate(ROUTE_PATHS.home)
+            else if (item.key === 'permissions') navigate(permissionsHref('roles'))
+            else navigate(holaPageHref(DEFAULT_HOLA_PAGE))
           }}
         >
-          {item.icon}
           {item.label}
         </button>
       ))}
@@ -274,75 +313,106 @@ function ManagerApp(props: {
           {error}
         </Alert>
       )}
-      {tab === 'profile' && <Profile me={me} loading={loading} />}
-      {tab === 'users' && <UsersPage token={session.tokens.accessToken} />}
-      {tab === 'permissions' && <Permissions token={session.tokens.accessToken} />}
-      {tab === 'audit' && <Audit token={session.tokens.accessToken} />}
+      {primary === 'home' && <Profile me={me} loading={loading} />}
+      {primary === 'permissions' && (
+        <Permissions
+          token={token}
+          tab={permissionsTab}
+          onTabChange={(tab: PermissionsTab) => navigate(permissionsHref(tab))}
+        />
+      )}
+      {primary === 'hola' && holaPage === 'session-dashboard' && <SessionDashboard token={token} />}
+      {primary === 'hola' && holaPage === 'session-logs' && <SessionLogs token={token} />}
+      {primary === 'hola' && holaPage === 'operator-dashboard' && (
+        <OperatorDashboard token={token} />
+      )}
+      {primary === 'hola' && holaPage === 'operators' && <OperatorsPanel token={token} />}
+      {primary === 'hola' && holaPage === 'user-query' && <UsersPage token={token} />}
     </>
+  )
+
+  const statusDot = (
+    <span className={styles.connection} data-testid="connection-state">
+      <span
+        className={cx(styles.dot, booting ? styles.dotBooting : styles.dotReady)}
+        data-motion-essential={booting ? '' : undefined}
+      />
+      {booting ? '加载中' : '已连接'}
+    </span>
+  )
+
+  const logoutDialog = (
+    <ConfirmDialog
+      open={confirmLogout}
+      title="退出当前账号？"
+      description="退出后需要重新登录才能继续使用 Alpha Admin。"
+      confirmText="退出登录"
+      onOpenChange={setConfirmLogout}
+      onConfirm={() => void handleLogout()}
+    />
   )
 
   if (isMobile) {
     return (
       <div className={styles.mobileShell}>
-        <div className={styles.mobileTop}>
+        <header className={styles.mobileTop}>
           <Brand />
           {accountButton(true)}
-        </div>
-        <div className={styles.mobileNav}>{nav(true)}</div>
-        <div className={styles.mobileBody}>
-          <h1 className={styles.mobileTitle}>{currentTitle}</h1>
-          {content}
-        </div>
+        </header>
+        <div className={styles.mobilePrimary}>{primaryNav}</div>
+        {primary === 'hola' && (
+          <div className={styles.mobileSubNav}>
+            <HolaNav active={holaPage} onSelect={(page) => navigate(holaPageHref(page))} mobile />
+          </div>
+        )}
+        <main className={styles.mobileBody}>
+          <div className={styles.content}>
+            <div className={styles.pageHead}>
+              <h1 className={styles.pageTitle}>{meta.title}</h1>
+              <p className={styles.pageSubtitle}>{meta.subtitle}</p>
+            </div>
+            {content}
+          </div>
+        </main>
         {settingsPanel}
-        <ConfirmDialog
-          open={confirmLogout}
-          title="退出当前账号？"
-          description="退出后需要重新登录才能继续使用管理端。"
-          confirmText="退出登录"
-          onOpenChange={setConfirmLogout}
-          onConfirm={() => void handleLogout()}
-        />
+        {logoutDialog}
       </div>
     )
   }
 
   return (
     <div className={styles.shell}>
-      <aside className={styles.sidebar}>
-        <div className={styles.brandRow}>
+      <header className={styles.topbar}>
+        <div className={styles.brandWrap}>
           <Brand />
         </div>
-        <div className={styles.navScroll}>{nav(false)}</div>
-        <div className={styles.accountRow}>{accountButton(false)}</div>
-      </aside>
-
-      <div className={styles.contentCol}>
-        <header className={styles.topbar}>
-          <div className={styles.topbarText}>
-            <div className={styles.pageTitle}>{currentTitle}</div>
-            <div className={styles.pageSubtitle}>{PAGE_SUBTITLE[tab]}</div>
+        {primaryNav}
+        <div className={styles.topbarRight}>{statusDot}</div>
+      </header>
+      <div className={styles.body}>
+        <ManagerSidebar
+          primary={primary}
+          holaPage={holaPage}
+          permissionsTab={permissionsTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+          onSelectHome={() => navigate(ROUTE_PATHS.home)}
+          onSelectHolaPage={(page) => navigate(holaPageHref(page))}
+          onSelectPermissionsTab={(tab) => navigate(permissionsHref(tab))}
+          accountSlot={accountButton(sidebarCollapsed)}
+        />
+        <main className={styles.main}>
+          <div className={styles.content}>
+            <div className={styles.pageHead}>
+              <h1 className={styles.pageTitle}>{meta.title}</h1>
+              <p className={styles.pageSubtitle}>{meta.subtitle}</p>
+            </div>
+            {content}
           </div>
-          <span className={styles.connection}>
-            <span
-              className={cx(styles.dot, booting ? styles.dotBooting : styles.dotReady)}
-              data-motion-essential={booting ? '' : undefined}
-            />
-            {booting ? '加载中' : '已连接'}
-          </span>
-        </header>
-
-        <main className={styles.main}>{content}</main>
+        </main>
       </div>
-
       {settingsPanel}
-      <ConfirmDialog
-        open={confirmLogout}
-        title="退出当前账号？"
-        description="退出后需要重新登录才能继续使用管理端。"
-        confirmText="退出登录"
-        onOpenChange={setConfirmLogout}
-        onConfirm={() => void handleLogout()}
-      />
+      {logoutDialog}
     </div>
   )
 }

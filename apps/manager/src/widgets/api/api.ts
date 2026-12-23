@@ -9,6 +9,7 @@
 
 import { auditApi } from '@widget/api/endpoints/audit'
 import { authApi } from '@widget/api/endpoints/auth'
+import { holaApi } from '@widget/api/endpoints/hola'
 import { managersApi } from '@widget/api/endpoints/managers'
 import { permissionsApi } from '@widget/api/endpoints/permissions'
 import { rolesApi } from '@widget/api/endpoints/roles'
@@ -20,6 +21,7 @@ import { usersApi } from '@widget/api/endpoints/users'
  */
 export const api = {
   ...authApi,
+  ...holaApi,
   ...usersApi,
   ...managersApi,
   ...rolesApi,

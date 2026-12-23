@@ -37,6 +37,26 @@ const timestamps = {
   updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
 }
 
+/** 运营商：管理端维护的运营主体，Hola 用户可归属到某个运营商。 */
+export const operators = mysqlTable(
+  'operators',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    code: varchar('code', { length: 64 }).notNull(),
+    name: varchar('name', { length: 128 }).notNull(),
+    contactName: varchar('contact_name', { length: 64 }),
+    contactEmail: varchar('contact_email', { length: 254 }),
+    contactPhone: varchar('contact_phone', { length: 32 }),
+    description: varchar('description', { length: 255 }),
+    status: mysqlEnum('status', ['active', 'disabled']).notNull().default('active'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('operators_code_uq').on(table.code),
+    index('operators_status_idx').on(table.status),
+  ],
+)
+
 /** Registered product-side users (Hola). */
 export const users = mysqlTable(
   'users',
@@ -47,11 +67,18 @@ export const users = mysqlTable(
     displayName: varchar('display_name', { length: 64 }).notNull(),
     avatarUrl: varchar('avatar_url', { length: 512 }),
     status: mysqlEnum('status', ['active', 'disabled']).notNull().default('active'),
+    /** 所属运营商；null 表示未归属，删除运营商时自动解除关联。 */
+    operatorId: varchar('operator_id', { length: 36 }).references(() => operators.id, {
+      onDelete: 'set null',
+    }),
     emailVerifiedAt: timestamp('email_verified_at'),
     lastLoginAt: timestamp('last_login_at'),
     ...timestamps,
   },
-  (table) => [uniqueIndex('users_email_uq').on(table.email)],
+  (table) => [
+    uniqueIndex('users_email_uq').on(table.email),
+    index('users_operator_idx').on(table.operatorId),
+  ],
 )
 
 /** Admin-side accounts (Manager). */

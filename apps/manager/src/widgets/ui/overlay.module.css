@@ -35,7 +35,7 @@
   transform: translate(-50%, -50%);
   gap: var(--sp-4);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-panel);
   background: var(--c-popover);
   padding: var(--sp-6);
   box-shadow: var(--shadow-lg);
@@ -56,8 +56,8 @@
   top: var(--sp-4);
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
   border-radius: var(--r-sm);
   color: var(--c-fg-2);
   transition:

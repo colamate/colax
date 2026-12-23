@@ -156,14 +156,31 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 
 ### 用户管理（产品端注册用户）
 
-| 方法  | 路径                        | 权限         | 说明                                              |
-| ----- | --------------------------- | ------------ | ------------------------------------------------- |
-| GET   | `/manager/users`            | `user:read`  | `{ users, total, page, pageSize }`，含角色        |
-| GET   | `/manager/users/:id`        | `user:read`  | `{ user }`，含角色                                |
-| PATCH | `/manager/users/:id/status` | `user:write` | `{ status: 'active'\|'disabled' }` → `{ user }`   |
-| PUT   | `/manager/users/:id/roles`  | `role:write` | `{ roleCodes: string[] }` → `{ roles }`，全量替换 |
+| 方法  | 路径                          | 权限         | 说明                                                               |
+| ----- | ----------------------------- | ------------ | ------------------------------------------------------------------ |
+| GET   | `/manager/users`              | `user:read`  | `{ users, total, page, pageSize }`，支持 `query/status/operatorId` |
+| GET   | `/manager/users/:id`          | `user:read`  | `{ user }`，含角色、运营商、会话数与最近会话时间                   |
+| PATCH | `/manager/users/:id/status`   | `user:write` | `{ status: 'active'\|'disabled' }` → `{ user }`，禁用即黑名单      |
+| PUT   | `/manager/users/:id/roles`    | `role:write` | `{ roleCodes: string[] }` → `{ roles }`，全量替换                  |
+| PUT   | `/manager/users/:id/operator` | `user:write` | `{ operatorId: string \| null }` → `{ user }`，分配/解除运营商归属 |
 
-用户归属的产品会话不在管理端返回；管理端只管理账号、状态和角色。
+### Hola 运营（Alpha Admin）
+
+| 方法   | 路径                                 | 权限                | 说明                                                                                           |
+| ------ | ------------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------- |
+| GET    | `/manager/hola/sessions/dashboard`   | `hola:session:read` | `?granularity=today\|day\|week\|month`，返回总计与时间桶趋势                                   |
+| GET    | `/manager/hola/sessions`             | `hola:session:read` | `?searchField=all\|title\|user\|sessionId\|model&query&status&operatorId`                      |
+| GET    | `/manager/hola/sessions/:id`         | `hola:session:read` | 会话详情：归属、模型、目录、消息/事件/附件/文件计数                                            |
+| GET    | `/manager/hola/sessions/:id/preview` | `hola:session:read` | 最近 200 条用户/助手消息预览                                                                   |
+| GET    | `/manager/hola/operators/dashboard`  | `operator:read`     | `?granularity=...&operatorId=...`，含运营商拆分                                                |
+| GET    | `/manager/hola/operators`            | `operator:read`     | 运营商分页列表（名称/编码/联系人检索、状态筛选、关联用户数）                                   |
+| GET    | `/manager/hola/operators/:id`        | `operator:read`     | 运营商详情                                                                                     |
+| POST   | `/manager/hola/operators`            | `operator:write`    | 新建运营商 `{ code, name, contactName?, contactEmail?, contactPhone?, description?, status? }` |
+| PATCH  | `/manager/hola/operators/:id`        | `operator:write`    | 更新运营商字段                                                                                 |
+| DELETE | `/manager/hola/operators/:id`        | `operator:write`    | 删除运营商（204），关联用户保留并解除归属                                                      |
+
+会话看板的「会话用户数」按非软删除会话的 `owner_id` 去重，「会话次数」为创建会话数；
+运营商看板通过 `users.operator_id` 归属聚合，未归属用户单独展示为「未归属运营商」。
 
 ### 权限管理
 
@@ -190,8 +207,9 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | ---- | --------------------- | ------------ | -------------------------------------------- |
 | GET  | `/manager/audit-logs` | `audit:read` | `?action=user.status.update`，按操作前缀筛选 |
 
-`action` 取值：`user.status.update`、`user.roles.update`、`role.create`、`role.update`、
-`role.delete`、`manager.create`、`manager.status.update`、`manager.roles.update`。
+`action` 取值：`user.status.update`、`user.roles.update`、`user.operator.update`、`role.create`、
+`role.update`、`role.delete`、`manager.create`、`manager.status.update`、`manager.roles.update`、
+`operator.create`、`operator.update`、`operator.delete`。
 
 ## OpenBot 资产、项目、任务、资源
 
@@ -320,12 +338,12 @@ SSE 每帧为 `data: {"type": ...}`：
 
 ## 角色与权限（种子数据）
 
-| 角色          | 作用域 | 权限                                                                                      |
-| ------------- | ------ | ----------------------------------------------------------------------------------------- |
-| `user`        | 产品端 | `session:read`、`session:create`、`session:delete`、`provider:manage`、`extension:manage` |
-| `super_admin` | 管理端 | 全部权限                                                                                  |
-| `admin`       | 管理端 | `user:*`、`role:*`、`manager:*`、`audit:read`、`provider:read`                            |
-| `operator`    | 管理端 | `user:read`、`audit:read`                                                                 |
+| 角色          | 作用域 | 权限                                                                                              |
+| ------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| `user`        | 产品端 | `session:read`、`session:create`、`session:delete`、`provider:manage`、`extension:manage`         |
+| `super_admin` | 管理端 | 全部权限                                                                                          |
+| `admin`       | 管理端 | `user:*`、`role:*`、`manager:*`、`audit:read`、`provider:read`、`hola:session:read`、`operator:*` |
+| `operator`    | 管理端 | `user:read`、`audit:read`、`hola:session:read`、`operator:read`                                   |
 
 ## 错误码
 
@@ -346,4 +364,7 @@ SSE 每帧为 `data: {"type": ...}`：
 | `ROLE_EXISTS`           | 409  | 角色标识已存在                     |
 | `ROLE_BUILTIN_READONLY` | 409  | 内置角色不可修改/删除              |
 | `ROLE_IN_USE`           | 409  | 角色仍被分配，不可删除             |
+| `OPERATOR_CODE_TAKEN`   | 409  | 运营商编码已存在                   |
+| `OPERATOR_NOT_FOUND`    | 404  | 运营商不存在                       |
+| `SESSION_NOT_FOUND`     | 404  | 管理端查询的会话不存在             |
 | `RATE_LIMITED`          | 429  | 触发限流                           |

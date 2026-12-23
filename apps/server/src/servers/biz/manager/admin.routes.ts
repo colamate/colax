@@ -26,7 +26,13 @@ import {
   listRoles,
   updateRole,
 } from '@widget/manager/roles.service.js'
-import { getUser, listUsers, setUserRoles, setUserStatus } from '@widget/manager/users.service.js'
+import {
+  getUser,
+  listUsers,
+  setUserOperator,
+  setUserRoles,
+  setUserStatus,
+} from '@widget/manager/users.service.js'
 import type { AdminContext } from '@widget/manager/shared.js'
 import { API_ROUTES } from '@biz/router.js'
 import {
@@ -38,8 +44,10 @@ import {
   RoleCodeParamSchema,
   RoleListQuerySchema,
   SetRolesSchema,
+  SetUserOperatorSchema,
   UpdateRoleSchema,
   UpdateStatusSchema,
+  UserListQuerySchema,
 } from '@biz/manager/admin.schemas.js'
 
 function contextOf(request: FastifyRequest): AdminContext {
@@ -63,7 +71,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     API_ROUTES.manager.path.users,
     { preHandler: [app.requirePermission('user:read')] },
     async (request) => {
-      const page = await listUsers(parseInput(ListQuerySchema, request.query))
+      const page = await listUsers(parseInput(UserListQuerySchema, request.query))
       return { users: page.items, total: page.total, page: page.page, pageSize: page.pageSize }
     },
   )
@@ -91,6 +99,15 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     async (request) => {
       const input = parseInput(SetRolesSchema, request.body)
       return setUserRoles(idOf(request), input.roleCodes, contextOf(request))
+    },
+  )
+
+  app.put(
+    API_ROUTES.manager.path.userOperator,
+    { preHandler: [app.requirePermission('user:write')] },
+    async (request) => {
+      const input = parseInput(SetUserOperatorSchema, request.body)
+      return setUserOperator(idOf(request), input.operatorId, contextOf(request))
     },
   )
 

@@ -19,6 +19,7 @@ export interface Page<T> {
 export interface ListParams {
   query?: string
   status?: 'active' | 'disabled'
+  operatorId?: string
   page?: number
   pageSize?: number
 }

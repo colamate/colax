@@ -27,13 +27,13 @@
 
 @media (min-width: 640px) {
   .searchWrap {
-    width: 256px;
+    width: 260px;
   }
 }
 
 .searchIcon {
   position: absolute;
-  left: 10px;
+  left: var(--sp-2-5);
   top: 50%;
   width: 16px;
   height: 16px;
@@ -47,7 +47,7 @@
 }
 
 .statusSelect {
-  width: 144px;
+  width: 150px;
 }
 
 .spinning {
@@ -62,7 +62,7 @@
 
 .email {
   font-family: var(--font-mono);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
 }
 
 .roles {
@@ -73,7 +73,7 @@
 
 .time {
   white-space: nowrap;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--c-fg-2);
 }
 

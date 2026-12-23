@@ -36,5 +36,6 @@
 
 .description {
   font-size: var(--fs-base);
+  line-height: var(--lh-body);
   color: var(--c-fg-2);
 }

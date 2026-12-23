@@ -19,7 +19,6 @@
 .card {
   width: 100%;
   max-width: 420px;
-  box-shadow: var(--shadow-lg);
 }
 
 .body {
@@ -32,17 +31,19 @@
 .intro {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }
 
 .title {
   font-size: var(--fs-2xl);
   font-weight: 600;
+  line-height: var(--lh-tight);
   letter-spacing: -0.02em;
 }
 
 .subtitle {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
   color: var(--c-fg-2);
 }
 
