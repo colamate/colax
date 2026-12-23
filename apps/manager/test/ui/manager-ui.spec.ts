@@ -29,8 +29,19 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
   await page.locator('#manager-password').fill(ADMIN_PASSWORD)
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByTestId('primary-nav-home')).toBeVisible()
-  await expect(page.getByText('Alpha Admin').first()).toBeVisible()
+  await expect(page.getByText('Alpha').first()).toBeVisible()
   await expect(page).toHaveURL(/\/home$/)
+  const scrollLayout = await page.evaluate(() => {
+    const main = document.querySelector('main')
+    return {
+      mainOverflowY: main === null ? '' : getComputedStyle(main).overflowY,
+      documentScrollable:
+        document.scrollingElement !== null &&
+        document.scrollingElement.scrollHeight > window.innerHeight,
+    }
+  })
+  expect(scrollLayout.mainOverflowY, '仅主内容区滚动').toBe('auto')
+  expect(scrollLayout.documentScrollable, '页面本身不应出现整体滚动').toBe(false)
   await expect(page.getByTestId('manager-sidebar')).toBeVisible()
   await expect(page.getByTestId('manager-sidebar').getByTestId('account-menu')).toBeVisible()
   await expect(page.getByTestId('manager-sidebar')).toContainText('admin@colajs.com')

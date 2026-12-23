@@ -26,9 +26,9 @@ import {
   DEFAULT_HOLA_PAGE,
   HOLA_MENU,
   PRIMARY_NAV,
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
   parseSidebarCollapsed,
   primaryPageMeta,
-  SIDEBAR_COLLAPSED_STORAGE_KEY,
 } from '@common/config/navigation'
 import {
   canonicalRedirect,
@@ -275,7 +275,7 @@ function ManagerApp(props: {
       selectedKeys={[primary]}
       items={primaryItems}
       onClick={({ key }) => goPrimary(key)}
-      style={{ borderBottom: 0, flex: 1, minWidth: 0 }}
+      style={{ borderBottom: 0, flex: 1, minWidth: 0, marginLeft: 86, fontSize: 14 }}
     />
   )
 

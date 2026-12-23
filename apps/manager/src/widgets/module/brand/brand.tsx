@@ -21,8 +21,8 @@ export function Brand(props: { color?: string; className?: string }) {
         A
       </span>
       <span className={styles.text}>
-        <strong className={styles.name}>Alpha Admin</strong>
-        <small className={styles.sub}>Hola 运营管理端</small>
+        <strong className={styles.name}>Alpha</strong>
+        <small className={styles.sub}>运营管理端</small>
       </span>
     </div>
   )

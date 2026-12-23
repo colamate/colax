@@ -379,7 +379,9 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await page.getByRole('button', { name: '搜索会话' }).click()
     const search = page.getByRole('textbox', { name: '搜索会话名称' })
     await search.fill('message-search-token')
-    await expect(page.getByText('不可见标题会话')).toBeVisible({ timeout: 8000 })
+    await expect(page.locator('.wgt-SessionRow').filter({ hasText: '不可见标题会话' })).toBeVisible(
+      { timeout: 8000 },
+    )
   })
 
   test('侧栏交互对齐 Harness：内联搜索、视图选项、账户菜单与收起栏', async ({ page }) => {

@@ -8,17 +8,21 @@
  */
 
 .shell {
-  min-height: 100dvh;
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--c-bg);
   color: var(--c-fg);
 }
 
 .topbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
   display: flex;
   height: var(--topbar-h);
+  flex-shrink: 0;
   align-items: center;
   gap: var(--sp-6);
   border-bottom: 1px solid var(--c-border);
@@ -50,10 +54,16 @@
 .body {
   min-height: 0;
   flex: 1;
+  overflow: hidden;
 }
 
 .main {
   min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   padding: var(--sp-6) var(--sp-8);
   background: var(--c-bg);
 }
@@ -129,17 +139,21 @@
 
 /* 移动端 */
 .mobileShell {
-  min-height: 100dvh;
+  display: flex;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--c-bg);
   color: var(--c-fg);
 }
 
 .mobileTop {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
   display: flex;
   height: var(--topbar-h);
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--c-border);
@@ -149,6 +163,7 @@
 }
 
 .mobilePrimary {
+  flex-shrink: 0;
   overflow-x: auto;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
@@ -156,6 +171,7 @@
 }
 
 .mobileSubNav {
+  flex-shrink: 0;
   overflow-x: auto;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
@@ -164,7 +180,11 @@
 .mobileBody {
   width: 100%;
   max-width: 1440px;
+  min-height: 0;
+  flex: 1;
   margin: 0 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--sp-4);
   background: var(--c-bg);
 }

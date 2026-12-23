@@ -19,11 +19,7 @@
       "@/*": ["src/*"],
       "@common/*": ["src/common/*"],
       "@pages/*": ["src/pages/*"],
-      "@widget/*": ["src/widgets/*"],
-      "react": ["./node_modules/@types/react/index.d.ts"],
-      "react/*": ["./node_modules/@types/react/*"],
-      "react-dom": ["./node_modules/@types/react-dom/index.d.ts"],
-      "react-dom/*": ["./node_modules/@types/react-dom/*"]
+      "@widget/*": ["src/widgets/*"]
     }
   },
   "include": ["src", "vite.config.ts"]

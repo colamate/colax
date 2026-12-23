@@ -74,8 +74,9 @@ pnpm build
 
 - 已完成：M0 地基、M1 认证/RBAC、M2 Harness spike（客户端插件 + MySQL 会话 + 每用户独立 Host）。
 - Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）与
-  `apps/hola/src`（Web/桌面共享 React 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
-  `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。
+  `apps/hola/src`（Web/桌面共享 React 19 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
+  `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。Harness 客户端插件通过宿主平台表共享
+  React，插件 devDependencies 暂保持 React 18 类型以匹配 DSH `0.2.2-rc.5`。
 - Manager：`apps/manager`（React 19 + Vite 8 + **Ant Design v6**）自 v0.60.0 起更名
   **Alpha Admin**，v0.61.0 起全量组件迁移到 `antd@6` + `@ant-design/icons@6`（ConfigProvider 主题映射
   明暗/字号/密度/强调色，`App.useApp()` 提供 message 上下文），仅壳层布局保留少量 CSS Modules。

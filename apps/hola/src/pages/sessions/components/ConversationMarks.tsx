@@ -42,7 +42,7 @@ function turnSelector(key: string): string {
 export function ConversationMarks(props: {
   items: readonly ConversationMark[]
   sessionTitle: string
-  scrollRef: RefObject<HTMLDivElement>
+  scrollRef: RefObject<HTMLDivElement | null>
 }): ReactElement | null {
   const [preview, setPreview] = useState<{ key: string; top: number } | null>(null)
   const [activeKey, setActiveKey] = useState<string | null>(null)

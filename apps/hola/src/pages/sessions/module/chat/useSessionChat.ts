@@ -67,7 +67,7 @@ export function useSessionChat(options: {
   loadingOlder: boolean
   loadOlder: () => Promise<void>
   atBottom: boolean
-  scrollRef: RefObject<HTMLDivElement>
+  scrollRef: RefObject<HTMLDivElement | null>
   onScroll: () => void
   scrollToBottom: () => void
   refreshHistory: () => void
