@@ -97,7 +97,8 @@ describe('UI 令牌守卫', () => {
   })
 
   it('开关：关态中性轨道、开态强调色、滑块常白', () => {
-    for (const app of ['hola', 'manager']) {
+    // Manager 已迁移 Ant Design，开关由 antd 提供；这里守卫 Hola 自研组件。
+    for (const app of ['hola']) {
       const css = readFileSync(join(APPS_ROOT, `${app}/src/widgets/ui/switch.module.css`), 'utf8')
       expect(css).toContain('background: var(--c-switch-off)')
       expect(css).toContain('.switch[data-checked] {')
@@ -131,7 +132,7 @@ describe('UI 令牌守卫', () => {
   })
 
   it('所有禁用的输入控件与按钮统一置灰', () => {
-    for (const app of ['hola', 'manager']) {
+    for (const app of ['hola']) {
       const base = readFileSync(join(APPS_ROOT, `${app}/src/common/styles/base.css`), 'utf8')
       expect(base).toMatch(
         /button:disabled,\s*input:disabled,\s*textarea:disabled,\s*select:disabled\s*\{[^}]*opacity:\s*0\.5/s,
@@ -140,7 +141,7 @@ describe('UI 令牌守卫', () => {
   })
 
   it('按钮具备统一按下动画', () => {
-    for (const app of ['hola', 'manager']) {
+    for (const app of ['hola']) {
       const base = readFileSync(join(APPS_ROOT, `${app}/src/common/styles/base.css`), 'utf8')
       expect(base).toContain('@keyframes button-tap')
       expect(base).toMatch(/button:active:not\(:disabled\)\s*\{[^}]*animation:\s*button-tap/s)
@@ -162,8 +163,8 @@ describe('UI 令牌守卫', () => {
     )
     expect(settingsBody).toMatch(/\.body\s*\{[^}]*background:\s*var\(--c-sunken\)/s)
 
-    // 选择器弹层要能滚动：高度受可用空间约束，列表自身滚动。
-    for (const app of ['hola', 'manager']) {
+    // 选择器弹层要能滚动：高度受可用空间约束，列表自身滚动（Manager 使用 antd Select）。
+    for (const app of ['hola']) {
       const select = readFileSync(
         join(APPS_ROOT, `${app}/src/widgets/ui/select.module.css`),
         'utf8',
@@ -174,7 +175,7 @@ describe('UI 令牌守卫', () => {
   })
 
   it('加载指示器在减少动态效果下仍保持动画', () => {
-    for (const app of ['hola', 'manager']) {
+    for (const app of ['hola']) {
       const spinner = readFileSync(join(APPS_ROOT, `${app}/src/widgets/ui/spinner.tsx`), 'utf8')
       const skeleton = readFileSync(join(APPS_ROOT, `${app}/src/widgets/ui/skeleton.tsx`), 'utf8')
       const base = readFileSync(join(APPS_ROOT, `${app}/src/common/styles/base.css`), 'utf8')

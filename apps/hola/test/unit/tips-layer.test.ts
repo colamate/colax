@@ -21,22 +21,25 @@ function css(path: string): string {
 }
 
 describe('提示层优先级', () => {
-  it.each([
-    ['Hola', HOLA],
-    ['Manager', MANAGER],
-  ])('%s 的提示层级高于遮罩层', (_name, root) => {
-    const tokens = css(join(root, 'common/styles/tokens.css'))
+  it('Hola 的提示层级高于遮罩层', () => {
+    const tokens = css(join(HOLA, 'common/styles/tokens.css'))
     expect(tokens).toMatch(/--z-tip:\s*100;/)
     expect(tokens).toMatch(/--z-overlay:\s*50;/)
-    expect(css(join(root, 'widgets/ui/alert.module.css'))).toMatch(
+    expect(css(join(HOLA, 'widgets/ui/alert.module.css'))).toMatch(
       /\.alert\s*\{[^}]*z-index:\s*var\(--z-tip\)/s,
     )
-    expect(css(join(root, 'widgets/ui/overlay.module.css'))).toMatch(
+    expect(css(join(HOLA, 'widgets/ui/overlay.module.css'))).toMatch(
       /\.positioner\s*\{[^}]*z-index:\s*var\(--z-tip\)/s,
     )
     // #root 不能创建独立层叠上下文，否则页面内提示无法越过挂在 body 上的弹窗遮罩。
-    expect(css(join(root, 'common/styles/base.css'))).not.toMatch(
+    expect(css(join(HOLA, 'common/styles/base.css'))).not.toMatch(
       /#root\s*\{[^}]*isolation:\s*isolate/s,
     )
+  })
+
+  it('Manager 迁移 Ant Design 后仍保留提示层令牌（message/Tooltip 由 antd 管理）', () => {
+    const tokens = css(join(MANAGER, 'common/styles/tokens.css'))
+    expect(tokens).toMatch(/--z-tip:\s*100;/)
+    expect(tokens).toMatch(/--z-overlay:\s*50;/)
   })
 })

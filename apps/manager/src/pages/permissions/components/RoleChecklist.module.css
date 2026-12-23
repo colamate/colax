@@ -1,6 +1,6 @@
 /**
  * @name RoleChecklist.module.css
- * @description Manager pages/permissions/components/RoleChecklist.module.css 的组件样式
+ * @description 角色勾选清单布局样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,23 +8,14 @@
  */
 
 .list {
-  display: grid;
+  display: flex;
   height: 288px;
-  align-content: start;
-  gap: var(--sp-1-5);
+  flex-direction: column;
+  gap: var(--sp-2);
   overflow-y: auto;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
-  padding: var(--sp-3);
+  padding: var(--sp-1) 0;
 }
 
 .row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--sp-2);
-  font-size: var(--fs-sm);
-}
-
-.checkbox {
-  margin-top: var(--sp-0);
+  margin-inline-start: 0;
 }

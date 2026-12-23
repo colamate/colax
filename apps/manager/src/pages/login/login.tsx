@@ -1,91 +1,92 @@
 /**
  * @name login.tsx
- * @description 管理端登录页；管理端账号与 Hola 产品账号不互通。
+ * @description 管理端登录页（Ant Design Form/Input/Button/Card）；管理端账号与 Hola 产品账号不互通。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { useState, type FormEvent } from 'react'
+import { Alert, Button, Card, Form, Input, Typography } from 'antd'
+import type { ReactElement } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Button } from '@widget/ui/button'
-import { Card, CardContent } from '@widget/ui/card'
-import { Input } from '@widget/ui/input'
-import { Label } from '@widget/ui/label'
-import { PasswordInput } from '@widget/ui/password-input'
 import { apiBase } from '@common/config/api'
 import { Brand } from '@widget/module/brand/brand'
 import styles from '@pages/login/login.module.css'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** 管理端登录页；管理端账号与 Hola 产品账号不互通。 */
+/** 管理端登录页（Ant Design Form/Input/Button/Card）；管理端账号与 Hola 产品账号不互通。 */
 export function Login(props: {
   busy: boolean
   error: string | null
   onSubmit: (email: string, password: string) => Promise<void>
-}) {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [localError, setLocalError] = useState<string | null>(null)
-
-  const submit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault()
-    if (!EMAIL_PATTERN.test(email.trim())) {
-      setLocalError('请输入有效邮箱')
-      return
-    }
-    if (password.length < 8) {
-      setLocalError('密码至少 8 位')
-      return
-    }
-    setLocalError(null)
-    void props.onSubmit(email.trim(), password)
-  }
-
-  const message = localError ?? props.error
-
+}): ReactElement {
   return (
     <div className={styles.page}>
-      <Card className={styles.card}>
-        <CardContent className={styles.body}>
+      <Card className={styles.card} styles={{ body: { padding: 'var(--sp-8)' } }}>
+        <div className={styles.body}>
           <Brand />
           <div className={styles.intro}>
-            <h1 className={styles.title}>管理员登录</h1>
-            <p className={styles.subtitle}>使用管理端账号登录（与 Hola 产品账号不互通）。</p>
+            <Typography.Title level={2} className={styles.title}>
+              管理员登录
+            </Typography.Title>
+            <Typography.Text type="secondary" className={styles.subtitle}>
+              使用管理端账号登录（与 Hola 产品账号不互通）。
+            </Typography.Text>
           </div>
 
-          <form className={styles.form} onSubmit={submit} noValidate>
-            <div className={styles.field}>
-              <Label htmlFor="manager-email">邮箱</Label>
+          <Form
+            layout="vertical"
+            requiredMark={false}
+            onFinish={(values: { email: string; password: string }) =>
+              void props.onSubmit(values.email.trim(), values.password)
+            }
+          >
+            <Form.Item
+              label="邮箱"
+              name="email"
+              rules={[
+                { required: true, message: '请输入邮箱' },
+                { type: 'email', message: '请输入有效邮箱' },
+              ]}
+            >
               <Input
                 id="manager-email"
                 autoComplete="username"
                 placeholder="admin@example.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                size="large"
               />
-            </div>
-            <div className={styles.field}>
-              <Label htmlFor="manager-password">密码</Label>
-              <PasswordInput
+            </Form.Item>
+            <Form.Item
+              label="密码"
+              name="password"
+              rules={[
+                { required: true, message: '请输入密码' },
+                { min: 8, message: '密码至少 8 位' },
+              ]}
+            >
+              <Input.Password
                 id="manager-password"
                 autoComplete="current-password"
                 placeholder="至少 8 位"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                size="large"
               />
-            </div>
-            {message !== null && <Alert variant="destructive">{message}</Alert>}
-            <Button type="submit" className={styles.submit} disabled={props.busy}>
-              {props.busy ? '请稍候…' : '登录'}
-            </Button>
-          </form>
+            </Form.Item>
+            {props.error !== null && (
+              <Form.Item>
+                <Alert type="error" showIcon title={props.error} />
+              </Form.Item>
+            )}
+            <Form.Item className={styles.submitItem}>
+              <Button type="primary" htmlType="submit" block size="large" loading={props.busy}>
+                {props.busy ? '请稍候…' : '登录'}
+              </Button>
+            </Form.Item>
+          </Form>
 
-          <p className={styles.apiBase}>API：{apiBase}</p>
-        </CardContent>
+          <Typography.Text type="secondary" className={styles.apiBase}>
+            API：{apiBase}
+          </Typography.Text>
+        </div>
       </Card>
     </div>
   )

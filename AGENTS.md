@@ -76,8 +76,10 @@ pnpm build
 - Hola 产品代码归位：`apps/hola/harness-plugins/*`（四个插件；`hola-account` 已到 0.2.0）与
   `apps/hola/src`（Web/桌面共享 React 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
   `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。
-- Manager：`apps/manager`（React 18 + Vite 8 + **CSS Modules + 设计令牌**）自 v0.60.0 起更名
-  **Alpha Admin**，顶栏一级菜单为「首页｜Hola｜权限管理」，Hola 下按左侧二级/三级菜单组织：
+- Manager：`apps/manager`（React 19 + Vite 8 + **Ant Design v6**）自 v0.60.0 起更名
+  **Alpha Admin**，v0.61.0 起全量组件迁移到 `antd@6` + `@ant-design/icons@6`（ConfigProvider 主题映射
+  明暗/字号/密度/强调色，`App.useApp()` 提供 message 上下文），仅壳层布局保留少量 CSS Modules。
+  顶栏一级菜单为「首页｜Hola｜权限管理」，Hola 下按左侧 Ant Design Menu 二级/三级菜单组织：
   会话管理（会话看板、会话日志）、运营商管理（运营商看板、运营商 CRUD）、用户管理（用户查询、
   详情、运营商归属与黑名单）。权限管理保留角色/权限目录/管理员账号，并纳入审计日志页签。
   UI 全部用 `src/widgets/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/common/config/themes.ts`
@@ -431,16 +433,16 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
   不要“顺手修复”这两项。
 - TypeScript 5.9.3：`apps/server` 与 Harness 插件用 `moduleResolution: NodeNext`，相对导入要写 `.js`
   后缀（如 `from './keys.js'`），即使源文件是 `.ts`；`apps/manager` 用 `Bundler`，**不要**加后缀。
-- 前端禁止引入 `antd` / `@ant-design/icons`，交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`。
+- Hola 禁止引入 `antd` / `@ant-design/icons`，交互原语统一用 `@base-ui/react`（禁止 Radix UI），图标统一用 `lucide-react`；Manager 自 v0.61.0 起统一使用 `antd@6` + `@ant-design/icons@6`，禁止再引入 `@base-ui/react`、`lucide-react` 或自建 UI 组件库。修改 Manager antd 代码前先按官方 Agent 指引查询 `antd info/demo`，完成后运行 `antd lint ./apps/manager/src`。
 - **Hola 不使用 Tailwind**：样式写在组件同名 `*.module.css` 中（语义类名 + 文件头），通过 `styles.xxx` 引用；
   跨组件复用的只有布局原语 `src/common/styles/layout.module.css` 与浮层共用样式 `widgets/ui/overlay.module.css`。
   颜色/圆角/间距/字号一律引用 `src/common/styles/tokens.css` 的变量，禁止在组件里写死色值或像素。
   暗色由 `data-hola-theme` 驱动、密度由 `data-hola-density` 驱动、字号与圆角分别由 `data-hola-font` /
   `data-hola-radius` 覆盖令牌，强调色由偏好写入 `--c-accent`，并派生 `--c-accent-soft` / `--c-accent-fg`。
-- **Manager 与 Hola 同一套样式规则**：已移除 Tailwind，改用 CSS Modules + 设计令牌
-  （`apps/manager/src/common/styles/{tokens,base,layout}.module.css`，组件同名 `*.module.css`）。
-  暗色由 `data-manager-theme`、字号由 `data-manager-font`、密度由 `data-manager-density` 驱动，
-  强调色由偏好写入 `--c-accent` 并派生柔光底与反白文字；`--primary` 等 Tailwind 语义变量不再使用。
+- **Manager 样式规则（Ant Design v6）**：页面、表格、表单、弹窗、抽屉、菜单与图标统一用 Ant Design 组件；
+  `common/config/antd-theme.ts` 把主题偏好映射为 `ThemeConfig`（darkAlgorithm/defaultAlgorithm、colorPrimary、
+  fontSize、controlHeight 等），`ConfigProvider` + `AntdApp` 在 `App.tsx` 根节点注入；壳层/布局的 CSS Modules
+  仅引用 `common/styles/{tokens,base}.css` 令牌，不承载组件视觉样式。Hola 继续使用 CSS Modules + 设计令牌。
 - **单文件 500 行红线**：单文件有效代码（不含空行与注释）超过 500 行必须拆分——UI 进 `components/`、逻辑与纯函数进 `lib/`、带逻辑模块进 `module/`；目录内同样按「公共 / 业务 / 组件」分离，禁止传输、状态、UI、业务混写在一个文件。
 - **API 层三层分离**：`widgets/api/lib/`（公共：http / auth-session / client）、`widgets/api/endpoints/`（业务：按域接口）、`widgets/api/api.ts`（组件：只聚合导出）。`decode`、`readAuth`、`writeAuth` 等与具体接口无关的能力放 `lib/`，不得留在 `api.ts`。
 - 版本与变更：全仓单一版本号，根 `package.json` 为唯一事实源。`apps/*`（server/manager/hola）、`packages/config`、`apps/hola/harness-plugins/*` 的 `package.json`，以及 `src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 必须与根版本完全一致，禁止各包独立递增。**需求** bump minor（如 `0.13.0 → 0.14.0`），**缺陷** bump patch

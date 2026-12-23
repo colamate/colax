@@ -1,31 +1,18 @@
 /**
  * @name ManagerCreateDialog.tsx
- * @description 新建管理员弹窗。
+ * @description 新建管理员弹窗（Ant Design Modal + Form）。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { FormEvent, ReactElement } from 'react'
+import { Alert, Button, Flex, Form, Input, Modal } from 'antd'
+import type { ReactElement } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Button } from '@widget/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@widget/ui/dialog'
-import { Input } from '@widget/ui/input'
-import { Label } from '@widget/ui/label'
-import { PasswordInput } from '@widget/ui/password-input'
 import type { RoleItem } from '@widget/api/interface/roles'
 import type { ManagerFormValues } from '@pages/permissions/interface/types'
 import { RoleChecklist } from '@pages/permissions/components/RoleChecklist'
-import styles from '@pages/permissions/components/ManagerCreateDialog.module.css'
 
 /**
  * 新建管理员弹窗。
@@ -47,66 +34,65 @@ export function ManagerCreateDialog(props: {
   busy: boolean
   error: string | null
   onFormChange: (next: ManagerFormValues) => void
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onSubmit: () => void
   onClose: () => void
 }): ReactElement {
   const { form, onFormChange } = props
 
   return (
-    <Dialog open={props.open} onOpenChange={(open) => (open ? null : props.onClose())}>
-      <DialogContent className={styles.content}>
-        <DialogHeader>
-          <DialogTitle>新建管理员</DialogTitle>
-          <DialogDescription>管理端账号与 Hola 产品账号不互通。</DialogDescription>
-        </DialogHeader>
-        <form className={styles.form} onSubmit={props.onSubmit}>
-          <div className={styles.field}>
-            <Label htmlFor="manager-new-email">邮箱</Label>
-            <Input
-              id="manager-new-email"
-              value={form.email}
-              onChange={(event) => onFormChange({ ...form, email: event.target.value })}
-              autoComplete="off"
-            />
-          </div>
-          <div className={styles.field}>
-            <Label htmlFor="manager-new-name">名称</Label>
-            <Input
-              id="manager-new-name"
-              value={form.displayName}
-              onChange={(event) => onFormChange({ ...form, displayName: event.target.value })}
-              autoComplete="off"
-            />
-          </div>
-          <div className={styles.field}>
-            <Label htmlFor="manager-new-password">初始密码（至少 8 位）</Label>
-            <PasswordInput
-              id="manager-new-password"
-              value={form.password}
-              onChange={(event) => onFormChange({ ...form, password: event.target.value })}
-              autoComplete="new-password"
-            />
-          </div>
-          <div className={styles.field}>
-            <Label>角色</Label>
-            <RoleChecklist
-              roles={props.roles}
-              selected={form.roleCodes}
-              onChange={(roleCodes) => onFormChange({ ...form, roleCodes })}
-              showPermissionCount={true}
-            />
-          </div>
-          {props.error !== null && <Alert variant="destructive">{props.error}</Alert>}
-          <DialogFooter className={styles.footer}>
-            <Button type="button" variant="outline" onClick={props.onClose}>
-              取消
-            </Button>
-            <Button type="submit" disabled={props.busy}>
-              创建
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <Modal
+      open={props.open}
+      title="新建管理员"
+      onCancel={props.onClose}
+      footer={null}
+      destroyOnHidden
+      width={672}
+    >
+      <Form layout="vertical" onFinish={props.onSubmit}>
+        <Form.Item label="邮箱" htmlFor="manager-new-email">
+          <Input
+            id="manager-new-email"
+            value={form.email}
+            onChange={(event) => onFormChange({ ...form, email: event.target.value })}
+            autoComplete="off"
+          />
+        </Form.Item>
+        <Form.Item label="名称" htmlFor="manager-new-name">
+          <Input
+            id="manager-new-name"
+            value={form.displayName}
+            onChange={(event) => onFormChange({ ...form, displayName: event.target.value })}
+            autoComplete="off"
+          />
+        </Form.Item>
+        <Form.Item label="初始密码（至少 8 位）" htmlFor="manager-new-password">
+          <Input.Password
+            id="manager-new-password"
+            value={form.password}
+            onChange={(event) => onFormChange({ ...form, password: event.target.value })}
+            autoComplete="new-password"
+          />
+        </Form.Item>
+        <Form.Item label="角色">
+          <RoleChecklist
+            roles={props.roles}
+            selected={form.roleCodes}
+            onChange={(roleCodes) => onFormChange({ ...form, roleCodes })}
+            showPermissionCount={true}
+          />
+        </Form.Item>
+        {props.error !== null && (
+          <Form.Item>
+            <Alert type="error" showIcon title={props.error} />
+          </Form.Item>
+        )}
+        <Flex justify="flex-end" gap={8}>
+          <Button onClick={props.onClose}>取消</Button>
+          <Button type="primary" htmlType="submit" loading={props.busy}>
+            创建
+          </Button>
+        </Flex>
+      </Form>
+    </Modal>
   )
 }

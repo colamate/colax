@@ -1,31 +1,18 @@
 /**
  * @name RoleFormDialog.tsx
- * @description 角色新建/编辑弹窗。
+ * @description 角色新建/编辑弹窗（Ant Design Modal + Form）。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type { FormEvent, ReactElement } from 'react'
+import { Alert, Button, Flex, Form, Input, Modal, Select } from 'antd'
+import type { ReactElement } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Button } from '@widget/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@widget/ui/dialog'
-import { Input } from '@widget/ui/input'
-import { Label } from '@widget/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@widget/ui/select'
 import type { PermissionItem, RoleItem } from '@widget/api/interface/roles'
 import type { RoleFormValues } from '@pages/permissions/interface/types'
 import { RolePermissionPicker } from '@pages/permissions/components/RolePermissionPicker'
-import styles from '@pages/permissions/components/RoleFormDialog.module.css'
 
 /**
  * 角色新建/编辑弹窗。
@@ -51,96 +38,84 @@ export function RoleFormDialog(props: {
   busy: boolean
   error: string | null
   onFormChange: (next: RoleFormValues) => void
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onSubmit: () => void
   onClose: () => void
 }): ReactElement {
   const { form, onFormChange } = props
   const readOnly = props.editing?.builtIn === true
 
   return (
-    <Dialog
+    <Modal
       open={props.open}
-      onOpenChange={(open) => {
-        if (!open) props.onClose()
-      }}
+      title={props.creating ? '新建角色' : `编辑角色 · ${props.editing?.code ?? ''}`}
+      onCancel={props.onClose}
+      footer={null}
+      destroyOnHidden
+      width={672}
     >
-      <DialogContent className={styles.content}>
-        <DialogHeader>
-          <DialogTitle>
-            {props.creating ? '新建角色' : `编辑角色 · ${props.editing?.code ?? ''}`}
-          </DialogTitle>
-          <DialogDescription>内置角色只读；自定义角色可修改名称与权限。</DialogDescription>
-        </DialogHeader>
-        <form className={styles.form} onSubmit={props.onSubmit}>
-          <div className={styles.grid2}>
-            <div className={styles.field}>
-              <Label htmlFor="role-code">标识</Label>
-              <Input
-                id="role-code"
-                value={form.code}
-                disabled={!props.creating}
-                onChange={(event) => onFormChange({ ...form, code: event.target.value })}
-                placeholder="例如 content_editor"
-                autoComplete="off"
-              />
-            </div>
-            <div className={styles.field}>
-              <Label htmlFor="role-name">名称</Label>
-              <Input
-                id="role-name"
-                value={form.name}
-                disabled={readOnly}
-                onChange={(event) => onFormChange({ ...form, name: event.target.value })}
-                autoComplete="off"
-              />
-            </div>
-          </div>
-          <div className={styles.field}>
-            <Label htmlFor="role-description">说明</Label>
+      <Form layout="vertical" onFinish={props.onSubmit}>
+        <Flex gap={16} wrap>
+          <Form.Item label="标识" style={{ flex: 1, minWidth: 220 }}>
             <Input
-              id="role-description"
-              value={form.description}
-              disabled={readOnly}
-              onChange={(event) => onFormChange({ ...form, description: event.target.value })}
+              id="role-code"
+              value={form.code}
+              disabled={!props.creating}
+              onChange={(event) => onFormChange({ ...form, code: event.target.value })}
+              placeholder="例如 content_editor"
               autoComplete="off"
             />
-          </div>
-          <div className={styles.field}>
-            <Label>范围</Label>
-            <Select
-              value={form.scope}
-              onValueChange={(value: RoleItem['scope']) => onFormChange({ ...form, scope: value })}
-            >
-              <SelectTrigger disabled={readOnly}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="user">注册用户</SelectItem>
-                <SelectItem value="manager">管理端</SelectItem>
-                <SelectItem value="both">通用</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className={styles.field}>
-            <Label>权限</Label>
-            <RolePermissionPicker
-              permissions={props.permissions}
-              selected={form.permissionCodes}
+          </Form.Item>
+          <Form.Item label="名称" style={{ flex: 1, minWidth: 220 }}>
+            <Input
+              id="role-name"
+              value={form.name}
               disabled={readOnly}
-              onChange={(permissionCodes) => onFormChange({ ...form, permissionCodes })}
+              onChange={(event) => onFormChange({ ...form, name: event.target.value })}
+              autoComplete="off"
             />
-          </div>
-          {props.error !== null && <Alert variant="destructive">{props.error}</Alert>}
-          <DialogFooter className={styles.footer}>
-            <Button type="button" variant="outline" onClick={props.onClose}>
-              取消
-            </Button>
-            <Button type="submit" disabled={props.busy || readOnly}>
-              保存
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </Form.Item>
+        </Flex>
+        <Form.Item label="说明">
+          <Input
+            id="role-description"
+            value={form.description}
+            disabled={readOnly}
+            onChange={(event) => onFormChange({ ...form, description: event.target.value })}
+            autoComplete="off"
+          />
+        </Form.Item>
+        <Form.Item label="范围">
+          <Select<RoleItem['scope']>
+            value={form.scope}
+            disabled={readOnly}
+            onChange={(scope) => onFormChange({ ...form, scope })}
+            options={[
+              { value: 'user', label: '注册用户' },
+              { value: 'manager', label: '管理端' },
+              { value: 'both', label: '通用' },
+            ]}
+          />
+        </Form.Item>
+        <Form.Item label="权限">
+          <RolePermissionPicker
+            permissions={props.permissions}
+            selected={form.permissionCodes}
+            disabled={readOnly}
+            onChange={(permissionCodes) => onFormChange({ ...form, permissionCodes })}
+          />
+        </Form.Item>
+        {props.error !== null && (
+          <Form.Item>
+            <Alert type="error" showIcon title={props.error} />
+          </Form.Item>
+        )}
+        <Flex justify="flex-end" gap={8}>
+          <Button onClick={props.onClose}>取消</Button>
+          <Button type="primary" htmlType="submit" loading={props.busy} disabled={readOnly}>
+            保存
+          </Button>
+        </Flex>
+      </Form>
+    </Modal>
   )
 }

@@ -1,26 +1,28 @@
 /**
  * @name MetricDashboard.tsx
- * @description Hola 运营看板通用视图：时间粒度切换、指标卡与时间趋势表。
+ * @description Hola 运营看板通用视图（Ant Design Card/Segmented/Statistic/Table）。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { Alert, Card, Flex, Segmented, Statistic, Table, Typography } from 'antd'
+import type { TableProps } from 'antd'
 import type { ReactElement, ReactNode } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Card, CardContent } from '@widget/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@widget/ui/tabs'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
-import type { DashboardGranularity, DashboardSummary } from '@widget/api/interface/hola'
+import type {
+  DashboardGranularity,
+  DashboardPoint,
+  DashboardSummary,
+} from '@widget/api/interface/hola'
 import styles from '@pages/hola/hola.module.css'
 
-const GRANULARITY_OPTIONS: Array<{ value: DashboardGranularity; label: string }> = [
-  { value: 'today', label: '当日' },
-  { value: 'day', label: '按日' },
-  { value: 'week', label: '按周' },
-  { value: 'month', label: '按月' },
+const GRANULARITY_OPTIONS: Array<{ value: DashboardGranularity; label: ReactElement }> = [
+  { value: 'today', label: <span data-testid="granularity-today">当日</span> },
+  { value: 'day', label: <span data-testid="granularity-day">按日</span> },
+  { value: 'week', label: <span data-testid="granularity-week">按周</span> },
+  { value: 'month', label: <span data-testid="granularity-month">按月</span> },
 ]
 
 /**
@@ -38,89 +40,77 @@ export function MetricDashboard(props: {
   extraToolbar?: ReactNode
   children?: ReactNode
 }): ReactElement {
+  const columns: TableProps<DashboardPoint>['columns'] = [
+    { title: '时间', dataIndex: 'label', key: 'label' },
+    { title: '会话用户数', dataIndex: 'users', key: 'users', align: 'right' },
+    { title: '会话次数', dataIndex: 'sessions', key: 'sessions', align: 'right' },
+  ]
+  const points = props.summary?.points ?? []
+
   return (
     <Card>
-      <CardContent className={styles.pageBody}>
-        <div className={styles.dashboardToolbar}>
-          <Tabs
+      <Flex vertical gap={16}>
+        <Flex wrap gap={12} align="center" justify="space-between">
+          <Segmented<DashboardGranularity>
             value={props.granularity}
-            onValueChange={(value) => props.onGranularityChange(value as DashboardGranularity)}
-          >
-            <TabsList>
-              {GRANULARITY_OPTIONS.map((option) => (
-                <TabsTrigger
-                  key={option.value}
-                  value={option.value}
-                  data-testid={`granularity-${option.value}`}
-                >
-                  {option.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <TabsContent value={props.granularity} />
-          </Tabs>
+            onChange={props.onGranularityChange}
+            options={GRANULARITY_OPTIONS}
+          />
           {props.extraToolbar}
-        </div>
+        </Flex>
 
         {props.error !== null && (
-          <Alert variant="destructive" onClose={props.onDismissError}>
-            {props.error}
-          </Alert>
+          <Alert
+            type="error"
+            showIcon
+            title={props.error}
+            closable={{ onClose: props.onDismissError }}
+          />
         )}
 
         <div className={styles.metricGrid}>
-          <div className={styles.metricCard} data-testid="metric-session-users">
-            <span className={styles.metricLabel}>会话用户数</span>
-            <strong className={styles.metricValue}>
-              {props.loading && props.summary === null ? '—' : (props.summary?.totals.users ?? 0)}
-            </strong>
-            <span className={styles.metricHint}>所选时间范围内发起会话的独立用户数</span>
-          </div>
-          <div className={styles.metricCard} data-testid="metric-session-count">
-            <span className={styles.metricLabel}>会话次数</span>
-            <strong className={styles.metricValue}>
-              {props.loading && props.summary === null
-                ? '—'
-                : (props.summary?.totals.sessions ?? 0)}
-            </strong>
-            <span className={styles.metricHint}>所选时间范围内创建的会话总数</span>
-          </div>
+          <Card data-testid="metric-session-users" className={styles.metricCard}>
+            <Statistic
+              title="会话用户数"
+              value={
+                props.loading && props.summary === null ? '—' : (props.summary?.totals.users ?? 0)
+              }
+            />
+            <Typography.Text type="secondary" className={styles.metricHint}>
+              所选时间范围内发起会话的独立用户数
+            </Typography.Text>
+          </Card>
+          <Card data-testid="metric-session-count" className={styles.metricCard}>
+            <Statistic
+              title="会话次数"
+              value={
+                props.loading && props.summary === null
+                  ? '—'
+                  : (props.summary?.totals.sessions ?? 0)
+              }
+            />
+            <Typography.Text type="secondary" className={styles.metricHint}>
+              所选时间范围内创建的会话总数
+            </Typography.Text>
+          </Card>
         </div>
 
-        <div className={styles.sectionTitle}>时间趋势</div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>时间</TableHead>
-              <TableHead align="right">会话用户数</TableHead>
-              <TableHead align="right">会话次数</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {props.summary === null || props.summary.points.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className={styles.empty}>
-                  {props.loading ? '加载中…' : '暂无数据'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              props.summary.points.map((point) => (
-                <TableRow key={point.key} data-testid="dashboard-point">
-                  <TableCell>{point.label}</TableCell>
-                  <TableCell align="right" numeric>
-                    {point.users}
-                  </TableCell>
-                  <TableCell align="right" numeric>
-                    {point.sessions}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+        <Typography.Title level={5} className={styles.sectionTitle}>
+          时间趋势
+        </Typography.Title>
+        <Table<DashboardPoint>
+          rowKey="key"
+          size="medium"
+          loading={props.loading}
+          columns={columns}
+          dataSource={points}
+          pagination={false}
+          onRow={() => ({ 'data-testid': 'dashboard-point' }) as React.HTMLAttributes<HTMLElement>}
+          locale={{ emptyText: props.loading ? '加载中…' : '暂无数据' }}
+        />
 
         {props.children}
-      </CardContent>
+      </Flex>
     </Card>
   )
 }

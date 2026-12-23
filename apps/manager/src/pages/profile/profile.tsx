@@ -1,31 +1,28 @@
 /**
  * @name profile.tsx
- * @description 个人中心：账号信息、角色与权限。
+ * @description 个人中心（Ant Design Card/Descriptions/Tag）：账号信息、角色与权限。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { CopyOutlined } from '@ant-design/icons'
+import { App as AntdApp, Button, Card, Descriptions, Flex, Tag, Typography } from 'antd'
 import type { ReactElement } from 'react'
 
-import { Copy } from 'lucide-react'
-import { toast } from 'sonner'
-
-import { Badge } from '@widget/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@widget/ui/card'
 import type { MeResponse } from '@widget/api/interface/auth'
 import { formatDate } from '@widget/lib/format-date'
 import styles from '@pages/profile/profile.module.css'
 
-/** 个人中心：账号信息、角色与权限。 */
-export function Profile(props: { me: MeResponse | null; loading: boolean }) {
+/** 个人中心（Ant Design Card/Descriptions/Tag）：账号信息、角色与权限。 */
+export function Profile(props: { me: MeResponse | null; loading: boolean }): ReactElement {
+  const { message: messageApi } = AntdApp.useApp()
+
   if (props.me === null) {
     return (
       <Card>
-        <CardContent className={styles.emptyText}>
-          {props.loading ? '加载中…' : '暂无数据'}
-        </CardContent>
+        <Typography.Text type="secondary">{props.loading ? '加载中…' : '暂无数据'}</Typography.Text>
       </Card>
     )
   }
@@ -33,84 +30,76 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }) {
   const { manager, roles, permissions } = props.me
 
   return (
-    <div className={styles.page}>
-      <Card>
-        <CardHeader className={styles.cardHead}>
-          <CardTitle>账号信息</CardTitle>
-        </CardHeader>
-        <CardContent className={styles.grid}>
-          <Info label="显示名称" value={manager.displayName} />
-          <Info label="邮箱" value={manager.email} />
-          <div className={styles.field}>
-            <div className={styles.label}>状态</div>
-            <div>
-              <Badge variant={manager.status === 'active' ? 'success' : 'destructive'}>
-                {manager.status === 'active' ? '启用' : '禁用'}
-              </Badge>
-            </div>
-          </div>
-          <div className={styles.field}>
-            <div className={styles.label}>账号 ID</div>
-            <button
-              type="button"
-              className={styles.idButton}
-              onClick={() => {
-                void navigator.clipboard.writeText(manager.id).then(
-                  () => toast.success('账号 ID 已复制'),
-                  () => toast.error('复制失败'),
-                )
-              }}
-            >
-              <span className={styles.value}>{manager.id}</span>
-              <Copy />
-            </button>
-          </div>
-          <Info label="创建时间" value={formatDate(manager.createdAt)} />
-        </CardContent>
+    <Flex vertical gap={16} className={styles.page}>
+      <Card title="账号信息">
+        <Descriptions
+          size="medium"
+          column={{ xs: 1, sm: 2, lg: 3 }}
+          items={[
+            { key: 'name', label: '显示名称', children: manager.displayName },
+            { key: 'email', label: '邮箱', children: manager.email },
+            {
+              key: 'status',
+              label: '状态',
+              children: (
+                <Tag color={manager.status === 'active' ? 'success' : 'error'}>
+                  {manager.status === 'active' ? '启用' : '禁用'}
+                </Tag>
+              ),
+            },
+            {
+              key: 'id',
+              label: '账号 ID',
+              children: (
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<CopyOutlined />}
+                  className={styles.idButton}
+                  onClick={() => {
+                    void navigator.clipboard.writeText(manager.id).then(
+                      () => messageApi.success('账号 ID 已复制'),
+                      () => messageApi.error('复制失败'),
+                    )
+                  }}
+                >
+                  {manager.id}
+                </Button>
+              ),
+            },
+            { key: 'created', label: '创建时间', children: formatDate(manager.createdAt) },
+          ]}
+        />
       </Card>
 
-      <Card>
-        <CardHeader className={styles.cardHead}>
-          <CardTitle>角色与权限</CardTitle>
-        </CardHeader>
-        <CardContent className={styles.section}>
-          <div className={styles.group}>
-            <div className={styles.label}>角色</div>
-            <div className={styles.badges}>
+      <Card title="角色与权限">
+        <Flex vertical gap={16}>
+          <Flex vertical gap={8}>
+            <Typography.Text type="secondary">角色</Typography.Text>
+            <Flex wrap gap={8}>
               {roles.length === 0 ? (
-                <span className={styles.muted}>无</span>
+                <Typography.Text type="secondary">无</Typography.Text>
               ) : (
-                roles.map((role) => <Badge key={role}>{role}</Badge>)
-              )}
-            </div>
-          </div>
-          <div className={styles.group}>
-            <div className={styles.label}>权限</div>
-            <div className={styles.badges}>
-              {permissions.length === 0 ? (
-                <span className={styles.muted}>无</span>
-              ) : (
-                permissions.map((permission) => (
-                  <Badge key={permission} variant="secondary">
-                    {permission}
-                  </Badge>
+                roles.map((role) => (
+                  <Tag key={role} color="blue">
+                    {role}
+                  </Tag>
                 ))
               )}
-            </div>
-          </div>
-        </CardContent>
+            </Flex>
+          </Flex>
+          <Flex vertical gap={8}>
+            <Typography.Text type="secondary">权限</Typography.Text>
+            <Flex wrap gap={8}>
+              {permissions.length === 0 ? (
+                <Typography.Text type="secondary">无</Typography.Text>
+              ) : (
+                permissions.map((permission) => <Tag key={permission}>{permission}</Tag>)
+              )}
+            </Flex>
+          </Flex>
+        </Flex>
       </Card>
-    </div>
-  )
-}
-
-function Info(props: { label: string; value: string }): ReactElement {
-  return (
-    <div className={styles.field}>
-      <div className={styles.label}>{props.label}</div>
-      <div className={styles.value} title={props.value}>
-        {props.value}
-      </div>
-    </div>
+    </Flex>
   )
 }

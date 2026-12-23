@@ -1,6 +1,6 @@
 {
   "name": "@colax/manager",
-  "version": "0.60.0",
+  "version": "0.61.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -13,17 +13,16 @@
     "test:ui": "playwright test"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
-    "lucide-react": "^1.86.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "sonner": "^2.0.8",
-    "@colax/contracts": "workspace:*"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@colax/contracts": "workspace:*",
+    "antd": "^6.7.4",
+    "@ant-design/icons": "^6.3.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@types/react": "^18.3.31",
-    "@types/react-dom": "^18.3.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.8",

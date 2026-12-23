@@ -1,24 +1,15 @@
 /**
  * @name SessionPreviewDialog.tsx
- * @description 会话预览弹窗：按时间顺序展示会话的用户与助手消息。
+ * @description 会话预览弹窗（Ant Design Modal）：按时间顺序展示用户与助手消息。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { Alert, Button, Empty, Modal, Typography } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Button } from '@widget/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@widget/ui/dialog'
 import { api } from '@widget/api/api'
 import type { SessionPreviewResponse } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
@@ -63,22 +54,18 @@ export function SessionPreviewDialog(props: {
   }, [props.token, props.sessionId])
 
   return (
-    <Dialog open={props.sessionId !== null} onOpenChange={props.onOpenChange}>
-      <DialogContent
-        className={`wgt-SessionPreviewDialog ${styles.previewDialog}`}
-        data-testid="manager-session-preview"
-      >
-        <DialogHeader>
-          <DialogTitle>会话预览</DialogTitle>
-          <DialogDescription>
-            {preview === null ? '加载对话内容…' : preview.title}
-          </DialogDescription>
-        </DialogHeader>
-        {error !== null && <Alert variant="destructive">{error}</Alert>}
-        {loading && preview === null ? (
-          <p className={styles.empty}>加载中…</p>
-        ) : preview !== null && preview.messages.length === 0 ? (
-          <p className={styles.empty}>该会话暂无用户或助手消息</p>
+    <Modal
+      open={props.sessionId !== null}
+      title={preview === null ? '会话预览' : `会话预览 · ${preview.title}`}
+      width={820}
+      loading={loading && preview === null}
+      onCancel={() => props.onOpenChange(false)}
+      footer={<Button onClick={() => props.onOpenChange(false)}>关闭</Button>}
+    >
+      <div data-testid="manager-session-preview">
+        {error !== null && <Alert type="error" showIcon title={error} />}
+        {preview !== null && preview.messages.length === 0 ? (
+          <Empty description="该会话暂无用户或助手消息" />
         ) : preview !== null ? (
           <div className={styles.previewList}>
             {preview.messages.map((message) => (
@@ -91,21 +78,22 @@ export function SessionPreviewDialog(props: {
                 data-testid="preview-message"
               >
                 <div className={styles.previewMeta}>
-                  <span>{message.role === 'user' ? '用户' : '助手'}</span>
-                  {message.model !== null && <span>{message.model}</span>}
-                  <span>{formatDate(message.createdAt)}</span>
+                  <Typography.Text type="secondary">
+                    {message.role === 'user' ? '用户' : '助手'}
+                  </Typography.Text>
+                  {message.model !== null && (
+                    <Typography.Text type="secondary">{message.model}</Typography.Text>
+                  )}
+                  <Typography.Text type="secondary">
+                    {formatDate(message.createdAt)}
+                  </Typography.Text>
                 </div>
                 <div className={styles.previewBubble}>{message.text}</div>
               </div>
             ))}
           </div>
         ) : null}
-        <DialogFooter className={styles.footer}>
-          <Button variant="outline" onClick={() => props.onOpenChange(false)}>
-            关闭
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </Modal>
   )
 }

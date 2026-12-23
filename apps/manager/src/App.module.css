@@ -1,6 +1,6 @@
 /**
  * @name App.module.css
- * @description Alpha Admin 外壳：顶栏一级导航 + Hola 左侧二级/三级菜单 + 内容区。
+ * @description Ant Design Layout 外壳补充样式：顶栏、内容容器与移动端。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,9 +8,7 @@
  */
 
 .shell {
-  display: flex;
   min-height: 100dvh;
-  flex-direction: column;
   background: var(--c-bg);
   color: var(--c-fg);
 }
@@ -26,6 +24,7 @@
   border-bottom: 1px solid var(--c-border);
   background: color-mix(in srgb, var(--c-surface) 82%, transparent);
   padding: 0 var(--sp-6);
+  line-height: var(--lh-normal);
   backdrop-filter: blur(20px);
 }
 
@@ -35,53 +34,28 @@
   align-items: center;
 }
 
-.primaryNav {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-.primaryNavItem {
-  border-radius: var(--r-sm);
-  padding: var(--sp-2) var(--sp-3);
-  font-size: var(--fs-base);
-  font-weight: 500;
-  color: var(--c-fg-2);
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-
-.primaryNavItem:hover {
-  background: var(--c-hover);
-  color: var(--c-fg);
-}
-
-.primaryNavActive,
-.primaryNavActive:hover {
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
+.primaryMenu {
+  flex: 1;
+  min-width: 0;
 }
 
 .topbarRight {
   display: flex;
   min-width: 0;
-  flex: 1;
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-3);
 }
 
 .body {
-  display: flex;
   min-height: 0;
   flex: 1;
 }
 
 .main {
   min-width: 0;
-  flex: 1;
   padding: var(--sp-6) var(--sp-8);
+  background: var(--c-bg);
 }
 
 .content {
@@ -95,14 +69,16 @@
 }
 
 .pageTitle {
+  margin: 0;
   font-size: var(--fs-2xl);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: var(--lh-tight);
+  color: var(--c-fg);
 }
 
 .pageSubtitle {
-  margin-top: var(--sp-1-5);
+  margin: var(--sp-1-5) 0 0;
   font-size: var(--fs-base);
   line-height: var(--lh-body);
   color: var(--c-fg-2);
@@ -124,7 +100,9 @@
   color: var(--c-fg-2);
 }
 
-.dot {
+.dotBooting,
+.dotReady {
+  display: inline-block;
   width: 6px;
   height: 6px;
   border-radius: var(--r-full);
@@ -165,19 +143,22 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--c-border);
-  background: color-mix(in srgb, var(--c-surface) 78%, transparent);
+  background: var(--c-surface);
   padding: 0 var(--sp-4);
-  backdrop-filter: blur(20px);
+  line-height: var(--lh-normal);
 }
 
 .mobilePrimary {
   overflow-x: auto;
   border-bottom: 1px solid var(--c-border);
-  padding: var(--sp-1) var(--sp-3);
+  background: var(--c-surface);
+  padding: 0 var(--sp-3);
 }
 
 .mobileSubNav {
+  overflow-x: auto;
   border-bottom: 1px solid var(--c-border);
+  background: var(--c-surface);
 }
 
 .mobileBody {
@@ -185,67 +166,5 @@
   max-width: 1440px;
   margin: 0 auto;
   padding: var(--sp-4);
-}
-
-/* 账户按钮 */
-.accountButton {
-  display: flex;
-  width: 100%;
-  max-width: 260px;
-  align-items: center;
-  gap: var(--sp-2);
-  border-radius: var(--r-sm);
-  padding: var(--sp-1-5);
-  text-align: left;
-  transition: background-color var(--dur) var(--ease);
-}
-
-.accountButton:hover {
-  background: var(--c-hover);
-}
-
-.accountCompact {
-  max-width: none;
-  width: auto;
-  padding: var(--sp-1-5);
-}
-
-.accountCompact .accountIcon {
-  display: none;
-}
-
-.accountAvatar {
-  width: var(--ctrl-h-sm);
-  height: var(--ctrl-h-sm);
-  flex-shrink: 0;
-}
-
-.accountText {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  line-height: var(--lh-tight);
-}
-
-.accountName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.accountEmail {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.accountIcon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: var(--c-fg-2);
+  background: var(--c-bg);
 }

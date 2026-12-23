@@ -1,23 +1,17 @@
 /**
  * @name audit.tsx
- * @description 审计日志：按操作前缀筛选管理端写操作记录。
+ * @description 审计日志（Ant Design Table）：按操作前缀筛选管理端写操作记录。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { RefreshCw, Search } from 'lucide-react'
+import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Flex, Input, Table, Tag } from 'antd'
+import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { Alert } from '@widget/ui/alert'
-import { Badge } from '@widget/ui/badge'
-import { Button } from '@widget/ui/button'
-import { Card, CardContent } from '@widget/ui/card'
-import { Input } from '@widget/ui/input'
-import { Pagination } from '@widget/ui/pagination'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@widget/ui/table'
-import { cx } from '@widget/lib/cx'
 import { pageParam, updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { AuditItem } from '@widget/api/interface/audit'
@@ -62,9 +56,7 @@ export function Audit(props: { token: string }): ReactElement {
         pageSize: PAGE_SIZE,
       })
       .then((result) => {
-        if (cancelled) {
-          return
-        }
+        if (cancelled) return
         setLogs(result.items)
         setTotal(result.total)
         setError(null)
@@ -75,96 +67,107 @@ export function Audit(props: { token: string }): ReactElement {
         }
       })
       .finally(() => {
-        if (!cancelled) {
-          setBusy(false)
-        }
+        if (!cancelled) setBusy(false)
       })
     return () => {
       cancelled = true
     }
   }, [props.token, action, page, reloadKey])
 
+  const columns: TableProps<AuditItem>['columns'] = [
+    {
+      title: '时间',
+      dataIndex: 'createdAt',
+      key: 'createdAt',
+      render: (value: string) => <span className={styles.time}>{formatDate(value)}</span>,
+    },
+    {
+      title: '操作者',
+      key: 'actor',
+      render: (_, log) => (
+        <div>
+          <Tag>{log.actorKind}</Tag>
+          <div className={styles.mono}>{log.actorId ?? '—'}</div>
+        </div>
+      ),
+    },
+    {
+      title: '操作',
+      dataIndex: 'action',
+      key: 'action',
+      render: (value: string) => <span className={styles.mono}>{value}</span>,
+    },
+    {
+      title: '对象',
+      key: 'target',
+      render: (_, log) => (
+        <div>
+          <div>{log.targetKind ?? '—'}</div>
+          <div className={styles.mono}>{log.targetId ?? '—'}</div>
+        </div>
+      ),
+    },
+    {
+      title: '详情',
+      dataIndex: 'metadata',
+      key: 'metadata',
+      render: (value: Record<string, unknown> | null) => (
+        <code className={styles.code}>{value === null ? '—' : JSON.stringify(value)}</code>
+      ),
+    },
+    {
+      title: 'IP',
+      dataIndex: 'ip',
+      key: 'ip',
+      render: (value: string | null) => <span className={styles.mono}>{value ?? '—'}</span>,
+    },
+  ]
+
   return (
     <Card>
-      <CardContent className={styles.body}>
-        <div className={styles.toolbar}>
-          <div className={styles.searchWrap}>
-            <Search className={styles.searchIcon} />
-            <Input
-              id="audit-action"
-              name="audit-action"
-              className={styles.searchInput}
-              placeholder="按操作筛选，例如 user.status.update"
-              value={input}
-              onChange={(event) => setInput(event.target.value)}
-            />
-          </div>
+      <Flex vertical gap={16}>
+        <Flex wrap gap={8} align="center">
+          <Input
+            id="audit-action"
+            name="audit-action"
+            allowClear
+            prefix={<SearchOutlined />}
+            className={styles.searchInput}
+            placeholder="按操作筛选，例如 user.status.update"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+          />
           <Button
-            variant="outline"
+            icon={<ReloadOutlined />}
+            loading={busy}
             onClick={() => setReloadKey((value) => value + 1)}
-            disabled={busy}
           >
-            <RefreshCw className={cx(busy && styles.spinning)} />
             刷新
           </Button>
-        </div>
+        </Flex>
 
         {error !== null && (
-          <Alert variant="destructive" onClose={() => setError(null)}>
-            {error}
-          </Alert>
+          <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
         )}
 
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>时间</TableHead>
-              <TableHead>操作者</TableHead>
-              <TableHead>操作</TableHead>
-              <TableHead>对象</TableHead>
-              <TableHead>详情</TableHead>
-              <TableHead>IP</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {logs.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className={styles.empty}>
-                  {busy ? '加载中…' : '没有匹配的审计日志'}
-                </TableCell>
-              </TableRow>
-            ) : (
-              logs.map((log) => (
-                <TableRow key={log.id}>
-                  <TableCell className={styles.time}>{formatDate(log.createdAt)}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{log.actorKind}</Badge>
-                    <div className={styles.actorId}>{log.actorId ?? '—'}</div>
-                  </TableCell>
-                  <TableCell className={styles.action}>{log.action}</TableCell>
-                  <TableCell>
-                    <div className={styles.targetKind}>{log.targetKind ?? '—'}</div>
-                    <div className={styles.targetId}>{log.targetId ?? '—'}</div>
-                  </TableCell>
-                  <TableCell>
-                    <code className={styles.code}>
-                      {log.metadata === null ? '—' : JSON.stringify(log.metadata)}
-                    </code>
-                  </TableCell>
-                  <TableCell className={styles.ip}>{log.ip ?? '—'}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-
-        <Pagination
-          page={page}
-          pageSize={PAGE_SIZE}
-          total={total}
-          onPageChange={(next) => updateQuery({ page: next === 1 ? undefined : next })}
+        <Table<AuditItem>
+          rowKey="id"
+          size="medium"
+          loading={busy}
+          columns={columns}
+          dataSource={logs}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: busy ? '加载中…' : '没有匹配的审计日志' }}
+          pagination={{
+            current: page,
+            pageSize: PAGE_SIZE,
+            total,
+            showSizeChanger: false,
+            showTotal: (count) => `共 ${count} 条`,
+            onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
+          }}
         />
-      </CardContent>
+      </Flex>
     </Card>
   )
 }

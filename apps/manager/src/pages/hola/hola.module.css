@@ -1,212 +1,39 @@
 /**
  * @name hola.module.css
- * @description Alpha Admin 的 Hola 运营页面共享样式（看板、日志、运营商与用户查询）。
+ * @description Hola 运营页面 Ant Design 组件布局补充样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-.pageBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-  padding: var(--sp-6);
-}
-
-.dashboardToolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-}
-
 .metricGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--sp-3);
+  gap: var(--sp-4);
 }
 
 .metricCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1-5);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
   background: var(--c-surface-2);
-  padding: var(--sp-5);
-}
-
-.metricLabel {
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
-.metricValue {
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  line-height: var(--lh-none);
-  font-variant-numeric: tabular-nums;
 }
 
 .metricHint {
+  display: block;
+  margin-top: var(--sp-1-5);
   font-size: var(--fs-xs);
-  color: var(--c-fg-3);
 }
 
 .sectionTitle {
-  margin-top: var(--sp-3);
-  font-size: var(--fs-lg);
-  font-weight: 600;
-  line-height: var(--lh-tight);
-  color: var(--c-fg);
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.searchWrap {
-  position: relative;
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .searchWrap {
-    width: 260px;
-  }
-}
-
-.searchIcon {
-  position: absolute;
-  left: var(--sp-2-5);
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  transform: translateY(-50%);
-  color: var(--c-fg-2);
-  pointer-events: none;
-}
-
-.searchInput {
-  padding-left: var(--sp-8);
+  margin: 0 !important;
 }
 
 .filterSelect {
-  width: 150px;
-}
-
-.wideSelect {
-  min-width: 220px;
-}
-
-.spinning {
-  animation: spin 900ms linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.empty {
-  padding: var(--sp-10) 0;
-  text-align: center;
-  color: var(--c-fg-2);
-}
-
-.time {
-  white-space: nowrap;
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
-.mono {
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-}
-
-.muted {
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
-}
-
-.truncate {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-1);
-}
-
-.danger {
-  color: var(--c-danger);
-}
-
-.danger:hover {
-  color: var(--c-danger);
-}
-
-.form {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-
-.fieldRow {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--sp-3);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1-5);
-}
-
-.detailGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--sp-4);
-}
-
-.detailItem {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--sp-1);
-}
-
-.detailLabel {
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-}
-
-.detailValue {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--fs-base);
-  color: var(--c-fg);
+  width: 220px;
 }
 
 .previewList {
   display: flex;
-  min-height: 0;
-  flex: 1;
+  max-height: 460px;
   flex-direction: column;
   gap: var(--sp-3);
   overflow-y: auto;
@@ -248,23 +75,4 @@
 .previewUser .previewBubble {
   background: var(--c-accent-soft);
   border-color: transparent;
-}
-
-.dialogContent {
-  display: flex;
-  height: min(600px, 85vh);
-  flex-direction: column;
-  overflow-y: auto;
-}
-
-.footer {
-  margin-top: auto;
-}
-
-.previewDialog {
-  display: flex;
-  height: min(640px, 85vh);
-  max-width: 820px;
-  flex-direction: column;
-  overflow: hidden;
 }

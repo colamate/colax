@@ -1,92 +1,27 @@
 /**
  * @name ManagersPanel.module.css
- * @description Manager pages/permissions/components/ManagersPanel.module.css 的组件样式
+ * @description 管理员面板 Ant Design 表格宽度补充样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-2);
-}
-
-.searchWrap {
-  position: relative;
-  width: 100%;
-}
-
-@media (min-width: 640px) {
-  .searchWrap {
-    width: 260px;
-  }
-}
-
-.searchIcon {
-  position: absolute;
-  left: var(--sp-2-5);
-  top: 50%;
-  width: 16px;
-  height: 16px;
-  transform: translateY(-50%);
-  color: var(--c-fg-2);
-  pointer-events: none;
-}
-
 .searchInput {
-  padding-left: var(--sp-8);
+  width: 260px;
 }
 
 .statusSelect {
   width: 150px;
 }
 
-.spinning {
-  animation: spin 900ms linear infinite;
-}
-
-.empty {
-  padding: var(--sp-10) 0;
-  text-align: center;
-  color: var(--c-fg-2);
-}
-
 .email {
   font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-}
-
-.roles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1);
+  font-size: var(--fs-xs);
 }
 
 .time {
   white-space: nowrap;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-xs);
   color: var(--c-fg-2);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-1);
-}
-
-.danger {
-  color: var(--c-danger);
-}
-
-.danger:hover {
-  color: var(--c-danger);
 }
