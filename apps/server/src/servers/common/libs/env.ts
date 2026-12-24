@@ -37,7 +37,15 @@ const EnvSchema = z.object({
     .default(
       'https://local.hola.colajs.com,https://login.local.hola.colajs.com,https://hola.colajs.com,https://login.hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com',
     ),
+  /** 存储驱动：云端 MySQL、本地 SQLite 或 Cloudflare D1（SQLite 语义）。 */
+  STORAGE_DRIVER: z.enum(['mysql', 'sqlite', 'd1']).default('mysql'),
+  /** 桌面本地运行时根目录；为空时从 cwd 向上查找 pnpm-workspace.yaml。 */
+  COLAX_RUNTIME_ROOT: z.string().default(''),
   DATABASE_URL: z.string().min(1).default('mysql://colax:colax@127.0.0.1:3306/colax'),
+  /** SQLite 数据库文件；为空时使用 `<repo>/.dsh/hola.sqlite`。 */
+  SQLITE_PATH: z.string().default(''),
+  /** 本地运行时校验云端登录 token 时使用的云端 API 基地址。 */
+  CLOUD_API_BASE: z.string().default(''),
   REDIS_URL: z.string().min(1).default('redis://127.0.0.1:6379'),
 
   JWT_SECRET: z.string().min(32).default('colax-local-development-secret-please-change'),

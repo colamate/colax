@@ -7,16 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import type {
-  SessionItem,
-  SessionAttachment,
-  SessionDetail,
-  ChatTool,
-  ChatUsage,
-  ChatNotice,
-  ChatMessage,
-  ChatAttachment,
-} from '@colax/contracts'
+import type { ChatUsage, ChatNotice, ChatMessage } from '@colax/contracts'
 
 export type {
   SessionItem,

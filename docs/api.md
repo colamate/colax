@@ -368,3 +368,23 @@ SSE 每帧为 `data: {"type": ...}`：
 | `OPERATOR_NOT_FOUND`    | 404  | 运营商不存在                       |
 | `SESSION_NOT_FOUND`     | 404  | 管理端查询的会话不存在             |
 | `RATE_LIMITED`          | 429  | 触发限流                           |
+
+## 本地版本（SQLite）接口差异（v0.62.0）
+
+- Server 以 `STORAGE_DRIVER=sqlite` 启动时，业务接口路径与云版本保持一致，数据写入本地 SQLite。
+- `POST /auth/register`、`/auth/login`、`/auth/refresh`、`/auth/logout` 一律返回：
+
+```json
+{
+  "error": {
+    "code": "CLOUD_AUTH_ONLY",
+    "message": "本地版本不提供本地注册或登录，请通过云端认证接口完成注册与登录"
+  }
+}
+```
+
+前端在本地模式下仍把上述认证请求发往 `platform.cloudApiBase`（云端 Server）。
+
+- 本地 `getUserProfile (GET /me)` 与其他需要鉴权的接口使用 `Authorization: Bearer <cloud accessToken>`；
+  本地 Server 向 `CLOUD_API_BASE/me` 校验 token 并把云端用户映射到本地 `users` 行，token 失效返回 `401 INVALID_TOKEN`；
+  云端认证不可达返回 `503 CLOUD_AUTH_UNAVAILABLE`，云端地址未配置返回 `503 CLOUD_AUTH_REQUIRED`。

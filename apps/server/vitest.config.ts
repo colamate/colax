@@ -17,6 +17,7 @@ export default defineConfig({
       '@biz': fileURLToPath(new URL('./src/servers/biz', import.meta.url)),
       '@common': fileURLToPath(new URL('./src/servers/common', import.meta.url)),
       '@widget': fileURLToPath(new URL('./src/servers/widgets', import.meta.url)),
+      '@worker': fileURLToPath(new URL('./worker', import.meta.url)),
       '@support': fileURLToPath(new URL('./tests/support', import.meta.url)),
     },
   },

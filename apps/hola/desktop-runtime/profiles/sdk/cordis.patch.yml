@@ -1,0 +1,18 @@
+# Headless SDK profile: disable JSONL sessions and select the storage backend by driver.
+- id: session-persistence-jsonl
+  disabled: true
+
+- insert:
+    - id: session-persistence-mysql
+      name: '@colax/session-persistence-mysql'
+      disabled: !!js process.env.STORAGE_DRIVER === 'sqlite'
+      config:
+        url: !!js process.env.DATABASE_URL ?? 'mysql://colax:colax@127.0.0.1:3306/colax'
+        userScope: !!js process.env.COLAX_USER_SCOPE ?? ''
+
+    - id: session-persistence-sqlite
+      name: '@colax/session-persistence-sqlite'
+      disabled: !!js process.env.STORAGE_DRIVER !== 'sqlite'
+      config:
+        path: !!js process.env.SQLITE_PATH || '.dsh/hola.sqlite'
+        userScope: !!js process.env.COLAX_USER_SCOPE ?? ''

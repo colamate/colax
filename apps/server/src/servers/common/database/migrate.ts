@@ -12,7 +12,7 @@ import { resolve } from 'node:path'
 import type { RowDataPacket } from 'mysql2'
 import { migrate } from 'drizzle-orm/mysql2/migrator'
 
-import { db, pool } from '@common/database/client.js'
+import { db, isSqliteStorage, pool, sqlite } from '@common/database/client.js'
 
 export const MIGRATIONS_FOLDER = resolve(import.meta.dirname, '../../../../drizzle')
 
@@ -28,7 +28,11 @@ const SCHEMA_LOCK = 'colax_schema_migrations'
  * connection because `GET_LOCK` is per connection.
  */
 export async function withSchemaLock<T>(task: () => Promise<T>): Promise<T> {
-  const connection = await pool.getConnection()
+  if (isSqliteStorage) {
+    // SQLite 为本地单进程文件库，DDL 事务由驱动串行执行，不需要跨进程咨询锁。
+    return task()
+  }
+  const connection = await pool!.getConnection()
   try {
     const [rows] = await connection.query<RowDataPacket[]>('SELECT GET_LOCK(?, 120) AS acquired', [
       SCHEMA_LOCK,
@@ -48,6 +52,10 @@ export async function withSchemaLock<T>(task: () => Promise<T>): Promise<T> {
 
 /** Apply pending migrations. Callers that also seed should use `withSchemaLock`. */
 export async function applyMigrations(): Promise<void> {
+  if (isSqliteStorage) {
+    // SQLite 建表语句已在 database/client.ts 初始化时幂等执行。
+    return
+  }
   await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER })
 }
 
@@ -56,5 +64,9 @@ export async function runMigrations(): Promise<void> {
 }
 
 export async function closeDatabase(): Promise<void> {
-  await pool.end()
+  if (isSqliteStorage) {
+    sqlite?.close()
+    return
+  }
+  await pool?.end()
 }

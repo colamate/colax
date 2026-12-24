@@ -7,13 +7,14 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { Toaster } from 'sonner'
 
 import { TooltipProvider } from '@widget/ui/tooltip'
 import { GlobalLoading } from '@widget/module/global-loading/global-loading'
 
 import { Login } from '@pages/login/login'
+import { DesktopRuntimeGate, DesktopSetup } from '@pages/login/desktop-setup'
 import type { AuthMode, LoginValues } from '@pages/login/interface/types'
 import { Sessions } from '@pages/sessions/sessions'
 import { api, AUTH_EXPIRED_EVENT, readAuth } from '@widget/api/api'
@@ -29,6 +30,9 @@ import { describe } from '@widget/lib/describe-error'
 import { I18nProvider } from '@common/i18n'
 import { PluginProvider } from '@widget/plugins/react'
 import { createSessionPluginRegistry } from '@pages/sessions/plugins'
+import { platform } from '@widget/platform'
+import { startLocalRuntime } from '@widget/platform/local-runtime'
+import { readDesktopRuntimeConfig } from '@widget/platform/runtime-config'
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -37,6 +41,13 @@ function systemPrefersDark(): boolean {
 /** 应用入口：解析登录态、持久化外观偏好并挂载产品工作台。 */
 export function App(): ReactElement {
   const [plugins] = useState(createSessionPluginRegistry)
+  const [runtimeConfig, setRuntimeConfig] = useState(readDesktopRuntimeConfig)
+  const isDesktop = platform.name === 'desktop'
+  const needsLocalRuntime = isDesktop && runtimeConfig.initialized && runtimeConfig.mode === 'local'
+  const [runtimeState, setRuntimeState] = useState<'ready' | 'starting' | 'error'>(
+    needsLocalRuntime ? 'starting' : 'ready',
+  )
+  const [runtimeError, setRuntimeError] = useState<string | null>(null)
   const [preferences, setPreferences] = useState<Preferences>(() => readPreferences())
   const [systemDark, setSystemDark] = useState(systemPrefersDark)
   const [auth, setAuth] = useState<AuthState | undefined>(() => readAuth())
@@ -44,6 +55,31 @@ export function App(): ReactElement {
   const [busy, setBusy] = useState(false)
   const [booting, setBooting] = useState(() => readAuth() !== undefined)
   const [error, setError] = useState<string | null>(null)
+
+  const startRuntime = useCallback(async (): Promise<void> => {
+    const config = readDesktopRuntimeConfig()
+    if (platform.name !== 'desktop' || config.mode !== 'local') {
+      setRuntimeState('ready')
+      return
+    }
+    setRuntimeState('starting')
+    setRuntimeError(null)
+    try {
+      await startLocalRuntime()
+      setRuntimeState('ready')
+    } catch (caught: unknown) {
+      setRuntimeError(caught instanceof Error ? caught.message : String(caught))
+      setRuntimeState('error')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (needsLocalRuntime) {
+      void startRuntime()
+    } else {
+      setRuntimeState('ready')
+    }
+  }, [needsLocalRuntime, startRuntime])
 
   const dark = resolveDark(preferences.themeMode, systemDark)
 
@@ -85,6 +121,9 @@ export function App(): ReactElement {
   }, [])
 
   useEffect(() => {
+    if (runtimeState !== 'ready') {
+      return
+    }
     if (auth === undefined) {
       setAccount(null)
       setBooting(false)
@@ -106,7 +145,7 @@ export function App(): ReactElement {
     return () => {
       active = false
     }
-  }, [auth])
+  }, [auth, runtimeState])
 
   const changePreferences = (next: Preferences): void => {
     setPreferences(next)
@@ -140,11 +179,25 @@ export function App(): ReactElement {
   return (
     <TooltipProvider delayDuration={180}>
       <I18nProvider locale={preferences.locale}>
-        {auth === undefined ? (
+        {isDesktop && !runtimeConfig.initialized ? (
+          <DesktopSetup
+            onComplete={(mode) => {
+              setRuntimeConfig(readDesktopRuntimeConfig())
+              if (mode === 'local') setRuntimeState('starting')
+            }}
+          />
+        ) : needsLocalRuntime && runtimeState !== 'ready' ? (
+          <DesktopRuntimeGate
+            state={runtimeState === 'error' ? 'error' : 'starting'}
+            message={runtimeError ?? undefined}
+            onRetry={() => void startRuntime()}
+          />
+        ) : auth === undefined ? (
           <Login
             busy={busy}
             error={error}
             onSubmit={(mode, values) => void submitAuth(mode, values)}
+            onServerChange={() => setError(null)}
           />
         ) : booting && account === null ? (
           <GlobalLoading />

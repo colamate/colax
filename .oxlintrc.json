@@ -15,5 +15,10 @@
     ],
     "oxc/no-async-endpoint-handlers": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**"]
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "apps/hola/src-tauri/resources/runtime/**"
+  ]
 }

@@ -23,7 +23,7 @@ async function loadConfig(file, seen = new Set()) {
   seen.add(absolute)
   const own = await readJsonConfig(absolute)
   if (typeof own.extends !== 'string') {
-    return { configDir: dirname(absolute), compilerOptions: { ...(own.compilerOptions ?? {}) } }
+    return { configDir: dirname(absolute), compilerOptions: { ...own.compilerOptions } }
   }
   const parentPath = own.extends.startsWith('.')
     ? resolve(dirname(absolute), own.extends)
@@ -31,7 +31,7 @@ async function loadConfig(file, seen = new Set()) {
   const parent = await loadConfig(parentPath, seen)
   return {
     configDir: dirname(absolute),
-    compilerOptions: { ...parent.compilerOptions, ...(own.compilerOptions ?? {}) },
+    compilerOptions: { ...parent.compilerOptions, ...own.compilerOptions },
   }
 }
 

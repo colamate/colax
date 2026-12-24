@@ -18,6 +18,10 @@ import { repoRoot } from '@widget/host/host.service.js'
  * 这样即使用户把会话指向自己的项目目录，也不会在删除会话时误删项目文件。
  */
 export function sessionWorkspaceRoot(): string {
+  if (env.STORAGE_DRIVER === 'd1') {
+    // Workers 没有持久磁盘：使用虚拟路径占位，工作区文件能力在边缘不可用。
+    return env.HOLA_SESSION_WORKSPACE_ROOT !== '' ? env.HOLA_SESSION_WORKSPACE_ROOT : '/workspaces'
+  }
   return env.HOLA_SESSION_WORKSPACE_ROOT !== ''
     ? env.HOLA_SESSION_WORKSPACE_ROOT
     : join(repoRoot(), '.dsh', 'workspaces')
@@ -30,6 +34,9 @@ export function sessionWorkspaceDir(ownerId: string, sessionId: string): string 
 /** 为新会话创建并返回托管目录；调用方负责处理磁盘只读等异常。 */
 export async function ensureSessionWorkspace(ownerId: string, sessionId: string): Promise<string> {
   const dir = sessionWorkspaceDir(ownerId, sessionId)
+  if (env.STORAGE_DRIVER === 'd1') {
+    return dir
+  }
   await mkdir(dir, { recursive: true })
   return dir
 }
@@ -46,6 +53,9 @@ export async function removeSessionWorkspace(
   sessionId: string,
   workspaceDir: string | null,
 ): Promise<boolean> {
+  if (env.STORAGE_DRIVER === 'd1') {
+    return false
+  }
   if (workspaceDir === null || workspaceDir === '') {
     return false
   }

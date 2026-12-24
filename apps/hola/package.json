@@ -1,6 +1,6 @@
 {
   "name": "@colax/hola",
-  "version": "0.61.1",
+  "version": "0.62.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -15,7 +15,9 @@
     "test:ui:headed": "playwright test --headed",
     "test:ui:install": "playwright install chromium",
     "dev:desktop": "tauri dev",
-    "build:desktop": "tauri build"
+    "build:desktop": "tauri build",
+    "build:desktop:online": "tauri build --config src-tauri/tauri.online.conf.json",
+    "deploy:cloudflare": "vite build && wrangler deploy"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

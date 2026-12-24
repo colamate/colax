@@ -14,7 +14,7 @@ import type { z } from 'zod'
 
 import { db } from '@common/database/client.js'
 import { openbotProjects } from '@common/database/schema.js'
-import { conflict, notFound } from '@common/libs/app-error.js'
+import { conflict } from '@common/libs/app-error.js'
 import { ownedProject } from '@widget/openbot/shared.js'
 import type {
   CreateProjectSchema,
@@ -82,10 +82,8 @@ export async function updateProject(ownerId: string, id: string, input: UpdateIn
 }
 
 export async function deleteProject(ownerId: string, id: string): Promise<void> {
-  const removed = await db
+  await ownedProject(ownerId, id)
+  await db
     .delete(openbotProjects)
     .where(and(eq(openbotProjects.id, id), eq(openbotProjects.ownerId, ownerId)))
-  if (removed[0].affectedRows === 0) {
-    throw notFound('Project not found', 'PROJECT_NOT_FOUND')
-  }
 }

@@ -9,7 +9,7 @@
 
 import { eq, inArray, sql } from 'drizzle-orm'
 import { env } from '@common/libs/env.js'
-import { db } from '@common/database/client.js'
+import { db, isSqliteStorage, sqliteRun } from '@common/database/client.js'
 import {
   managerRoles,
   managers,
@@ -92,19 +92,36 @@ export interface SeedSummary {
 /** Idempotent seed: roles/permissions are upserted, the admin manager is created once. */
 export async function seedDatabase(): Promise<SeedSummary> {
   for (const role of ROLES) {
-    await db
-      .insert(roles)
-      .values(role)
-      .onDuplicateKeyUpdate({
-        set: { name: role.name, description: role.description, scope: role.scope },
-      })
+    if (isSqliteStorage) {
+      sqliteRun(
+        `INSERT INTO roles (code, name, description, scope) VALUES (?, ?, ?, ?)
+         ON CONFLICT(code) DO UPDATE SET
+           name = excluded.name,
+           description = excluded.description,
+           scope = excluded.scope`,
+        [role.code, role.name, role.description, role.scope],
+      )
+    } else {
+      await db
+        .insert(roles)
+        .values(role)
+        .onDuplicateKeyUpdate({
+          set: { name: role.name, description: role.description, scope: role.scope },
+        })
+    }
   }
 
   for (const code of [...USER_PERMISSIONS, ...MANAGER_PERMISSIONS]) {
-    await db
-      .insert(permissions)
-      .values({ code, name: PERMISSION_NAMES[code] ?? code })
-      .onDuplicateKeyUpdate({ set: { name: PERMISSION_NAMES[code] ?? code } })
+    const name = PERMISSION_NAMES[code] ?? code
+    if (isSqliteStorage) {
+      sqliteRun(
+        `INSERT INTO permissions (code, name) VALUES (?, ?)
+         ON CONFLICT(code) DO UPDATE SET name = excluded.name`,
+        [code, name],
+      )
+    } else {
+      await db.insert(permissions).values({ code, name }).onDuplicateKeyUpdate({ set: { name } })
+    }
   }
 
   await db.delete(rolePermissions).where(
@@ -119,10 +136,19 @@ export async function seedDatabase(): Promise<SeedSummary> {
   )
 
   if (rolePermissionRows.length > 0) {
-    await db
-      .insert(rolePermissions)
-      .values(rolePermissionRows)
-      .onDuplicateKeyUpdate({ set: { roleCode: sql`role_code` } })
+    if (isSqliteStorage) {
+      for (const row of rolePermissionRows) {
+        sqliteRun(
+          `INSERT OR IGNORE INTO role_permissions (role_code, permission_code) VALUES (?, ?)`,
+          [row.roleCode, row.permissionCode],
+        )
+      }
+    } else {
+      await db
+        .insert(rolePermissions)
+        .values(rolePermissionRows)
+        .onDuplicateKeyUpdate({ set: { roleCode: sql`role_code` } })
+    }
   }
 
   const managerEmail = env.SEED_MANAGER_EMAIL.toLowerCase()
@@ -131,7 +157,6 @@ export async function seedDatabase(): Promise<SeedSummary> {
     .from(managers)
     .where(eq(managers.email, managerEmail))
     .limit(1)
-
   let managerId = existingManager?.id
   let managerCreated = false
 
@@ -147,10 +172,17 @@ export async function seedDatabase(): Promise<SeedSummary> {
     })
   }
 
-  await db
-    .insert(managerRoles)
-    .values({ managerId, roleCode: 'super_admin' })
-    .onDuplicateKeyUpdate({ set: { roleCode: 'super_admin' } })
+  if (isSqliteStorage) {
+    sqliteRun(`INSERT OR IGNORE INTO manager_roles (manager_id, role_code) VALUES (?, ?)`, [
+      managerId,
+      'super_admin',
+    ])
+  } else {
+    await db
+      .insert(managerRoles)
+      .values({ managerId, roleCode: 'super_admin' })
+      .onDuplicateKeyUpdate({ set: { roleCode: 'super_admin' } })
+  }
 
   return {
     roles: ROLES.length,

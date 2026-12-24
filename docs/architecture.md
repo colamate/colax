@@ -15,7 +15,7 @@
 | Harness 集成 | 独立仓库 + 官方 `@deepseek-ai/dsh-*` npm 包，不 fork 上游                         | 上游仍是 developer preview，fork 会带来持续 rebase 与 2.5 万文件的构建负担 |
 | 产品端 UI    | React + Vite，作为 DSH **client 插件**挂载到上游 web-app 启动运行时               | 复用 RPC / 流式 / 会话渲染，避免重写连接层                                 |
 | 云端会话     | 服务端运行 DSH Host，模型调用在服务端完成，事件经 MySQL `SessionPersistence` 落库 | 密钥不出服务端，天然支持多端与审计                                         |
-| 桌面会话     | `@deepseek-ai/dsh-session-persistence-sqlite`，本地优先、离线可用                 | 满足 PRD「客户端存本地 SQLite」                                            |
+| 桌面会话     | 桌面运行时按模式选择云端 MySQL 或自研 `@colax/session-persistence-sqlite`         | 同一安装包支持云/本地双存储，账号统一走云端                                |
 | 服务端栈     | Fastify + Drizzle + MySQL 8 + Redis 7                                             | 全栈 TypeScript、迁移可控、与 monorepo 契合                                |
 | 认证         | 邮箱 + 密码（argon2id）+ JWT access/refresh                                       | PRD 邮件登录最简闭环；验证邮件后续叠加                                     |
 | 权限         | 统一 RBAC（managers / users 共用 roles、permissions）                             | 管理端权限与注册用户权限共用模型，避免两套                                 |
@@ -35,11 +35,16 @@
         └─ 模型适配器 → OpenAI / Anthropic / DeepSeek / 自定义
 ```
 
-桌面端：
+桌面端（v0.62.0）：
 
 ```
-Tauri Shell (Rust) ── sidecar: dsh host（sqlite profile）
-      └─ WebView 加载同一份 hola 前端产物
+Tauri Shell (Rust)
+      ├─ WebView 加载同一份 hola 前端产物（运行时配置 colax.hola.runtime.v1）
+      ├─ 云版本：直接连接云端 Server（会话数据写云端 MySQL）
+      └─ 本地版本：spawn 随包 Node + Server sidecar（STORAGE_DRIVER=sqlite）
+              ├─ 本地 SQLite：<appData>/local-data/hola.sqlite（产品会话 + dsh_sessions）
+              ├─ 本地工作区：<appData>/local-data/workspaces
+              └─ 云端注册/登录：认证请求与 token 校验走配置的 CLOUD_API_BASE
 ```
 
 ## 仓库边界
@@ -47,7 +52,8 @@ Tauri Shell (Rust) ── sidecar: dsh host（sqlite profile）
 - `apps/server`：唯一对外 HTTP API；不直接暴露 DSH Host。
 - `apps/hola/harness-plugins/*`：只在 Host 内运行，禁止依赖 `apps/server` 内部实现。
 - `packages/contracts`：服务端与前端共享的 zod schema / 类型，是唯一跨端协议来源。
-- `apps/hola`（Web 与桌面共享同一份 UI）、`apps/manager`：只通过 HTTP API 与 Host 客户端协议访问后端。
+- `apps/hola`（Web 与桌面共享同一份 UI）、`apps/manager`、`apps/website`（静态官网）：只通过 HTTP API 与 Host 客户端协议访问后端。
+- `packages/desktop-runtime`：桌面本地运行时依赖聚合包，无业务代码。
 
 依赖方向：`apps → packages`，`packages/contracts ← 无内部依赖`，`harness-plugins → contracts`（可选）。
 
@@ -168,3 +174,17 @@ token 在挂载时通过 `GET /me` 校验，失效则清空并重新拦截。
 
 - PRD：[`docs/prd/v0.0.1_项目初始化.md`](prd/v0.0.1_项目初始化.md)
 - ADR：[`docs/adr/0001-harness-integration.md`](adr/0001-harness-integration.md)
+
+## v0.62.0 桌面双存储与官网
+
+- 存储驱动：Server 通过 `STORAGE_DRIVER=mysql|sqlite` 选择驱动。MySQL 与 SQLite schema 字段和值类型保持一致
+  （SQLite 时间戳为 epoch 毫秒，`updated_at` 由触发器维护），`seed.ts`/`migrate.ts`/健康探针/原始 SQL 均有驱动分支。
+- 数据隔离：云版本会话只写云端 MySQL；本地版本会话只写本机 SQLite，两者不自动迁移或同步。
+- 统一认证：前端 `/auth/*` 始终访问 `platform.cloudApiBase`；本地 Server 拒绝本地 `/auth/*`（`CLOUD_AUTH_ONLY`），
+  认证中间件向云端 `/me` 校验 token 并把云端账号映射为本地 `users` 行（无密码）供 `owner_id` 外键与隔离使用。
+- 本地 Harness：`@colax/session-persistence-sqlite` 在 SQLite 中自建 `dsh_sessions` / `dsh_session_events`；
+  `apps/hola/desktop-runtime/profiles/{web,sdk}` 按 `STORAGE_DRIVER` 选择 MySQL 或 SQLite 插件。
+- 桌面运行时：Rust `local_runtime.rs` 启动随包 Node + Server sidecar，使用随机回环端口、应用数据目录 SQLite、
+  工作区与 `DSH_HOME_ROOT`，退出时清理；`prepare-desktop-runtime.mjs` 生成 `src-tauri/resources/runtime`。
+- 官网：`apps/website` 为独立 Vite + React 19 + CSS Modules + 设计令牌静态站点，端口 5176，不依赖登录态与数据库。
+  需求与验收见 `docs/prd/v0.62.0_Hola桌面双存储与官网.md`。

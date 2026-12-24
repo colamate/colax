@@ -1,0 +1,166 @@
+/**
+ * @name desktop-setup.module.css
+ * @description 桌面端首次启动模式选择与本地运行时状态门样式。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.page,
+.gate {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: var(--c-bg);
+  padding: var(--sp-6);
+}
+
+.card {
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-lg);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: var(--sp-8);
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.title {
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.subtitle {
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
+}
+
+.options {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+}
+
+.options[data-single='true'] {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .options {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-bg);
+  padding: var(--sp-4);
+  text-align: left;
+  color: var(--c-fg);
+  cursor: pointer;
+}
+
+.option[data-active='true'] {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.optionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.optionTitle {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.optionBadge {
+  border-radius: var(--r-full);
+  background: var(--c-hover);
+  padding: var(--sp-0) var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.optionDescription {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+}
+
+.hint {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
+}
+
+.submit {
+  width: 100%;
+}
+
+.gateCard {
+  width: 100%;
+  max-width: 420px;
+  border-radius: var(--r-panel);
+  box-shadow: var(--shadow-lg);
+}
+
+.gateBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-8);
+  text-align: center;
+}
+
+.gateSpinner {
+  width: var(--sp-6);
+  height: var(--sp-6);
+}
+
+.gateTitle {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+}
+
+.gateHint {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
+}

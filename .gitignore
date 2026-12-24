@@ -25,6 +25,8 @@ coverage/
 .eslintcache
 .vite/
 .turbo/
+.wrangler/
+.dev.vars
 
 # editor / os
 .DS_Store
@@ -45,9 +47,12 @@ coverage/
 # rust / tauri
 apps/hola/src-tauri/target/
 apps/hola/src-tauri/gen/
+apps/hola/src-tauri/resources/runtime/
 
 # playwright
 apps/hola/test-results/
 apps/hola/playwright-report/
 apps/manager/test-results/
 apps/manager/playwright-report/
+apps/website/test-results/
+apps/website/playwright-report/

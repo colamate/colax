@@ -1,0 +1,492 @@
+/**
+ * @name schema.sqlite.ts
+ * @description SQLite 会话与产品数据表定义，与 MySQL schema 字段映射保持一致。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+import { sql } from 'drizzle-orm'
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core'
+
+const NOW_MS = sql`(unixepoch() * 1000)`
+
+const timestamps = {
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+}
+
+export const operators = sqliteTable(
+  'operators',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    contactName: text('contact_name'),
+    contactEmail: text('contact_email'),
+    contactPhone: text('contact_phone'),
+    description: text('description'),
+    status: text('status').$type<'active' | 'disabled'>().notNull().default('active'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('operators_code_uq').on(table.code),
+    index('operators_status_idx').on(table.status),
+  ],
+)
+
+export const users = sqliteTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    displayName: text('display_name').notNull(),
+    avatarUrl: text('avatar_url'),
+    status: text('status').$type<'active' | 'disabled'>().notNull().default('active'),
+    operatorId: text('operator_id').references(() => operators.id, { onDelete: 'set null' }),
+    emailVerifiedAt: integer('email_verified_at', { mode: 'timestamp_ms' }),
+    lastLoginAt: integer('last_login_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('users_email_uq').on(table.email),
+    index('users_operator_idx').on(table.operatorId),
+  ],
+)
+
+export const managers = sqliteTable(
+  'managers',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    displayName: text('display_name').notNull(),
+    status: text('status').$type<'active' | 'disabled'>().notNull().default('active'),
+    lastLoginAt: integer('last_login_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex('managers_email_uq').on(table.email)],
+)
+
+export const roles = sqliteTable('roles', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  scope: text('scope').$type<'user' | 'manager' | 'both'>().notNull().default('both'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+})
+
+export const permissions = sqliteTable('permissions', {
+  code: text('code').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description'),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+})
+
+export const rolePermissions = sqliteTable(
+  'role_permissions',
+  {
+    roleCode: text('role_code')
+      .notNull()
+      .references(() => roles.code, { onDelete: 'cascade' }),
+    permissionCode: text('permission_code')
+      .notNull()
+      .references(() => permissions.code, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.roleCode, table.permissionCode] })],
+)
+
+export const userRoles = sqliteTable(
+  'user_roles',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    roleCode: text('role_code')
+      .notNull()
+      .references(() => roles.code, { onDelete: 'cascade' }),
+    assignedAt: integer('assigned_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.roleCode] })],
+)
+
+export const managerRoles = sqliteTable(
+  'manager_roles',
+  {
+    managerId: text('manager_id')
+      .notNull()
+      .references(() => managers.id, { onDelete: 'cascade' }),
+    roleCode: text('role_code')
+      .notNull()
+      .references(() => roles.code, { onDelete: 'cascade' }),
+    assignedAt: integer('assigned_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [primaryKey({ columns: [table.managerId, table.roleCode] })],
+)
+
+export const refreshTokens = sqliteTable(
+  'refresh_tokens',
+  {
+    id: text('id').primaryKey(),
+    subjectKind: text('subject_kind').$type<'user' | 'manager'>().notNull(),
+    subjectId: text('subject_id').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    revokedAt: integer('revoked_at', { mode: 'timestamp_ms' }),
+    userAgent: text('user_agent'),
+    ip: text('ip'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [
+    uniqueIndex('refresh_tokens_hash_uq').on(table.tokenHash),
+    index('refresh_tokens_subject_idx').on(table.subjectKind, table.subjectId),
+  ],
+)
+
+export const auditLogs = sqliteTable(
+  'audit_logs',
+  {
+    id: text('id').primaryKey(),
+    actorKind: text('actor_kind').$type<'user' | 'manager' | 'system'>().notNull(),
+    actorId: text('actor_id'),
+    action: text('action').notNull(),
+    targetKind: text('target_kind'),
+    targetId: text('target_id'),
+    metadata: text('metadata', { mode: 'json' }).$type<Record<string, unknown>>(),
+    ip: text('ip'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [index('audit_logs_action_idx').on(table.action, table.createdAt)],
+)
+
+export const openbotProjects = sqliteTable(
+  'openbot_projects',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    path: text('path').notNull(),
+    description: text('description'),
+    status: text('status').$type<'active' | 'archived'>().notNull().default('active'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('openbot_projects_owner_path_uq').on(table.ownerId, table.path),
+    index('openbot_projects_owner_idx').on(table.ownerId, table.updatedAt),
+  ],
+)
+
+export const holaSessions = sqliteTable(
+  'hola_sessions',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    providerKind: text('provider_kind'),
+    model: text('model'),
+    reasoningEffort: text('reasoning_effort'),
+    contextWindow: integer('context_window'),
+    maxOutput: integer('max_output'),
+    projectId: text('project_id').references(() => openbotProjects.id, { onDelete: 'set null' }),
+    workspaceDir: text('workspace_dir'),
+    permissionPreset: text('permission_preset').$type<
+      'read-only' | 'workspace-write' | 'full-access'
+    >(),
+    planMode: integer('plan_mode', { mode: 'boolean' }).notNull().default(false),
+    planDocument: text('plan_document'),
+    planStatus: text('plan_status').$type<'pending' | 'approved' | 'rejected' | 'dismissed'>(),
+    goalText: text('goal_text'),
+    goalStatus: text('goal_status').$type<'active' | 'paused'>(),
+    status: text('status').$type<'active' | 'archived'>().notNull().default('active'),
+    pinned: integer('pinned', { mode: 'boolean' }).notNull().default(false),
+    deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (table) => [
+    index('hola_sessions_owner_idx').on(table.ownerId, table.updatedAt),
+    index('hola_sessions_project_idx').on(table.projectId),
+    index('hola_sessions_owner_deleted_idx').on(table.ownerId, table.deletedAt),
+  ],
+)
+
+export const holaSessionEvents = sqliteTable(
+  'hola_session_events',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => holaSessions.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    type: text('type').notNull(),
+    payload: text('payload', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [uniqueIndex('hola_session_events_seq_uq').on(table.sessionId, table.seq)],
+)
+
+export const aiProviders = sqliteTable(
+  'ai_providers',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id').references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<'openai' | 'anthropic' | 'deepseek' | 'custom'>().notNull(),
+    label: text('label').notNull(),
+    baseUrl: text('base_url'),
+    apiKeyCipher: text('api_key_cipher'),
+    model: text('model'),
+    contextWindow: integer('context_window'),
+    maxOutput: integer('max_output'),
+    reasoning: integer('reasoning', { mode: 'boolean' }).notNull().default(false),
+    apiKeyEnv: text('api_key_env'),
+    vendorId: text('vendor_id'),
+    compat: text('compat', { mode: 'json' }).$type<Record<string, unknown>>(),
+    priority: integer('priority').notNull().default(0),
+    isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    index('ai_providers_owner_idx').on(table.ownerId, table.kind),
+    index('ai_providers_owner_default_idx').on(table.ownerId, table.isDefault),
+  ],
+)
+
+export const providerModels = sqliteTable(
+  'provider_models',
+  {
+    id: text('id').primaryKey(),
+    providerId: text('provider_id')
+      .notNull()
+      .references(() => aiProviders.id, { onDelete: 'cascade' }),
+    model: text('model').notNull(),
+    position: integer('position').notNull().default(0),
+    contextWindow: integer('context_window'),
+    maxOutput: integer('max_output'),
+    inputPrice: real('input_price'),
+    outputPrice: real('output_price'),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    modalities: text('modalities', { mode: 'json' }).$type<string[]>(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('provider_models_provider_model_uq').on(table.providerId, table.model),
+    index('provider_models_provider_idx').on(table.providerId, table.position),
+  ],
+)
+
+export const skills = sqliteTable(
+  'skills',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    source: text('source').$type<'builtin' | 'local' | 'registry'>().notNull().default('local'),
+    config: text('config', { mode: 'json' }).$type<Record<string, unknown>>(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex('skills_owner_name_uq').on(table.ownerId, table.name)],
+)
+
+export const mcpServers = sqliteTable(
+  'mcp_servers',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    transport: text('transport').$type<'stdio' | 'http' | 'sse'>().notNull(),
+    config: text('config', { mode: 'json' }).$type<Record<string, unknown>>(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex('mcp_servers_owner_name_uq').on(table.ownerId, table.name)],
+)
+
+export const agents = sqliteTable(
+  'agents',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    description: text('description'),
+    config: text('config', { mode: 'json' }).$type<Record<string, unknown>>(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex('agents_owner_name_uq').on(table.ownerId, table.name)],
+)
+
+export const openbotTasks = sqliteTable(
+  'openbot_tasks',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    projectId: text('project_id').references(() => openbotProjects.id, { onDelete: 'set null' }),
+    assigneeAgentId: text('assignee_agent_id').references(() => agents.id, {
+      onDelete: 'set null',
+    }),
+    title: text('title').notNull(),
+    description: text('description'),
+    status: text('status').$type<'todo' | 'doing' | 'done' | 'blocked'>().notNull().default('todo'),
+    priority: text('priority').$type<'low' | 'medium' | 'high'>().notNull().default('medium'),
+    dueAt: integer('due_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (table) => [
+    index('openbot_tasks_owner_idx').on(table.ownerId, table.status),
+    index('openbot_tasks_project_idx').on(table.projectId),
+  ],
+)
+
+export const openbotResources = sqliteTable(
+  'openbot_resources',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    projectId: text('project_id').references(() => openbotProjects.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    kind: text('kind').$type<'file' | 'link' | 'note'>().notNull().default('file'),
+    location: text('location').notNull(),
+    description: text('description'),
+    ...timestamps,
+  },
+  (table) => [
+    index('openbot_resources_owner_idx').on(table.ownerId, table.kind),
+    index('openbot_resources_project_idx').on(table.projectId),
+  ],
+)
+
+export const holaSessionAgents = sqliteTable(
+  'hola_session_agents',
+  {
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => holaSessions.id, { onDelete: 'cascade' }),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => agents.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.agentId] })],
+)
+
+export const holaAutomations = sqliteTable(
+  'hola_automations',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    prompt: text('prompt').notNull(),
+    intervalMinutes: integer('interval_minutes').notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    lastRunAt: integer('last_run_at', { mode: 'timestamp_ms' }),
+    nextRunAt: integer('next_run_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (table) => [index('hola_automations_owner_idx').on(table.ownerId, table.updatedAt)],
+)
+
+export const holaAutomationRuns = sqliteTable(
+  'hola_automation_runs',
+  {
+    id: text('id').primaryKey(),
+    automationId: text('automation_id')
+      .notNull()
+      .references(() => holaAutomations.id, { onDelete: 'cascade' }),
+    status: text('status').$type<'success' | 'error'>().notNull().default('success'),
+    message: text('message'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [index('hola_automation_runs_automation_idx').on(table.automationId, table.createdAt)],
+)
+
+export const holaSessionFiles = sqliteTable(
+  'hola_session_files',
+  {
+    id: text('id').primaryKey(),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => holaSessions.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    size: integer('size').notNull(),
+    content: text('content').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [index('hola_session_files_session_idx').on(table.sessionId)],
+)
+
+export const holaSessionAttachments = sqliteTable(
+  'hola_session_attachments',
+  {
+    id: text('id').primaryKey(),
+    sessionId: text('session_id')
+      .notNull()
+      .references(() => holaSessions.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    path: text('path').notNull(),
+    kind: text('kind').$type<'file' | 'image' | 'link'>().notNull().default('file'),
+    size: integer('size'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [index('hola_session_attachments_session_idx').on(table.sessionId)],
+)
+
+import { relations } from 'drizzle-orm'
+
+export const usersRelations = relations(users, ({ many }) => ({
+  userRoles: many(userRoles),
+  sessions: many(holaSessions),
+}))
+
+export const userRolesRelations = relations(userRoles, ({ one }) => ({
+  user: one(users, { fields: [userRoles.userId], references: [users.id] }),
+  role: one(roles, { fields: [userRoles.roleCode], references: [roles.code] }),
+}))
+
+export const managersRelations = relations(managers, ({ many }) => ({
+  managerRoles: many(managerRoles),
+}))
+
+export const managerRolesRelations = relations(managerRoles, ({ one }) => ({
+  manager: one(managers, { fields: [managerRoles.managerId], references: [managers.id] }),
+  role: one(roles, { fields: [managerRoles.roleCode], references: [roles.code] }),
+}))
+
+export const rolesRelations = relations(roles, ({ many }) => ({
+  rolePermissions: many(rolePermissions),
+}))
+
+export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => ({
+  role: one(roles, { fields: [rolePermissions.roleCode], references: [roles.code] }),
+  permission: one(permissions, {
+    fields: [rolePermissions.permissionCode],
+    references: [permissions.code],
+  }),
+}))

@@ -18,6 +18,7 @@ export default defineConfig({
       '@common': fileURLToPath(new URL('./src/common', import.meta.url)),
       '@pages': fileURLToPath(new URL('./src/pages', import.meta.url)),
       '@widget': fileURLToPath(new URL('./src/widgets', import.meta.url)),
+      '@root': fileURLToPath(new URL('.', import.meta.url)),
     },
   },
   test: {

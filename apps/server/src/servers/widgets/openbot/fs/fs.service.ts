@@ -9,7 +9,7 @@
 
 import { readdir, realpath, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join } from 'node:path'
 
 import { badRequest, forbidden, notFound } from '@common/libs/app-error.js'
 

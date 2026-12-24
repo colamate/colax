@@ -32,7 +32,12 @@ export class ApiError extends Error {
  * @returns 解析后的响应体；204 返回 undefined
  * @throws {ApiError} 网络不可达（status=0）或响应非 2xx 时抛出
  */
-export async function raw<T>(path: string, init: RequestInit, token?: string): Promise<T> {
+export async function rawWithBase<T>(
+  base: string,
+  path: string,
+  init: RequestInit,
+  token?: string,
+): Promise<T> {
   const headers = new Headers(init.headers)
   headers.set('accept', 'application/json')
   if (init.body !== undefined) headers.set('content-type', 'application/json')
@@ -40,7 +45,7 @@ export async function raw<T>(path: string, init: RequestInit, token?: string): P
 
   let response: Response
   try {
-    response = await fetch(`${platform.apiBase}${path}`, { ...init, headers })
+    response = await fetch(`${base.replace(/\/+$/, '')}${path}`, { ...init, headers })
   } catch {
     throw new ApiError('NETWORK_ERROR', '无法连接 Server，请确认它已在运行', 0)
   }
@@ -64,4 +69,30 @@ export async function raw<T>(path: string, init: RequestInit, token?: string): P
     )
   }
   return body as T
+}
+
+/**
+ * 向当前业务 Server 发送原始请求（云模式下为云端，本地模式下为本机 SQLite Server）。
+ *
+ * @param path 以 `/` 开头的服务端路径
+ * @param init fetch 配置；body 为 JSON 字符串时自动补 content-type
+ * @param token 可选 access token；有值时写入 Authorization
+ * @returns 解析后的响应体；204 返回 undefined
+ * @throws {ApiError} 网络不可达（status=0）或响应非 2xx 时抛出
+ */
+export function raw<T>(path: string, init: RequestInit, token?: string): Promise<T> {
+  return rawWithBase(platform.apiBase, path, init, token)
+}
+
+/**
+ * 向云端 Server 发送请求；注册/登录/刷新/登出在云模式与本地模式下都走云端。
+ *
+ * @param path 以 `/` 开头的服务端路径
+ * @param init fetch 配置
+ * @param token 可选 access token
+ * @returns 解析后的响应体
+ * @throws {ApiError} 网络不可达或响应非 2xx 时抛出
+ */
+export function rawCloud<T>(path: string, init: RequestInit, token?: string): Promise<T> {
+  return rawWithBase(platform.cloudApiBase, path, init, token)
 }

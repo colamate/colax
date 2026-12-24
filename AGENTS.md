@@ -77,6 +77,41 @@ pnpm build
   `apps/hola/src`（Web/桌面共享 React 19 前端，Vite root=`src`，登录 + 会话页，走产品端 `/auth`、`/sessions`、
   `/me`、`/hosts/ensure`）。`apps/hola/src-tauri` 为桌面骨架，未打包。Harness 客户端插件通过宿主平台表共享
   React，插件 devDependencies 暂保持 React 18 类型以匹配 DSH `0.2.2-rc.5`。
+- **v0.62.0 桌面双存储与官网**：
+  - Server 支持 `STORAGE_DRIVER=mysql|sqlite`：MySQL schema 在 `apps/server/src/servers/common/database/schema.mysql.ts`，
+    SQLite schema 在 `schema.sqlite.ts`，`client.ts` 按驱动创建 MySQL 池或 `node:sqlite`（WAL/外键/busy timeout），
+    `sqlite-schema.ts` 内嵌由 `drizzle.sqlite.config.ts` 生成的建表与 `updated_at` 触发器 SQL；`seed.ts`/`migrate.ts`/
+    健康探针/会话搜索与 Harness 同步均处理驱动差异。
+  - Harness 新增 `apps/hola/harness-plugins/session-persistence-sqlite`（与 MySQL 后端契约一致：checkpoint 批量提交、
+    租约、`userScope`、revision），profile 模板在 `apps/hola/desktop-runtime/profiles/{web,sdk}` 按 `STORAGE_DRIVER`
+    选择 MySQL 或 SQLite 插件。
+  - 本地模式注册/登录仍只走云端：Hola 前端 `rawCloud` 把 `/auth/*` 发往 `platform.cloudApiBase`；本地 Server 的
+    `/auth/*` 返回 `503 CLOUD_AUTH_ONLY`，`authenticateUser` 用 `CLOUD_API_BASE/me` 校验 Bearer token 并把云端账号
+    映射到本地 `users`（`password_hash` 为空）以满足会话 `owner_id` 外键与隔离。`env.ts` 新增 `STORAGE_DRIVER` /
+    `SQLITE_PATH` / `CLOUD_API_BASE` / `COLAX_RUNTIME_ROOT`（打包后解析 profiles 与 dsh）。
+  - 桌面运行时：`widgets/platform/runtime-config.ts` 持久化 `colax.hola.runtime.v1`（模式/云端地址/本地地址），
+    `desktop.ts` 的 `apiBase`/`cloudApiBase`/`storageMode` 改为动态 getter；首次启动 `DesktopSetup` 选模式，本地模式经
+    Tauri 命令 `start_local_runtime` 启随包 Node + Server sidecar 并轮询 `/healthz`，`AboutPanel` 可查看/切换模式并二次确认。
+  - 桌面打包：`packages/desktop-runtime` 聚合 DSH 与 Hola 插件依赖；`apps/hola/scripts/prepare-desktop-runtime.mjs`
+    部署 Server 生产依赖、运行时依赖、Node 二进制与 profiles 到 `src-tauri/resources/runtime`；Tauri
+    `beforeBuildCommand` 自动准备资源并由 `bundle.resources` 打包；Rust `local_runtime.rs` 负责启停与退出清理。
+  - 登录页桌面端提供「服务器设置」入口（卡片翻转到背面，登录/注册切换与报错高度过渡动画）：校验并持久化 `cloudApiBase`，立即生效；本地模式修改后会重启 sidecar 以更新
+    `CLOUD_API_BASE`；在线版桌面端可在登录前配置实际云端 Server 地址。
+  - 桌面双构建：`build:desktop` 为统一桌面版（含随包本地运行时 + 云/本地双模式）；`build:desktop:online` 通过
+    `tauri.online.conf.json` 产出轻量在线版桌面端（`Hola Online`，`VITE_HOLA_EDITION=online`，默认云端
+    `https://api.colamuse.com`，仅云端模式且不打包本地运行时资源）。
+  - 官网：`apps/website`（`@colax/website`，端口 5176）为 Vite + React 19 + CSS Modules + 设计令牌的静态官网，
+    首页介绍 Hola 核心能力、云/本地双模式、使用流程、下载与 FAQ；SEO 资源在 `src/index.html` 与 `public/`。
+    需求文档见 `docs/prd/v0.62.0_Hola桌面双存储与官网.md`。
+  - **Cloudflare 部署（`colamuse.com`）**：官网 `apps/website` 部署为 Worker `colax-website`
+    （`colamuse.com`、`www.colamuse.com`，`www` 308 归一到主域）；Hola 前端 `apps/hola` 部署为 Worker
+    `colax-hola`（`hola.colamuse.com`，SPA 回退），`/colax-api/*` 经 Worker 反代到 `https://api.colamuse.com`；
+    Manager 管理端 `apps/manager` 部署为 Worker `colax-manager`（`manager.colamuse.com`，同源 `/colax-api/*`
+    反代；部署域名 `apiBase` 为 `/colax-api`，本地回环仍直连 3000）；云端 API Worker `colax-api`
+    （`apps/server/worker/*`，`api.colamuse.com`）复用业务路由并绑定 D1 `colax-cloud`（`STORAGE_DRIVER=d1`，
+    SQLite schema；会话/事件/用户/供应商等 MySQL 业务数据已迁移，DSH 日志与刷新令牌不迁移），对话由 Worker
+    直连模型 API 流式写事件；工作区文件/终端等本机能力在边缘不可用。部署命令 `pnpm deploy:website` /
+    `pnpm deploy:hola` / `pnpm deploy:manager` / `pnpm deploy:api`，详见 `deploy/cloudflare.md`。
 - Manager：`apps/manager`（React 19 + Vite 8 + **Ant Design v6**）自 v0.60.0 起更名
   **Alpha Admin**，v0.61.0 起全量组件迁移到 `antd@6` + `@ant-design/icons@6`（ConfigProvider 主题映射
   明暗/字号/密度/强调色，`App.useApp()` 提供 message 上下文），仅壳层布局保留少量 CSS Modules。
@@ -240,6 +275,9 @@ pnpm --filter @colax/server db:seed   # 迁移 + 种子；根目录没有 db:see
 pnpm dev                        # 只启动 Server（tsx watch，http://127.0.0.1:3000/healthz）
 pnpm --filter @colax/manager dev # Manager Web（Vite，http://127.0.0.1:5174/）
 pnpm --filter @colax/hola dev    # Hola Web（Vite，http://127.0.0.1:5175/）
+pnpm --filter @colax/website dev # 官网（Vite，http://127.0.0.1:5176/）
+pnpm --filter @colax/hola build:desktop        # 统一桌面版（本地运行时 + 云/本地双模式）
+pnpm --filter @colax/hola build:desktop:online # 在线版桌面端（云端模式，不打包本地运行时）
 ```
 
 质量门（CI 顺序就是这套）：
@@ -306,6 +344,7 @@ stdout 会打印 `dsh web: http://127.0.0.1:4517/?token=...`。浏览器**第一
 | 每用户 Host     | 随机回环端口（`--port 0`），`DSH_MAX_HOSTS` 默认 16；域名下由 nginx 按 Cookie 反代 |
 | Hola 本地域名   | `local.hola.colajs.com`（需 hosts + `infra/nginx`，见其 README）                   |
 | Hola 本地 nginx | `127.0.0.1:80`（容器 `colax-nginx`，`pnpm infra:nginx:up`）                        |
+| 官网本地端口    | `127.0.0.1:5176`（Vite `@colax/website dev`）                                      |
 | MySQL / Redis   | `3306` / `6379`（compose 容器 `colax-mysql`、`colax-redis`）                       |
 
 - **MySQL 是硬依赖**；Redis 不可用时限流会退回进程内计数（`lib/rate-limit.ts`），本地不必强求。
@@ -367,13 +406,14 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 
 ## Harness 插件（`apps/hola/harness-plugins/*`）
 
-| 包                          | 角色                                                          | 构建    |
-| --------------------------- | ------------------------------------------------------------- | ------- |
-| `hola-brand`                | client：占 `sidebar.brand.name` 渲染 “Hola”                   | esbuild |
-| `hola-account`              | client：登录门 / 登录注册 / 退出 / Host 路由 / 密钥告警条     | esbuild |
-| `hola-host`                 | Host：`/api/colax/identity` 与 `/api/colax/health` 凭据体检   | tsc     |
-| `chat-stream-bridge`        | Host：把 `agent/assistant-stream` 增量经 stderr 转发给 Server | tsc     |
-| `session-persistence-mysql` | Host：MySQL 会话日志（租约、批量提交、`userScope` 隔离）      | tsc     |
+| 包                           | 角色                                                           | 构建    |
+| ---------------------------- | -------------------------------------------------------------- | ------- |
+| `hola-brand`                 | client：占 `sidebar.brand.name` 渲染 “Hola”                    | esbuild |
+| `hola-account`               | client：登录门 / 登录注册 / 退出 / Host 路由 / 密钥告警条      | esbuild |
+| `hola-host`                  | Host：`/api/colax/identity` 与 `/api/colax/health` 凭据体检    | tsc     |
+| `chat-stream-bridge`         | Host：把 `agent/assistant-stream` 增量经 stderr 转发给 Server  | tsc     |
+| `session-persistence-mysql`  | Host：MySQL 会话日志（租约、批量提交、`userScope` 隔离）       | tsc     |
+| `session-persistence-sqlite` | Host：本地 SQLite 会话日志（租约、批量提交、`userScope` 隔离） | tsc     |
 
 硬规则（违反会静默坏掉或直接加载失败）：
 
@@ -411,8 +451,8 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 
 - Drizzle 管的表：`users`、`managers`、RBAC、`refresh_tokens`、`hola_sessions`、`hola_session_events`、
   `ai_providers`、`skills`、`mcp_servers`、`agents`、`audit_logs`。改表走 `pnpm db:generate` + 提交 SQL。
-- `dsh_sessions` / `dsh_session_events` **不归 Drizzle**：由 `session-persistence-mysql` 在挂载时
-  `CREATE TABLE IF NOT EXISTS` / `ALTER TABLE` 自建。别往 `schema.ts` 里加它们。
+- `dsh_sessions` / `dsh_session_events` **不归 Drizzle**：由 `session-persistence-mysql`（云端）或
+  `session-persistence-sqlite`（本地 SQLite）在挂载时自建。别往 `schema.ts` / `schema.sqlite.ts` 里加它们。
 - `pnpm db:seed` 幂等，会先跑迁移；管理端种子账号来自 `SEED_MANAGER_*`。
 - 测试会复用配置里的 `DATABASE_URL` 并对它跑迁移 + 种子；不要把测试指向共享/生产库。
 
@@ -588,7 +628,10 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/adr/0003-openbot-ux-ia.md`：OpenBot 信息架构、交互与苹果风视觉规范。
 - `docs/adr/0004-shadcn-tailwind.md`：v0.5.0 前端框架迁移（shadcn/ui + Tailwind CSS，废弃 antd）的决策与主题映射。
 - `infra/nginx/README.md`：Hola 生产/测试/本地域名、`/colax-api` 同源代理与证书前置条件。
-- `apps/hola/harness-plugins/session-persistence-mysql/README.md`：持久化契约、租约、批量提交、测试前置。
+- `apps/hola/harness-plugins/session-persistence-mysql/README.md`：MySQL 持久化契约、租约、批量提交、测试前置。
+- `apps/hola/harness-plugins/session-persistence-sqlite/README.md`：SQLite 持久化契约与桌面本地模式接入。
+- `apps/hola/desktop-runtime/README.md`：桌面运行时依赖包与 profile 模板。
+- `docs/prd/v0.62.0_Hola桌面双存储与官网.md`：桌面云/本地双存储、云端认证与官网需求。
 
 ## 不要做
 

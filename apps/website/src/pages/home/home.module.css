@@ -1,0 +1,29 @@
+/**
+ * @name home.module.css
+ * @description 官网首页壳层：跳过导航链接与页面基础排布。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.page {
+  min-height: 100vh;
+  background: var(--c-bg);
+}
+
+.skip {
+  position: absolute;
+  top: calc(var(--sp-2) * -4);
+  left: var(--sp-4);
+  z-index: 30;
+  border-radius: var(--r-sm);
+  background: var(--c-fg);
+  padding: var(--sp-2) var(--sp-4);
+  color: var(--c-bg);
+  font-size: var(--fs-sm);
+}
+
+.skip:focus {
+  top: var(--sp-2);
+}

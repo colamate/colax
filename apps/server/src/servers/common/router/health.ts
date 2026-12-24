@@ -7,10 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { sql } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
-
-import { db } from '@common/database/client.js'
+import { pingDatabase } from '@common/database/client.js'
 import { env } from '@common/libs/env.js'
 import { pingRedis } from '@common/libs/redis.js'
 
@@ -37,8 +35,7 @@ export function registerHealthRoutes(app: FastifyInstance, paths: HealthRoutePat
   }))
 
   app.get(paths.readyz, async (_request, reply) => {
-    const database = await db
-      .execute(sql`SELECT 1`)
+    const database = await pingDatabase()
       .then(() => true)
       .catch(() => false)
     const cache = await pingRedis()

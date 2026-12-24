@@ -1,6 +1,6 @@
 {
   "name": "@colax/server",
-  "version": "0.61.1",
+  "version": "0.62.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -14,13 +14,18 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx src/servers/common/database/seed-cli.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "d1:schema": "tsx scripts/dump-d1-schema.ts",
+    "d1:export-data": "tsx scripts/export-d1-data.ts",
+    "deploy:cloudflare": "wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.120",
     "@ai-sdk/openai-compatible": "3.0.105",
+    "@colax/contracts": "workspace:*",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.0",
+    "@noble/hashes": "2.5.1",
     "@node-rs/argon2": "^2.2.2",
     "ai": "7.1.5",
     "dotenv": "^17.2.3",
@@ -29,8 +34,7 @@
     "ioredis": "^6.0.0",
     "jose": "^6.2.18",
     "mysql2": "^3.24.6",
-    "zod": "^4.6.7",
-    "@colax/contracts": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

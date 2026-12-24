@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto'
 import { and, asc, desc, eq, inArray, isNull, like, sql } from 'drizzle-orm'
 import type { z } from 'zod'
 
-import { db } from '@common/database/client.js'
+import { db, isSqliteDialect, queryRows } from '@common/database/client.js'
 import {
   holaSessionAgents,
   holaSessionAttachments,
@@ -138,7 +138,9 @@ export async function searchSessions(
       and(
         eq(holaSessions.ownerId, ownerId),
         isNull(holaSessions.deletedAt),
-        sql`CAST(${holaSessionEvents.payload} AS CHAR) LIKE ${term}`,
+        isSqliteDialect
+          ? sql`CAST(${holaSessionEvents.payload} AS TEXT) LIKE ${term}`
+          : sql`CAST(${holaSessionEvents.payload} AS CHAR) LIKE ${term}`,
       ),
     )
     .orderBy(asc(holaSessionEvents.id))
@@ -211,16 +213,10 @@ function snippetFromPayload(payload: unknown, term: string): string {
  */
 async function syncHarnessSessions(ownerId: string): Promise<void> {
   try {
-    const result = await db.execute(
-      sql`SELECT id, header, updated_at FROM dsh_sessions WHERE user_id = ${ownerId}`,
+    const rows = await queryRows<Record<string, unknown>>(
+      'SELECT id, header, updated_at FROM dsh_sessions WHERE user_id = ?',
+      [ownerId],
     )
-    const rows = Array.isArray(result)
-      ? Array.isArray(result[0])
-        ? (result[0] as Array<Record<string, unknown>>)
-        : []
-      : Array.isArray((result as { rows?: unknown[] }).rows)
-        ? (result as { rows: Array<Record<string, unknown>> }).rows
-        : []
     for (const row of rows) {
       const rawId = String(row.id ?? '')
       const holaId = rawId.startsWith('session-') ? rawId.slice('session-'.length) : rawId

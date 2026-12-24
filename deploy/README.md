@@ -1,6 +1,12 @@
-# deploy/ — 生产发布编排（规划中）
+# deploy/ — 生产发布编排
 
-本目录当前为空，只用于**生产环境发布**，与本地基础设施 `infra/` 严格区分。
+本目录只用于**生产环境发布**，与本地基础设施 `infra/` 严格区分。
+
+## 当前方案
+
+- [Cloudflare 部署（colamuse.com）](./cloudflare.md)：`apps/website` → `colamuse.com` / `www.colamuse.com`；
+  `apps/hola` 前端 → `hola.colamuse.com`；`apps/manager` → `manager.colamuse.com`；`apps/server` API →
+  `api.colamuse.com` + D1 `colax-cloud`（`STORAGE_DRIVER=d1`，含 MySQL 业务数据迁移与边缘对话运行时）。
 
 ## 放什么
 
