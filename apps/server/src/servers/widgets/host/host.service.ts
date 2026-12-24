@@ -27,10 +27,11 @@
  * (one sandbox/container per user); the wire contract stays the same.
  */
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createWriteStream, existsSync } from 'node:fs'
+import { createWriteStream, existsSync, readFileSync } from 'node:fs'
 import { lstat, mkdir, realpath, stat, symlink } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
+import { sqliteFilePath } from '@common/database/client.js'
 import { env } from '@common/libs/env.js'
 import { AppError, badRequest } from '@common/libs/app-error.js'
 
@@ -64,6 +65,10 @@ let cachedRepoRoot: string | undefined
 /** Walk up from the working directory to the pnpm workspace root. */
 export function repoRoot(): string {
   if (cachedRepoRoot !== undefined) {
+    return cachedRepoRoot
+  }
+  if (env.COLAX_RUNTIME_ROOT !== '') {
+    cachedRepoRoot = resolve(env.COLAX_RUNTIME_ROOT)
     return cachedRepoRoot
   }
   let directory = process.cwd()
@@ -133,20 +138,57 @@ async function resolveWorkspace(workspaceDir: string): Promise<string> {
   }
 }
 
+/** Harness CLI 的启动命令与基础参数；打包运行时直接使用随包 Node 执行 dsh 入口。 */
+export interface DshLauncher {
+  command: string
+  args: string[]
+}
+
+/**
+ * 解析 Harness CLI 启动器。
+ *
+ * 打包运行时 node_modules/.bin 可能是符号链接，Tauri 资源打包会跳过符号链接，
+ * 因此优先读取 `@deepseek-ai/dsh/package.json` 的 bin 并用当前 Node（随包 Node）执行入口。
+ *
+ * @returns 可执行命令与基础参数；未找到安装时返回 undefined
+ */
+export function resolveDshLauncher(): DshLauncher | undefined {
+  const override = process.env.DSH_LAUNCH_COMMAND
+  if (override !== undefined && override !== '') {
+    return { command: override, args: ['dsh'] }
+  }
+  const packageDir = join(repoRoot(), 'node_modules', '@deepseek-ai', 'dsh')
+  try {
+    const pkg = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as {
+      bin?: string | Record<string, string>
+    }
+    const entry = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin?.dsh
+    if (typeof entry === 'string') {
+      const resolvedEntry = resolve(packageDir, entry)
+      if (existsSync(resolvedEntry)) {
+        return { command: process.execPath, args: [resolvedEntry] }
+      }
+    }
+  } catch {
+    // 回退到 .bin/dsh 或 pnpm 启动。
+  }
+  const bin = join(repoRoot(), 'node_modules', '.bin', 'dsh')
+  if (existsSync(bin)) {
+    return { command: bin, args: [] }
+  }
+  return undefined
+}
+
 /** Spawn one `dsh web` process and wait for the browser URL it prints. */
 async function launchHost(userId: string, workspaceDir?: string): Promise<HostRecord> {
   const home = await prepareHome(userId)
   const resolvedDir = workspaceDir === undefined ? undefined : await resolveWorkspace(workspaceDir)
-  // `pnpm dsh` only resolves inside the repo; an absolute bin keeps a scoped
-  // Host able to start from the session's own directory.
-  const dshBin = join(repoRoot(), 'node_modules', '.bin', 'dsh')
-  const useBin = process.env.DSH_LAUNCH_COMMAND === undefined && existsSync(dshBin)
-  const command = process.env.DSH_LAUNCH_COMMAND ?? (useBin ? dshBin : 'pnpm')
+  const launcher = resolveDshLauncher() ?? { command: 'pnpm', args: ['dsh'] }
   const trustedHosts = env.COLAX_DSH_TRUSTED_HOSTS.split(',')
     .map((host) => host.trim())
     .filter((host) => host !== '')
   const args = [
-    ...(useBin && process.env.DSH_LAUNCH_COMMAND === undefined ? [] : ['dsh']),
+    ...launcher.args,
     '--profile',
     env.DSH_PROFILE,
     '--no-open',
@@ -157,13 +199,15 @@ async function launchHost(userId: string, workspaceDir?: string): Promise<HostRe
     ...trustedHosts.flatMap((host) => ['--trusted-host', host]),
   ]
 
-  const child = spawn(command, args, {
+  const child = spawn(launcher.command, args, {
     cwd: resolvedDir ?? repoRoot(),
     env: {
       ...process.env,
       DSH_HOME: home,
       COLAX_USER_SCOPE: userId,
       COLAX_PORTAL_URL: env.DSH_PORTAL_URL,
+      STORAGE_DRIVER: env.STORAGE_DRIVER,
+      SQLITE_PATH: sqliteFilePath,
       DATABASE_URL: env.DATABASE_URL,
       ...(env.COLAX_DEFAULT_PROVIDER === ''
         ? {}

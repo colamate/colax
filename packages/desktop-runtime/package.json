@@ -1,0 +1,21 @@
+{
+  "name": "@colax/desktop-runtime",
+  "version": "0.62.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Tauri desktop runtime bundle dependencies: Harness, Hola plugins and session persistence backends.",
+  "files": [
+    "README.md"
+  ],
+  "dependencies": {
+    "@colax/hola-account": "workspace:*",
+    "@colax/hola-brand": "workspace:*",
+    "@colax/hola-host": "workspace:*",
+    "@colax/session-persistence-mysql": "workspace:*",
+    "@colax/session-persistence-sqlite": "workspace:*",
+    "@deepseek-ai/dsh": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-sdk-app": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-web-app": "0.2.2-rc.5"
+  }
+}

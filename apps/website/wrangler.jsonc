@@ -1,0 +1,15 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "colax-website",
+  "compatibility_date": "2026-12-24",
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+  },
+  "routes": [
+    { "pattern": "colamuse.com", "custom_domain": true },
+    { "pattern": "www.colamuse.com", "custom_domain": true },
+  ],
+}

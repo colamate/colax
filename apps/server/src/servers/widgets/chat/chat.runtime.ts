@@ -10,15 +10,14 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
-import { join } from 'node:path'
 
 import { and, eq, inArray } from 'drizzle-orm'
 
 import { env } from '@common/libs/env.js'
-import { db } from '@common/database/client.js'
+import { db, sqliteFilePath } from '@common/database/client.js'
 import { holaSessionEvents } from '@common/database/schema.js'
 import { badRequest, conflict } from '@common/libs/app-error.js'
-import { prepareHome, repoRoot } from '@widget/host/host.service.js'
+import { prepareHome, repoRoot, resolveDshLauncher } from '@widget/host/host.service.js'
 import { chatRouteKey, resolveChatRoute, type ChatRoute } from '@widget/chat/chat.route.js'
 import {
   JsonRpcTransport,
@@ -209,22 +208,24 @@ async function launchRuntime(
   const cwd = await resolveCwd(session)
   const home = await prepareHome(ownerId)
   const route = await resolveChatRoute(ownerId, home, session)
-  const bin = join(repoRoot(), 'node_modules', '.bin', 'dsh')
-  if (!existsSync(bin)) {
+  const launcher = resolveDshLauncher()
+  if (launcher === undefined) {
     throw badRequest('未找到 dsh 可执行文件，请先安装依赖', 'CHAT_RUNTIME_MISSING')
   }
 
-  const args = ['--profile', 'sdk']
+  const args = [...launcher.args, '--profile', 'sdk']
   if (route.patch !== undefined) {
     args.push('--patch', route.patch)
   }
-  const child = spawn(bin, args, {
+  const child = spawn(launcher.command, args, {
     cwd,
     env: {
       ...process.env,
       DSH_HOME: home,
       COLAX_USER_SCOPE: ownerId,
       COLAX_CHAT_STREAM_MARKER: STREAM_MARKER,
+      STORAGE_DRIVER: env.STORAGE_DRIVER,
+      SQLITE_PATH: sqliteFilePath,
       DATABASE_URL: env.DATABASE_URL,
       // 空密钥不覆盖进程环境，保证 DEEPSEEK_API_KEY 等真实环境变量可以直接生效。
       ...(route.apiKey === '' ? {} : { [route.apiKeyEnv]: route.apiKey }),

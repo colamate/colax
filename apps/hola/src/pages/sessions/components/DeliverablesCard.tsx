@@ -10,7 +10,7 @@
 import { FileText } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import type { ChatNotice, DeliverableFile } from '@widget/api/interface/sessions'
+import type { ChatNotice } from '@widget/api/interface/sessions'
 import styles from '@pages/sessions/components/DeliverablesCard.module.css'
 
 function FileRows(props: {

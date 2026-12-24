@@ -627,12 +627,8 @@ export async function updateProvider(
  * 删除供应商；记录不存在时同样返回 404，避免泄露他人资源是否存在。
  */
 export async function deleteProvider(ownerId: string, id: string): Promise<void> {
-  const removed = await db
-    .delete(aiProviders)
-    .where(and(eq(aiProviders.id, id), eq(aiProviders.ownerId, ownerId)))
-  if (removed[0].affectedRows === 0) {
-    throw notFound('Provider not found', 'PROVIDER_NOT_FOUND')
-  }
+  await ownedProvider(ownerId, id)
+  await db.delete(aiProviders).where(and(eq(aiProviders.id, id), eq(aiProviders.ownerId, ownerId)))
 }
 
 /**

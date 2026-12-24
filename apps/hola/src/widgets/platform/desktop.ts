@@ -7,23 +7,36 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import {
+  defaultCloudApiBase,
+  defaultLocalApiBase,
+  isOnlineEdition,
+  readDesktopRuntimeConfig,
+} from '@widget/platform/runtime-config'
 import type { PlatformAdapter } from '@widget/platform/types'
 
 /**
- * Desktop target: the Tauri shell loads the same frontend bundle, and the
- * Server is reached over loopback (or an explicitly configured sidecar port).
- * No browser cookie domain is set because the WebView is host-only.
+ * Desktop target: the Tauri shell loads the same frontend bundle and switches
+ * between the cloud Server (remote MySQL) and a bundled local Server (SQLite)
+ * at runtime. No browser cookie domain is set because the WebView is host-only.
  */
-const apiBase = (
-  import.meta.env.VITE_DESKTOP_API_BASE ??
-  import.meta.env.VITE_API_BASE ??
-  'http://127.0.0.1:3000'
-).replace(/\/$/, '')
+const buildTimeCloudBase = defaultCloudApiBase()
 
 export const desktopPlatform: PlatformAdapter = {
   name: 'desktop',
   deployType: 'desktop',
-  apiBase,
+  get apiBase() {
+    const config = readDesktopRuntimeConfig()
+    return config.mode === 'local'
+      ? config.localApiBase || defaultLocalApiBase()
+      : config.cloudApiBase || buildTimeCloudBase
+  },
+  get cloudApiBase() {
+    return readDesktopRuntimeConfig().cloudApiBase || buildTimeCloudBase
+  },
+  get storageMode() {
+    return isOnlineEdition ? 'cloud' : readDesktopRuntimeConfig().mode
+  },
   authCookieDomain: () => undefined,
   openUrl: (url) => {
     // The desktop WebView navigates in place; an external-browser handoff would

@@ -11,7 +11,7 @@ import { platform } from '@widget/platform'
 import type { AuthState, AuthTokens } from '@widget/api/interface/auth'
 import type { ChatFrame } from '@widget/api/interface/sessions'
 import { clearAuth, notifyAuthExpired, readAuth, writeAuth } from '@widget/api/lib/auth-session'
-import { ApiError, raw } from '@widget/api/lib/http'
+import { ApiError, raw, rawCloud } from '@widget/api/lib/http'
 
 let refreshing: Promise<AuthState | undefined> | undefined
 
@@ -19,7 +19,7 @@ async function refresh(current: AuthState): Promise<AuthState | undefined> {
   if (refreshing !== undefined) return refreshing
   refreshing = (async () => {
     try {
-      const body = await raw<{ tokens: AuthTokens }>('/auth/refresh', {
+      const body = await rawCloud<{ tokens: AuthTokens }>('/auth/refresh', {
         method: 'POST',
         body: JSON.stringify({ refreshToken: current.refreshToken }),
       })

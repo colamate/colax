@@ -7,8 +7,23 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod local_runtime;
+
+use tauri::RunEvent;
+
 fn main() {
-    tauri::Builder::default()
-        .run(tauri::generate_context!())
-        .expect("failed to launch Hola");
+    let app = tauri::Builder::default()
+        .manage(local_runtime::LocalRuntimeState::default())
+        .invoke_handler(tauri::generate_handler![
+            local_runtime::start_local_runtime,
+            local_runtime::stop_local_runtime
+        ])
+        .build(tauri::generate_context!())
+        .expect("failed to build Hola");
+
+    app.run(|app_handle, event| {
+        if matches!(event, RunEvent::Exit) {
+            local_runtime::shutdown_on_exit(app_handle);
+        }
+    });
 }

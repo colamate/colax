@@ -9,11 +9,24 @@
 
 import { useCallback, useEffect, useState, type ReactElement } from 'react'
 
+import { Badge } from '@widget/ui/badge'
+import { Button } from '@widget/ui/button'
 import { Card, CardContent } from '@widget/ui/card'
+import { ConfirmDialog } from '@widget/ui/confirm-dialog'
+import { Input } from '@widget/ui/input'
+import { Label } from '@widget/ui/label'
 import { Spinner } from '@widget/ui/spinner'
 import { APP_VERSION } from '@common/config/app-meta'
 import { api } from '@widget/api/api'
 import { platform } from '@widget/platform'
+import { stopLocalRuntime } from '@widget/platform/local-runtime'
+import {
+  isOnlineEdition,
+  normalizeBaseUrl,
+  readDesktopRuntimeConfig,
+  writeDesktopRuntimeConfig,
+  type DesktopStorageMode,
+} from '@widget/platform/runtime-config'
 import styles from '@pages/sessions/components/settings/AboutPanel.module.css'
 
 type HealthState =
@@ -33,6 +46,54 @@ const DEPLOY_LABELS: Record<string, string> = {
  */
 export function AboutPanel(): ReactElement {
   const [health, setHealth] = useState<HealthState>({ status: 'loading' })
+  const [runtimeConfig, setRuntimeConfig] = useState(readDesktopRuntimeConfig)
+  const [cloudDraft, setCloudDraft] = useState(runtimeConfig.cloudApiBase)
+  const [modeError, setModeError] = useState<string | null>(null)
+  const [pendingMode, setPendingMode] = useState<DesktopStorageMode | null>(null)
+  const isDesktop = platform.name === 'desktop'
+
+  const persistCloudBase = (): string | null => {
+    const normalized = normalizeBaseUrl(cloudDraft)
+    if (normalized === undefined) {
+      setModeError('请输入有效的云端服务器地址（以 http:// 或 https:// 开头）')
+      return null
+    }
+    setModeError(null)
+    return normalized
+  }
+
+  const saveCloudBase = (): void => {
+    const normalized = persistCloudBase()
+    if (normalized === null) return
+    const next = writeDesktopRuntimeConfig({ cloudApiBase: normalized })
+    setRuntimeConfig(next)
+    setCloudDraft(next.cloudApiBase)
+    if (isDesktop) {
+      // 云地址决定云端会话与本地运行时校验目标；重新加载以按新地址重建连接。
+      window.location.reload()
+    }
+  }
+
+  const confirmSwitchMode = async (): Promise<void> => {
+    if (pendingMode === null) return
+    const normalized = persistCloudBase()
+    if (normalized === null) {
+      setPendingMode(null)
+      return
+    }
+    if (pendingMode === 'cloud') {
+      // 切回云版本时停止本地 SQLite sidecar，保证云版本不残留本地运行时。
+      await stopLocalRuntime()
+    }
+    writeDesktopRuntimeConfig({
+      initialized: true,
+      mode: pendingMode,
+      cloudApiBase: normalized,
+    })
+    setPendingMode(null)
+    // 切换存储后端后重新初始化平台适配器与会话加载，避免混用两套数据。
+    window.location.reload()
+  }
 
   const probe = useCallback(async (): Promise<void> => {
     setHealth({ status: 'loading' })
@@ -48,12 +109,80 @@ export function AboutPanel(): ReactElement {
     void probe()
   }, [probe])
 
+  const modeLabel = isOnlineEdition
+    ? '在线版桌面端 · 云端 MySQL'
+    : isDesktop
+      ? runtimeConfig.mode === 'local'
+        ? '本地版本 · 本地 SQLite'
+        : '云版本 · 云端 MySQL'
+      : '云版本 · 云端 MySQL'
+  const nextMode: DesktopStorageMode = runtimeConfig.mode === 'local' ? 'cloud' : 'local'
+
   return (
     <div className={`wgt-AboutPanel ${styles.panel}`}>
       <div className={styles.head}>
         <div className={styles.title}>关于</div>
-        <div className={styles.hint}>当前客户端的版本、部署形态与服务器连接信息。</div>
+        <div className={styles.hint}>当前客户端的版本、部署形态、存储模式与服务器连接信息。</div>
       </div>
+
+      {isDesktop && (
+        <Card className={styles.modeCard}>
+          <CardContent className={styles.modeBody}>
+            <div className={styles.modeHead}>
+              <div>
+                <div className={styles.label}>存储模式</div>
+                <div className={styles.value} data-testid="about-storage-mode">
+                  {modeLabel}
+                </div>
+              </div>
+              <Badge
+                variant={
+                  !isOnlineEdition && runtimeConfig.mode === 'local' ? 'secondary' : 'outline'
+                }
+              >
+                {!isOnlineEdition && runtimeConfig.mode === 'local' ? '本地 SQLite' : '云端 MySQL'}
+              </Badge>
+            </div>
+            <div className={styles.note}>
+              {isOnlineEdition
+                ? '在线版桌面端只连接云端 Server，会话、消息与附件保存在云端数据库；本机不打包本地运行时。'
+                : runtimeConfig.mode === 'local'
+                  ? '会话、消息与附件保存在本机 SQLite，由桌面内置本地运行时管理；注册与登录仍走云端。'
+                  : '会话、消息与附件保存在云端数据库；本机不创建会话 SQLite 数据库。'}
+            </div>
+            <div className={styles.fieldRow}>
+              <Label htmlFor="aboutCloudApiBase">云端服务器地址</Label>
+              <div className={styles.fieldControls}>
+                <Input
+                  id="aboutCloudApiBase"
+                  value={cloudDraft}
+                  placeholder="https://hola.example.com"
+                  onChange={(event) => setCloudDraft(event.target.value)}
+                />
+                <Button type="button" variant="outline" size="sm" onClick={saveCloudBase}>
+                  保存地址
+                </Button>
+              </div>
+              <p className={styles.note}>
+                注册、登录与云端版本会话连接此地址；本地版本也通过它完成注册与登录。
+              </p>
+            </div>
+            {modeError !== null && <div className={styles.modeError}>{modeError}</div>}
+            {!isOnlineEdition && (
+              <div className={styles.modeActions}>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setPendingMode(nextMode)}
+                  data-testid="about-switch-mode"
+                >
+                  切换到{nextMode === 'local' ? '本地版本' : '云版本'}
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <div className={styles.cards}>
         <Card className={styles.card}>
@@ -104,6 +233,16 @@ export function AboutPanel(): ReactElement {
           </CardContent>
         </Card>
       </div>
+      <ConfirmDialog
+        open={pendingMode !== null}
+        title={pendingMode === 'local' ? '切换到本地版本？' : '切换到云版本？'}
+        description="云版本与本地版本使用独立存储，切换后不会自动迁移或同步已有会话数据。当前模式的会话仍保留在原存储中，可切回查看。"
+        confirmText="切换并重新加载"
+        onOpenChange={(open) => {
+          if (!open) setPendingMode(null)
+        }}
+        onConfirm={() => void confirmSwitchMode()}
+      />
     </div>
   )
 }

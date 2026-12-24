@@ -1,0 +1,29 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "colax-api",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "tsconfig": "./tsconfig.json",
+  "alias": {
+    "@common/database/client.js": "./worker/d1-client.ts",
+    "@node-rs/argon2": "./worker/shims/argon2.ts",
+    "ioredis": "./worker/shims/ioredis.ts",
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "STORAGE_DRIVER": "d1",
+    "JWT_ISSUER": "colax",
+    "ACCESS_TOKEN_TTL_SECONDS": "900",
+    "REFRESH_TOKEN_TTL_SECONDS": "604800",
+    "CORS_ORIGINS": "https://hola.colamuse.com,https://manager.colamuse.com,https://colamuse.com,https://www.colamuse.com,https://hola.colajs.com",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "colax-cloud",
+      "database_id": "4fd3c0f2-fd31-4348-9140-837e5c3865bf",
+    },
+  ],
+  "routes": [{ "pattern": "api.colamuse.com", "custom_domain": true }],
+}

@@ -6,3 +6,4 @@ coverage
 pnpm-lock.yaml
 apps/server/drizzle/meta
 apps/hola/src-tauri/target
+apps/hola/src-tauri/resources/runtime

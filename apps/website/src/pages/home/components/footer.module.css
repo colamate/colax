@@ -1,0 +1,100 @@
+/**
+ * @name footer.module.css
+ * @description 官网页脚样式。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.footer {
+  border-top: 1px solid var(--c-border);
+  background: var(--c-sider);
+  padding: var(--sp-10) var(--sp-6);
+}
+
+.inner {
+  display: flex;
+  max-width: var(--max-w);
+  flex-direction: column;
+  gap: var(--sp-6);
+  margin: 0 auto;
+}
+
+.brandBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  align-self: flex-start;
+}
+
+.mark {
+  display: grid;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--c-fg);
+  color: var(--c-bg);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.brandName {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.note {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-5);
+}
+
+.link {
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+  transition: color var(--dur) var(--ease);
+}
+
+.link:hover {
+  color: var(--c-fg);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  border-top: 1px solid var(--c-border);
+  padding-top: var(--sp-4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+@media (min-width: 860px) {
+  .footer {
+    padding: var(--sp-12) var(--sp-8);
+  }
+
+  .inner {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .meta {
+    grid-column: 1 / -1;
+  }
+}

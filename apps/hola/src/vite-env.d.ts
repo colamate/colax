@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE?: string
   readonly VITE_PLATFORM?: string
   readonly VITE_DESKTOP_API_BASE?: string
+  /** 构建版本：online 仅提供云端在线版桌面端；缺省为统一桌面版（支持云/本地双模式）。 */
+  readonly VITE_HOLA_EDITION?: 'online'
 }
 
 interface ImportMeta {

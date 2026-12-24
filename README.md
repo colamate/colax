@@ -8,7 +8,8 @@ CodeX 项目：打造综合 AI 场景，将虚拟 AI 与真实物理世界交叉
 | ------ | ---------------------- | ------------------------------------------------------ | -------------------- |
 | 产品端 | **Hola**（Web / 桌面） | React + Vite + DeepSeek Harness；桌面为 Tauri 2 + Rust | `hola.colajs.com`    |
 | 管理端 | **Manager**            | React + Vite                                           | `manager.colajs.com` |
-| 服务端 | **Server**（API）      | Fastify + Drizzle + MySQL 8 + Redis 7                  | 内部服务             |
+| 服务端 | **Server**（API）      | Fastify + Drizzle + MySQL 8 / SQLite + Redis 7         | 内部服务             |
+| 官网   | **website**            | React + Vite（静态站点）                               | `hola.colajs.com`    |
 
 ## 目录结构
 
@@ -18,9 +19,11 @@ apps/
   hola/            # 产品端容器（harness-plugins 已落地；Web + 桌面规划中）
   │  harness-plugins/ # DeepSeek Harness 插件（品牌、登录、Host、会话持久化）
   manager/         # 管理端（React + Vite + antd）
+  website/         # Hola 产品官网（React + Vite 静态站点）
 packages/
   config/          # 共享 tsconfig / prettier
-  contracts/       # 共享协议与类型（zod，规划中）
+  contracts/       # 共享协议与类型（zod）
+  desktop-runtime/ # 桌面本地运行时依赖聚合（Harness + Hola 插件）
 infra/             # 基础设施资源：docker-compose（MySQL / Redis）、Hola 域名反代、redis/mysql 配置
 deploy/            # 生产发布编排（规划中：镜像、k8s/Helm、灰度回滚）
 docs/              # PRD、架构、ADR
@@ -42,6 +45,8 @@ pnpm infra:up          # 启动 MySQL 8 + Redis 7 + nginx（local.hola.colajs.co
 pnpm --filter @colax/server db:seed   # 迁移 + 种子（角色/权限/管理员）
 pnpm dev               # 启动后端 API（http://localhost:3000/healthz）
 pnpm --filter @colax/manager dev   # 管理端 Web（http://127.0.0.1:5174/）
+pnpm --filter @colax/hola dev      # Hola Web（http://127.0.0.1:5175/）
+pnpm --filter @colax/website dev   # Hola 官网（http://127.0.0.1:5176/）
 pnpm typecheck
 pnpm test
 ```
@@ -68,6 +73,17 @@ DSH_HOME=$PWD/.dsh DATABASE_URL='mysql://colax:colax@127.0.0.1:3306/colax' \
 登录后浏览器会被路由到该账号自己的 Host；**密钥填错服务商**（例如把 OpenRouter 的 `sk-or-v1-…` 填进
 DeepSeek 官方槽）会在页面顶部给出中文提示，而不是等一轮请求失败后只看到 `401`。
 
+### 桌面云版本 / 本地版本
+
+- 桌面端首次启动选择「云版本」或「本地版本」，配置保存在 `colax.hola.runtime.v1`；可在「设置 → 关于」切换。
+- 云版本会话写入云端 MySQL；本地版本通过随包 Node + Server sidecar 写入应用数据目录 `local-data/hola.sqlite`。
+- 注册、登录、刷新与退出始终走云端认证接口；本地版本不提供本地注册/登录。
+- 两种模式数据相互独立，不自动迁移或同步；Web 端固定为云版本。
+- 桌面端登录页右上角提供「服务器设置」，点击后登录卡片翻转到背面配置并立即保存 Server 地址；在线版桌面端可在此修改默认云端地址。登录/注册切换与报错提示使用高度过渡动画。
+- 桌面构建：`pnpm --filter @colax/hola build:desktop` 产出统一桌面版（含本地运行时）；
+  `pnpm --filter @colax/hola build:desktop:online` 产出轻量在线版桌面端（`Hola Online`，默认连接云端 `https://hola.colajs.com`，仅云端模式）。
+- 本地开发验证 SQLite Server：`STORAGE_DRIVER=sqlite SQLITE_PATH="$PWD/.dsh/hola.sqlite" CLOUD_API_BASE=http://127.0.0.1:3000 pnpm dev`。
+
 API 说明见 [docs/api.md](docs/api.md)。
 
 ## 里程碑
@@ -79,7 +95,8 @@ API 说明见 [docs/api.md](docs/api.md)。
 | M2   | DeepSeek Harness 集成 spike（客户端插件 + MySQL 会话）   | ✅     |
 | M3   | Hola Web MVP（会话、搜索、工作台、服务商设置、个人中心） | 待开始 |
 | M4   | 管理端 MVP（用户管理、权限管理）                         | 待开始 |
-| M5   | 桌面端（Tauri + SQLite 本地会话）                        | 待开始 |
+| M5   | 桌面端（Tauri + SQLite 本地会话 + 云/本地双模式）        | ✅     |
+| M6   | Hola 官网 `apps/website` 与桌面本地运行时打包            | ✅     |
 | M6   | 三环境部署与开源交付                                     | 待开始 |
 
 详见 [docs/prd/v0.0.1_项目初始化.md](docs/prd/v0.0.1_项目初始化.md) 与 [docs/architecture.md](docs/architecture.md)。

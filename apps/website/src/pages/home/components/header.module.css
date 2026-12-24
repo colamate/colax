@@ -1,0 +1,109 @@
+/**
+ * @name header.module.css
+ * @description 官网顶部导航样式：粘性顶栏、品牌与响应式隐藏导航项。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-overlay);
+  backdrop-filter: saturate(160%) blur(18px);
+}
+
+.inner {
+  display: flex;
+  max-width: var(--max-w);
+  min-height: var(--nav-h);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin: 0 auto;
+  padding: var(--sp-2) var(--sp-6);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.mark {
+  display: grid;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  line-height: var(--lh-none);
+}
+
+.brandName {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.nav {
+  display: none;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+.link {
+  border-radius: var(--r-sm);
+  padding: var(--sp-1) var(--sp-2);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--c-fg-2);
+  transition:
+    color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.link:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.cta {
+  display: inline-flex;
+  min-height: var(--sp-10);
+  align-items: center;
+  gap: var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--c-fg);
+  padding: 0 var(--sp-4);
+  color: var(--c-bg);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.cta:hover {
+  opacity: 0.86;
+}
+
+.ctaIcon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+@media (min-width: 860px) {
+  .nav {
+    display: flex;
+  }
+
+  .inner {
+    padding: var(--sp-2) var(--sp-8);
+  }
+}

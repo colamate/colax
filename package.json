@@ -1,6 +1,6 @@
 {
   "name": "colax",
-  "version": "0.61.1",
+  "version": "0.62.0",
   "private": true,
   "type": "module",
   "description": "CodeX: an integrated AI scenario platform. Hola (product) + Manager (admin).",
@@ -25,13 +25,18 @@
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
     "infra:nginx:up": "docker compose -f infra/docker-compose.yml up -d nginx",
-    "infra:nginx:logs": "docker compose -f infra/docker-compose.yml logs -f nginx"
+    "infra:nginx:logs": "docker compose -f infra/docker-compose.yml logs -f nginx",
+    "deploy:website": "pnpm --filter @colax/website deploy:cloudflare",
+    "deploy:hola": "pnpm --filter @colax/hola deploy:cloudflare",
+    "deploy:api": "pnpm --filter @colax/server deploy:cloudflare",
+    "deploy:manager": "pnpm --filter @colax/manager deploy:cloudflare"
   },
   "devDependencies": {
     "@deepseek-ai/dsh": "0.2.2-rc.5",
     "@deepseek-ai/dsh-web-app": "0.2.2-rc.5",
     "oxlint": "^1.94.0",
     "prettier": "^3.10.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
   }
 }

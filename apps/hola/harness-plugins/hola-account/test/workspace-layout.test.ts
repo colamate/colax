@@ -24,11 +24,17 @@ const VERSIONED_FILES = [
   'apps/server/package.json',
   'apps/manager/package.json',
   'apps/hola/package.json',
+  'apps/website/package.json',
   'apps/hola/harness-plugins/hola-account/package.json',
   'apps/hola/harness-plugins/hola-brand/package.json',
   'apps/hola/harness-plugins/hola-host/package.json',
+  'apps/hola/harness-plugins/chat-stream-bridge/package.json',
   'apps/hola/harness-plugins/session-persistence-mysql/package.json',
+  'apps/hola/harness-plugins/session-persistence-sqlite/package.json',
+  'packages/contracts/package.json',
+  'packages/desktop-runtime/package.json',
   'apps/hola/src-tauri/tauri.conf.json',
+  'apps/hola/src-tauri/tauri.online.conf.json',
 ]
 
 function readVersion(relativePath: string): string {
@@ -41,7 +47,14 @@ function readVersion(relativePath: string): string {
 describe('Hola workspace layout', () => {
   it('keeps all harness plugins under apps/hola', () => {
     const pluginsRoot = resolve(repoRoot, 'apps/hola/harness-plugins')
-    for (const name of ['hola-account', 'hola-brand', 'hola-host', 'session-persistence-mysql']) {
+    for (const name of [
+      'hola-account',
+      'hola-brand',
+      'hola-host',
+      'chat-stream-bridge',
+      'session-persistence-mysql',
+      'session-persistence-sqlite',
+    ]) {
       expect(
         existsSync(resolve(pluginsRoot, name, 'package.json')),
         `${name} 应位于 apps/hola/harness-plugins`,

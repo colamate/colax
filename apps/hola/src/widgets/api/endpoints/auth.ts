@@ -10,12 +10,12 @@
 import type { AuthResponse, AuthState, MeResponse } from '@widget/api/interface/auth'
 import { clearAuth, readAuth, writeAuth } from '@widget/api/lib/auth-session'
 import { request } from '@widget/api/lib/client'
-import { raw } from '@widget/api/lib/http'
+import { rawCloud } from '@widget/api/lib/http'
 
 /** 认证与账号接口。 */
 export const authApi = {
   async login(email: string, password: string): Promise<AuthState> {
-    const body = await raw<AuthResponse>('/auth/login', {
+    const body = await rawCloud<AuthResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
@@ -30,7 +30,7 @@ export const authApi = {
   },
 
   async register(email: string, password: string, displayName?: string): Promise<AuthState> {
-    const body = await raw<AuthResponse>('/auth/register', {
+    const body = await rawCloud<AuthResponse>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         email,
@@ -52,7 +52,7 @@ export const authApi = {
     const auth = readAuth()
     if (auth !== undefined) {
       try {
-        await raw<void>('/auth/logout', {
+        await rawCloud<void>('/auth/logout', {
           method: 'POST',
           body: JSON.stringify({ refreshToken: auth.refreshToken }),
         })

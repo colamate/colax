@@ -1,0 +1,54 @@
+# Colax desktop profile patch: runs the same Hola Host in cloud (MySQL) or local (SQLite) mode.
+- id: session-persistence-jsonl
+  disabled: true
+
+- id: llm-pi-ai
+  config:
+    providers:
+      openai:
+        apiKeyEnv: OPENAI_API_KEY
+
+- insert:
+    - id: hola-brand
+      name: '@colax/hola-brand'
+
+    - id: hola-account
+      name: '@colax/hola-account'
+
+    - id: hola-host
+      name: '@colax/hola-host'
+      config:
+        portalUrl: !!js process.env.COLAX_PORTAL_URL ?? 'http://127.0.0.1:4517'
+
+    - id: session-persistence-mysql
+      name: '@colax/session-persistence-mysql'
+      disabled: !!js process.env.STORAGE_DRIVER === 'sqlite'
+      config:
+        url: !!js process.env.DATABASE_URL ?? 'mysql://colax:colax@127.0.0.1:3306/colax'
+        userScope: !!js process.env.COLAX_USER_SCOPE ?? ''
+
+    - id: session-persistence-sqlite
+      name: '@colax/session-persistence-sqlite'
+      disabled: !!js process.env.STORAGE_DRIVER !== 'sqlite'
+      config:
+        path: !!js process.env.SQLITE_PATH || '.dsh/hola.sqlite'
+        userScope: !!js process.env.COLAX_USER_SCOPE ?? ''
+
+- id: ui-settings-general
+  name: '@deepseek-ai/dsh-client-ui-settings-general'
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: locale
+  name: '@deepseek-ai/dsh-client-locale'
+  config:
+    preference: zh
+- id: agent-preset-registry
+  name: '@deepseek-ai/dsh-agent-preset-registry'
+  config:
+    default: standard
+    selectedDefault: standard
+- id: ui-chat
+  name: '@deepseek-ai/dsh-client-ui-chat'
+  config:
+    transcriptView: standard
+    performanceUsage: detailed
