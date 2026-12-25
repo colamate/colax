@@ -94,8 +94,10 @@ jobs:
             os: ubuntu-22.04
     runs-on: ${{ matrix.os }}
     env:
-      # Ubuntu 22.04 runner 缺少 FUSE 时 linuxdeploy 无法运行，提取后执行可避免依赖。
+      # Ubuntu runner 缺少 FUSE 时 linuxdeploy 无法运行，提取后执行可避免依赖。
       APPIMAGE_EXTRACT_AND_RUN: '1'
+      # linuxdeploy 内置 strip 不识别现代系统库的 .relr.dyn 段，跳过 strip 避免打包失败。
+      NO_STRIP: 'true'
     steps:
       - name: Checkout
         uses: actions/checkout@v4

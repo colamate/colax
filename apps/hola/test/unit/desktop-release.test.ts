@@ -103,6 +103,7 @@ describe('desktop GitHub release', () => {
     expect(workflow).toContain('gh release upload')
     expect(workflow).toContain('SHA256SUMS.txt')
     expect(workflow).toContain('APPIMAGE_EXTRACT_AND_RUN')
+    expect(workflow).toContain('NO_STRIP')
     expect(workflow).toContain('libfuse2')
   })
 

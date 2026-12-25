@@ -642,7 +642,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `deploy/github-releases.md`：Hola 桌面端 GitHub Actions 构建与 GitHub Releases 发布/下载说明。
 - `docs/prd/v0.62.0_Hola桌面双存储与官网.md`：桌面云/本地双存储、云端认证与官网需求。
 - `docs/prd/v0.63.0_Hola桌面端GitHub发布与官网下载.md`：官网 GitHub/下载入口与 GitHub Actions 桌面发布流水线需求。
-- `docs/prd/v0.63.1_修复Linux桌面端AppImage打包.md`：修复 Ubuntu runner AppImage 打包失败并 bump `0.63.1`。
+- `docs/prd/v0.63.2_修复Linux桌面端AppImage打包.md`：修复 Ubuntu runner AppImage 打包失败并 bump `0.63.2`。
 
 ## 不要做
 
