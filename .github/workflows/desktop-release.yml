@@ -93,6 +93,9 @@ jobs:
           - name: linux
             os: ubuntu-22.04
     runs-on: ${{ matrix.os }}
+    env:
+      # Ubuntu 22.04 runner 缺少 FUSE 时 linuxdeploy 无法运行，提取后执行可避免依赖。
+      APPIMAGE_EXTRACT_AND_RUN: '1'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -118,6 +121,7 @@ jobs:
             libwebkit2gtk-4.1-dev \
             libayatana-appindicator3-dev \
             librsvg2-dev \
+            libfuse2 \
             patchelf \
             build-essential \
             curl \

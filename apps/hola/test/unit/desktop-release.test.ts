@@ -102,6 +102,8 @@ describe('desktop GitHub release', () => {
     expect(workflow.match(/collect-release-artifacts\.mjs/g)?.length).toBeGreaterThanOrEqual(2)
     expect(workflow).toContain('gh release upload')
     expect(workflow).toContain('SHA256SUMS.txt')
+    expect(workflow).toContain('APPIMAGE_EXTRACT_AND_RUN')
+    expect(workflow).toContain('libfuse2')
   })
 
   it('declares platform bundle targets and cross-platform pnpm runner', () => {
