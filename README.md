@@ -15,18 +15,26 @@ CodeX 项目：打造综合 AI 场景，将虚拟 AI 与真实物理世界交叉
 
 ```
 apps/
-  server/          # 后端 API：认证 / 云会话 / 管理端 / 同步
-  hola/            # 产品端容器（harness-plugins 已落地；Web + 桌面规划中）
-  │  harness-plugins/ # DeepSeek Harness 插件（品牌、登录、Host、会话持久化）
-  manager/         # 管理端（React + Vite + antd）
-  website/         # Hola 产品官网（React + Vite 静态站点）
+  hola/            # 产品端（Web / 桌面共享 React 19 + Vite 8 前端，Tauri 2 桌面壳）
+  │  src/          # 登录、会话工作台、资产与插件中心、widgets、common、插件注册表
+  │  harness-plugins/ # DeepSeek Harness 自研插件（client + Host，含 MySQL/SQLite 持久化、流式桥、WebCli）
+  │  desktop-runtime/ # 桌面 profile 模板（web / sdk，按 STORAGE_DRIVER 选择持久化后端）
+  │  src-tauri/    # Tauri 2 壳、本地 sidecar 与 WebCli Rust 实现、平台打包配置与图标
+  │  scripts/, worker/, test/ # 桌面运行时准备、Cloudflare Worker、单测与 Playwright UI
+  manager/         # Alpha Admin 管理端（React 19 + Vite 8 + Ant Design v6）
+  server/          # 后端 API（Fastify + Drizzle + MySQL / SQLite / D1 + Redis，Worker 复用业务路由）
+  website/         # Hola 产品官网（React + Vite 静态站点，Cloudflare Worker colax-website）
 packages/
   config/          # 共享 tsconfig / prettier
   contracts/       # 共享协议与类型（zod）
   desktop-runtime/ # 桌面本地运行时依赖聚合（Harness + Hola 插件）
-infra/             # 基础设施资源：docker-compose（MySQL / Redis）、Hola 域名反代、redis/mysql 配置
-deploy/            # 生产发布编排（规划中：镜像、k8s/Helm、灰度回滚）
-docs/              # PRD、架构、ADR
+  chrome-plugin/
+    webcli/        # WebCli_PRO：Chrome MV3 扩展 + 本地 daemon + wpro CLI/适配器
+scripts/           # 构建脚手架（如 TS 产物导入别名改写）
+infra/             # docker-compose（MySQL / Redis / nginx）与 Hola 域名反代配置
+deploy/            # Cloudflare 部署与 GitHub Releases 发布说明
+docs/              # 文档地图、PRD、ADR、架构与数据库规范
+.github/           # CI 与桌面端 Release 工作流
 ```
 
 ## 环境要求
