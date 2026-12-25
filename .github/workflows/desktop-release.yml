@@ -181,6 +181,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           TAG: ${{ needs.meta.outputs.tag }}
           VERSION: ${{ needs.meta.outputs.version }}
           DRAFT: ${{ needs.meta.outputs.draft }}
@@ -191,11 +192,11 @@ jobs:
           FLAGS=()
           if [ "$DRAFT" = "true" ]; then FLAGS+=(--draft); fi
           if [ "$PRERELEASE" = "true" ]; then FLAGS+=(--prerelease); fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             echo "Release $TAG already exists; uploading assets"
           elif [ "$EVENT_NAME" = "push" ]; then
-            gh release create "$TAG" --verify-tag --title "Hola $TAG" --generate-notes "${FLAGS[@]}"
+            gh release create "$TAG" --repo "$REPO" --verify-tag --title "Hola $TAG" --generate-notes "${FLAGS[@]}"
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Hola $TAG" --generate-notes "${FLAGS[@]}"
+            gh release create "$TAG" --repo "$REPO" --target "$GITHUB_SHA" --title "Hola $TAG" --generate-notes "${FLAGS[@]}"
           fi
-          gh release upload "$TAG" release-assets/* --clobber
+          gh release upload "$TAG" release-assets/* --clobber --repo "$REPO"
