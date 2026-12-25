@@ -24,7 +24,7 @@
 | `windows-latest` | `nsis`（`*_x64-setup.exe`）                | `src-tauri/tauri.windows.conf.json` |
 | `ubuntu-22.04`   | `deb`（`*_amd64.deb`）                     | `src-tauri/tauri.linux.conf.json`   |
 
-构建完成后，`apps/hola/scripts/collect-release-artifacts.mjs` 会把安装包收集到 `release-artifacts/`，并把文件名中的空格替换为 `-`（例如 `Hola-Online_0.63.3_aarch64.dmg`）。由于同一平台的第二次 Tauri 构建会清理 `bundle` 子目录，工作流在统一版与在线版构建后各执行一次收集，目录内已有安装包会保留。Release 任务会生成 `SHA256SUMS.txt` 一并上传。
+构建完成后，`apps/hola/scripts/collect-release-artifacts.mjs` 会把安装包收集到 `release-artifacts/`，并把文件名中的空格替换为 `-`（例如 `Hola-Online_0.63.4_aarch64.dmg`）。由于同一平台的第二次 Tauri 构建会清理 `bundle` 子目录，工作流在统一版与在线版构建后各执行一次收集，目录内已有安装包会保留。Release 任务会生成 `SHA256SUMS.txt` 一并上传。
 
 ## 发布流程
 
@@ -32,8 +32,8 @@
 2. 推送版本标签，工作流校验标签版本必须与根 `package.json` 一致后自动构建并发布正式 Release：
 
 ```sh
-git tag v0.63.3
-git push origin v0.63.3
+git tag v0.63.4
+git push origin v0.63.4
 ```
 
 3. 也可以在 GitHub Actions 页面手动触发 `Desktop Release`（`workflow_dispatch`）：

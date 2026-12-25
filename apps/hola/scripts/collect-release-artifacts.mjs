@@ -20,8 +20,15 @@ const bundleDir = process.argv[2]
 const outputDir = process.argv[3]
   ? resolve(process.argv[3])
   : resolve(repoRoot, 'release-artifacts')
-const PACKAGE_EXTENSIONS = new Set(['.dmg', '.exe', '.msi', '.deb', '.appimage', '.rpm'])
+const PACKAGE_EXTENSIONS = new Set(['.dmg', '.msi', '.deb', '.appimage', '.rpm'])
 const BUNDLE_DIRECTORIES = ['dmg', 'nsis', 'msi', 'deb', 'appimage', 'rpm']
+
+/** 仅接受 NSIS 安装器（`*-setup.exe`），避免把运行时自带的 OpenConsole.exe 等工具当成安装包。 */
+function isInstallerFile(filePath) {
+  const extension = extensionOf(filePath)
+  if (extension === '.exe') return /-setup\.exe$/i.test(filePath)
+  return PACKAGE_EXTENSIONS.has(extension)
+}
 
 function collectFiles(directory, files = []) {
   if (!existsSync(directory)) return files
@@ -30,7 +37,7 @@ function collectFiles(directory, files = []) {
     const info = statSync(fullPath)
     if (info.isDirectory()) {
       collectFiles(fullPath, files)
-    } else if (PACKAGE_EXTENSIONS.has(extensionOf(entry))) {
+    } else if (isInstallerFile(entry)) {
       files.push(fullPath)
     }
   }

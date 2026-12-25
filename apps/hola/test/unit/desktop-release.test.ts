@@ -44,6 +44,7 @@ describe('desktop GitHub release', () => {
       'deb/hola_1.2.3_amd64.deb': 'linux-deb',
       'appimage/Hola_1.2.3_amd64.AppImage': 'linux-appimage',
       'macos/Hola.app/Contents/Resources/node-pty/OpenConsole.exe': 'nested-resource',
+      'nsis/OpenConsole.exe': 'nested-tool',
     }
     for (const [relative, content] of Object.entries(fixtures)) {
       const target = join(bundleDir, relative)
@@ -102,6 +103,7 @@ describe('desktop GitHub release', () => {
     expect(workflow.match(/collect-release-artifacts\.mjs/g)?.length).toBeGreaterThanOrEqual(2)
     expect(workflow).toContain('gh release upload')
     expect(workflow).toContain('SHA256SUMS.txt')
+    expect(workflow).toContain('--repo "$REPO"')
   })
 
   it('declares platform bundle targets and cross-platform pnpm runner', () => {
