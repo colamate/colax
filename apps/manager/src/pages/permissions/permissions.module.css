@@ -1,0 +1,14 @@
+/**
+ * @name permissions.module.css
+ * @description 权限管理页签栏布局与图标对齐。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.tabLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}

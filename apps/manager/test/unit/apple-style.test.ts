@@ -12,6 +12,17 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
+import { buildAntdTheme } from '@common/config/antd-theme'
+import { HOLA_MENU, PRIMARY_NAV } from '@common/config/navigation'
+import { PERMISSIONS_TABS } from '@common/config/routes'
+import {
+  HOLA_GROUP_ICONS,
+  HOLA_LEAF_ICONS,
+  PRIMARY_NAV_ICONS,
+  PERMISSIONS_ICONS,
+} from '@widget/module/nav-icons/navIcons'
+import { DEFAULT_THEME } from '@common/config/themes'
+
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '../..')
 const SRC = join(ROOT, 'src')
@@ -72,11 +83,13 @@ describe('Alpha Admin Ant Design 迁移规范', () => {
     expect(app).toContain('zhCN')
 
     const theme = read('common/config/antd-theme.ts')
-    expect(theme).toContain('antdTheme.darkAlgorithm')
-    expect(theme).toContain('antdTheme.defaultAlgorithm')
-    expect(theme).toContain('colorPrimary: settings.primaryColor')
-    expect(theme).toContain('fontSize')
-    expect(theme).toContain('controlHeight')
+    expect(theme).toContain('settings.token.colorPrimary')
+    expect(theme).toContain('settings.token.colorInfo')
+    expect(theme).toContain('settings.token.fontSize')
+    expect(theme).toContain('settings.token.sizeStep')
+    expect(theme).toContain('settings.token.sizeUnit')
+    expect(theme).toContain('settings.token.borderRadius')
+    expect(theme).toContain('settings.token.wireframe')
   })
 
   it('页面使用 Ant Design 表格、分页、弹窗与表单', () => {
@@ -111,10 +124,11 @@ describe('Alpha Admin Ant Design 迁移规范', () => {
     const sidebar = read('widgets/module/sidebar/managerSidebar.module.css')
     expect(app).toMatch(/\.shell\s*\{[^}]*height:\s*100dvh/s)
     expect(app).toMatch(/\.shell\s*\{[^}]*overflow:\s*hidden/s)
-    expect(app).toMatch(/\.shell\s*\{[^}]*flex-direction:\s*column/s)
+    expect(app).not.toMatch(/\.shell\s*\{[^}]*flex-direction:\s*column/s)
+    expect(app).toMatch(/\.right\s*\{[^}]*flex-direction:\s*column/s)
     expect(app).not.toMatch(/\.topbar\s*\{[^}]*position:\s*sticky/s)
     expect(app).toMatch(/\.topbar\s*\{[^}]*flex-shrink:\s*0/s)
-    expect(app).toMatch(/\.body\s*\{[^}]*min-height:\s*0[^}]*overflow:\s*hidden/s)
+    expect(app).toMatch(/\.right\s*\{[^}]*min-height:\s*0[^}]*overflow:\s*hidden/s)
     expect(app).toMatch(/\.main\s*\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/s)
     expect(app).toMatch(/\.main\s*\{[^}]*overscroll-behavior:\s*contain/s)
     expect(app).toMatch(
@@ -123,5 +137,43 @@ describe('Alpha Admin Ant Design 迁移规范', () => {
     expect(sidebar).not.toMatch(/\.sider\s*\{[^}]*position:\s*sticky/s)
     expect(sidebar).toMatch(/\.sider\s*\{[^}]*height:\s*100%/s)
     expect(sidebar).toMatch(/\.nav\s*\{[^}]*overflow-y:\s*auto/s)
+  })
+
+  it('主题编辑器默认值与 Ant Design seed token 映射准确，其余组件保留默认样式', () => {
+    expect(DEFAULT_THEME).toEqual({
+      token: {
+        colorPrimary: '#0c45ff',
+        colorInfo: '#0c45ff',
+        fontSize: 13,
+        sizeStep: 4,
+        sizeUnit: 2,
+        borderRadius: 4,
+        wireframe: false,
+      },
+    })
+    const theme = buildAntdTheme(DEFAULT_THEME)
+    expect(theme.token).toEqual(DEFAULT_THEME.token)
+    expect(theme.algorithm).toBeUndefined()
+    expect(theme.components).toEqual({
+      Button: { iconGap: 2 },
+      Menu: { horizontalLineHeight: 'var(--topbar-h)', iconMarginInlineEnd: 4 },
+      Table: {
+        cellPaddingInline: 12,
+        cellPaddingBlock: 12,
+        cellPaddingInlineMD: 12,
+        cellPaddingBlockMD: 12,
+      },
+    })
+    expect(read('common/styles/tokens.css')).not.toContain('data-manager-')
+    expect(read('common/config/themes.ts')).toContain('colax.manager.theme.v3')
+  })
+
+  it('一级、二级与三级菜单均配置图标', () => {
+    for (const item of PRIMARY_NAV) expect(PRIMARY_NAV_ICONS[item.key]).toBeDefined()
+    for (const group of HOLA_MENU) {
+      expect(HOLA_GROUP_ICONS[group.key]).toBeDefined()
+      for (const leaf of group.children) expect(HOLA_LEAF_ICONS[leaf.key]).toBeDefined()
+    }
+    for (const tab of PERMISSIONS_TABS) expect(PERMISSIONS_ICONS[tab.value]).toBeDefined()
   })
 })

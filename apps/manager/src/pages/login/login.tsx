@@ -7,6 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { LoginOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Form, Input, Typography } from 'antd'
 import type { ReactElement } from 'react'
 
@@ -77,7 +78,14 @@ export function Login(props: {
               </Form.Item>
             )}
             <Form.Item className={styles.submitItem}>
-              <Button type="primary" htmlType="submit" block size="large" loading={props.busy}>
+              <Button
+                type="primary"
+                icon={<LoginOutlined aria-hidden="true" />}
+                htmlType="submit"
+                block
+                size="large"
+                loading={props.busy}
+              >
                 {props.busy ? '请稍候…' : '登录'}
               </Button>
             </Form.Item>

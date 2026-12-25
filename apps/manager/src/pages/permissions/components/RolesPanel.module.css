@@ -7,6 +7,12 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
 .scopeSelect {
   width: 150px;
 }

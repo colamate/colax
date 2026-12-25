@@ -361,6 +361,21 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
+  apps/hola/harness-plugins/hola-webcli:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: ~4.1.0
+        version: 4.1.0(@deepseek-ai/cordis-plugin-include@1.1.0)(@deepseek-ai/cordis-plugin-loader@1.1.0)
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.2
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.1
+        version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
   apps/hola/harness-plugins/session-persistence-mysql:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -576,6 +591,9 @@ importers:
       '@colax/hola-host':
         specifier: workspace:*
         version: link:../../apps/hola/harness-plugins/hola-host
+      '@colax/hola-webcli':
+        specifier: workspace:*
+        version: link:../../apps/hola/harness-plugins/hola-webcli
       '@colax/session-persistence-mysql':
         specifier: workspace:*
         version: link:../../apps/hola/harness-plugins/session-persistence-mysql

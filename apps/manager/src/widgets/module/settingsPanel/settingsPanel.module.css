@@ -1,6 +1,6 @@
 /**
  * @name settingsPanel.module.css
- * @description Ant Design Drawer 设置面板布局补充样式。
+ * @description Ant Design Drawer 设置与主题编辑器布局补充样式。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -24,12 +24,6 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-5);
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
   gap: var(--sp-4);
 }
 
@@ -40,11 +34,71 @@
 .group {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--sp-2);
 }
 
-.hint {
+.fieldKey {
+  font-family: var(--font-mono);
   font-size: var(--fs-xs);
+}
+
+.fieldLabels {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.option {
+  display: flex;
+  height: auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  text-align: left;
+}
+
+.optionText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.optionTitle {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--c-fg);
+}
+
+.optionSubtitle {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.optionArrow {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.json {
+  margin: 0;
+  overflow-x: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-sunken);
+  padding: var(--sp-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-normal);
 }
 
 .accountRow {

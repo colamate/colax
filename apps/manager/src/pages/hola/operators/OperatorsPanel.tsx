@@ -7,12 +7,22 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  CheckCircleOutlined,
+  CloseOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SaveOutlined,
+  SearchOutlined,
+  ShopOutlined,
+  StopOutlined,
+} from '@ant-design/icons'
 import {
   Alert,
   App as AntdApp,
   Button,
-  Card,
   Flex,
   Form,
   Input,
@@ -40,6 +50,8 @@ import {
   validateOperatorForm,
   type OperatorFormValues,
 } from '@pages/hola/operators/operator-form'
+import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import styles from '@pages/hola/hola.module.css'
 
 const PAGE_SIZE = 20
 
@@ -172,9 +184,10 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
 
   const columns: TableProps<OperatorItem>['columns'] = [
     {
-      title: '名称',
+      title: columnTitle('名称'),
       dataIndex: 'name',
       key: 'name',
+      width: 200,
       render: (value: string, item) => (
         <div>
           <div>{value}</div>
@@ -185,28 +198,43 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '编码',
+      title: columnTitle('编码'),
       dataIndex: 'code',
       key: 'code',
-      render: (value: string) => <Typography.Text code>{value}</Typography.Text>,
+      width: 150,
+      render: (value: string) => (
+        <Typography.Text code ellipsis>
+          {value}
+        </Typography.Text>
+      ),
     },
     {
-      title: '联系人',
+      title: columnTitle('联系人'),
       key: 'contact',
+      width: 160,
       render: (_, item) => (
         <div>
           <div>{item.contactName ?? '—'}</div>
           {item.contactEmail !== null && (
-            <Typography.Text code>{item.contactEmail}</Typography.Text>
+            <Typography.Text code ellipsis>
+              {item.contactEmail}
+            </Typography.Text>
           )}
         </div>
       ),
     },
-    { title: '关联用户', dataIndex: 'userCount', key: 'userCount', align: 'right' },
     {
-      title: '状态',
+      title: columnTitle('关联用户'),
+      dataIndex: 'userCount',
+      key: 'userCount',
+      width: 80,
+      align: 'right',
+    },
+    {
+      title: columnTitle('状态'),
       dataIndex: 'status',
       key: 'status',
+      width: 80,
       render: (value: OperatorItem['status']) => (
         <Tag color={value === 'active' ? 'success' : 'default'}>
           {value === 'active' ? '启用' : '停用'}
@@ -214,23 +242,41 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '创建时间',
+      title: columnTitle('创建时间'),
       dataIndex: 'createdAt',
       key: 'createdAt',
+      width: 140,
       render: (value: string) => (
         <Typography.Text type="secondary">{formatDate(value)}</Typography.Text>
       ),
     },
     {
-      title: '操作',
+      title: columnTitle('操作'),
       key: 'actions',
+      width: 200,
       align: 'right',
       render: (_, item) => (
         <Space size={0}>
-          <Button type="link" size="small" onClick={() => openEdit(item)}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EditOutlined aria-hidden="true" />}
+            onClick={() => openEdit(item)}
+          >
             编辑
           </Button>
-          <Button type="link" size="small" onClick={() => void toggleStatus(item)}>
+          <Button
+            type="link"
+            size="small"
+            icon={
+              item.status === 'active' ? (
+                <StopOutlined aria-hidden="true" />
+              ) : (
+                <CheckCircleOutlined aria-hidden="true" />
+              )
+            }
+            onClick={() => void toggleStatus(item)}
+          >
             {item.status === 'active' ? '停用' : '启用'}
           </Button>
           <Popconfirm
@@ -238,10 +284,11 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
             description="删除后，关联的 Hola 用户会保留但变为「未归属运营商」。"
             okText="删除"
             cancelText="取消"
-            okButtonProps={{ danger: true }}
+            okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
+            cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
             onConfirm={() => void remove(item)}
           >
-            <Button type="link" size="small" danger>
+            <Button type="link" size="small" danger icon={<DeleteOutlined aria-hidden="true" />}>
               删除
             </Button>
           </Popconfirm>
@@ -251,52 +298,64 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
   ]
 
   return (
-    <Card>
-      <Flex vertical gap={16}>
-        <Flex wrap gap={8} align="center">
-          <Input
-            id="operator-search"
-            allowClear
-            prefix={<SearchOutlined />}
-            style={{ width: 260 }}
-            placeholder="搜索名称、编码或联系人"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-          <Select<'all' | 'active' | 'disabled'>
-            value={status}
-            style={{ width: 150 }}
-            onChange={(value) => updateQuery({ status: value, page: undefined })}
-            options={[
-              { value: 'all', label: '全部状态' },
-              { value: 'active', label: '启用' },
-              { value: 'disabled', label: '停用' },
-            ]}
-          />
-          <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
-            刷新
-          </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            data-testid="operator-create"
-            onClick={openCreate}
-          >
-            新建运营商
-          </Button>
-        </Flex>
+    <div className={styles.page}>
+      <PageToolbar
+        filters={
+          <>
+            <Input
+              id="operator-search"
+              allowClear
+              prefix={<SearchOutlined aria-hidden="true" />}
+              style={{ width: 260 }}
+              placeholder="搜索名称、编码或联系人"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <Select<'all' | 'active' | 'disabled'>
+              value={status}
+              style={{ width: 150 }}
+              onChange={(value) => updateQuery({ status: value, page: undefined })}
+              options={[
+                { value: 'all', label: '全部状态' },
+                { value: 'active', label: '启用' },
+                { value: 'disabled', label: '停用' },
+              ]}
+            />
+          </>
+        }
+        actions={
+          <>
+            <Button icon={<ReloadOutlined aria-hidden="true" />} loading={busy} onClick={refresh}>
+              刷新
+            </Button>
+            <Button
+              type="primary"
+              icon={<PlusOutlined aria-hidden="true" />}
+              data-testid="operator-create"
+              onClick={openCreate}
+            >
+              新建运营商
+            </Button>
+          </>
+        }
+      />
 
-        {error !== null && (
-          <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
-        )}
+      {error !== null && (
+        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+      )}
 
+      <SectionCard
+        icon={<ShopOutlined aria-hidden="true" />}
+        title="运营商列表"
+        meta={`共 ${total} 条`}
+      >
         <Table<OperatorItem>
           rowKey="id"
           size="medium"
           loading={busy}
           columns={columns}
           dataSource={operators}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 1010 }}
           onRow={() => ({ 'data-testid': 'operator-row' }) as React.HTMLAttributes<HTMLElement>}
           locale={{ emptyText: busy ? '加载中…' : '暂无运营商，点击「新建运营商」创建' }}
           pagination={{
@@ -308,12 +367,13 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
             onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
           }}
         />
-      </Flex>
+      </SectionCard>
 
       <Modal
         open={dialogOpen}
         title={editing === null ? '新建运营商' : '编辑运营商'}
         onCancel={() => setDialogOpen(false)}
+        cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
         footer={null}
         destroyOnHidden
         width={672}
@@ -397,14 +457,25 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
               </Form.Item>
             )}
             <Flex justify="flex-end" gap={8}>
-              <Button onClick={() => setDialogOpen(false)}>取消</Button>
-              <Button type="primary" htmlType="submit" loading={saving} data-testid="operator-save">
+              <Button
+                icon={<CloseOutlined aria-hidden="true" />}
+                onClick={() => setDialogOpen(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="primary"
+                icon={<SaveOutlined aria-hidden="true" />}
+                htmlType="submit"
+                loading={saving}
+                data-testid="operator-save"
+              >
                 保存
               </Button>
             </Flex>
           </Form>
         </div>
       </Modal>
-    </Card>
+    </div>
   )
 }

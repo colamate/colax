@@ -7,8 +7,16 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
-import { Alert, App as AntdApp, Button, Flex, Input, Select, Space, Table, Tag } from 'antd'
+import {
+  CheckCircleOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+  SearchOutlined,
+  StopOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
+import { Alert, App as AntdApp, Button, Input, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -26,6 +34,7 @@ import {
 } from '@pages/permissions/lib/manager-form'
 import { ManagerCreateDialog } from '@pages/permissions/components/ManagerCreateDialog'
 import { ManagerRolesDialog } from '@pages/permissions/components/ManagerRolesDialog'
+import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/permissions/components/ManagersPanel.module.css'
 
 const PAGE_SIZE = 20
@@ -163,16 +172,27 @@ export function ManagersPanel(props: { token: string }): ReactElement {
 
   const columns: TableProps<ManagerItem>['columns'] = [
     {
-      title: '邮箱',
+      title: columnTitle('邮箱'),
       dataIndex: 'email',
       key: 'email',
-      render: (value: string) => <span className={styles.email}>{value}</span>,
+      width: 240,
+      render: (value: string) => (
+        <span className={styles.email} title={value}>
+          {value}
+        </span>
+      ),
     },
-    { title: '名称', dataIndex: 'displayName', key: 'displayName' },
     {
-      title: '状态',
+      title: columnTitle('名称'),
+      dataIndex: 'displayName',
+      key: 'displayName',
+      width: 140,
+    },
+    {
+      title: columnTitle('状态'),
       dataIndex: 'status',
       key: 'status',
+      width: 80,
       render: (value: ManagerItem['status']) => (
         <Tag color={value === 'active' ? 'success' : 'error'}>
           {value === 'active' ? '启用' : '禁用'}
@@ -180,9 +200,10 @@ export function ManagersPanel(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '角色',
+      title: columnTitle('角色'),
       dataIndex: 'roles',
       key: 'roles',
+      width: 140,
       render: (value: string[]) => (
         <Space size={4} wrap>
           {value.map((role) => (
@@ -192,23 +213,37 @@ export function ManagersPanel(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '创建时间',
+      title: columnTitle('创建时间'),
       dataIndex: 'createdAt',
       key: 'createdAt',
+      width: 140,
       render: (value: string) => <span className={styles.time}>{formatDate(value)}</span>,
     },
     {
-      title: '操作',
+      title: columnTitle('操作'),
       key: 'actions',
+      width: 140,
       align: 'right',
       render: (_, manager) => (
         <Space size={0}>
-          <Button type="link" size="small" onClick={() => openRoles(manager)}>
+          <Button
+            type="link"
+            size="small"
+            icon={<SafetyCertificateOutlined aria-hidden="true" />}
+            onClick={() => openRoles(manager)}
+          >
             角色
           </Button>
           <Button
             type="link"
             size="small"
+            icon={
+              manager.status === 'active' ? (
+                <StopOutlined aria-hidden="true" />
+              ) : (
+                <CheckCircleOutlined aria-hidden="true" />
+              )
+            }
             danger={manager.status === 'active'}
             onClick={() => void toggleStatus(manager)}
           >
@@ -220,57 +255,71 @@ export function ManagersPanel(props: { token: string }): ReactElement {
   ]
 
   return (
-    <Flex vertical gap={16}>
-      <Flex wrap gap={8} align="center">
-        <Input
-          id="managers-search"
-          name="managers-search"
-          allowClear
-          prefix={<SearchOutlined />}
-          className={styles.searchInput}
-          placeholder="搜索邮箱或名称"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-        />
-        <Select<'active' | 'disabled' | 'all'>
-          value={status}
-          className={styles.statusSelect}
-          onChange={(value) => updateQuery({ status: value, page: undefined })}
-          options={[
-            { value: 'all', label: '全部状态' },
-            { value: 'active', label: '启用' },
-            { value: 'disabled', label: '禁用' },
-          ]}
-        />
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          新建管理员
-        </Button>
-        <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
-          刷新
-        </Button>
-      </Flex>
+    <div className={styles.page}>
+      <PageToolbar
+        filters={
+          <>
+            <Input
+              id="managers-search"
+              name="managers-search"
+              allowClear
+              prefix={<SearchOutlined aria-hidden="true" />}
+              className={styles.searchInput}
+              placeholder="搜索邮箱或名称"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <Select<'active' | 'disabled' | 'all'>
+              value={status}
+              className={styles.statusSelect}
+              onChange={(value) => updateQuery({ status: value, page: undefined })}
+              options={[
+                { value: 'all', label: '全部状态' },
+                { value: 'active', label: '启用' },
+                { value: 'disabled', label: '禁用' },
+              ]}
+            />
+          </>
+        }
+        actions={
+          <>
+            <Button icon={<ReloadOutlined aria-hidden="true" />} loading={busy} onClick={refresh}>
+              刷新
+            </Button>
+            <Button type="primary" icon={<PlusOutlined aria-hidden="true" />} onClick={openCreate}>
+              新建管理员
+            </Button>
+          </>
+        }
+      />
 
       {error !== null && (
         <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
       )}
 
-      <Table<ManagerItem>
-        rowKey="id"
-        size="medium"
-        loading={busy}
-        columns={columns}
-        dataSource={managers}
-        scroll={{ x: 'max-content' }}
-        locale={{ emptyText: busy ? '加载中…' : '没有匹配的管理员' }}
-        pagination={{
-          current: page,
-          pageSize: PAGE_SIZE,
-          total,
-          showSizeChanger: false,
-          showTotal: (count) => `共 ${count} 条`,
-          onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
-        }}
-      />
+      <SectionCard
+        icon={<UserOutlined aria-hidden="true" />}
+        title="管理员账号"
+        meta={`共 ${total} 条`}
+      >
+        <Table<ManagerItem>
+          rowKey="id"
+          size="medium"
+          loading={busy}
+          columns={columns}
+          dataSource={managers}
+          scroll={{ x: 880 }}
+          locale={{ emptyText: busy ? '加载中…' : '没有匹配的管理员' }}
+          pagination={{
+            current: page,
+            pageSize: PAGE_SIZE,
+            total,
+            showSizeChanger: false,
+            showTotal: (count) => `共 ${count} 条`,
+            onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
+          }}
+        />
+      </SectionCard>
 
       <ManagerCreateDialog
         open={creating}
@@ -292,6 +341,6 @@ export function ManagersPanel(props: { token: string }): ReactElement {
         onSave={() => void saveRoles()}
         onClose={() => setEditing(null)}
       />
-    </Flex>
+    </div>
   )
 }

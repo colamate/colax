@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { CircleAlert, Copy, Pencil, Square } from 'lucide-react'
+import { CircleAlert, CirclePause, Copy, Pencil, Square } from 'lucide-react'
 import { useEffect, useState, type MouseEvent as ReactMouseEvent, type ReactElement } from 'react'
 
 import { timeLabel } from '@widget/lib/format'
@@ -15,7 +15,7 @@ import { useI18n } from '@common/i18n'
 import { Button } from '@widget/ui/button'
 import { Textarea } from '@widget/ui/textarea'
 import { useContributions } from '@widget/plugins/react'
-import type { ConversationItem } from '@widget/lib/chat-turns'
+import { isContinuableError, type ConversationItem } from '@widget/lib/chat-turns'
 import type { ChatMessage } from '@widget/api/interface/sessions'
 import type { ChatPresentation } from '@pages/sessions/lib/chat-presentation'
 import { canEditMessage } from '@pages/sessions/lib/message-edit'
@@ -77,6 +77,7 @@ export function MessageThread(props: {
   onCopyText: (text: string) => void
   onQuoteText?: (text: string) => void
   onRegenerate: () => void
+  onContinue?: () => void
   /** 运行中或切换会话时关闭编辑入口，避免与正在生成的回合争用会话。 */
   canEdit?: boolean
   editingMessage?: {
@@ -146,13 +147,18 @@ export function MessageThread(props: {
       {props.conversation.map((entry, index) => {
         if (entry.kind === 'notice') {
           const failed = entry.message.role === 'error'
+          const paused = failed && isContinuableError(entry.message)
           return (
             <div
               key={`notice-${entry.message.id}`}
-              className={failed ? styles.outcomeError : styles.notice}
+              className={
+                paused ? styles.outcomePaused : failed ? styles.outcomeError : styles.notice
+              }
             >
-              {failed ? <CircleAlert /> : <Square />}
-              {entry.message.text || (failed ? '本轮运行失败' : '已停止生成')}
+              {paused ? <CirclePause /> : failed ? <CircleAlert /> : <Square />}
+              {paused
+                ? '本轮已暂停，当前进度已保留。可以发送消息继续处理。'
+                : entry.message.text || (failed ? '本轮运行失败' : '已停止生成')}
             </div>
           )
         }
@@ -266,6 +272,7 @@ export function MessageThread(props: {
               onOpenFile={props.onOpenFile}
               onCopyText={props.onCopyText}
               onRegenerate={props.onRegenerate}
+              onContinue={props.onContinue}
               onFeedback={props.onFeedback}
               feedbackFor={props.feedbackFor}
             />

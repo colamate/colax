@@ -151,24 +151,47 @@ export function chatRouteKey(route: ChatRoute): string {
 }
 
 /**
- * 瞬态增量桥的 loader 条目；未构建插件时返回空串，聊天回落为仅持久事件。
+ * 解析 Harness 插件入口：优先仓库开发路径，其次桌面运行时部署路径。
  *
- * @returns YAML insert 段
+ * @param id 插件 id
+ * @param candidates 候选入口绝对路径
+ * @returns 命中的插件条目；均不存在时返回 undefined
+ */
+function resolvePluginEntry(
+  id: string,
+  candidates: readonly string[],
+): { id: string; entry: string } | undefined {
+  const entry = candidates.find((candidate) => existsSync(candidate))
+  return entry === undefined ? undefined : { id, entry }
+}
+
+/**
+ * 追加到 SDK profile 的插件 loader 条目。
+ *
+ * 瞬态增量桥未构建时跳过，聊天回落为仅持久事件；WebCLI 工具插件在
+ * 桌面运行时与开发仓库中路径不同，按候选顺序解析。
+ *
+ * @returns YAML insert 段；没有可用插件时返回空串
  */
 function bridgeEntry(): string {
-  const entry = join(
-    repoRoot(),
-    'apps',
-    'hola',
-    'harness-plugins',
-    'chat-stream-bridge',
-    'lib',
-    'index.js',
+  const root = repoRoot()
+  const entries = [
+    resolvePluginEntry('chat-stream-bridge', [
+      join(root, 'apps', 'hola', 'harness-plugins', 'chat-stream-bridge', 'lib', 'index.js'),
+      join(root, 'node_modules', '@colax', 'chat-stream-bridge', 'lib', 'index.js'),
+    ]),
+    env.WEBCLI_ENABLED
+      ? resolvePluginEntry('hola-webcli', [
+          join(root, 'apps', 'hola', 'harness-plugins', 'hola-webcli', 'lib', 'index.js'),
+          join(root, 'node_modules', '@colax', 'hola-webcli', 'lib', 'index.js'),
+        ])
+      : undefined,
+  ].filter((item): item is { id: string; entry: string } => item !== undefined)
+  if (entries.length === 0) return ''
+  const lines = entries.map(
+    (item) => `    - id: ${item.id}\n      name: ${JSON.stringify(item.entry)}`,
   )
-  if (!existsSync(entry)) {
-    return ''
-  }
-  return `\n- insert:\n    - id: chat-stream-bridge\n      name: ${JSON.stringify(entry)}\n`
+  return `\n- insert:\n${lines.join('\n')}\n`
 }
 
 /**

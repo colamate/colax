@@ -13,6 +13,28 @@ export interface ChatErrorCopy {
   readonly message: string
 }
 
+/**
+ * 判断失败事件是否属于空闲超时（可继续的暂停态）。
+ * 兼容历史数据中仅带中文超时文案、没有 CHAT_TIMEOUT 码的旧事件。
+ *
+ * @param payload 失败事件载荷或错误对象
+ * @returns 属于空闲超时返回 true
+ */
+export function isTimeoutFailure(
+  payload:
+    | {
+        code?: unknown
+        message?: unknown
+      }
+    | null
+    | undefined,
+): boolean {
+  if (payload === null || payload === undefined) return false
+  if (payload.code === 'CHAT_TIMEOUT') return true
+  const message = typeof payload.message === 'string' ? payload.message : ''
+  return /模型长时间无响应|模型响应超时|空闲超时|timed out|timeout/i.test(message)
+}
+
 const INTERNAL_PATTERN =
   /DEEPSEEK_API_KEY|OPENBOT_CHAT_|llm-deepseek|deepseek-official|provider route|ECONNRESET/i
 
@@ -25,6 +47,12 @@ const INTERNAL_PATTERN =
  */
 export function friendlyChatError(raw: string): ChatErrorCopy {
   const message = raw.trim()
+  if (isTimeoutFailure({ message })) {
+    return {
+      code: 'CHAT_TIMEOUT',
+      message: '本轮已暂停：暂时没有新的进展，当前进度已保留。点击「继续」即可接着完成。',
+    }
+  }
   if (/[\u4e00-\u9fa5]/.test(message) && !INTERNAL_PATTERN.test(message)) {
     return { code: 'CHAT_FAILED', message }
   }

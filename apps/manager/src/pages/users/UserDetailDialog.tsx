@@ -7,6 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { CloseOutlined, SaveOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, Descriptions, Flex, Modal, Select, Tag } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -87,7 +88,15 @@ export function UserDetailDialog(props: {
       width={720}
       loading={loading && detail === null}
       onCancel={() => props.onOpenChange(false)}
-      footer={<Button onClick={() => props.onOpenChange(false)}>关闭</Button>}
+      footer={
+        <Button
+          icon={<CloseOutlined aria-hidden="true" />}
+          onClick={() => props.onOpenChange(false)}
+        >
+          关闭
+        </Button>
+      }
+      cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
     >
       <div data-testid="user-detail-dialog">
         {error !== null && <p className="ant-typography ant-typography-danger">{error}</p>}
@@ -151,6 +160,7 @@ export function UserDetailDialog(props: {
                 </div>
                 <Button
                   type="primary"
+                  icon={<SaveOutlined aria-hidden="true" />}
                   loading={saving}
                   data-testid="user-operator-save"
                   onClick={() => void saveOperator()}

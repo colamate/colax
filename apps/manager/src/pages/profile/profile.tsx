@@ -7,12 +7,13 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { CopyOutlined } from '@ant-design/icons'
+import { CopyOutlined, IdcardOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
 import { App as AntdApp, Button, Card, Descriptions, Flex, Tag, Typography } from 'antd'
 import type { ReactElement } from 'react'
 
 import type { MeResponse } from '@widget/api/interface/auth'
 import { formatDate } from '@widget/lib/format-date'
+import { SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/profile/profile.module.css'
 
 /** 个人中心（Ant Design Card/Descriptions/Tag）：账号信息、角色与权限。 */
@@ -30,8 +31,8 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
   const { manager, roles, permissions } = props.me
 
   return (
-    <Flex vertical gap={16} className={styles.page}>
-      <Card title="账号信息">
+    <div className={styles.page}>
+      <SectionCard icon={<IdcardOutlined aria-hidden="true" />} title="账号信息" padded>
         <Descriptions
           size="medium"
           column={{ xs: 1, sm: 2, lg: 3 }}
@@ -54,7 +55,7 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
                 <Button
                   type="link"
                   size="small"
-                  icon={<CopyOutlined />}
+                  icon={<CopyOutlined aria-hidden="true" />}
                   className={styles.idButton}
                   onClick={() => {
                     void navigator.clipboard.writeText(manager.id).then(
@@ -70,9 +71,13 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
             { key: 'created', label: '创建时间', children: formatDate(manager.createdAt) },
           ]}
         />
-      </Card>
+      </SectionCard>
 
-      <Card title="角色与权限">
+      <SectionCard
+        icon={<SafetyCertificateOutlined aria-hidden="true" />}
+        title="角色与权限"
+        padded
+      >
         <Flex vertical gap={16}>
           <Flex vertical gap={8}>
             <Typography.Text type="secondary">角色</Typography.Text>
@@ -99,7 +104,7 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
             </Flex>
           </Flex>
         </Flex>
-      </Card>
-    </Flex>
+      </SectionCard>
+    </div>
   )
 }

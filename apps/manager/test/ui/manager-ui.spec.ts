@@ -120,3 +120,251 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
     page.getByTestId('sidebar-nav-permissions-audit').locator('xpath=ancestor::li[1]'),
   ).toHaveClass(/ant-menu-item-selected/)
 })
+
+test('会话看板排版具备主次层级且文本不换行错乱', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await page.getByTestId('primary-nav-hola').click()
+  await expect(page.getByTestId('metric-session-users')).toBeVisible()
+  await expect(page.getByTestId('dashboard-point')).toHaveCount(7)
+  await expect(page.getByText('共 7 个周期')).toBeVisible()
+
+  const layout = await page.evaluate(() => {
+    const users = document.querySelector('[data-testid="metric-session-users"]')
+    const sessions = document.querySelector('[data-testid="metric-session-count"]')
+    const panelHead = document.querySelector('[class*="panelHead"]')
+    if (!(users instanceof HTMLElement) || !(sessions instanceof HTMLElement)) return null
+    const hints = Array.from(document.querySelectorAll('[class*="metricHint"]'))
+    const headers = Array.from(document.querySelectorAll('.ant-table-thead th'))
+    return {
+      nestedCard: users.parentElement?.closest('.ant-card') !== null,
+      primaryFontSize: parseFloat(
+        getComputedStyle(sessions.querySelector('.ant-statistic-content')!).fontSize,
+      ),
+      secondaryFontSize: parseFloat(
+        getComputedStyle(users.querySelector('.ant-statistic-content')!).fontSize,
+      ),
+      usersPadding: getComputedStyle(users.querySelector('.ant-card-body')!).padding,
+      sessionsPadding: getComputedStyle(sessions.querySelector('.ant-card-body')!).padding,
+      panelHeadPadding: panelHead === null ? '' : getComputedStyle(panelHead).padding,
+      sameHeight:
+        Math.abs(users.getBoundingClientRect().height - sessions.getBoundingClientRect().height) <
+        1,
+      hintsSingleLine: hints.every(
+        (el) => el.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth,
+      ),
+      headersSingleLine: headers.every(
+        (el) => el.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth,
+      ),
+    }
+  })
+  expect(layout).not.toBeNull()
+  expect(layout?.nestedCard, '指标卡不应嵌套在外层 Card 内形成双层留白').toBe(false)
+  expect(layout?.primaryFontSize, '主指标数值应大于辅助指标').toBeGreaterThan(
+    layout?.secondaryFontSize ?? 0,
+  )
+  expect(layout?.usersPadding).toBe(layout?.sessionsPadding)
+  expect(layout?.usersPadding, '指标卡与分区标题内边距应对齐').toBe(layout?.panelHeadPadding)
+  expect(layout?.sameHeight, '并排指标卡应等高').toBe(true)
+  expect(layout?.hintsSingleLine, '指标说明不得换行或截断').toBe(true)
+  expect(layout?.headersSingleLine, '表头不得换行').toBe(true)
+
+  await page.getByTestId('granularity-week').click()
+  await expect(page.getByTestId('dashboard-point')).toHaveCount(8)
+  const weekLabelsSingleLine = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-testid="dashboard-point"] td:first-child')).every(
+      (el) => el.getClientRects().length === 1 && el.scrollWidth <= el.clientWidth,
+    ),
+  )
+  expect(weekLabelsSingleLine, '按周时间区间标签不得换行').toBe(true)
+})
+
+test('各级菜单与按钮均有图标，主题选项可实时调整并恢复默认', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+
+  const buttonIconGaps = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('button.ant-btn'))
+      .map((btn) => {
+        const icon = btn.querySelector('.ant-btn-icon')
+        const label = Array.from(btn.children).find(
+          (child) => !child.classList.contains('ant-btn-icon') && child.textContent?.trim(),
+        )
+        if (icon === null || label === undefined) return null
+        return Math.round(label.getBoundingClientRect().left - icon.getBoundingClientRect().right)
+      })
+      .filter((gap): gap is number => gap !== null),
+  )
+  expect(buttonIconGaps.length, '应存在带文字与图标的按钮').toBeGreaterThan(0)
+  expect(new Set(buttonIconGaps), '按钮图标与文字间距统一为 2px').toEqual(new Set([2]))
+
+  const primaryNavLayout = await page.evaluate(() => {
+    const header = document.querySelector('header.ant-layout-header')!
+    return {
+      headerHeight: Math.round(header.getBoundingClientRect().height),
+      items: Array.from(document.querySelectorAll('.ant-menu-horizontal .ant-menu-item')).map(
+        (item) => {
+          const icon = item.querySelector('.anticon')
+          const label =
+            item.querySelector('[data-testid]') ?? item.querySelector('.ant-menu-title-content')
+          return {
+            height: Math.round(item.getBoundingClientRect().height),
+            fontSize: getComputedStyle(item).fontSize,
+            gap:
+              icon && label
+                ? Math.round(
+                    label.getBoundingClientRect().left - icon.getBoundingClientRect().right,
+                  )
+                : null,
+          }
+        },
+      ),
+    }
+  })
+  expect(primaryNavLayout.items.length).toBeGreaterThan(0)
+  expect(
+    new Set(primaryNavLayout.items.map((item) => item.height)),
+    '一级导航行高应与顶栏等高',
+  ).toEqual(new Set([primaryNavLayout.headerHeight]))
+  expect(
+    new Set(primaryNavLayout.items.map((item) => item.gap)),
+    '一级导航图标与文字间距为 4px',
+  ).toEqual(new Set([4]))
+  expect(
+    new Set(primaryNavLayout.items.map((item) => item.fontSize)),
+    '一级导航文字比正文大 2px',
+  ).toEqual(new Set(['15px']))
+
+  const shellLayout = await page.evaluate(() => {
+    const sider = document.querySelector('aside.ant-layout-sider')!
+    const header = document.querySelector('header.ant-layout-header')!
+    const brand = sider.querySelector('[class*="brand"]')!
+    return {
+      siderLeft: Math.round(sider.getBoundingClientRect().left),
+      siderTop: Math.round(sider.getBoundingClientRect().top),
+      brandTop: Math.round(brand.getBoundingClientRect().top),
+      brandLeft: Math.round(brand.getBoundingClientRect().left),
+      headerLeft: Math.round(header.getBoundingClientRect().left),
+      headerTop: Math.round(header.getBoundingClientRect().top),
+    }
+  })
+  expect(shellLayout.siderLeft, '左侧栏贴左').toBe(0)
+  expect(shellLayout.siderTop, '左侧栏置顶').toBe(0)
+  expect(shellLayout.brandTop, 'Logo 位于左侧栏顶部').toBe(0)
+  expect(shellLayout.brandLeft).toBe(0)
+  expect(shellLayout.headerLeft, '顶栏位于左侧栏右侧').toBeGreaterThanOrEqual(224)
+  expect(shellLayout.headerTop).toBe(0)
+
+  await page.getByTestId('primary-nav-hola').click()
+  await expect(page.getByTestId('hola-nav-user-query')).toBeVisible()
+
+  const secondaryNav = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(
+        'aside .ant-menu-inline .ant-menu-item, aside .ant-menu-submenu-title',
+      ),
+    )
+      .map((item) => {
+        const icon = item.querySelector('.anticon')
+        const label = item.querySelector('.ant-menu-title-content')
+        return {
+          fontSize: getComputedStyle(item).fontSize,
+          gap:
+            icon && label
+              ? Math.round(label.getBoundingClientRect().left - icon.getBoundingClientRect().right)
+              : null,
+        }
+      })
+      .filter((entry): entry is { fontSize: string; gap: number } => entry.gap !== null),
+  )
+  expect(secondaryNav.length, '应存在带图标的二级/三级菜单').toBeGreaterThan(0)
+  expect(
+    new Set(secondaryNav.map((entry) => entry.gap)),
+    '二级/三级导航图标与文字间距统一为 4px',
+  ).toEqual(new Set([4]))
+  expect(new Set(secondaryNav.map((entry) => entry.fontSize)), '菜单文字比正文大 2px').toEqual(
+    new Set(['15px']),
+  )
+
+  const tablePadding = await page.evaluate(() => {
+    const th = document.querySelector('.ant-table-thead th')
+    return th === null ? '' : getComputedStyle(th).paddingLeft
+  })
+  expect(tablePadding, '表格内容应保留内间距，不得贴边').toBe('12px')
+
+  const navWithoutIcon = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('aside .ant-menu-item, aside .ant-menu-submenu-title'))
+      .filter((el) => el.querySelector('.anticon') === null)
+      .map((el) => el.textContent?.trim() ?? ''),
+  )
+  expect(navWithoutIcon, '一级/二级/三级菜单必须全部带图标').toEqual([])
+
+  const buttonWithoutIcon = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('button.ant-btn'))
+      .filter((el) => el.querySelector('.anticon') === null)
+      .map((el) => el.textContent?.trim() || el.getAttribute('aria-label') || ''),
+  )
+  expect(buttonWithoutIcon, '所有按钮必须带图标').toEqual([])
+
+  await page.getByTestId('account-menu').click()
+  await expect(page.getByTestId('settings-theme-option')).toBeVisible()
+  await expect(page.getByText('外观', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('布局密度', { exact: true })).toHaveCount(0)
+
+  await page.getByTestId('settings-theme-option').click()
+  await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 13')
+  await expect(page.getByTestId('theme-json')).toContainText('"colorPrimary": "#0c45ff"')
+  await expect(page.getByTestId('theme-json')).toContainText('"wireframe": false')
+
+  await page.getByTestId('theme-font-size').fill('15')
+  await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 15')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(document.querySelector('.ant-app')!)
+          .getPropertyValue('--ant-font-size')
+          .trim(),
+      ),
+    )
+    .toBe('15px')
+
+  await page.getByTestId('theme-border-radius').fill('8')
+  await expect(page.getByTestId('theme-json')).toContainText('"borderRadius": 8')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(document.querySelector('.ant-app')!)
+          .getPropertyValue('--ant-border-radius')
+          .trim(),
+      ),
+    )
+    .toBe('8px')
+
+  await page.getByTestId('theme-wireframe').click()
+  await expect(page.getByTestId('theme-json')).toContainText('"wireframe": true')
+
+  const persisted = await page.evaluate(() => localStorage.getItem('colax.manager.theme.v3'))
+  expect(persisted).toContain('"fontSize":15')
+  expect(persisted).toContain('"wireframe":true')
+
+  await page.getByTestId('theme-reset').click()
+  await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 13')
+  await expect(page.getByTestId('theme-json')).toContainText('"wireframe": false')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(document.querySelector('.ant-app')!)
+          .getPropertyValue('--ant-font-size')
+          .trim(),
+      ),
+    )
+    .toBe('13px')
+
+  await page.getByTestId('theme-back').click()
+  await expect(page.getByTestId('settings-theme-option')).toBeVisible()
+})

@@ -10,8 +10,10 @@
 import {
   CircleAlert,
   CircleCheck,
+  CirclePause,
   Copy,
   Loader2,
+  Play,
   RefreshCw,
   Square,
   ThumbsDown,
@@ -25,6 +27,7 @@ import { Button } from '@widget/ui/button'
 import { Markdown } from '@widget/ui/markdown'
 import { cx } from '@widget/lib/cx'
 import {
+  isContinuableError,
   turnOutcome,
   turnText,
   type AssistantTurn,
@@ -54,19 +57,20 @@ function turnDuration(turn: AssistantTurn, now: number): string | null {
 }
 
 /** 轮次头的状态文案：失败与空结果必须说清楚，不能只显示“已完成”。 */
-function statusLabel(outcome: TurnOutcome): string {
+function statusLabel(outcome: TurnOutcome, paused: boolean): string {
   if (outcome === 'running') return '正在生成'
-  if (outcome === 'error') return '运行失败'
+  if (outcome === 'error') return paused ? '已暂停' : '运行失败'
   if (outcome === 'stopped') return '已停止'
   if (outcome === 'empty') return '未返回正文'
   return '已完成'
 }
 
 /** 轮次头的状态图标。 */
-function StatusIcon(props: { outcome: TurnOutcome }): ReactElement {
+function StatusIcon(props: { outcome: TurnOutcome; paused?: boolean }): ReactElement {
   if (props.outcome === 'running') return <Loader2 className={styles.spinning} />
   if (props.outcome === 'stopped') return <Square />
   if (props.outcome === 'reply') return <CircleCheck />
+  if (props.paused === true) return <CirclePause />
   return <CircleAlert />
 }
 
@@ -86,6 +90,8 @@ export function TurnView(props: {
   onOpenFile?: (path: string, line: number | null) => void
   onCopyText: (text: string) => void
   onRegenerate: () => void
+  /** 超时/中断后继续当前任务：发送一条续跑提示，复用已有上下文。 */
+  onContinue?: () => void
   onFeedback?: (rating: 'like' | 'dislike', messageId: number) => void
   feedbackFor?: (messageId: number) => 'like' | 'dislike' | null
 }): ReactElement {
@@ -141,6 +147,8 @@ export function TurnView(props: {
       ? (Math.max(0, turn.durationMs) / 1000).toFixed(1)
       : null
   const outcomeDetail = turn.error?.text ?? (props.isLast ? props.fallbackError : null)
+  // 空闲超时是可继续的暂停态：中性提示 + 「继续完成」，不按红色失败渲染。
+  const paused = outcome === 'error' && isContinuableError(turn.error, outcomeDetail)
   // 后端始终重新生成“最后一条用户消息”，因此入口只挂在最后一轮。
   const isRegenerateTarget = !props.streaming && props.isLast && turn.user !== null
 
@@ -158,13 +166,14 @@ export function TurnView(props: {
               className={cx(
                 styles.turnState,
                 outcome === 'running' && styles.turnStateLive,
-                (outcome === 'error' || outcome === 'empty') && styles.turnStateWarn,
+                paused && styles.turnStatePaused,
+                !paused && (outcome === 'error' || outcome === 'empty') && styles.turnStateWarn,
               )}
             >
-              <StatusIcon outcome={outcome} />
+              <StatusIcon outcome={outcome} paused={paused} />
             </span>
             <span>
-              {statusLabel(outcome)}
+              {statusLabel(outcome, paused)}
               {duration !== null && `，用时 ${duration}`}
             </span>
             {canCollapseTurn(props.presentation) && (
@@ -293,12 +302,27 @@ export function TurnView(props: {
         </div>
       )}
 
-      {outcome === 'error' && (
-        <div className={styles.outcomeError} data-testid="turn-error">
-          <CircleAlert />
-          <span>{outcomeDetail ?? '本轮运行失败，请稍后重试。'}</span>
-        </div>
-      )}
+      {outcome === 'error' &&
+        (paused ? (
+          <div className={styles.outcomePaused} data-testid="turn-paused">
+            <CirclePause />
+            <span className={styles.pausedText}>
+              本轮已暂停，当前进度已保留。
+              {props.onContinue === undefined ? '' : '点击「继续完成」即可接着处理。'}
+            </span>
+            {props.onContinue !== undefined && (
+              <Button size="sm" data-testid="turn-continue" onClick={props.onContinue}>
+                <Play />
+                继续完成
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className={styles.outcomeError} data-testid="turn-error">
+            <CircleAlert />
+            <span>{outcomeDetail ?? '本轮运行失败，请稍后重试。'}</span>
+          </div>
+        ))}
 
       {outcome === 'empty' && (
         <div className={styles.outcome} data-testid="turn-empty">

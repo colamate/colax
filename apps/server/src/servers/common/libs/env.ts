@@ -105,6 +105,28 @@ const EnvSchema = z.object({
   HOLA_AUTO_TITLE: z.enum(['true', 'false']).default('true'),
   /** 供应商 API Key 加密的附加密钥；为空时复用 `JWT_SECRET`。 */
   PROVIDER_SECRET_KEY: z.string().default(''),
+
+  // WebCli_PRO Chrome 扩展桥接：仅本机可访问的 daemon（127.0.0.1:19825）。
+  // 云端部署默认关闭，避免在服务器主机上拉起无意义的本地 daemon。
+  WEBCLI_ENABLED: z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .transform((value) => {
+      if (value !== undefined) return value === 'true' || value === '1'
+      const nodeEnv = process.env.NODE_ENV
+      return (
+        nodeEnv === undefined ||
+        nodeEnv === 'development' ||
+        process.env.STORAGE_DRIVER === 'sqlite' ||
+        (process.env.COLAX_RUNTIME_ROOT ?? '') !== ''
+      )
+    }),
+  /** WebCli_PRO daemon 端口；扩展端硬编码 19825，修改端口需同步重建扩展。 */
+  WEBCLI_DAEMON_PORT: z.coerce.number().int().min(1).max(65535).default(19825),
+  /** WebCli_PRO 包根目录；为空时按运行时资源目录与仓库路径自动解析。 */
+  WEBCLI_PRO_ROOT: z.string().default(''),
+  /** 扩展安装目录；为空时使用 `~/.hola/chrome-plugin/webcli/extension`。 */
+  WEBCLI_INSTALL_DIR: z.string().default(''),
 })
 
 export type Env = z.infer<typeof EnvSchema>

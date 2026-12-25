@@ -1,0 +1,150 @@
+/**
+ * @name WebcliPanel.module.css
+ * @description Hola pages/sessions/components/settings/WebcliPanel.module.css 的组件样式
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+}
+
+.error {
+  border: 1px solid var(--c-danger);
+  border-radius: var(--r-sm);
+  background: var(--c-danger-soft);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-danger);
+}
+
+.notice {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-hover);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.card {
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.text {
+  min-width: 0;
+  flex: 1;
+}
+
+.name {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--c-fg);
+}
+
+.description {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+}
+
+.pathRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.path {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  border-radius: var(--r-sm);
+  background: var(--c-hover);
+  padding: var(--sp-1-5) var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-left: var(--sp-5);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+}
+
+.meta dt {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.meta dd {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-fg);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.result {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  border-radius: var(--r-sm);
+  background: var(--c-hover);
+  padding: var(--sp-2) var(--sp-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

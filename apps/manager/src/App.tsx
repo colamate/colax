@@ -7,16 +7,22 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { UserOutlined } from '@ant-design/icons'
+import { CloseOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons'
 import { Alert, App as AntdApp, Button, ConfigProvider, Layout, Menu, Modal } from 'antd'
 import type { MenuProps } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
-import { useEffect, useLayoutEffect, useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import { api } from '@widget/api/api'
 import { apiBase } from '@common/config/api'
 import type { AuthTokens, MeResponse } from '@widget/api/interface/auth'
 import { Brand } from '@widget/module/brand/brand'
+import {
+  HOLA_GROUP_ICONS,
+  HOLA_LEAF_ICONS,
+  PRIMARY_NAV_ICONS,
+} from '@widget/module/nav-icons/navIcons'
+
 import { ManagerSidebar } from '@widget/module/sidebar/managerSidebar'
 import { SettingsPanel } from '@widget/module/settingsPanel/settingsPanel'
 import { describe } from '@widget/lib/describe-error'
@@ -52,10 +58,8 @@ import { OperatorsPanel } from '@pages/hola/operators/OperatorsPanel'
 import {
   applyDocumentTheme,
   DEFAULT_THEME,
-  isDark,
   loadTheme,
   saveTheme,
-  watchSystemTheme,
   type ThemeSettings,
 } from '@common/config/themes'
 
@@ -90,19 +94,12 @@ function useIsMobile(): boolean {
 /** Alpha Admin 入口：主题、登录态与一级/二级/三级菜单骨架。 */
 export function App(): ReactElement {
   const [settings, setSettings] = useState<ThemeSettings>(() => loadTheme())
-  const [systemTick, setSystemTick] = useState(0)
-  const dark = isDark(settings.mode)
-  const themeConfig = buildAntdTheme(settings, dark)
-
-  useLayoutEffect(() => {
-    saveTheme(settings)
-    applyDocumentTheme(settings)
-  }, [settings, systemTick])
+  const themeConfig = buildAntdTheme(settings)
 
   useEffect(() => {
-    if (settings.mode !== 'system') return
-    return watchSystemTheme(() => setSystemTick((tick) => tick + 1))
-  }, [settings.mode])
+    saveTheme(settings)
+    applyDocumentTheme(settings)
+  }, [settings])
 
   return (
     <ConfigProvider locale={zhCN} theme={themeConfig} button={{ autoInsertSpace: false }}>
@@ -232,6 +229,7 @@ function ManagerApp(props: {
   }
 
   const meta = primaryPageMeta(primary, holaPage)
+  const pageIcon = primary === 'hola' ? HOLA_LEAF_ICONS[holaPage] : PRIMARY_NAV_ICONS[primary]
   const accountName = me?.manager.displayName ?? '—'
   const accountEmail = me?.manager.email ?? ''
   const token = session.tokens.accessToken
@@ -258,6 +256,7 @@ function ManagerApp(props: {
 
   const primaryItems: MenuProps['items'] = PRIMARY_NAV.map((item) => ({
     key: item.key,
+    icon: PRIMARY_NAV_ICONS[item.key],
     label: <span data-testid={`primary-nav-${item.key}`}>{item.label}</span>,
   }))
 
@@ -275,14 +274,25 @@ function ManagerApp(props: {
       selectedKeys={[primary]}
       items={primaryItems}
       onClick={({ key }) => goPrimary(key)}
-      style={{ borderBottom: 0, flex: 1, minWidth: 0, marginLeft: 86, fontSize: 14 }}
+      style={{
+        borderBottom: 0,
+        flex: 1,
+        minWidth: 0,
+        lineHeight: 'var(--topbar-h)',
+        fontSize: 'calc(var(--ant-font-size) + 2px)',
+      }}
     />
   )
 
   const mobileHolaItems: MenuProps['items'] = HOLA_MENU.map((group) => ({
     key: `mobile-${group.key}`,
+    icon: HOLA_GROUP_ICONS[group.key],
     label: group.label,
-    children: group.children.map((leaf) => ({ key: leaf.key, label: leaf.label })),
+    children: group.children.map((leaf) => ({
+      key: leaf.key,
+      icon: HOLA_LEAF_ICONS[leaf.key],
+      label: leaf.label,
+    })),
   }))
 
   const content = (
@@ -330,7 +340,8 @@ function ManagerApp(props: {
       title="退出当前账号？"
       okText="退出登录"
       cancelText="取消"
-      okButtonProps={{ danger: true }}
+      okButtonProps={{ danger: true, icon: <LogoutOutlined aria-hidden="true" /> }}
+      cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
       onOk={() => void handleLogout()}
       onCancel={() => setConfirmLogout(false)}
     >
@@ -343,15 +354,16 @@ function ManagerApp(props: {
       <Layout className={styles.mobileShell}>
         <Header className={styles.mobileTop}>
           <Brand />
+          <div className={styles.mobilePrimary}>{primaryMenu}</div>
           <Button
             type="text"
-            icon={<UserOutlined />}
+            icon={<UserOutlined aria-hidden="true" />}
             aria-label="账户与设置"
             data-testid="account-menu"
             onClick={() => setSettingsOpen(true)}
           />
         </Header>
-        <div className={styles.mobilePrimary}>{primaryMenu}</div>
+
         {primary === 'hola' && (
           <div className={styles.mobileSubNav}>
             <Menu
@@ -364,14 +376,23 @@ function ManagerApp(props: {
                 )
                 if (page !== undefined) navigate(holaPageHref(page.key))
               }}
-              style={{ borderBottom: 0 }}
+              style={{
+                borderBottom: 0,
+                lineHeight: 'var(--topbar-h)',
+                fontSize: 'calc(var(--ant-font-size) + 2px)',
+              }}
             />
           </div>
         )}
         <Content className={styles.mobileBody}>
           <div className={styles.content}>
             <div className={styles.pageHead}>
-              <h1 className={styles.pageTitle}>{meta.title}</h1>
+              <div className={styles.pageTitleRow}>
+                <span className={styles.pageTitleIcon} aria-hidden="true">
+                  {pageIcon}
+                </span>
+                <h1 className={styles.pageTitle}>{meta.title}</h1>
+              </div>
               <p className={styles.pageSubtitle}>{meta.subtitle}</p>
             </div>
             {content}
@@ -385,29 +406,31 @@ function ManagerApp(props: {
 
   return (
     <Layout className={styles.shell}>
-      <Header className={styles.topbar}>
-        <div className={styles.brandWrap}>
-          <Brand />
-        </div>
-        {primaryMenu}
-        <div className={styles.topbarRight}>{statusBadge}</div>
-      </Header>
-      <Layout className={styles.body}>
-        <ManagerSidebar
-          primary={primary}
-          holaPage={holaPage}
-          permissionsTab={permissionsTab}
-          collapsed={sidebarCollapsed}
-          onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
-          accountName={accountName}
-          accountEmail={accountEmail}
-          avatarUrl={me?.manager.avatarUrl ?? null}
-          onOpenAccount={() => setSettingsOpen(true)}
-        />
+      <ManagerSidebar
+        primary={primary}
+        holaPage={holaPage}
+        permissionsTab={permissionsTab}
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+        accountName={accountName}
+        accountEmail={accountEmail}
+        avatarUrl={me?.manager.avatarUrl ?? null}
+        onOpenAccount={() => setSettingsOpen(true)}
+      />
+      <Layout className={styles.right}>
+        <Header className={styles.topbar}>
+          {primaryMenu}
+          <div className={styles.topbarRight}>{statusBadge}</div>
+        </Header>
         <Content className={styles.main}>
           <div className={styles.content}>
             <div className={styles.pageHead}>
-              <h1 className={styles.pageTitle}>{meta.title}</h1>
+              <div className={styles.pageTitleRow}>
+                <span className={styles.pageTitleIcon} aria-hidden="true">
+                  {pageIcon}
+                </span>
+                <h1 className={styles.pageTitle}>{meta.title}</h1>
+              </div>
               <p className={styles.pageSubtitle}>{meta.subtitle}</p>
             </div>
             {content}

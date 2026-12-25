@@ -7,8 +7,14 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Flex, Input, Select, Space, Table, Tag } from 'antd'
+import {
+  EyeOutlined,
+  FileTextOutlined,
+  MessageOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+} from '@ant-design/icons'
+import { Alert, Button, Input, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -19,6 +25,7 @@ import { describe } from '@widget/lib/describe-error'
 import { formatDate } from '@widget/lib/format-date'
 import { SessionDetailDialog } from '@pages/hola/sessions/SessionDetailDialog'
 import { SessionPreviewDialog } from '@pages/hola/sessions/SessionPreviewDialog'
+import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/hola/hola.module.css'
 
 const PAGE_SIZE = 20
@@ -124,63 +131,83 @@ export function SessionLogs(props: { token: string }): ReactElement {
 
   const columns: TableProps<AdminSessionItem>['columns'] = [
     {
-      title: '会话',
+      title: columnTitle('会话'),
       key: 'session',
+      width: 240,
       render: (_, session) => (
         <div>
-          <div>{session.title}</div>
-          <div className={styles.mono}>{session.id}</div>
+          <div className={styles.cellNowrap} title={session.title}>
+            {session.title}
+          </div>
+          <div className={styles.mono} title={session.id}>
+            {session.id}
+          </div>
         </div>
       ),
     },
     {
-      title: '用户',
+      title: columnTitle('用户'),
       key: 'owner',
+      width: 180,
       render: (_, session) => (
         <div>
           <div>{session.ownerName}</div>
-          <div className={styles.mono}>{session.ownerEmail}</div>
+          <div className={styles.mono} title={session.ownerEmail}>
+            {session.ownerEmail}
+          </div>
         </div>
       ),
     },
     {
-      title: '运营商',
+      title: columnTitle('运营商'),
       dataIndex: 'operatorName',
       key: 'operatorName',
+      width: 80,
       render: (value: string | null) => value ?? '未归属',
     },
     {
-      title: '状态',
+      title: columnTitle('状态'),
       dataIndex: 'status',
       key: 'status',
+      width: 90,
       render: (value: AdminSessionItem['status']) => (
         <Tag color={value === 'active' ? 'success' : 'default'}>
           {value === 'active' ? '进行中' : '已归档'}
         </Tag>
       ),
     },
-    { title: '消息数', dataIndex: 'messageCount', key: 'messageCount', align: 'right' },
     {
-      title: '模型',
+      title: columnTitle('消息数'),
+      dataIndex: 'messageCount',
+      key: 'messageCount',
+      width: 70,
+      align: 'right',
+    },
+    {
+      title: columnTitle('模型'),
       dataIndex: 'model',
       key: 'model',
+      width: 140,
       render: (value: string | null) => <span className={styles.mono}>{value ?? '—'}</span>,
     },
     {
-      title: '更新时间',
+      title: columnTitle('更新时间'),
       dataIndex: 'updatedAt',
       key: 'updatedAt',
+      width: 140,
       render: (value: string) => <span className={styles.time}>{formatDate(value)}</span>,
     },
     {
-      title: '操作',
+      title: columnTitle('操作'),
       key: 'actions',
+      width: 120,
       align: 'right',
       render: (_, session) => (
         <Space size={0}>
           <Button
             type="link"
             size="small"
+            icon={<EyeOutlined aria-hidden="true" />}
             data-testid="session-log-detail"
             onClick={() => setDetailId(session.id)}
           >
@@ -189,6 +216,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
           <Button
             type="link"
             size="small"
+            icon={<MessageOutlined aria-hidden="true" />}
             data-testid="session-log-preview"
             onClick={() => setPreviewId(session.id)}
           >
@@ -200,71 +228,82 @@ export function SessionLogs(props: { token: string }): ReactElement {
   ]
 
   return (
-    <Card>
-      <Flex vertical gap={16}>
-        <Flex wrap gap={8} align="center">
-          <div data-testid="session-search-field">
-            <Select<SessionSearchField>
-              value={searchField}
-              style={{ width: 150 }}
-              onChange={(value) => updateQuery({ searchField: value, page: undefined })}
-              options={SEARCH_FIELDS}
+    <div className={styles.page}>
+      <PageToolbar
+        filters={
+          <>
+            <div data-testid="session-search-field">
+              <Select<SessionSearchField>
+                value={searchField}
+                style={{ width: 150 }}
+                onChange={(value) => updateQuery({ searchField: value, page: undefined })}
+                options={SEARCH_FIELDS}
+              />
+            </div>
+            <Input
+              id="session-log-search"
+              allowClear
+              prefix={<SearchOutlined aria-hidden="true" />}
+              style={{ width: 260 }}
+              placeholder="输入关键词搜索"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
             />
-          </div>
-          <Input
-            id="session-log-search"
-            allowClear
-            prefix={<SearchOutlined />}
-            style={{ width: 260 }}
-            placeholder="输入关键词搜索"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-          <Select
-            value={status}
-            style={{ width: 150 }}
-            onChange={(value) => updateQuery({ status: value, page: undefined })}
-            options={STATUS_OPTIONS}
-          />
-          <div data-testid="session-operator-filter">
             <Select
-              value={operatorId}
-              style={{ width: 200 }}
-              onChange={(value) =>
-                updateQuery({
-                  operatorId: value === ALL ? undefined : String(value),
-                  page: undefined,
-                })
-              }
-              options={[
-                { value: ALL, label: '全部运营商' },
-                ...operators.map((operator) => ({
-                  value: operator.id,
-                  label: operator.name,
-                })),
-              ]}
+              value={status}
+              style={{ width: 150 }}
+              onChange={(value) => updateQuery({ status: value, page: undefined })}
+              options={STATUS_OPTIONS}
             />
-          </div>
+            <div data-testid="session-operator-filter">
+              <Select
+                value={operatorId}
+                style={{ width: 200 }}
+                onChange={(value) =>
+                  updateQuery({
+                    operatorId: value === ALL ? undefined : String(value),
+                    page: undefined,
+                  })
+                }
+                options={[
+                  { value: ALL, label: '全部运营商' },
+                  ...operators.map((operator) => ({
+                    value: operator.id,
+                    label: operator.name,
+                  })),
+                ]}
+              />
+            </div>
+          </>
+        }
+        actions={
           <Button
-            icon={<ReloadOutlined />}
+            type="primary"
+            icon={<ReloadOutlined aria-hidden="true" />}
             loading={busy}
             onClick={() => setReloadKey((value) => value + 1)}
           >
-            刷新
+            刷新列表
           </Button>
-        </Flex>
+        }
+      />
 
-        {error !== null && (
-          <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
-        )}
+      {error !== null && (
+        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+      )}
 
+      <SectionCard
+        icon={<FileTextOutlined aria-hidden="true" />}
+        title="会话记录"
+        meta={`共 ${total} 条`}
+      >
         <Table<AdminSessionItem>
           rowKey="id"
           size="medium"
           loading={busy}
           columns={columns}
           dataSource={sessions}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 1060 }}
           onRow={() =>
             ({ 'data-testid': 'manager-session-row' }) as React.HTMLAttributes<HTMLElement>
           }
@@ -278,7 +317,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
             onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
           }}
         />
-      </Flex>
+      </SectionCard>
 
       <SessionDetailDialog
         token={props.token}
@@ -294,6 +333,6 @@ export function SessionLogs(props: { token: string }): ReactElement {
           if (!open) setPreviewId(null)
         }}
       />
-    </Card>
+    </div>
   )
 }

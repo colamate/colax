@@ -1,164 +1,292 @@
 /**
  * @name settingsPanel.tsx
- * @description Ant Design Drawer 设置面板：主题、字号、密度、强调色与账户操作。
+ * @description Ant Design 设置抽屉：主题选项与主题编辑器（Ant Design seed token）。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { LogoutOutlined, ReloadOutlined, UserOutlined } from '@ant-design/icons'
-import { Avatar, Button, Divider, Drawer, Segmented, Space, Typography } from 'antd'
-import type { ReactElement } from 'react'
-
 import {
-  DENSITY_LABELS,
-  FONT_SIZE_LABELS,
-  MODE_LABELS,
-  PRESET_COLORS,
-  type Density,
-  type FontScale,
-  type ThemeMode,
-  type ThemeSettings,
-} from '@common/config/themes'
+  ArrowLeftOutlined,
+  BgColorsOutlined,
+  CheckOutlined,
+  CopyOutlined,
+  LogoutOutlined,
+  RightOutlined,
+  UndoOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
+import {
+  App as AntdApp,
+  Avatar,
+  Button,
+  ColorPicker,
+  Divider,
+  Drawer,
+  Flex,
+  InputNumber,
+  Switch,
+  Typography,
+} from 'antd'
+import { useState, type ReactElement } from 'react'
+
+import type { ThemeSettings, ThemeTokens } from '@common/config/themes'
 import styles from '@widget/module/settingsPanel/settingsPanel.module.css'
 
-/** Ant Design Drawer 设置面板：主题、字号、密度、强调色与账户操作。 */
+type View = 'menu' | 'theme'
+
+/**
+ * 设置抽屉：提供「主题」入口并进入 Ant Design 主题编辑器；账户区保留退出登录。
+ *
+ * @param props.open 是否打开
+ * @param props.settings 当前主题配置
+ * @param props.onChange 主题变更回调（实时生效）
+ * @param props.onReset 恢复默认主题回调
+ * @param props.onClose 关闭抽屉
+ * @param props.onSignOut 退出登录
+ * @returns 设置抽屉
+ */
 export function SettingsPanel(props: {
   open: boolean
   settings: ThemeSettings
   accountName: string
   accountEmail: string
   apiBase: string
-  busy?: boolean
-  mobile?: boolean
   onClose: () => void
   onChange: (settings: ThemeSettings) => void
   onReset: () => void
   onSignOut: () => void
+  busy?: boolean
+  mobile?: boolean
 }): ReactElement {
-  const update = (patch: Partial<ThemeSettings>): void => {
-    props.onChange({ ...props.settings, ...patch })
+  const { message: messageApi } = AntdApp.useApp()
+  const [view, setView] = useState<View>('menu')
+  const { token } = props.settings
+
+  const update = (patch: Partial<ThemeTokens>): void => {
+    props.onChange({ token: { ...token, ...patch } })
   }
+
+  const close = (): void => {
+    setView('menu')
+    props.onClose()
+  }
+
+  const copyConfig = (): void => {
+    void navigator.clipboard.writeText(JSON.stringify(props.settings, null, 2)).then(
+      () => messageApi.success('主题配置已复制'),
+      () => messageApi.error('复制失败'),
+    )
+  }
+
+  const editor = (
+    <div className={styles.page}>
+      <div className={styles.group}>
+        <Typography.Text strong>品牌色</Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldKey}>
+          colorPrimary
+        </Typography.Text>
+        <ColorPicker
+          data-testid="theme-color-primary"
+          value={token.colorPrimary}
+          format="hex"
+          showText
+          onChangeComplete={(color) => update({ colorPrimary: color.toHexString() })}
+        />
+      </div>
+
+      <div className={styles.group}>
+        <Typography.Text strong>信息色</Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldKey}>
+          colorInfo
+        </Typography.Text>
+        <ColorPicker
+          data-testid="theme-color-info"
+          value={token.colorInfo}
+          format="hex"
+          showText
+          onChangeComplete={(color) => update({ colorInfo: color.toHexString() })}
+        />
+      </div>
+
+      <Divider />
+
+      <Typography.Title level={5} className={styles.sectionTitle}>
+        尺寸
+      </Typography.Title>
+
+      <div className={styles.group}>
+        <Typography.Text strong>字号</Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldKey}>
+          fontSize
+        </Typography.Text>
+        <InputNumber
+          data-testid="theme-font-size"
+          min={10}
+          max={24}
+          value={token.fontSize}
+          onChange={(value) => update({ fontSize: value ?? 13 })}
+        />
+      </div>
+
+      <div className={styles.group}>
+        <Typography.Text strong>尺寸步长</Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldKey}>
+          sizeStep
+        </Typography.Text>
+        <InputNumber
+          data-testid="theme-size-step"
+          min={0}
+          max={8}
+          value={token.sizeStep}
+          onChange={(value) => update({ sizeStep: value ?? 4 })}
+        />
+      </div>
+
+      <div className={styles.group}>
+        <Typography.Text strong>尺寸变化单位</Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldKey}>
+          sizeUnit
+        </Typography.Text>
+        <InputNumber
+          data-testid="theme-size-unit"
+          min={1}
+          max={6}
+          value={token.sizeUnit}
+          onChange={(value) => update({ sizeUnit: value ?? 2 })}
+        />
+      </div>
+
+      <Divider />
+
+      <Typography.Title level={5} className={styles.sectionTitle}>
+        风格
+      </Typography.Title>
+
+      <div className={styles.group}>
+        <Typography.Text strong>圆角</Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldKey}>
+          borderRadius
+        </Typography.Text>
+        <InputNumber
+          data-testid="theme-border-radius"
+          min={0}
+          max={24}
+          value={token.borderRadius}
+          onChange={(value) => update({ borderRadius: value ?? 4 })}
+        />
+      </div>
+
+      <div className={styles.row}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>线框化</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            wireframe
+          </Typography.Text>
+        </div>
+        <Switch
+          data-testid="theme-wireframe"
+          checked={token.wireframe}
+          onChange={(checked) => update({ wireframe: checked })}
+        />
+      </div>
+
+      <Divider />
+
+      <Flex align="center" justify="space-between" gap={8}>
+        <Typography.Text strong>主题配置</Typography.Text>
+        <Button size="small" icon={<CopyOutlined aria-hidden="true" />} onClick={copyConfig}>
+          复制
+        </Button>
+      </Flex>
+      <pre className={styles.json} data-testid="theme-json">
+        {JSON.stringify(props.settings, null, 2)}
+      </pre>
+    </div>
+  )
+
+  const menu = (
+    <div className={styles.page}>
+      <Button
+        type="text"
+        block
+        className={styles.option}
+        data-testid="settings-theme-option"
+        icon={<BgColorsOutlined aria-hidden="true" />}
+        onClick={() => setView('theme')}
+      >
+        <span className={styles.optionText}>
+          <span className={styles.optionTitle}>主题</span>
+          <span className={styles.optionSubtitle}>品牌色、字号、尺寸、圆角与线框风格</span>
+        </span>
+        <RightOutlined aria-hidden="true" className={styles.optionArrow} />
+      </Button>
+
+      <Divider />
+
+      <div className={styles.accountRow}>
+        <Avatar size={40} icon={<UserOutlined aria-hidden="true" />} />
+        <div className={styles.accountText}>
+          <Typography.Text strong>{props.accountName}</Typography.Text>
+          <Typography.Text type="secondary" className={styles.accountEmail}>
+            {props.accountEmail}
+          </Typography.Text>
+        </div>
+      </div>
+      <Button
+        danger
+        block
+        icon={<LogoutOutlined aria-hidden="true" />}
+        disabled={props.busy}
+        onClick={props.onSignOut}
+      >
+        退出登录
+      </Button>
+    </div>
+  )
 
   return (
     <Drawer
       open={props.open}
-      onClose={props.onClose}
-      title="设置"
+      onClose={close}
+      title={view === 'theme' ? '主题设置' : '设置'}
       placement={props.mobile === true ? 'bottom' : 'right'}
       size={props.mobile === true ? '60%' : 380}
+      extra={
+        view === 'theme' ? (
+          <Button
+            type="text"
+            icon={<ArrowLeftOutlined aria-hidden="true" />}
+            aria-label="返回设置"
+            data-testid="theme-back"
+            onClick={() => setView('menu')}
+          />
+        ) : undefined
+      }
       footer={
         <div className={styles.footer}>
           <Typography.Text type="secondary" className={styles.apiBase}>
             API {props.apiBase}
           </Typography.Text>
-          <Button icon={<ReloadOutlined />} onClick={props.onReset}>
-            恢复默认
-          </Button>
+          {view === 'theme' ? (
+            <Flex gap={8}>
+              <Button
+                icon={<UndoOutlined aria-hidden="true" />}
+                data-testid="theme-reset"
+                onClick={props.onReset}
+              >
+                恢复默认
+              </Button>
+              <Button type="primary" icon={<CheckOutlined aria-hidden="true" />} onClick={close}>
+                完成
+              </Button>
+            </Flex>
+          ) : undefined}
         </div>
       }
     >
-      <div className={styles.page}>
-        <section className={styles.section}>
-          <Typography.Title level={5} className={styles.sectionTitle}>
-            主题
-          </Typography.Title>
-
-          <div className={styles.group}>
-            <Typography.Text type="secondary">外观</Typography.Text>
-            <Segmented<ThemeMode>
-              value={props.settings.mode}
-              onChange={(mode) => update({ mode })}
-              options={(['light', 'dark', 'system'] as const).map((value) => ({
-                value,
-                label: MODE_LABELS[value],
-              }))}
-            />
-          </div>
-
-          <div className={styles.group}>
-            <Typography.Text type="secondary">字体大小</Typography.Text>
-            <Segmented<FontScale>
-              value={props.settings.fontScale}
-              onChange={(fontScale) => update({ fontScale })}
-              options={(['small', 'standard', 'large'] as const).map((value) => ({
-                value,
-                label: FONT_SIZE_LABELS[value],
-              }))}
-            />
-          </div>
-
-          <div className={styles.group}>
-            <Typography.Text type="secondary">布局</Typography.Text>
-            <Segmented<Density>
-              value={props.settings.density}
-              onChange={(density) => update({ density })}
-              options={(['compact', 'standard', 'relaxed'] as const).map((value) => ({
-                value,
-                label: DENSITY_LABELS[value],
-              }))}
-            />
-            <Typography.Text type="secondary" className={styles.hint}>
-              紧凑适合数据密集，宽松适合演示与大屏。
-            </Typography.Text>
-          </div>
-
-          <div className={styles.group}>
-            <Typography.Text type="secondary">强调色</Typography.Text>
-            <Space wrap size={8}>
-              {PRESET_COLORS.map((color) => {
-                const selected = props.settings.primaryColor.toLowerCase() === color.toLowerCase()
-                return (
-                  <Button
-                    key={color}
-                    shape="circle"
-                    size="small"
-                    aria-label={`强调色 ${color}`}
-                    aria-pressed={selected}
-                    style={{
-                      width: 28,
-                      height: 28,
-                      background: color,
-                      borderColor: selected ? 'var(--c-fg)' : color,
-                      boxShadow: selected
-                        ? `0 0 0 2px var(--c-surface), 0 0 0 4px ${color}`
-                        : undefined,
-                    }}
-                    onClick={() => update({ primaryColor: color })}
-                  />
-                )
-              })}
-            </Space>
-          </div>
-        </section>
-
-        <Divider />
-
-        <section className={styles.section}>
-          <Typography.Title level={5} className={styles.sectionTitle}>
-            账户
-          </Typography.Title>
-          <div className={styles.accountRow}>
-            <Avatar size={40} icon={<UserOutlined />} />
-            <div className={styles.accountText}>
-              <Typography.Text strong>{props.accountName}</Typography.Text>
-              <Typography.Text type="secondary" className={styles.accountEmail}>
-                {props.accountEmail}
-              </Typography.Text>
-            </div>
-          </div>
-          <Button
-            danger
-            block
-            icon={<LogoutOutlined />}
-            disabled={props.busy}
-            onClick={props.onSignOut}
-          >
-            退出登录
-          </Button>
-        </section>
-      </div>
+      {view === 'theme' ? editor : menu}
     </Drawer>
   )
 }

@@ -11,10 +11,18 @@
   display: flex;
   height: 100dvh;
   min-height: 0;
-  flex-direction: column;
   overflow: hidden;
   background: var(--c-bg);
   color: var(--c-fg);
+}
+
+.right {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .topbar {
@@ -32,12 +40,6 @@
   backdrop-filter: blur(20px);
 }
 
-.brandWrap {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-}
-
 .primaryMenu {
   flex: 1;
   min-width: 0;
@@ -49,12 +51,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--sp-3);
-}
-
-.body {
-  min-height: 0;
-  flex: 1;
-  overflow: hidden;
 }
 
 .main {
@@ -75,7 +71,31 @@
 }
 
 .pageHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
   margin-bottom: var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+  padding-bottom: var(--sp-4);
+}
+
+.pageTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.pageTitleIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctrl-h);
+  height: var(--ctrl-h);
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-none);
+  color: var(--c-accent);
 }
 
 .pageTitle {

@@ -7,6 +7,12 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
 .searchInput {
   width: 260px;
 }
@@ -16,12 +22,19 @@
 }
 
 .email {
+  display: block;
+  overflow: hidden;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .time {
+  display: block;
+  overflow: hidden;
   white-space: nowrap;
   font-size: var(--fs-xs);
   color: var(--c-fg-2);
+  text-overflow: ellipsis;
 }

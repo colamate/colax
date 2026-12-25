@@ -7,14 +7,16 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { Card, Tabs } from 'antd'
+import { Tabs } from 'antd'
 import type { TabsProps } from 'antd'
 import type { ReactElement } from 'react'
 
 import { PERMISSIONS_TABS, type PermissionsTab } from '@common/config/routes'
+import { PERMISSIONS_ICONS } from '@widget/module/nav-icons/navIcons'
 import { Audit } from '@pages/audit/audit'
 import { ManagersPanel } from '@pages/permissions/components/ManagersPanel'
 import { RolesPanel } from '@pages/permissions/components/RolesPanel'
+import styles from '@pages/permissions/permissions.module.css'
 
 /**
  * 权限管理页：角色与权限、管理员账号、审计日志三个页签。
@@ -31,7 +33,12 @@ export function Permissions(props: {
 }): ReactElement {
   const items: TabsProps['items'] = PERMISSIONS_TABS.map((tab) => ({
     key: tab.value,
-    label: tab.label,
+    label: (
+      <span className={styles.tabLabel}>
+        {PERMISSIONS_ICONS[tab.value]}
+        {tab.label}
+      </span>
+    ),
     children:
       tab.value === 'roles' ? (
         <RolesPanel token={props.token} />
@@ -43,12 +50,12 @@ export function Permissions(props: {
   }))
 
   return (
-    <Card>
-      <Tabs
-        activeKey={props.tab}
-        onChange={(key) => props.onTabChange(key as PermissionsTab)}
-        items={items}
-      />
-    </Card>
+    <Tabs
+      className={styles.tabs}
+      tabBarStyle={{ marginBottom: 'var(--sp-5)' }}
+      activeKey={props.tab}
+      onChange={(key) => props.onTabChange(key as PermissionsTab)}
+      items={items}
+    />
   )
 }

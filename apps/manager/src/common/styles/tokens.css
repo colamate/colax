@@ -8,8 +8,8 @@
  */
 
 /**
- * 设计令牌：管理端唯一的颜色、圆角、间距、字号来源。
- * 明暗 / 字号 / 密度三个维度分别由 <html data-manager-*> 驱动，强调色由偏好写入 --c-accent。
+ * 设计令牌：管理端布局层唯一的颜色、圆角、间距、字号来源。
+ * 主题编辑器仅覆盖品牌强调色令牌，其余组件样式使用 Ant Design 默认样式。
  */
 
 :root {
@@ -126,110 +126,4 @@
   --z-tip: 100;
 
   color-scheme: light;
-}
-
-[data-manager-theme='dark'] {
-  --c-bg: #000000;
-  --c-surface: #1c1c1e;
-  --c-surface-2: #232325;
-  --c-sunken: #2c2c2e;
-  --c-control-selected: #3a3a3c;
-  --c-elevated: #2c2c2e;
-
-  --c-fg: #f5f5f7;
-  --c-fg-2: #a1a1a6;
-  --c-fg-3: #8e8e93;
-
-  --c-border: rgba(255, 255, 255, 0.12);
-  --c-border-strong: rgba(255, 255, 255, 0.18);
-  --c-hover: rgba(255, 255, 255, 0.06);
-  --c-active: rgba(255, 255, 255, 0.1);
-
-  --c-accent-soft: rgba(10, 132, 255, 0.18);
-  --c-danger: #ff453a;
-  --c-danger-soft: rgba(255, 69, 58, 0.16);
-  --c-success: #30d158;
-  --c-success-soft: rgba(48, 209, 88, 0.16);
-  --c-warn: #ffd60a;
-  --c-overlay: rgba(0, 0, 0, 0.6);
-
-  --c-popover: #1c1c1e;
-  --c-tooltip-bg: #f5f5f7;
-  --c-tooltip-fg: #1c1c1e;
-  --c-switch-off: #52525b;
-
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
-
-  color-scheme: dark;
-}
-
-/* 字号：小 / 标准 / 大，只改文字不改留白。 */
-[data-manager-font='small'] {
-  --fs-xs: 10px;
-  --fs-sm: 11px;
-  --fs-md: 11px;
-  --fs-base: 12px;
-  --fs-title: 15px;
-  --fs-lg: 15px;
-  --fs-xl: 18px;
-  --fs-2xl: 22px;
-}
-
-[data-manager-font='standard'] {
-  --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-md: 12px;
-  --fs-base: 13px;
-  --fs-title: 16px;
-  --fs-lg: 16px;
-  --fs-xl: 20px;
-  --fs-2xl: 24px;
-}
-
-[data-manager-font='large'] {
-  --fs-xs: 12px;
-  --fs-sm: 14px;
-  --fs-md: 14px;
-  --fs-base: 15px;
-  --fs-title: 18px;
-  --fs-lg: 18px;
-  --fs-xl: 23px;
-  --fs-2xl: 28px;
-}
-
-/* 密度：紧凑 / 标准 / 宽松。 */
-[data-manager-density='compact'] {
-  --sp-0: 2px;
-  --sp-1: 3px;
-  --sp-1-5: 5px;
-  --sp-2: 6px;
-  --sp-3: 10px;
-  --sp-4: 13px;
-  --sp-5: 16px;
-  --sp-6: 20px;
-  --sp-8: 26px;
-  --sp-10: 32px;
-  --row-h: 38px;
-  --ctrl-h: 32px;
-  --ctrl-h-sm: 28px;
-  --icon-btn: 28px;
-}
-
-[data-manager-density='relaxed'] {
-  --sp-0: 2px;
-  --sp-1: 5px;
-  --sp-1-5: 8px;
-  --sp-2: 10px;
-  --sp-3: 15px;
-  --sp-4: 20px;
-  --sp-5: 26px;
-  --sp-6: 30px;
-  --sp-8: 40px;
-  --sp-10: 48px;
-  --row-h: 52px;
-  --ctrl-h: 40px;
-  --ctrl-h-sm: 36px;
-  --icon-btn: 36px;
 }

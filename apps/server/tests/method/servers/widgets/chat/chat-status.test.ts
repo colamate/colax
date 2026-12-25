@@ -43,6 +43,27 @@ describe('会话运行时状态', () => {
     ).toEqual({ runtimeState: 'error', lastError: '模型不可用' })
   })
 
+  it('空闲超时是可继续的暂停态，不把会话标成红色异常', () => {
+    expect(
+      runtimeInfoFromLatest(
+        {
+          type: 'chat/error',
+          payload: {
+            code: 'CHAT_TIMEOUT',
+            message: '本轮已暂停：暂时没有新的进展，当前进度已保留。点击「继续」即可接着完成。',
+          },
+        },
+        null,
+      ),
+    ).toEqual({ runtimeState: 'idle', lastError: null })
+    expect(
+      runtimeInfoFromLatest(
+        { type: 'chat/error', payload: { message: '模型响应超时，请稍后重试' } },
+        null,
+      ),
+    ).toEqual({ runtimeState: 'idle', lastError: null })
+  })
+
   it('正常结束或停止回到空闲', () => {
     expect(runtimeInfoFromLatest({ type: 'chat/assistant', payload: {} }, null)).toEqual({
       runtimeState: 'idle',

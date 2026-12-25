@@ -38,6 +38,7 @@ for (const plugin of [
   '@colax/hola-brand',
   '@colax/hola-account',
   '@colax/hola-host',
+  '@colax/hola-webcli',
   '@colax/session-persistence-mysql',
   '@colax/session-persistence-sqlite',
 ]) {
@@ -96,6 +97,7 @@ for (const name of [
   'hola-brand',
   'hola-account',
   'hola-host',
+  'hola-webcli',
   'session-persistence-mysql',
   'session-persistence-sqlite',
 ]) {
@@ -104,5 +106,14 @@ for (const name of [
   })
 }
 mkdirSync(resolve(runtimeDir, '.dsh/workspaces'), { recursive: true })
+
+// 6. 复制 WebCli_PRO（Chrome 扩展 + 本地 daemon + CLI），供设置页安装与本地桥接使用。
+cpSync(
+  resolve(repoRoot, 'packages/chrome-plugin/webcli'),
+  resolve(runtimeDir, 'chrome-plugin/webcli'),
+  {
+    recursive: true,
+  },
+)
 
 console.log(`[desktop-runtime] ready: ${runtimeDir}`)

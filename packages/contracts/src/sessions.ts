@@ -105,6 +105,8 @@ export interface ChatMessage {
   readonly role: 'user' | 'assistant' | 'reasoning' | 'tool' | 'stopped' | 'error' | 'notice'
   readonly text: string
   readonly createdAt: string
+  /** 失败事件的稳定错误码（如 CHAT_TIMEOUT），用于界面给出针对性操作。 */
+  readonly code?: string
   readonly tool?: ChatTool
   readonly model?: string | null
   readonly usage?: ChatUsage

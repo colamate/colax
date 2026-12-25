@@ -1,0 +1,25 @@
+WebCli_PRO — NOTICE
+
+本项目的部分内容来自对本地已安装组件的复用与参考，特此说明：
+
+1. Chrome 扩展 `extension/`
+   - 复刻自本机已安装的 WebCLI Chrome 扩展 v1.0.20（Manifest V3）。
+   - 为适配 WebCli_PRO，仅修改了 `manifest.json` 中的名称/描述/标题与 `popup.html` 的品牌文案；
+     端口（19825）、WebSocket `/ext` 协议与 `dist/background.js` 实现保持不变。
+   - 原扩展的著作权归其原作者所有；如对外公开发布或再分发，请先确认上游授权与许可条款。
+
+2. 浏览器桥接协议与 CLI 架构
+   - 参考了 `@jd/webcli` 的 daemon HTTP `/command`、`/ping`、`/status` 以及 WebSocket `/ext` 消息约定，
+     以便与现有兼容扩展协同工作。本项目为独立实现，不依赖也不包含 `@jd/webcli` 的代码包。
+
+3. 小红书适配器
+   - `adapters/xiaohongshu/search.js` 的 DOM 选择器、滚动加载思路、风险确认与限速机制参考了上游 WebCLI
+     `clis/xiaohongshu/search.js`，并按 WebCli_PRO 的 Page API 与注册契约重写。
+   - `adapters/xiaohongshu/note.js` 为基于公开页面 DOM 的独立实现。
+
+4. 百度、腾讯文档适配器与通用 browser 能力
+   - 本项目中 `adapters/baidu/*`、`adapters/qqdocs/*` 以及 `src/` 下的通用实现为本项目原创实现。
+
+5. 许可
+   - 本项目 `package.json` 声明为 Apache-2.0；如与上述上游组件的许可存在冲突，以各上游组件的原始许可为准。
+   - 使用本项目访问任何第三方网站，均需遵守该网站的服务条款与适用法律法规。

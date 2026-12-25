@@ -7,6 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { CloseOutlined } from '@ant-design/icons'
 import { Alert, Button, Descriptions, Modal, Tag } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -58,7 +59,15 @@ export function SessionDetailDialog(props: {
       width={760}
       loading={loading && detail === null}
       onCancel={() => props.onOpenChange(false)}
-      footer={<Button onClick={() => props.onOpenChange(false)}>关闭</Button>}
+      footer={
+        <Button
+          icon={<CloseOutlined aria-hidden="true" />}
+          onClick={() => props.onOpenChange(false)}
+        >
+          关闭
+        </Button>
+      }
+      cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
     >
       <div data-testid="manager-session-detail">
         {error !== null && <Alert type="error" showIcon title={error} />}

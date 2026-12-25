@@ -7,14 +7,22 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  CheckCircleOutlined,
+  CloseOutlined,
+  EyeOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+  SaveOutlined,
+  SearchOutlined,
+  StopOutlined,
+  UserSwitchOutlined,
+} from '@ant-design/icons'
 import {
   Alert,
   App as AntdApp,
   Button,
-  Card,
   Checkbox,
-  Flex,
   Input,
   Modal,
   Select,
@@ -34,6 +42,7 @@ import type { UserItem } from '@widget/api/interface/users'
 import { describe } from '@widget/lib/describe-error'
 import { formatDate } from '@widget/lib/format-date'
 import { UserDetailDialog } from '@pages/users/UserDetailDialog'
+import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/users/users.module.css'
 
 const PAGE_SIZE = 20
@@ -154,16 +163,22 @@ export function Users(props: { token: string }): ReactElement {
 
   const columns: TableProps<UserItem>['columns'] = [
     {
-      title: '邮箱',
+      title: columnTitle('邮箱'),
       dataIndex: 'email',
       key: 'email',
-      render: (value: string) => <span className={styles.email}>{value}</span>,
+      width: 200,
+      render: (value: string) => (
+        <span className={styles.email} title={value}>
+          {value}
+        </span>
+      ),
     },
-    { title: '名称', dataIndex: 'displayName', key: 'displayName' },
+    { title: columnTitle('名称'), dataIndex: 'displayName', key: 'displayName', width: 140 },
     {
-      title: '状态',
+      title: columnTitle('状态'),
       dataIndex: 'status',
       key: 'status',
+      width: 80,
       render: (value: UserItem['status']) => (
         <Tag color={value === 'active' ? 'success' : 'error'}>
           {value === 'active' ? '正常' : '黑名单'}
@@ -171,15 +186,17 @@ export function Users(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '运营商',
+      title: columnTitle('运营商'),
       dataIndex: 'operatorName',
       key: 'operatorName',
+      width: 90,
       render: (value: string | null) => value ?? '未归属',
     },
     {
-      title: '角色',
+      title: columnTitle('角色'),
       dataIndex: 'roles',
       key: 'roles',
+      width: 90,
       render: (value: string[]) =>
         value.length === 0 ? (
           <Typography.Text type="secondary">无</Typography.Text>
@@ -192,26 +209,45 @@ export function Users(props: { token: string }): ReactElement {
         ),
     },
     {
-      title: '注册时间',
+      title: columnTitle('注册时间'),
       dataIndex: 'createdAt',
       key: 'createdAt',
+      width: 140,
       render: (value: string) => <span className={styles.time}>{formatDate(value)}</span>,
     },
     {
-      title: '操作',
+      title: columnTitle('操作'),
       key: 'actions',
+      width: 280,
       align: 'right',
       render: (_, user) => (
         <Space size={0}>
-          <Button type="link" size="small" onClick={() => setDetailId(user.id)}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EyeOutlined aria-hidden="true" />}
+            onClick={() => setDetailId(user.id)}
+          >
             详情
           </Button>
-          <Button type="link" size="small" onClick={() => openRoles(user)}>
+          <Button
+            type="link"
+            size="small"
+            icon={<SafetyCertificateOutlined aria-hidden="true" />}
+            onClick={() => openRoles(user)}
+          >
             角色
           </Button>
           <Button
             type="link"
             size="small"
+            icon={
+              user.status === 'active' ? (
+                <StopOutlined aria-hidden="true" />
+              ) : (
+                <CheckCircleOutlined aria-hidden="true" />
+              )
+            }
             danger={user.status === 'active'}
             onClick={() => void toggleStatus(user)}
           >
@@ -223,62 +259,77 @@ export function Users(props: { token: string }): ReactElement {
   ]
 
   return (
-    <Card>
-      <Flex vertical gap={16}>
-        <Flex wrap gap={8} align="center">
-          <Input
-            id="users-search"
-            name="users-search"
-            allowClear
-            prefix={<SearchOutlined />}
-            className={styles.searchInput}
-            placeholder="搜索邮箱或名称"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-          />
-          <Select<'active' | 'disabled' | 'all'>
-            value={status}
-            className={styles.statusSelect}
-            onChange={(value) => updateQuery({ status: value, page: undefined })}
-            options={[
-              { value: 'all', label: '全部状态' },
-              { value: 'active', label: '正常' },
-              { value: 'disabled', label: '黑名单' },
-            ]}
-          />
-          <Select
-            value={operatorFilter}
-            className={styles.statusSelect}
-            onChange={(value) =>
-              updateQuery({
-                operatorId: value === '__all' ? undefined : String(value),
-                page: undefined,
-              })
-            }
-            options={[
-              { value: '__all', label: '全部运营商' },
-              ...operators.map((operator) => ({
-                value: operator.id,
-                label: operator.name,
-              })),
-            ]}
-          />
-          <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
-            刷新
+    <div className={styles.page}>
+      <PageToolbar
+        filters={
+          <>
+            <Input
+              id="users-search"
+              name="users-search"
+              allowClear
+              prefix={<SearchOutlined aria-hidden="true" />}
+              className={styles.searchInput}
+              placeholder="搜索邮箱或名称"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+            />
+            <Select<'active' | 'disabled' | 'all'>
+              value={status}
+              className={styles.statusSelect}
+              onChange={(value) => updateQuery({ status: value, page: undefined })}
+              options={[
+                { value: 'all', label: '全部状态' },
+                { value: 'active', label: '正常' },
+                { value: 'disabled', label: '黑名单' },
+              ]}
+            />
+            <Select
+              value={operatorFilter}
+              className={styles.statusSelect}
+              onChange={(value) =>
+                updateQuery({
+                  operatorId: value === '__all' ? undefined : String(value),
+                  page: undefined,
+                })
+              }
+              options={[
+                { value: '__all', label: '全部运营商' },
+                ...operators.map((operator) => ({
+                  value: operator.id,
+                  label: operator.name,
+                })),
+              ]}
+            />
+          </>
+        }
+        actions={
+          <Button
+            type="primary"
+            icon={<ReloadOutlined aria-hidden="true" />}
+            loading={busy}
+            onClick={refresh}
+          >
+            刷新列表
           </Button>
-        </Flex>
+        }
+      />
 
-        {error !== null && (
-          <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
-        )}
+      {error !== null && (
+        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+      )}
 
+      <SectionCard
+        icon={<UserSwitchOutlined aria-hidden="true" />}
+        title="用户列表"
+        meta={`共 ${total} 条`}
+      >
         <Table<UserItem>
           rowKey="id"
           size="medium"
           loading={busy}
           columns={columns}
           dataSource={users}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 1020 }}
           locale={{ emptyText: busy ? '加载中…' : '没有匹配的用户' }}
           pagination={{
             current: page,
@@ -289,13 +340,15 @@ export function Users(props: { token: string }): ReactElement {
             onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
           }}
         />
-      </Flex>
+      </SectionCard>
 
       <Modal
         open={editing !== null}
         title={editing === null ? '设置角色' : `设置角色 · ${editing.displayName}`}
         okText="保存"
         cancelText="取消"
+        okButtonProps={{ icon: <SaveOutlined aria-hidden="true" /> }}
+        cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
         confirmLoading={busy}
         onOk={() => void saveRoles()}
         onCancel={() => setEditing(null)}
@@ -326,6 +379,6 @@ export function Users(props: { token: string }): ReactElement {
         }}
         onSaved={refresh}
       />
-    </Card>
+    </div>
   )
 }

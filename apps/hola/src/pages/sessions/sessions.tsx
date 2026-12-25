@@ -564,6 +564,9 @@ export function Sessions(props: {
                     onCopyText={(text) => void copyText(text)}
                     onQuoteText={(text) => chat.setDraft(appendQuote(chat.draft, text))}
                     onRegenerate={() => void chat.regenerate()}
+                    onContinue={() =>
+                      void chat.send('请继续完成刚才的任务；如果已经完成，请直接输出最终结果。')
+                    }
                     canEdit={!sessionLive}
                     editingMessage={editing}
                     onEditUser={beginEdit}

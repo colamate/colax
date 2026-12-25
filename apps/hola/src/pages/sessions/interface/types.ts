@@ -55,6 +55,7 @@ export type SettingsTab =
   | 'models'
   | 'extensions'
   | 'automations'
+  | 'webcli'
   | 'programs'
   | 'about'
 

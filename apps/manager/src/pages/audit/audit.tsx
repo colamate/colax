@@ -7,8 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Flex, Input, Table, Tag } from 'antd'
+import { AuditOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
+import { Alert, Button, Input, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -16,6 +16,7 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { AuditItem } from '@widget/api/interface/audit'
 import { formatDate } from '@widget/lib/format-date'
+import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/audit/audit.module.css'
 
 const PAGE_SIZE = 20
@@ -76,14 +77,16 @@ export function Audit(props: { token: string }): ReactElement {
 
   const columns: TableProps<AuditItem>['columns'] = [
     {
-      title: '时间',
+      title: columnTitle('时间'),
       dataIndex: 'createdAt',
       key: 'createdAt',
+      width: 150,
       render: (value: string) => <span className={styles.time}>{formatDate(value)}</span>,
     },
     {
-      title: '操作者',
+      title: columnTitle('操作者'),
       key: 'actor',
+      width: 160,
       render: (_, log) => (
         <div>
           <Tag>{log.actorKind}</Tag>
@@ -92,14 +95,16 @@ export function Audit(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '操作',
+      title: columnTitle('操作'),
       dataIndex: 'action',
       key: 'action',
+      width: 180,
       render: (value: string) => <span className={styles.mono}>{value}</span>,
     },
     {
-      title: '对象',
+      title: columnTitle('对象'),
       key: 'target',
+      width: 160,
       render: (_, log) => (
         <div>
           <div>{log.targetKind ?? '—'}</div>
@@ -108,55 +113,66 @@ export function Audit(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '详情',
+      title: columnTitle('详情'),
       dataIndex: 'metadata',
       key: 'metadata',
+      width: 300,
       render: (value: Record<string, unknown> | null) => (
         <code className={styles.code}>{value === null ? '—' : JSON.stringify(value)}</code>
       ),
     },
     {
-      title: 'IP',
+      title: columnTitle('IP'),
       dataIndex: 'ip',
       key: 'ip',
+      width: 120,
       render: (value: string | null) => <span className={styles.mono}>{value ?? '—'}</span>,
     },
   ]
 
   return (
-    <Card>
-      <Flex vertical gap={16}>
-        <Flex wrap gap={8} align="center">
+    <div className={styles.page}>
+      <PageToolbar
+        filters={
           <Input
             id="audit-action"
             name="audit-action"
             allowClear
-            prefix={<SearchOutlined />}
+            prefix={<SearchOutlined aria-hidden="true" />}
             className={styles.searchInput}
             placeholder="按操作筛选，例如 user.status.update"
             value={input}
             onChange={(event) => setInput(event.target.value)}
           />
+        }
+        actions={
           <Button
-            icon={<ReloadOutlined />}
+            type="primary"
+            icon={<ReloadOutlined aria-hidden="true" />}
             loading={busy}
             onClick={() => setReloadKey((value) => value + 1)}
           >
-            刷新
+            刷新日志
           </Button>
-        </Flex>
+        }
+      />
 
-        {error !== null && (
-          <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
-        )}
+      {error !== null && (
+        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+      )}
 
+      <SectionCard
+        icon={<AuditOutlined aria-hidden="true" />}
+        title="操作记录"
+        meta={`共 ${total} 条`}
+      >
         <Table<AuditItem>
           rowKey="id"
           size="medium"
           loading={busy}
           columns={columns}
           dataSource={logs}
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: 1070 }}
           locale={{ emptyText: busy ? '加载中…' : '没有匹配的审计日志' }}
           pagination={{
             current: page,
@@ -167,7 +183,7 @@ export function Audit(props: { token: string }): ReactElement {
             onChange: (next) => updateQuery({ page: next === 1 ? undefined : next }),
           }}
         />
-      </Flex>
-    </Card>
+      </SectionCard>
+    </div>
   )
 }
