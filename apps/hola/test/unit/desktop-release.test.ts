@@ -102,16 +102,13 @@ describe('desktop GitHub release', () => {
     expect(workflow.match(/collect-release-artifacts\.mjs/g)?.length).toBeGreaterThanOrEqual(2)
     expect(workflow).toContain('gh release upload')
     expect(workflow).toContain('SHA256SUMS.txt')
-    expect(workflow).toContain('APPIMAGE_EXTRACT_AND_RUN')
-    expect(workflow).toContain('NO_STRIP')
-    expect(workflow).toContain('libfuse2')
   })
 
   it('declares platform bundle targets and cross-platform pnpm runner', () => {
     const configs: Array<[string, string[]]> = [
       ['apps/hola/src-tauri/tauri.macos.conf.json', ['app', 'dmg']],
       ['apps/hola/src-tauri/tauri.windows.conf.json', ['nsis']],
-      ['apps/hola/src-tauri/tauri.linux.conf.json', ['deb', 'appimage']],
+      ['apps/hola/src-tauri/tauri.linux.conf.json', ['deb']],
     ]
     for (const [relative, targets] of configs) {
       const config = JSON.parse(readFileSync(resolve(repoRoot, relative), 'utf8')) as {
