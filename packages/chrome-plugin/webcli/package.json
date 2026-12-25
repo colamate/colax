@@ -1,0 +1,28 @@
+{
+  "name": "webcli-pro",
+  "version": "1.0.0",
+  "description": "WebCli_PRO — 通用浏览器自动化 CLI/AI 工具层（基于 Chrome 调试协议桥），内置百度搜索 / 腾讯文档 / 小红书适配器 + 通用网页操控（表单增删改查、内容读取与提取）",
+  "type": "module",
+  "bin": {
+    "wpro": "./bin/wpro.js",
+    "webcli-pro": "./bin/wpro.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "adapters/",
+    "extension/",
+    "skills/",
+    "README.md",
+    "NOTICE"
+  ],
+  "scripts": {
+    "start": "node ./bin/wpro.js",
+    "doctor": "node ./bin/wpro.js doctor",
+    "list": "node ./bin/wpro.js list"
+  },
+  "license": "MIT"
+}

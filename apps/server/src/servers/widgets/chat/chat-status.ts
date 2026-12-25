@@ -11,7 +11,7 @@ import { and, desc, inArray } from 'drizzle-orm'
 
 import { db } from '@common/database/client.js'
 import { holaSessionEvents } from '@common/database/schema.js'
-import type { ChatErrorCopy } from '@widget/chat/chat-errors.js'
+import { isTimeoutFailure, type ChatErrorCopy } from '@widget/chat/chat-errors.js'
 
 /** 会话运行时状态：空闲、正在生成、最近一次运行失败。 */
 export type SessionRuntimeState = 'idle' | 'running' | 'error'
@@ -92,6 +92,10 @@ export function runtimeInfoFromLatest(
     return { runtimeState: 'idle', lastError: null }
   }
   if (latest.type === 'chat/error') {
+    // 空闲超时属于可继续的暂停态：列表不展示红色“异常”，由轮次卡片提供“继续”入口。
+    if (isTimeoutFailure(latest.payload)) {
+      return { runtimeState: 'idle', lastError: null }
+    }
     const message = latest.payload.message
     return {
       runtimeState: 'error',

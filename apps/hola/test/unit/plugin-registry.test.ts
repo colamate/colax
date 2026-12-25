@@ -159,6 +159,7 @@ describe('会话内置插件', () => {
       'models',
       'extensions',
       'automations',
+      'webcli',
       'programs',
       'about',
     ])

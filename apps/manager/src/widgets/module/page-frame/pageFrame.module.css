@@ -1,0 +1,92 @@
+/**
+ * @name pageFrame.module.css
+ * @description 页面通用框架布局：操作栏、分区标题与内容区间距（走设计令牌）。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.filters,
+.actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.actions {
+  margin-left: auto;
+}
+
+.panel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.panelHead {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-5);
+}
+
+.titleGroup {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-none);
+  color: var(--c-accent);
+}
+
+/* antd Typography.Title 自带 margin，需归零以保持与面板内边距对齐。 */
+.sectionTitle {
+  margin: 0 !important;
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
+  white-space: nowrap;
+}
+
+.sectionMeta {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-3);
+  white-space: nowrap;
+}
+
+.panelBody {
+  min-width: 0;
+}
+
+.panelBodyPadded {
+  padding: var(--sp-5);
+}
+
+.cellNowrap {
+  white-space: nowrap;
+}

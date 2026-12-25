@@ -1,6 +1,6 @@
 {
   "name": "@colax/desktop-runtime",
-  "version": "0.63.4",
+  "version": "0.64.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -12,6 +12,7 @@
     "@colax/hola-account": "workspace:*",
     "@colax/hola-brand": "workspace:*",
     "@colax/hola-host": "workspace:*",
+    "@colax/hola-webcli": "workspace:*",
     "@colax/session-persistence-mysql": "workspace:*",
     "@colax/session-persistence-sqlite": "workspace:*",
     "@deepseek-ai/dsh": "0.2.2-rc.5",

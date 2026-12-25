@@ -115,6 +115,20 @@ describe('applyChatFrame', () => {
     })
   })
 
+  it('空闲超时错误帧不弹出红色错误横幅', () => {
+    const harness = createTargets()
+    apply(
+      {
+        type: 'error',
+        code: 'CHAT_TIMEOUT',
+        message: '本轮已暂停：暂时没有新的进展，当前进度已保留。点击「继续」即可接着完成。',
+      },
+      harness,
+    )
+    expect(harness.state().error).toBeNull()
+    expect(harness.state().streaming).toBe(false)
+  })
+
   it('error 帧写入错误并停止流式', () => {
     const harness = createTargets()
     apply({ type: 'error', message: '模型不可用' }, harness)

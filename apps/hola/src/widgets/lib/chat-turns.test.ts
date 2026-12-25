@@ -13,6 +13,7 @@ import type { ChatMessage } from '@widget/api/interface/sessions'
 import {
   buildConversation,
   categorizeTool,
+  isContinuableError,
   lastReplyId,
   reasoningPreview,
   toolDurationMs,
@@ -280,5 +281,30 @@ describe('工具分类与摘要', () => {
   it('推理预览取首个非空行', () => {
     expect(reasoningPreview(message(1, 'reasoning', '\n 第一行 \n第二行'))).toBe('第一行')
     expect(reasoningPreview(message(2, 'reasoning', '   '))).toBe('')
+  })
+})
+
+describe('isContinuableError', () => {
+  const base: ChatMessage = {
+    id: 1,
+    role: 'error',
+    text: '本轮运行失败',
+    createdAt: '2026-12-25T00:00:00.000Z',
+  }
+
+  it('CHAT_TIMEOUT 错误提供「继续」操作', () => {
+    expect(isContinuableError({ ...base, code: 'CHAT_TIMEOUT' })).toBe(true)
+  })
+
+  it('历史数据中仅带超时文案的失败也能继续', () => {
+    expect(isContinuableError({ ...base, text: '模型响应超时，请稍后重试' })).toBe(true)
+    expect(isContinuableError(null, '模型长时间无响应')).toBe(true)
+  })
+
+  it('认证/配置类失败不提供「继续」操作', () => {
+    expect(isContinuableError({ ...base, code: 'CHAT_AUTH_FAILED', text: '模型密钥无效' })).toBe(
+      false,
+    )
+    expect(isContinuableError(null, null)).toBe(false)
   })
 })

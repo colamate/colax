@@ -180,6 +180,14 @@ export const API_ROUTES = {
   harness: defineRouteGroup('/openbot/harness', {
     status: '/status',
   }),
+  webcli: defineRouteGroup('/openbot/webcli', {
+    status: '/status',
+    daemonStart: '/daemon/start',
+    daemonStop: '/daemon/stop',
+    command: '/command',
+    installInfo: '/install-info',
+    install: '/install',
+  }),
   manager: defineRouteGroup('/manager', {
     authLogin: '/auth/login',
     authRefresh: '/auth/refresh',

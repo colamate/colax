@@ -249,6 +249,12 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | PATCH  | `/openbot/resources/:id`          | 修改                                                                                                                                                                                                                    |
 | DELETE | `/openbot/resources/:id`          | 删除                                                                                                                                                                                                                    |
 | GET    | `/openbot/harness/status`         | Harness 聚合：资产计数 + 登录门探针 + 能力面；探针失败只 `degraded:true`                                                                                                                                                |
+| GET    | `/openbot/webcli/status`          | WebCli_PRO 桥接状态：`enabled/daemonRunning/extensionConnected/extensionVersion/contextId/profiles/port`；云端部署返回 `enabled:false`                                                                                  |
+| POST   | `/openbot/webcli/daemon/start`    | 启动本机 WebCli_PRO daemon（`127.0.0.1:19825`）；需本地运行时，未启用返回 503 `WEBCLI_DISABLED`                                                                                                                         |
+| POST   | `/openbot/webcli/daemon/stop`     | 停止本机 WebCli_PRO daemon                                                                                                                                                                                              |
+| POST   | `/openbot/webcli/command`         | 转发 WebCli_PRO 扩展动作 `{ action, session?, timeout?, ...参数 }` → `{ result: { ok, data, page } }`；扩展未连接返回 502 与稳定错误码                                                                                  |
+| GET    | `/openbot/webcli/install-info`    | Chrome 扩展源目录、安装目录、版本与「加载已解压的扩展程序」步骤                                                                                                                                                         |
+| POST   | `/openbot/webcli/install`         | 复制扩展到 `~/.hola/chrome-plugin/webcli/extension`（桌面端由 Tauri 命令复制到应用数据目录并打开 Chrome 扩展页）                                                                                                        |
 
 - `workspaceDir`、项目 `path` 必须是绝对路径；`/hosts/ensure` 传目录时会校验存在性（400
   `WORKSPACE_DIR_MISSING` / `INVALID_WORKSPACE_DIR`）。
@@ -256,6 +262,11 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 - 新增错误码：`SKILL_NAME_TAKEN`、`MCP_NAME_TAKEN`、`AGENT_NAME_TAKEN`、
   `PROJECT_PATH_TAKEN`（409）；`SKILL_NOT_FOUND`、`MCP_NOT_FOUND`、`AGENT_NOT_FOUND`、
   `PROJECT_NOT_FOUND`、`TASK_NOT_FOUND`、`RESOURCE_NOT_FOUND`（404）。
+- WebCLI 桥接相关环境变量：`WEBCLI_ENABLED`（默认仅 development / SQLite / 带 `COLAX_RUNTIME_ROOT`
+  的桌面本地运行时开启）、`WEBCLI_DAEMON_PORT`（默认 19825，扩展端硬编码）、`WEBCLI_PRO_ROOT`、
+  `WEBCLI_INSTALL_DIR`。桌面端 `pnpm build:desktop` 会把 `packages/chrome-plugin/webcli` 复制到
+  `runtime/chrome-plugin/webcli`；SDK 对话通过 `@colax/hola-webcli` 插件向 Agent 暴露
+  `webcli_status` / `webcli_command` / `webcli_cli` 三个工具。
 - 第三方模型一律走“供应商”接入：`custom` 类型填 OpenAI 兼容网关的 `/v1` 地址
   （OpenRouter、硅基流动、月之暗面、Ollama、vLLM 等），保存前先用
   `POST /openbot/providers/test` 验证连通并点选模型；Anthropic 官方请选
@@ -304,18 +315,24 @@ SSE 每帧为 `data: {"type": ...}`：
   用全文收口，避免重复。
 
 - 未配置可用供应商/模型/密钥时，`POST messages` 与 `regenerate` 直接返回 400 `CHAT_MODEL_UNCONFIGURED`，不启动 SDK；前端同时禁用发送并引导到「设置 → 供应商」。
+- 回合超时是**空闲超时**而非整轮总时长：模型输出、工具调用/结果、思考增量等任何活动都会重置
+  `OPENBOT_CHAT_TIMEOUT_SECONDS`（默认 180 秒）。真正空闲超时后会关闭该会话的 SDK 子进程并落库
+  `chat/error`（`CHAT_TIMEOUT`），下一轮自动重新拉起并 `session/resume` 恢复上下文。`CHAT_TIMEOUT`
+  是**可继续的暂停态**：前端用中性卡片展示“本轮已暂停，当前进度已保留”并提供「继续完成」按钮，
+  不弹出红色错误横幅、不在会话列表标红“异常”。
 
 聊天错误码：
 
-| code                      | HTTP/帧     | 含义                   |
-| ------------------------- | ----------- | ---------------------- |
-| `CHAT_MODEL_UNCONFIGURED` | 400 / error | 没有可用供应商或密钥   |
-| `CHAT_MODEL_UNROUTABLE`   | error       | 模型路由或模型名不可用 |
-| `CHAT_AUTH_FAILED`        | error       | 密钥无效或过期（401）  |
-| `CHAT_PERMISSION_DENIED`  | error       | 无权限（403）          |
-| `CHAT_RATE_LIMITED`       | error       | 限流（429）            |
-| `CHAT_NETWORK`            | error       | 网络/超时/连接失败     |
-| `CHAT_FAILED`             | error       | 其他未知错误，中文兜底 |
+| code                      | HTTP/帧     | 含义                                                                                                     |
+| ------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| `CHAT_MODEL_UNCONFIGURED` | 400 / error | 没有可用供应商或密钥                                                                                     |
+| `CHAT_MODEL_UNROUTABLE`   | error       | 模型路由或模型名不可用                                                                                   |
+| `CHAT_AUTH_FAILED`        | error       | 密钥无效或过期（401）                                                                                    |
+| `CHAT_PERMISSION_DENIED`  | error       | 无权限（403）                                                                                            |
+| `CHAT_RATE_LIMITED`       | error       | 限流（429）                                                                                              |
+| `CHAT_NETWORK`            | error       | 网络/连接失败                                                                                            |
+| `CHAT_TIMEOUT`            | error       | 连续无模型/工具活动超过 `OPENBOT_CHAT_TIMEOUT_SECONDS`（空闲超时）；按“已暂停”中性展示并提供「继续完成」 |
+| `CHAT_FAILED`             | error       | 其他未知错误，中文兜底                                                                                   |
 
 - 模型路由：用户配置了默认/最高优先级供应商时优先使用 `/openbot/providers` 中的
   `baseUrl`、`model`、上下文、最大输出与推理档位；没有供应商时回退到

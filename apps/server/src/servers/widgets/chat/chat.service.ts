@@ -60,6 +60,7 @@ import {
   requestQuestion,
 } from '@widget/chat/chat.questions.js'
 import { noticeFromEvent, subagentNotice } from '@widget/chat/chat.notices.js'
+import { createIdleWatchdog, type IdleWatchdog } from '@widget/chat/chat.timeout.js'
 import {
   expandSkillPrompt,
   resolveSkillCommand,
@@ -125,8 +126,11 @@ export async function streamChat(
   if (isSessionRunning(session.id)) {
     throw conflict('该会话正在回复，请稍后再发', 'CHAT_BUSY')
   }
+  let watchdog: IdleWatchdog | undefined
   // 所有帧同时写入实时快照：前端断开 SSE 后仍能轮询到进度。
+  // 任何帧都代表模型/工具仍有活动，用于重置空闲超时看门狗。
   const send = (frame: ChatFrame): void => {
+    watchdog?.touch()
     recordLiveFrame(session.id, frame)
     emit(frame)
   }
@@ -509,7 +513,6 @@ export async function streamChat(
     }
   })
 
-  let timer: NodeJS.Timeout | undefined
   try {
     const basePrompt =
       skillInvocation === null
@@ -548,14 +551,14 @@ export async function streamChat(
         contentBlocks,
       })
     }
-    const timeout = new Promise<void>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new Error('模型响应超时，请稍后重试')),
-        env.OPENBOT_CHAT_TIMEOUT_SECONDS * 1000,
-      )
-      timer.unref()
+    // 空闲超时：模型/工具持续有活动时不会触发；真正长时间无响应才停止运行时。
+    // SDK 协议没有取消方法，只能关闭子进程；下一轮会重新拉起并 resume 持久化会话。
+    watchdog = createIdleWatchdog(env.OPENBOT_CHAT_TIMEOUT_SECONDS * 1000, () => {
+      if (settled) return
+      settled = true
+      runtime.close()
     })
-    await Promise.race([waitFor, timeout])
+    await Promise.race([waitFor, watchdog.promise])
     if ((changedFiles.size > 0 || deliveredFiles.size > 0) && !wasStopped) {
       const notice: ChatNotice = {
         kind: 'deliverables',
@@ -584,13 +587,12 @@ export async function streamChat(
     }
   } catch (caught) {
     const friendly = friendlyChatError(caught instanceof Error ? caught.message : '会话失败')
-    markSessionError(session.id, friendly)
+    // 空闲超时是可继续的暂停态，不让会话列表显示成红色“异常”。
+    if (friendly.code !== 'CHAT_TIMEOUT') markSessionError(session.id, friendly)
     persist('chat/error', { ...friendly })
     send({ type: 'error', ...friendly })
   } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer)
-    }
+    watchdog?.dispose()
     cancelSessionApprovals(session.id)
     cancelSessionQuestions(session.id)
     runtime.setServerRequestHandler(undefined)

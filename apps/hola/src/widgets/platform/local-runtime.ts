@@ -22,7 +22,17 @@ interface LocalRuntimeInfo {
   dataPath?: string
 }
 
-function tauriInvoke<T>(command: string, args?: Record<string, unknown>): Promise<T> | undefined {
+/**
+ * 调用 Tauri 命令；非桌面外壳返回 undefined。
+ *
+ * @param command Rust 命令名
+ * @param args 命令参数
+ * @returns 命令 Promise；无 Tauri 桥时返回 undefined
+ */
+export function tauriInvoke<T>(
+  command: string,
+  args?: Record<string, unknown>,
+): Promise<T> | undefined {
   if (typeof window === 'undefined') return undefined
   const internals = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals })
     .__TAURI_INTERNALS__

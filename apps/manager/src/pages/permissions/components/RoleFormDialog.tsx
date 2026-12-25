@@ -7,6 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { CloseOutlined, SaveOutlined } from '@ant-design/icons'
 import { Alert, Button, Flex, Form, Input, Modal, Select } from 'antd'
 import type { ReactElement } from 'react'
 
@@ -50,6 +51,7 @@ export function RoleFormDialog(props: {
       title={props.creating ? '新建角色' : `编辑角色 · ${props.editing?.code ?? ''}`}
       onCancel={props.onClose}
       footer={null}
+      cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
       destroyOnHidden
       width={672}
     >
@@ -110,8 +112,16 @@ export function RoleFormDialog(props: {
           </Form.Item>
         )}
         <Flex justify="flex-end" gap={8}>
-          <Button onClick={props.onClose}>取消</Button>
-          <Button type="primary" htmlType="submit" loading={props.busy} disabled={readOnly}>
+          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
+            取消
+          </Button>
+          <Button
+            type="primary"
+            icon={<SaveOutlined aria-hidden="true" />}
+            htmlType="submit"
+            loading={props.busy}
+            disabled={readOnly}
+          >
             保存
           </Button>
         </Flex>

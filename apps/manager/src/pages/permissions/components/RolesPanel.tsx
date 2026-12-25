@@ -7,8 +7,15 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Alert, App as AntdApp, Button, Flex, Popconfirm, Select, Space, Table, Tag } from 'antd'
+import {
+  DeleteOutlined,
+  EditOutlined,
+  EyeOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SafetyCertificateOutlined,
+} from '@ant-design/icons'
+import { Alert, App as AntdApp, Button, Popconfirm, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -20,6 +27,7 @@ import type { RoleFormValues } from '@pages/permissions/interface/types'
 import { EMPTY_ROLE, toRoleDraft, validateRoleForm } from '@pages/permissions/lib/role-form'
 import { scopeLabel } from '@pages/permissions/lib/scope-label'
 import { RoleFormDialog } from '@pages/permissions/components/RoleFormDialog'
+import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/permissions/components/RolesPanel.module.css'
 
 /**
@@ -142,9 +150,10 @@ export function RolesPanel(props: { token: string }): ReactElement {
 
   const columns: TableProps<RoleItem>['columns'] = [
     {
-      title: '标识',
+      title: columnTitle('标识'),
       dataIndex: 'code',
       key: 'code',
+      width: 140,
       render: (value: string, role) => (
         <Space size={8}>
           <span className={styles.code}>{value}</span>
@@ -153,9 +162,10 @@ export function RolesPanel(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '名称',
+      title: columnTitle('名称'),
       dataIndex: 'name',
       key: 'name',
+      width: 220,
       render: (value: string, role) => (
         <div>
           <div className={styles.name}>{value}</div>
@@ -166,20 +176,23 @@ export function RolesPanel(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '范围',
+      title: columnTitle('范围'),
       dataIndex: 'scope',
       key: 'scope',
+      width: 100,
       render: (value: RoleItem['scope']) => <Tag color="blue">{scopeLabel(value)}</Tag>,
     },
     {
-      title: '权限',
+      title: columnTitle('权限'),
       dataIndex: 'permissions',
       key: 'permissions',
+      width: 80,
       render: (value: string[]) => `${value.length} 项`,
     },
     {
-      title: '使用量',
+      title: columnTitle('使用量'),
       key: 'usage',
+      width: 160,
       render: (_, role) => (
         <span className={styles.usage}>
           用户 {role.userCount} · 管理员 {role.managerCount}
@@ -187,12 +200,24 @@ export function RolesPanel(props: { token: string }): ReactElement {
       ),
     },
     {
-      title: '操作',
+      title: columnTitle('操作'),
       key: 'actions',
+      width: 120,
       align: 'right',
       render: (_, role) => (
         <Space size={0}>
-          <Button type="link" size="small" onClick={() => openEdit(role)}>
+          <Button
+            type="link"
+            size="small"
+            icon={
+              role.builtIn ? (
+                <EyeOutlined aria-hidden="true" />
+              ) : (
+                <EditOutlined aria-hidden="true" />
+              )
+            }
+            onClick={() => openEdit(role)}
+          >
             {role.builtIn ? '查看' : '编辑'}
           </Button>
           {!role.builtIn && (
@@ -201,10 +226,10 @@ export function RolesPanel(props: { token: string }): ReactElement {
               description="此操作不可撤销。"
               okText="删除"
               cancelText="取消"
-              okButtonProps={{ danger: true }}
+              okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
               onConfirm={() => void remove(role)}
             >
-              <Button type="link" size="small" danger>
+              <Button type="link" size="small" danger icon={<DeleteOutlined aria-hidden="true" />}>
                 删除
               </Button>
             </Popconfirm>
@@ -215,41 +240,53 @@ export function RolesPanel(props: { token: string }): ReactElement {
   ]
 
   return (
-    <Flex vertical gap={16}>
-      <Flex wrap gap={8} align="center">
-        <Select<RoleItem['scope'] | 'all'>
-          value={scope}
-          className={styles.scopeSelect}
-          onChange={(value) => updateQuery({ scope: value === 'all' ? undefined : value })}
-          options={[
-            { value: 'all', label: '全部范围' },
-            { value: 'user', label: '注册用户' },
-            { value: 'manager', label: '管理端' },
-            { value: 'both', label: '通用' },
-          ]}
-        />
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          新建角色
-        </Button>
-        <Button icon={<ReloadOutlined />} loading={busy} onClick={refresh}>
-          刷新
-        </Button>
-      </Flex>
+    <div className={styles.page}>
+      <PageToolbar
+        filters={
+          <Select<RoleItem['scope'] | 'all'>
+            value={scope}
+            className={styles.scopeSelect}
+            onChange={(value) => updateQuery({ scope: value === 'all' ? undefined : value })}
+            options={[
+              { value: 'all', label: '全部范围' },
+              { value: 'user', label: '注册用户' },
+              { value: 'manager', label: '管理端' },
+              { value: 'both', label: '通用' },
+            ]}
+          />
+        }
+        actions={
+          <>
+            <Button icon={<ReloadOutlined aria-hidden="true" />} loading={busy} onClick={refresh}>
+              刷新
+            </Button>
+            <Button type="primary" icon={<PlusOutlined aria-hidden="true" />} onClick={openCreate}>
+              新建角色
+            </Button>
+          </>
+        }
+      />
 
       {error !== null && (
         <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
       )}
 
-      <Table<RoleItem>
-        rowKey="code"
-        size="medium"
-        loading={busy}
-        columns={columns}
-        dataSource={roles}
-        scroll={{ x: 'max-content' }}
-        locale={{ emptyText: busy ? '加载中…' : '还没有角色' }}
-        pagination={false}
-      />
+      <SectionCard
+        icon={<SafetyCertificateOutlined aria-hidden="true" />}
+        title="角色目录"
+        meta={`共 ${roles.length} 个角色`}
+      >
+        <Table<RoleItem>
+          rowKey="code"
+          size="medium"
+          loading={busy}
+          columns={columns}
+          dataSource={roles}
+          scroll={{ x: 820 }}
+          locale={{ emptyText: busy ? '加载中…' : '还没有角色' }}
+          pagination={false}
+        />
+      </SectionCard>
 
       <RoleFormDialog
         open={creating || editing !== null}
@@ -263,6 +300,6 @@ export function RolesPanel(props: { token: string }): ReactElement {
         onSubmit={() => void save()}
         onClose={close}
       />
-    </Flex>
+    </div>
   )
 }

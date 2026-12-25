@@ -12,6 +12,7 @@ import {
   Blocks,
   Boxes,
   CalendarClock,
+  Globe,
   Info,
   Plug,
   Puzzle,
@@ -30,6 +31,7 @@ import { GeneralPanel } from '@pages/sessions/components/settings/GeneralPanel'
 import { ModelPanel } from '@pages/sessions/components/settings/ModelPanel'
 import { ProgramsPanel } from '@pages/sessions/components/settings/ProgramsPanel'
 import { ProviderPanel } from '@pages/sessions/components/settings/ProviderPanel'
+import { WebcliPanel } from '@pages/sessions/components/settings/WebcliPanel'
 
 /** 设置抽屉分区目录（`settings.section`），顺序与页签排列一致。 */
 export const SETTINGS_SECTIONS: readonly SettingsSectionContribution[] = [
@@ -96,6 +98,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionContribution[] = [
     icon: CalendarClock,
     component: AutomationsPanel,
     order: 650,
+  },
+  {
+    point: 'settings.section',
+    id: 'webcli',
+    label: '浏览器扩展',
+    icon: Globe,
+    component: WebcliPanel,
+    order: 680,
   },
   {
     point: 'settings.section',

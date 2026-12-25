@@ -352,9 +352,14 @@ describe('P0-2 消息契约', () => {
       headers: bearer(),
     })
     expect(response.statusCode).toBe(200)
-    const messages = response.json().messages as Array<{ role: string; text: string }>
+    const messages = response.json().messages as Array<{
+      role: string
+      text: string
+      code?: string
+    }>
     expect(messages.map((item) => item.role)).toEqual(['user', 'reasoning', 'error'])
     expect(messages.at(-1)?.text).toBe('模型响应超时，请稍后重试')
+    expect(messages.at(-1)?.code).toBe('CHAT_TIMEOUT')
   })
 
   it('空闲会话的实时进度为空，便于前端停止轮询', async () => {

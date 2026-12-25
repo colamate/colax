@@ -7,6 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { CloseOutlined, SaveOutlined } from '@ant-design/icons'
 import { Button, Flex, Modal } from 'antd'
 import type { ReactElement } from 'react'
 
@@ -41,10 +42,18 @@ export function ManagerRolesDialog(props: {
       title={props.manager === null ? '设置角色' : `设置角色 · ${props.manager.displayName}`}
       onCancel={props.onClose}
       destroyOnHidden
+      cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
       footer={
         <Flex justify="flex-end" gap={8}>
-          <Button onClick={props.onClose}>取消</Button>
-          <Button type="primary" loading={props.busy} onClick={props.onSave}>
+          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
+            取消
+          </Button>
+          <Button
+            type="primary"
+            icon={<SaveOutlined aria-hidden="true" />}
+            loading={props.busy}
+            onClick={props.onSave}
+          >
             保存
           </Button>
         </Flex>

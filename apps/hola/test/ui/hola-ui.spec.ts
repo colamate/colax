@@ -198,6 +198,7 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
       '模型管理',
       '扩展',
       '自动化任务',
+      '浏览器扩展',
       '程序',
       '关于',
     ])
@@ -240,6 +241,108 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await expect(page.getByTestId('general-health')).toContainText('连接正常')
     await page.getByTestId('general-onboarding-done').click()
     expect(await page.evaluate(() => localStorage.getItem('colax.hola.onboarding.v1'))).toBe('1')
+  })
+
+  test('空闲超时：以「已暂停」中性卡片展示并提供继续完成', async ({ page, request }) => {
+    const sessionId = await createSession(request, account!, '空闲超时暂停态回归')
+    createdSessionIds.push(sessionId)
+    const headers = { authorization: `Bearer ${account!.accessToken}` }
+    await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+      headers,
+      data: { type: 'chat/user', payload: { text: '打开京东，帮我看看 iPhone 17 价格' } },
+    })
+    await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+      headers,
+      data: { type: 'chat/reasoning', payload: { text: '正在打开京东页面' } },
+    })
+    await request.post(`${API_URL}/sessions/${sessionId}/events`, {
+      headers,
+      data: {
+        type: 'chat/error',
+        payload: {
+          code: 'CHAT_TIMEOUT',
+          message: '本轮已暂停：暂时没有新的进展，当前进度已保留。点击「继续」即可接着完成。',
+        },
+      },
+    })
+
+    await page.goto(`/?session_id=${sessionId}`)
+    const paused = page.getByTestId('turn-paused')
+    await expect(paused).toBeVisible()
+    await expect(paused).toContainText('已暂停')
+    await expect(paused).toContainText('当前进度已保留')
+    await expect(page.getByTestId('turn-continue')).toBeVisible()
+    await expect(page.getByTestId('turn-error')).toHaveCount(0)
+  })
+
+  test('浏览器扩展：展示 WebCLI 安装步骤、连接状态并测试调用', async ({ page }) => {
+    await page.route('**/openbot/webcli/status', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          webcli: {
+            enabled: true,
+            daemonRunning: true,
+            extensionConnected: true,
+            extensionVersion: '1.0.20',
+            extensionCompatRange: '>=0.0.1',
+            contextId: 'ctx12345',
+            profiles: [{ contextId: 'ctx12345', extensionVersion: '1.0.20', lastSeenAt: 1 }],
+            port: 19825,
+            daemonVersion: '1.0.0',
+            profileRequired: false,
+            error: null,
+          },
+        }),
+      })
+    })
+    await page.route('**/openbot/webcli/install-info', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          webcli: {
+            enabled: true,
+            extensionVersion: '1.0.20',
+            sourceDir: '/tmp/colax/packages/chrome-plugin/webcli/extension',
+            installDir: '/tmp/hola/.hola/chrome-plugin/webcli/extension',
+            sourceExists: true,
+            installed: false,
+            port: 19825,
+            chromeExtensionsUrl: 'chrome://extensions',
+            steps: ['打开 Chrome 扩展页', '加载已解压的扩展程序', '回到 Hola 刷新状态'],
+          },
+        }),
+      })
+    })
+    await page.route('**/openbot/webcli/command', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          result: { ok: true, data: 'https://example.com', page: 'PAGE1' },
+        }),
+      })
+    })
+
+    await page.getByRole('button', { name: account!.email }).click()
+    await page.getByRole('menuitem', { name: '设置' }).click()
+    await page.getByRole('button', { name: '浏览器扩展' }).click()
+
+    await expect(page.getByTestId('webcli-settings')).toBeVisible()
+    await expect(page.getByTestId('webcli-status-badge')).toHaveText('已连接')
+    await expect(page.getByTestId('webcli-extension-badge')).toHaveText('已连接')
+    await expect(page.getByTestId('webcli-extension-path')).toContainText(
+      'chrome-plugin/webcli/extension',
+    )
+    await expect(page.getByTestId('webcli-install-button')).toBeVisible()
+    await expect(page.getByTestId('webcli-open-extensions')).toBeVisible()
+    await expect(page.getByTestId('webcli-start-daemon')).toBeDisabled()
+
+    await page.getByTestId('webcli-test-command').click()
+    await expect(page.getByTestId('webcli-test-result')).toContainText('https://example.com')
+    await expect(page.getByTestId('webcli-notice')).toContainText('WebCLI 调用成功')
   })
 
   test('自动化任务：创建规则、立即运行、暂停/恢复与删除', async ({ page }) => {

@@ -20,6 +20,7 @@ import { projectRoutes } from '@biz/hola/openbot/projects.routes.js'
 import { providerRoutes } from '@biz/hola/openbot/providers.routes.js'
 import { resourceRoutes } from '@biz/hola/openbot/resources.routes.js'
 import { taskRoutes } from '@biz/hola/openbot/tasks.routes.js'
+import { webcliRoutes } from '@biz/hola/openbot/webcli.routes.js'
 import { chatRoutes } from '@biz/hola/chat/chat.routes.js'
 import { hostRoutes } from '@biz/hola/host/host.routes.js'
 import { sessionRoutes } from '@biz/hola/session/session.routes.js'
@@ -51,6 +52,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await mountRouteGroup(app, API_ROUTES.automations, automationRoutes)
   await mountRouteGroup(app, API_ROUTES.resources, resourceRoutes)
   await mountRouteGroup(app, API_ROUTES.harness, harnessRoutes)
+  await mountRouteGroup(app, API_ROUTES.webcli, webcliRoutes)
   await mountRouteGroup(app, API_ROUTES.chat, chatRoutes)
   await mountRouteGroup(app, API_ROUTES.hosts, hostRoutes)
   await mountRouteGroup(app, API_ROUTES.manager, managerRoutes)

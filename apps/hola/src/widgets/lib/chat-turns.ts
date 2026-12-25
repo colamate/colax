@@ -473,6 +473,22 @@ export function turnText(turn: AssistantTurn): string {
     .join('\n\n')
 }
 
+/**
+ * 判断失败轮次是否提供「继续」操作：仅超时/长时间无响应可续跑，
+ * 认证、配置等错误重发也不会成功，避免误导用户。
+ *
+ * @param error 轮次的失败消息（可带稳定 code）
+ * @param fallback 会话级兜底错误文案
+ * @returns 可继续时返回 true
+ */
+export function isContinuableError(
+  error: ChatMessage | null,
+  fallback: string | null = null,
+): boolean {
+  if (error?.code === 'CHAT_TIMEOUT') return true
+  return /超时|长时间无响应/.test(error?.text ?? fallback ?? '')
+}
+
 /** 对话里最后一条助手正文的消息 id，用于“重新生成”。 */
 export function lastReplyId(conversation: readonly ConversationItem[]): ChatMessage['id'] | null {
   for (let index = conversation.length - 1; index >= 0; index -= 1) {

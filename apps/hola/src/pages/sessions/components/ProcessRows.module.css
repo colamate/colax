@@ -98,6 +98,10 @@
   color: var(--c-warn);
 }
 
+.turnStatePaused {
+  color: var(--c-accent);
+}
+
 .turnChevron {
   display: inline-flex;
   color: var(--c-fg-3);
@@ -485,11 +489,36 @@
   color: var(--c-danger);
 }
 
+.outcomePaused {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  border: 1px solid color-mix(in srgb, var(--c-accent) 24%, var(--c-border));
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+  padding: var(--sp-2) var(--sp-2-5);
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  color: var(--c-fg);
+}
+
+.pausedText {
+  flex: 1;
+  min-width: 0;
+  color: var(--c-fg-2);
+}
+
 .outcome svg,
-.outcomeError svg {
+.outcomeError svg,
+.outcomePaused > svg {
   flex-shrink: 0;
   width: 14px;
   height: 14px;
+}
+
+.outcomePaused > svg {
+  color: var(--c-accent);
 }
 
 .outcomeHint {

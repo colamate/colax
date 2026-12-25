@@ -8,18 +8,12 @@
  */
 
 import {
-  AuditOutlined,
-  DatabaseOutlined,
-  IdcardOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  SafetyCertificateOutlined,
   SettingOutlined,
-  TeamOutlined,
   UserOutlined,
-  UserSwitchOutlined,
 } from '@ant-design/icons'
-import { Avatar, Button, Layout, Menu, Typography } from 'antd'
+import { Avatar, Button, Layout, Menu } from 'antd'
 import type { MenuProps } from 'antd'
 import { useState, type ReactElement } from 'react'
 
@@ -41,21 +35,17 @@ import {
   type PermissionsTab,
 } from '@common/config/routes'
 import { cx } from '@widget/lib/cx'
+import { Brand } from '@widget/module/brand/brand'
+import {
+  HOLA_GROUP_ICONS,
+  HOLA_LEAF_ICONS,
+  HOME_NAV_ICON,
+  PERMISSIONS_ICONS,
+  PERMISSIONS_ROOT_ICON,
+} from '@widget/module/nav-icons/navIcons'
 import styles from '@widget/module/sidebar/managerSidebar.module.css'
 
 const { Sider } = Layout
-
-const HOLA_GROUP_ICONS: Record<HolaNavGroupKey, ReactElement> = {
-  sessions: <DatabaseOutlined />,
-  operators: <TeamOutlined />,
-  users: <UserSwitchOutlined />,
-}
-
-const PERMISSIONS_ICONS: Record<PermissionsTab, ReactElement> = {
-  roles: <SafetyCertificateOutlined />,
-  managers: <UserOutlined />,
-  audit: <AuditOutlined />,
-}
 
 function readCollapsed(): HolaNavGroupKey[] {
   try {
@@ -86,8 +76,6 @@ export function ManagerSidebar(props: {
   onOpenAccount: () => void
 }): ReactElement {
   const [collapsedGroups, setCollapsedGroups] = useState<HolaNavGroupKey[]>(readCollapsed)
-  const heading =
-    props.primary === 'home' ? '个人中心' : props.primary === 'permissions' ? '权限管理' : 'Hola'
 
   const holaItems: MenuProps['items'] = [
     {
@@ -97,9 +85,14 @@ export function ManagerSidebar(props: {
       children: [
         {
           key: 'session-dashboard',
+          icon: HOLA_LEAF_ICONS['session-dashboard'],
           label: <span data-testid="hola-nav-session-dashboard">会话看板</span>,
         },
-        { key: 'session-logs', label: <span data-testid="hola-nav-session-logs">会话日志</span> },
+        {
+          key: 'session-logs',
+          icon: HOLA_LEAF_ICONS['session-logs'],
+          label: <span data-testid="hola-nav-session-logs">会话日志</span>,
+        },
       ],
     },
     {
@@ -109,9 +102,14 @@ export function ManagerSidebar(props: {
       children: [
         {
           key: 'operator-dashboard',
+          icon: HOLA_LEAF_ICONS['operator-dashboard'],
           label: <span data-testid="hola-nav-operator-dashboard">运营商看板</span>,
         },
-        { key: 'operators', label: <span data-testid="hola-nav-operators">运营商</span> },
+        {
+          key: 'operators',
+          icon: HOLA_LEAF_ICONS.operators,
+          label: <span data-testid="hola-nav-operators">运营商</span>,
+        },
       ],
     },
     {
@@ -119,7 +117,11 @@ export function ManagerSidebar(props: {
       icon: HOLA_GROUP_ICONS.users,
       label: <span data-testid="hola-group-toggle-users">用户管理</span>,
       children: [
-        { key: 'user-query', label: <span data-testid="hola-nav-user-query">用户查询</span> },
+        {
+          key: 'user-query',
+          icon: HOLA_LEAF_ICONS['user-query'],
+          label: <span data-testid="hola-nav-user-query">用户查询</span>,
+        },
       ],
     },
   ]
@@ -127,7 +129,7 @@ export function ManagerSidebar(props: {
   const homeItems: MenuProps['items'] = [
     {
       key: 'home-account',
-      icon: <IdcardOutlined />,
+      icon: HOME_NAV_ICON,
       label: <span data-testid="sidebar-nav-home">账号信息</span>,
     },
   ]
@@ -135,7 +137,7 @@ export function ManagerSidebar(props: {
   const permissionItems: MenuProps['items'] = [
     {
       key: 'permissions-root',
-      icon: <SafetyCertificateOutlined />,
+      icon: PERMISSIONS_ROOT_ICON,
       label: '权限与审计',
       children: PERMISSIONS_TABS.map((tab) => ({
         key: permissionsHref(tab.value),
@@ -209,22 +211,33 @@ export function ManagerSidebar(props: {
         data-testid="manager-sidebar"
         data-collapsed={props.collapsed ? 'true' : 'false'}
       >
-        <div className={styles.top}>
+        <div className={cx(styles.brandBar, props.collapsed && styles.brandBarCollapsed)}>
+          <Brand compact={props.collapsed} />
           {!props.collapsed && (
-            <Typography.Text type="secondary" strong>
-              {heading}
-            </Typography.Text>
+            <Button
+              type="text"
+              size="small"
+              icon={<MenuFoldOutlined aria-hidden="true" />}
+              aria-label="折叠侧边栏"
+              aria-expanded={true}
+              data-testid="sidebar-toggle"
+              onClick={props.onToggleCollapsed}
+            />
           )}
-          <Button
-            type="text"
-            size="small"
-            icon={props.collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            aria-label={props.collapsed ? '展开侧边栏' : '折叠侧边栏'}
-            aria-expanded={!props.collapsed}
-            data-testid="sidebar-toggle"
-            onClick={props.onToggleCollapsed}
-          />
         </div>
+        {props.collapsed && (
+          <div className={styles.collapsedToggle}>
+            <Button
+              type="text"
+              size="small"
+              icon={<MenuUnfoldOutlined aria-hidden="true" />}
+              aria-label="展开侧边栏"
+              aria-expanded={false}
+              data-testid="sidebar-toggle"
+              onClick={props.onToggleCollapsed}
+            />
+          </div>
+        )}
         <div className={cx(styles.nav, props.collapsed && styles.navCollapsed)}>
           <Menu
             mode="inline"
@@ -234,7 +247,10 @@ export function ManagerSidebar(props: {
             openKeys={openKeys}
             onOpenChange={onOpenChange}
             onClick={onClick}
-            style={{ borderInlineEnd: 0 }}
+            style={{
+              borderInlineEnd: 0,
+              fontSize: 'calc(var(--ant-font-size) + 2px)',
+            }}
           />
         </div>
         <div className={cx(styles.footer, props.collapsed && styles.footerCollapsed)}>
@@ -245,14 +261,18 @@ export function ManagerSidebar(props: {
             data-testid="account-menu"
             onClick={props.onOpenAccount}
           >
-            <Avatar size={32} src={props.avatarUrl ?? undefined} icon={<UserOutlined />} />
+            <Avatar
+              size={32}
+              src={props.avatarUrl ?? undefined}
+              icon={<UserOutlined aria-hidden="true" />}
+            />
             {!props.collapsed && (
               <span className={styles.accountText}>
                 <strong className={styles.accountName}>{props.accountName}</strong>
                 <small className={styles.accountEmail}>{props.accountEmail}</small>
               </span>
             )}
-            {!props.collapsed && <SettingOutlined />}
+            {!props.collapsed && <SettingOutlined aria-hidden="true" />}
           </Button>
         </div>
       </div>

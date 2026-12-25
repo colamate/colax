@@ -20,6 +20,7 @@ import { providersApi } from '@widget/api/endpoints/providers'
 import { resourcesApi } from '@widget/api/endpoints/resources'
 import { sessionsApi } from '@widget/api/endpoints/sessions'
 import { tasksApi } from '@widget/api/endpoints/tasks'
+import { webcliApi } from '@widget/api/endpoints/webcli'
 import { workspaceApi } from '@widget/api/endpoints/workspace'
 
 /**
@@ -40,6 +41,7 @@ export const api = {
   ...workspaceApi,
   ...resourcesApi,
   ...harnessApi,
+  ...webcliApi,
   ...healthApi,
 }
 

@@ -7,6 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import { Alert, Button, Flex, Form, Input, Modal } from 'antd'
 import type { ReactElement } from 'react'
 
@@ -45,6 +46,7 @@ export function ManagerCreateDialog(props: {
       title="新建管理员"
       onCancel={props.onClose}
       footer={null}
+      cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
       destroyOnHidden
       width={672}
     >
@@ -87,8 +89,15 @@ export function ManagerCreateDialog(props: {
           </Form.Item>
         )}
         <Flex justify="flex-end" gap={8}>
-          <Button onClick={props.onClose}>取消</Button>
-          <Button type="primary" htmlType="submit" loading={props.busy}>
+          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
+            取消
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined aria-hidden="true" />}
+            htmlType="submit"
+            loading={props.busy}
+          >
             创建
           </Button>
         </Flex>

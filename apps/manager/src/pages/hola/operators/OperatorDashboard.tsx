@@ -7,7 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { Select, Table, Typography } from 'antd'
+import { ShopOutlined } from '@ant-design/icons'
+import { Select, Table } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -21,6 +22,7 @@ import type {
 } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
 import { MetricDashboard } from '@pages/hola/components/MetricDashboard'
+import { SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/hola/hola.module.css'
 
 const ALL_OPERATORS = '__all'
@@ -80,15 +82,35 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
   }, [props.token, granularity, operatorFilter])
 
   const columns: TableProps<OperatorBreakdown>['columns'] = [
-    { title: '运营商', dataIndex: 'operatorName', key: 'operatorName' },
     {
-      title: '编码',
+      title: <span className={styles.cellNowrap}>运营商</span>,
+      dataIndex: 'operatorName',
+      key: 'operatorName',
+      width: 240,
+      ellipsis: true,
+    },
+    {
+      title: <span className={styles.cellNowrap}>编码</span>,
       dataIndex: 'operatorCode',
       key: 'operatorCode',
+      width: 160,
+      ellipsis: true,
       render: (value: string | null) => value ?? '—',
     },
-    { title: '会话用户数', dataIndex: 'users', key: 'users', align: 'right' },
-    { title: '会话次数', dataIndex: 'sessions', key: 'sessions', align: 'right' },
+    {
+      title: <span className={styles.cellNowrap}>会话用户数</span>,
+      dataIndex: 'users',
+      key: 'users',
+      width: 160,
+      align: 'right',
+    },
+    {
+      title: <span className={styles.cellNowrap}>会话次数</span>,
+      dataIndex: 'sessions',
+      key: 'sessions',
+      width: 160,
+      align: 'right',
+    },
   ]
 
   return (
@@ -119,22 +141,24 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
       }
     >
       {summary !== null && (
-        <>
-          <Typography.Title level={5} className={styles.sectionTitle}>
-            运营商拆分
-          </Typography.Title>
+        <SectionCard
+          icon={<ShopOutlined aria-hidden="true" />}
+          title="运营商拆分"
+          meta={`共 ${summary.breakdown.length} 个运营商`}
+        >
           <Table<OperatorBreakdown>
             rowKey={(item) => item.operatorId ?? 'unassigned'}
             size="medium"
             columns={columns}
             dataSource={summary.breakdown}
             pagination={false}
+            scroll={{ x: 720 }}
             onRow={() =>
               ({ 'data-testid': 'operator-breakdown-row' }) as React.HTMLAttributes<HTMLElement>
             }
             locale={{ emptyText: '暂无运营商数据' }}
           />
-        </>
+        </SectionCard>
       )}
     </MetricDashboard>
   )

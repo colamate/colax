@@ -8,6 +8,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod local_runtime;
+mod webcli;
 
 use tauri::RunEvent;
 
@@ -16,7 +17,11 @@ fn main() {
         .manage(local_runtime::LocalRuntimeState::default())
         .invoke_handler(tauri::generate_handler![
             local_runtime::start_local_runtime,
-            local_runtime::stop_local_runtime
+            local_runtime::stop_local_runtime,
+            webcli::webcli_install_info,
+            webcli::install_webcli_extension,
+            webcli::open_chrome_extensions,
+            webcli::reveal_webcli_extension_dir
         ])
         .build(tauri::generate_context!())
         .expect("failed to build Hola");

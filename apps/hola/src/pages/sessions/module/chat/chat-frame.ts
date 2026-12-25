@@ -128,7 +128,10 @@ export function applyChatFrame(frame: ChatFrame, targets: ChatFrameTargets): voi
       ]
     })
   } else if (frame.type === 'error') {
-    setError(frame.message)
+    // 空闲超时是可继续的暂停态，由轮次卡片以中性提示展示，不弹红色错误横幅。
+    const timeout =
+      frame.code === 'CHAT_TIMEOUT' || /模型长时间无响应|模型响应超时|空闲超时/.test(frame.message)
+    if (!timeout) setError(frame.message)
     setStreaming(false)
     setMessages((current) => finishStreaming(current))
   } else if (frame.type === 'done') {

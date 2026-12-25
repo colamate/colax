@@ -565,10 +565,16 @@ export async function streamEdgeChat(
 
   let timedOut = false
   const timeoutSeconds = Math.max(5, env.OPENBOT_CHAT_TIMEOUT_SECONDS)
-  const timer = setTimeout(() => {
-    timedOut = true
-    active.controller.abort()
-  }, timeoutSeconds * 1000)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  // 空闲超时：每次模型增量都重置计时，避免长回答/长任务被整轮总时长误杀。
+  const armTimeout = (): void => {
+    if (timer !== undefined) clearTimeout(timer)
+    timer = setTimeout(() => {
+      timedOut = true
+      active.controller.abort()
+    }, timeoutSeconds * 1000)
+  }
+  armTimeout()
 
   const persist = (type: string, payload: Record<string, unknown>): Promise<unknown> =>
     appendEvent(ownerId, session.id, { type, payload }).catch(() => undefined)
@@ -638,6 +644,7 @@ export async function streamEdgeChat(
       usage: undefined,
       onDelta: (kind, chunk) => {
         if (active.stopped) return
+        armTimeout()
         send(
           kind === 'text'
             ? { type: 'assistant-delta', text: chunk }
@@ -709,12 +716,12 @@ export async function streamEdgeChat(
     } else {
       const raw = caught instanceof Error ? (timedOut ? 'timeout' : caught.message) : '会话失败'
       const copy = friendlyChatError(raw)
-      markSessionError(session.id, copy)
+      if (copy.code !== 'CHAT_TIMEOUT') markSessionError(session.id, copy)
       await persist('chat/error', { ...copy })
       send({ type: 'error', ...copy })
     }
   } finally {
-    clearTimeout(timer)
+    if (timer !== undefined) clearTimeout(timer)
     if (activeTurns.get(session.id) === turnController) activeTurns.delete(session.id)
     markSessionRunning(session.id, false)
     clearLiveActivity(session.id)

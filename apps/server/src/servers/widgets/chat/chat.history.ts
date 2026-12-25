@@ -141,11 +141,13 @@ function buildChatMessages(
     }
     if (row.type === 'chat/error') {
       const message = typeof row.payload.message === 'string' ? row.payload.message : ''
+      const code = typeof row.payload.code === 'string' ? row.payload.code : undefined
       messages.push({
         id: row.id,
         role: 'error',
         text: message === '' ? '本轮运行失败' : message,
         createdAt: row.createdAt.toISOString(),
+        ...(code === undefined ? {} : { code }),
       })
       continue
     }

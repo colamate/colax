@@ -119,6 +119,14 @@ pnpm build
     SQLite schema；会话/事件/用户/供应商等 MySQL 业务数据已迁移，DSH 日志与刷新令牌不迁移），对话由 Worker
     直连模型 API 流式写事件；工作区文件/终端等本机能力在边缘不可用。部署命令 `pnpm deploy:website` /
     `pnpm deploy:hola` / `pnpm deploy:manager` / `pnpm deploy:api`，详见 `deploy/cloudflare.md`。
+- **WebCli_PRO 集成**：`packages/chrome-plugin/webcli` 提供 Chrome MV3 扩展 + 本地 daemon（`127.0.0.1:19825`）+ `wpro` CLI/适配器。
+  Hola 设置新增「浏览器扩展」分区（`WebcliPanel`）：桌面端经 Tauri 命令复制扩展到应用数据目录、打开
+  `chrome://extensions` 并定位文件夹；Web 端由 Server 复制到 `~/.hola/chrome-plugin/webcli/extension`。
+  Server 新增 `/openbot/webcli/*`（status / daemon start|stop / command / install-info / install），
+  SDK 对话经 `@colax/hola-webcli` 注册 `webcli_status` / `webcli_command` / `webcli_cli` 工具。
+  仅本机运行时启用（`WEBCLI_ENABLED`，默认 development / SQLite / 带 `COLAX_RUNTIME_ROOT` 的桌面本地模式；
+  云端部署返回 `enabled:false`）。桌面打包会把 `packages/chrome-plugin/webcli` 复制到
+  `resources/runtime/chrome-plugin/webcli`；该目录为第三方来源，已在 `.oxlintrc.json` / `.prettierignore` 中忽略。
 - Manager：`apps/manager`（React 19 + Vite 8 + **Ant Design v6**）自 v0.60.0 起更名
   **Alpha Admin**，v0.61.0 起全量组件迁移到 `antd@6` + `@ant-design/icons@6`（ConfigProvider 主题映射
   明暗/字号/密度/强调色，`App.useApp()` 提供 message 上下文），仅壳层布局保留少量 CSS Modules。
@@ -126,11 +134,16 @@ pnpm build
   会话管理（会话看板、会话日志）、运营商管理（运营商看板、运营商 CRUD）、用户管理（用户查询、
   详情、运营商归属与黑名单）。权限管理保留角色/权限目录/管理员账号，并纳入审计日志页签。
   UI 全部用 `src/widgets/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/common/config/themes.ts`
-  （CSS 变量 + `data-manager-*` 属性）。Web 目录已按规范 §3.3 落地：`common/`、
+  （CSS 变量，品牌色由主题编辑器同步）。Web 目录已按规范 §3.3 落地：`common/`、
   `pages/<page>/`、`widgets/{api,ui,lib,module}`，`index.html` 在 `src/`
-  （Vite `root: 'src'`）。账户入口在顶栏，点开「设置」可独立调整外观（浅色/深色/跟随系统）、
-  字体大小（小/标准/大）、布局密度（紧凑/标准/宽松）与强调色，并可退出登录；
-  偏好存 `colax.manager.theme.v2`（自动迁移 v1）。
+  （Vite `root: 'src'`）。账户入口在侧栏底部，点开「设置」可进入主题设置或退出登录；
+  设置抽屉提供「主题」选项，进入后可参考 Ant Design 主题编辑器实时设置
+  `colorPrimary`（`#0c45ff`）、`colorInfo`（`#0c45ff`）、`fontSize`（13）、`sizeStep`（4）、
+  `sizeUnit`（2）、`borderRadius`（4）、`wireframe`（false）并持久化到 `colax.manager.theme.v3`，
+  其余组件样式使用 Antd 默认样式；原明暗/字号/密度/预设强调色设置已移除。
+  v0.64.0 起全页面统一 `widgets/module/page-frame`（操作栏 + 图标分区面板 + 单行表头）
+  与 `widgets/module/nav-icons`（一级/二/三级菜单与所有按钮图标），见
+  `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`。
   对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）、
   `admin.routes.ts`（RBAC + 审计）与 `hola.routes.ts`（Hola 运营）；业务按实体拆在
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
@@ -569,7 +582,7 @@ Hola 与 Manager 共用同一套视觉语言：**安静、扁平、层级靠留�
 - 新增/修改 UI 必须逐项对照本规范自查：字号、行高、字重、色值、圆角、边框、间距、阴影是否全部走令牌。
 - 组件 CSS 里出现裸 `font-size: <n>px`、`line-height: <小数>`、`border-radius: <n>px`、
   `box-shadow`（除上述白名单）即视为不合格。
-- Manager 的暗色/字号/密度只能通过 `data-manager-*` 生效；Hola 通过 `data-hola-*`。禁止跨端复用另一端的属性名。
+- Manager 主题通过 Ant Design seed token 与 `--c-accent` 系列变量生效（不再使用 `data-manager-*`）；Hola 通过 `data-hola-*`。禁止跨端复用另一端的属性名。
 
 ## 代码注释与文件头规范（MUST）
 
@@ -643,6 +656,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.62.0_Hola桌面双存储与官网.md`：桌面云/本地双存储、云端认证与官网需求。
 - `docs/prd/v0.63.0_Hola桌面端GitHub发布与官网下载.md`：官网 GitHub/下载入口与 GitHub Actions 桌面发布流水线需求。
 - `docs/prd/v0.63.4_修复Release发布与安装包收集.md`：修复 Ubuntu runner AppImage 打包失败并 bump `0.63.4`。
+- `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`：全页面层次与主次操作重构、菜单/按钮全量图标、字号切换与防换行对齐，并 bump `0.64.0`。
 
 ## 不要做
 
