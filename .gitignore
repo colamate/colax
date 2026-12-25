@@ -48,6 +48,7 @@ coverage/
 apps/hola/src-tauri/target/
 apps/hola/src-tauri/gen/
 apps/hola/src-tauri/resources/runtime/
+release-artifacts/
 
 # playwright
 apps/hola/test-results/

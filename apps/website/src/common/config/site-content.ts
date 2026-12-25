@@ -53,6 +53,9 @@ export const SITE = {
   description:
     'Hola 是 Colax 推出的 AI 工作台：多模型对话、工作区文件与终端、Skills / MCP / Agent 扩展，以及桌面云版本与本地 SQLite 双模式。',
   webUrl: 'https://hola.colamuse.com',
+  githubUrl: 'https://github.com/colamate/colax',
+  releasesUrl: 'https://github.com/colamate/colax/releases',
+  latestReleaseUrl: 'https://github.com/colamate/colax/releases/latest',
   nav: [
     { id: 'capabilities', label: '核心能力' },
     { id: 'modes', label: '云与本地' },
@@ -180,10 +183,10 @@ export const DOWNLOAD_OPTIONS: readonly DownloadOption[] = [
     id: 'desktop',
     title: 'Hola 桌面端',
     description:
-      '支持 macOS、Windows 与 Linux 的桌面外壳。安装后可选云版本或本地版本，本地版本无需手动启动服务。',
-    action: '查看桌面端功能',
-    href: '#modes',
-    external: false,
+      '通过 GitHub Releases 下载 macOS、Windows 与 Linux 构建包，包含统一桌面版（云/本地双模式）与 Hola Online。本地版本无需手动启动服务。',
+    action: '前往 GitHub 下载',
+    href: SITE.latestReleaseUrl,
+    external: true,
   },
   {
     id: 'web',

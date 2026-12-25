@@ -104,7 +104,7 @@ async function authenticateCloudUser(request: FastifyRequest, token: string): Pr
       displayName: account.displayName ?? account.email.split('@')[0] ?? 'Hola user',
     })
     if (isSqliteStorage) {
-      sqliteRun(`INSERT OR IGNORE INTO user_roles (user_id, role_code) VALUES (?, ?)`, [
+      sqliteRun(`INSERT OR IGNORE INTO core_user_roles (user_id, role_code) VALUES (?, ?)`, [
         account.id,
         'user',
       ])

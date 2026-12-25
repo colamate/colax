@@ -26,7 +26,7 @@ const timestamps = {
 }
 
 export const operators = sqliteTable(
-  'operators',
+  'core_operators',
   {
     id: text('id').primaryKey(),
     code: text('code').notNull(),
@@ -39,13 +39,13 @@ export const operators = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('operators_code_uq').on(table.code),
-    index('operators_status_idx').on(table.status),
+    uniqueIndex('core_operators_code_uq').on(table.code),
+    index('core_operators_status_idx').on(table.status),
   ],
 )
 
 export const users = sqliteTable(
-  'users',
+  'core_users',
   {
     id: text('id').primaryKey(),
     email: text('email').notNull(),
@@ -59,13 +59,13 @@ export const users = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('users_email_uq').on(table.email),
-    index('users_operator_idx').on(table.operatorId),
+    uniqueIndex('core_users_email_uq').on(table.email),
+    index('core_users_operator_idx').on(table.operatorId),
   ],
 )
 
 export const managers = sqliteTable(
-  'managers',
+  'admin_managers',
   {
     id: text('id').primaryKey(),
     email: text('email').notNull(),
@@ -75,10 +75,10 @@ export const managers = sqliteTable(
     lastLoginAt: integer('last_login_at', { mode: 'timestamp_ms' }),
     ...timestamps,
   },
-  (table) => [uniqueIndex('managers_email_uq').on(table.email)],
+  (table) => [uniqueIndex('admin_managers_email_uq').on(table.email)],
 )
 
-export const roles = sqliteTable('roles', {
+export const roles = sqliteTable('core_roles', {
   code: text('code').primaryKey(),
   name: text('name').notNull(),
   description: text('description'),
@@ -86,7 +86,7 @@ export const roles = sqliteTable('roles', {
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
 })
 
-export const permissions = sqliteTable('permissions', {
+export const permissions = sqliteTable('core_permissions', {
   code: text('code').primaryKey(),
   name: text('name').notNull(),
   description: text('description'),
@@ -94,7 +94,7 @@ export const permissions = sqliteTable('permissions', {
 })
 
 export const rolePermissions = sqliteTable(
-  'role_permissions',
+  'core_role_permissions',
   {
     roleCode: text('role_code')
       .notNull()
@@ -107,7 +107,7 @@ export const rolePermissions = sqliteTable(
 )
 
 export const userRoles = sqliteTable(
-  'user_roles',
+  'core_user_roles',
   {
     userId: text('user_id')
       .notNull()
@@ -121,7 +121,7 @@ export const userRoles = sqliteTable(
 )
 
 export const managerRoles = sqliteTable(
-  'manager_roles',
+  'admin_manager_roles',
   {
     managerId: text('manager_id')
       .notNull()
@@ -135,7 +135,7 @@ export const managerRoles = sqliteTable(
 )
 
 export const refreshTokens = sqliteTable(
-  'refresh_tokens',
+  'core_refresh_tokens',
   {
     id: text('id').primaryKey(),
     subjectKind: text('subject_kind').$type<'user' | 'manager'>().notNull(),
@@ -148,13 +148,13 @@ export const refreshTokens = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
   },
   (table) => [
-    uniqueIndex('refresh_tokens_hash_uq').on(table.tokenHash),
-    index('refresh_tokens_subject_idx').on(table.subjectKind, table.subjectId),
+    uniqueIndex('core_refresh_tokens_hash_uq').on(table.tokenHash),
+    index('core_refresh_tokens_subject_idx').on(table.subjectKind, table.subjectId),
   ],
 )
 
 export const auditLogs = sqliteTable(
-  'audit_logs',
+  'core_audit_logs',
   {
     id: text('id').primaryKey(),
     actorKind: text('actor_kind').$type<'user' | 'manager' | 'system'>().notNull(),
@@ -166,11 +166,11 @@ export const auditLogs = sqliteTable(
     ip: text('ip'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
   },
-  (table) => [index('audit_logs_action_idx').on(table.action, table.createdAt)],
+  (table) => [index('core_audit_logs_action_idx').on(table.action, table.createdAt)],
 )
 
 export const openbotProjects = sqliteTable(
-  'openbot_projects',
+  'hola_projects',
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id')
@@ -183,8 +183,8 @@ export const openbotProjects = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('openbot_projects_owner_path_uq').on(table.ownerId, table.path),
-    index('openbot_projects_owner_idx').on(table.ownerId, table.updatedAt),
+    uniqueIndex('hola_projects_owner_path_uq').on(table.ownerId, table.path),
+    index('hola_projects_owner_idx').on(table.ownerId, table.updatedAt),
   ],
 )
 
@@ -239,7 +239,7 @@ export const holaSessionEvents = sqliteTable(
 )
 
 export const aiProviders = sqliteTable(
-  'ai_providers',
+  'hola_ai_providers',
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id').references(() => users.id, { onDelete: 'cascade' }),
@@ -260,13 +260,13 @@ export const aiProviders = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    index('ai_providers_owner_idx').on(table.ownerId, table.kind),
-    index('ai_providers_owner_default_idx').on(table.ownerId, table.isDefault),
+    index('hola_ai_providers_owner_idx').on(table.ownerId, table.kind),
+    index('hola_ai_providers_owner_default_idx').on(table.ownerId, table.isDefault),
   ],
 )
 
 export const providerModels = sqliteTable(
-  'provider_models',
+  'hola_ai_provider_models',
   {
     id: text('id').primaryKey(),
     providerId: text('provider_id')
@@ -283,13 +283,13 @@ export const providerModels = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('provider_models_provider_model_uq').on(table.providerId, table.model),
-    index('provider_models_provider_idx').on(table.providerId, table.position),
+    uniqueIndex('hola_ai_provider_models_provider_model_uq').on(table.providerId, table.model),
+    index('hola_ai_provider_models_provider_idx').on(table.providerId, table.position),
   ],
 )
 
 export const skills = sqliteTable(
-  'skills',
+  'hola_skills',
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id')
@@ -301,11 +301,11 @@ export const skills = sqliteTable(
     enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
     ...timestamps,
   },
-  (table) => [uniqueIndex('skills_owner_name_uq').on(table.ownerId, table.name)],
+  (table) => [uniqueIndex('hola_skills_owner_name_uq').on(table.ownerId, table.name)],
 )
 
 export const mcpServers = sqliteTable(
-  'mcp_servers',
+  'hola_mcp_servers',
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id')
@@ -317,11 +317,11 @@ export const mcpServers = sqliteTable(
     enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
     ...timestamps,
   },
-  (table) => [uniqueIndex('mcp_servers_owner_name_uq').on(table.ownerId, table.name)],
+  (table) => [uniqueIndex('hola_mcp_servers_owner_name_uq').on(table.ownerId, table.name)],
 )
 
 export const agents = sqliteTable(
-  'agents',
+  'hola_agents',
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id')
@@ -333,11 +333,11 @@ export const agents = sqliteTable(
     enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
     ...timestamps,
   },
-  (table) => [uniqueIndex('agents_owner_name_uq').on(table.ownerId, table.name)],
+  (table) => [uniqueIndex('hola_agents_owner_name_uq').on(table.ownerId, table.name)],
 )
 
 export const openbotTasks = sqliteTable(
-  'openbot_tasks',
+  'hola_tasks',
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id')
@@ -355,13 +355,13 @@ export const openbotTasks = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    index('openbot_tasks_owner_idx').on(table.ownerId, table.status),
-    index('openbot_tasks_project_idx').on(table.projectId),
+    index('hola_tasks_owner_idx').on(table.ownerId, table.status),
+    index('hola_tasks_project_idx').on(table.projectId),
   ],
 )
 
 export const openbotResources = sqliteTable(
-  'openbot_resources',
+  'hola_resources',
   {
     id: text('id').primaryKey(),
     ownerId: text('owner_id')
@@ -375,8 +375,8 @@ export const openbotResources = sqliteTable(
     ...timestamps,
   },
   (table) => [
-    index('openbot_resources_owner_idx').on(table.ownerId, table.kind),
-    index('openbot_resources_project_idx').on(table.projectId),
+    index('hola_resources_owner_idx').on(table.ownerId, table.kind),
+    index('hola_resources_project_idx').on(table.projectId),
   ],
 )
 

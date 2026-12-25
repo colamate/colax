@@ -94,7 +94,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
   for (const role of ROLES) {
     if (isSqliteStorage) {
       sqliteRun(
-        `INSERT INTO roles (code, name, description, scope) VALUES (?, ?, ?, ?)
+        `INSERT INTO core_roles (code, name, description, scope) VALUES (?, ?, ?, ?)
          ON CONFLICT(code) DO UPDATE SET
            name = excluded.name,
            description = excluded.description,
@@ -115,7 +115,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
     const name = PERMISSION_NAMES[code] ?? code
     if (isSqliteStorage) {
       sqliteRun(
-        `INSERT INTO permissions (code, name) VALUES (?, ?)
+        `INSERT INTO core_permissions (code, name) VALUES (?, ?)
          ON CONFLICT(code) DO UPDATE SET name = excluded.name`,
         [code, name],
       )
@@ -139,7 +139,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
     if (isSqliteStorage) {
       for (const row of rolePermissionRows) {
         sqliteRun(
-          `INSERT OR IGNORE INTO role_permissions (role_code, permission_code) VALUES (?, ?)`,
+          `INSERT OR IGNORE INTO core_role_permissions (role_code, permission_code) VALUES (?, ?)`,
           [row.roleCode, row.permissionCode],
         )
       }
@@ -173,7 +173,7 @@ export async function seedDatabase(): Promise<SeedSummary> {
   }
 
   if (isSqliteStorage) {
-    sqliteRun(`INSERT OR IGNORE INTO manager_roles (manager_id, role_code) VALUES (?, ?)`, [
+    sqliteRun(`INSERT OR IGNORE INTO admin_manager_roles (manager_id, role_code) VALUES (?, ?)`, [
       managerId,
       'super_admin',
     ])

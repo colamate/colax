@@ -1,6 +1,6 @@
 {
   "name": "@colax/hola",
-  "version": "0.62.0",
+  "version": "0.63.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -17,6 +17,7 @@
     "dev:desktop": "tauri dev",
     "build:desktop": "tauri build",
     "build:desktop:online": "tauri build --config src-tauri/tauri.online.conf.json",
+    "collect:desktop-artifacts": "node scripts/collect-release-artifacts.mjs",
     "deploy:cloudflare": "vite build && wrangler deploy"
   },
   "dependencies": {

@@ -57,7 +57,7 @@ const CAPABILITIES: readonly HarnessCapability[] = [
   {
     seam: 'workspace',
     status: 'degraded',
-    via: '本地 openbot_projects 表 + Harness Workspace 镜像',
+    via: '本地 hola_projects 表 + Harness Workspace 镜像',
     note: '产品表是事实源；远端 workspace.* 经浏览器直连，BFF 不代答',
   },
   {
@@ -69,7 +69,7 @@ const CAPABILITIES: readonly HarnessCapability[] = [
   {
     seam: 'mcpManager',
     status: 'degraded',
-    via: '本地 mcp_servers 表 + ctx.mcpManager',
+    via: '本地 hola_mcp_servers 表 + ctx.mcpManager',
     note: '配置归本地表，连接状态与 restart/probe 走远端',
   },
   {

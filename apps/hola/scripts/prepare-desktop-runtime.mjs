@@ -12,6 +12,8 @@ import { chmodSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { pnpmInvocation } from './pnpm-runner.mjs'
+
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const holaDir = resolve(scriptDir, '..')
 const repoRoot = resolve(holaDir, '../..')
@@ -22,11 +24,16 @@ function run(command, args, options = {}) {
   execFileSync(command, args, { cwd: repoRoot, stdio: 'inherit', ...options })
 }
 
+function runPnpm(args) {
+  const invocation = pnpmInvocation(args)
+  run(invocation.command, invocation.args, { shell: invocation.shell })
+}
+
 rmSync(runtimeDir, { recursive: true, force: true })
 
 // 1. 构建 Server、Harness 插件与共享产物。
-run('pnpm', ['--filter', '@colax/contracts', 'build'])
-run('pnpm', ['--filter', '@colax/server', 'build'])
+runPnpm(['--filter', '@colax/contracts', 'build'])
+runPnpm(['--filter', '@colax/server', 'build'])
 for (const plugin of [
   '@colax/hola-brand',
   '@colax/hola-account',
@@ -34,11 +41,11 @@ for (const plugin of [
   '@colax/session-persistence-mysql',
   '@colax/session-persistence-sqlite',
 ]) {
-  run('pnpm', ['--filter', plugin, 'build'])
+  runPnpm(['--filter', plugin, 'build'])
 }
 
 // 2. 先部署 Harness 与 Hola 插件依赖到运行时根目录；hoisted 让资源打包不依赖符号链接。
-run('pnpm', [
+runPnpm([
   '--filter',
   '@colax/desktop-runtime',
   'deploy',
@@ -49,7 +56,7 @@ run('pnpm', [
 
 // 3. 部署 Server 生产依赖并补上构建产物（deploy 会携带包文件）。
 const serverDir = resolve(runtimeDir, 'server')
-run('pnpm', [
+runPnpm([
   '--filter',
   '@colax/server',
   'deploy',

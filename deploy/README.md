@@ -7,6 +7,8 @@
 - [Cloudflare 部署（colamuse.com）](./cloudflare.md)：`apps/website` → `colamuse.com` / `www.colamuse.com`；
   `apps/hola` 前端 → `hola.colamuse.com`；`apps/manager` → `manager.colamuse.com`；`apps/server` API →
   `api.colamuse.com` + D1 `colax-cloud`（`STORAGE_DRIVER=d1`，含 MySQL 业务数据迁移与边缘对话运行时）。
+- [GitHub 桌面端发布](./github-releases.md)：GitHub Actions 构建 macOS / Windows / Linux 的 Hola 桌面端统一版与
+  在线版安装包，发布到 GitHub Releases；官网下载入口指向 `/releases/latest`。
 
 ## 放什么
 

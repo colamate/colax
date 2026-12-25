@@ -39,7 +39,7 @@ const timestamps = {
 
 /** 运营商：管理端维护的运营主体，Hola 用户可归属到某个运营商。 */
 export const operators = mysqlTable(
-  'operators',
+  'core_operators',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     code: varchar('code', { length: 64 }).notNull(),
@@ -52,14 +52,14 @@ export const operators = mysqlTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('operators_code_uq').on(table.code),
-    index('operators_status_idx').on(table.status),
+    uniqueIndex('core_operators_code_uq').on(table.code),
+    index('core_operators_status_idx').on(table.status),
   ],
 )
 
 /** Registered product-side users (Hola). */
 export const users = mysqlTable(
-  'users',
+  'core_users',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     email: varchar('email', { length: 254 }).notNull(),
@@ -76,14 +76,14 @@ export const users = mysqlTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('users_email_uq').on(table.email),
-    index('users_operator_idx').on(table.operatorId),
+    uniqueIndex('core_users_email_uq').on(table.email),
+    index('core_users_operator_idx').on(table.operatorId),
   ],
 )
 
 /** Admin-side accounts (Manager). */
 export const managers = mysqlTable(
-  'managers',
+  'admin_managers',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     email: varchar('email', { length: 254 }).notNull(),
@@ -93,10 +93,10 @@ export const managers = mysqlTable(
     lastLoginAt: timestamp('last_login_at'),
     ...timestamps,
   },
-  (table) => [uniqueIndex('managers_email_uq').on(table.email)],
+  (table) => [uniqueIndex('admin_managers_email_uq').on(table.email)],
 )
 
-export const roles = mysqlTable('roles', {
+export const roles = mysqlTable('core_roles', {
   code: varchar('code', { length: 64 }).primaryKey(),
   name: varchar('name', { length: 128 }).notNull(),
   description: varchar('description', { length: 255 }),
@@ -104,7 +104,7 @@ export const roles = mysqlTable('roles', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 
-export const permissions = mysqlTable('permissions', {
+export const permissions = mysqlTable('core_permissions', {
   code: varchar('code', { length: 128 }).primaryKey(),
   name: varchar('name', { length: 128 }).notNull(),
   description: varchar('description', { length: 255 }),
@@ -112,7 +112,7 @@ export const permissions = mysqlTable('permissions', {
 })
 
 export const rolePermissions = mysqlTable(
-  'role_permissions',
+  'core_role_permissions',
   {
     roleCode: varchar('role_code', { length: 64 })
       .notNull()
@@ -125,7 +125,7 @@ export const rolePermissions = mysqlTable(
 )
 
 export const userRoles = mysqlTable(
-  'user_roles',
+  'core_user_roles',
   {
     userId: varchar('user_id', { length: 36 })
       .notNull()
@@ -139,7 +139,7 @@ export const userRoles = mysqlTable(
 )
 
 export const managerRoles = mysqlTable(
-  'manager_roles',
+  'admin_manager_roles',
   {
     managerId: varchar('manager_id', { length: 36 })
       .notNull()
@@ -154,7 +154,7 @@ export const managerRoles = mysqlTable(
 
 /** Opaque refresh tokens, stored as SHA-256 hashes and rotated on use. */
 export const refreshTokens = mysqlTable(
-  'refresh_tokens',
+  'core_refresh_tokens',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     subjectKind: mysqlEnum('subject_kind', ['user', 'manager']).notNull(),
@@ -167,13 +167,13 @@ export const refreshTokens = mysqlTable(
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
-    uniqueIndex('refresh_tokens_hash_uq').on(table.tokenHash),
-    index('refresh_tokens_subject_idx').on(table.subjectKind, table.subjectId),
+    uniqueIndex('core_refresh_tokens_hash_uq').on(table.tokenHash),
+    index('core_refresh_tokens_subject_idx').on(table.subjectKind, table.subjectId),
   ],
 )
 
 export const auditLogs = mysqlTable(
-  'audit_logs',
+  'core_audit_logs',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     actorKind: mysqlEnum('actor_kind', ['user', 'manager', 'system']).notNull(),
@@ -185,12 +185,12 @@ export const auditLogs = mysqlTable(
     ip: varchar('ip', { length: 64 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
-  (table) => [index('audit_logs_action_idx').on(table.action, table.createdAt)],
+  (table) => [index('core_audit_logs_action_idx').on(table.action, table.createdAt)],
 )
 
 /** OpenBot projects: a named working directory owned by one product user. */
 export const openbotProjects = mysqlTable(
-  'openbot_projects',
+  'hola_projects',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 })
@@ -205,8 +205,8 @@ export const openbotProjects = mysqlTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('openbot_projects_owner_path_uq').on(table.ownerId, table.path),
-    index('openbot_projects_owner_idx').on(table.ownerId, table.updatedAt),
+    uniqueIndex('hola_projects_owner_path_uq').on(table.ownerId, table.path),
+    index('hola_projects_owner_idx').on(table.ownerId, table.updatedAt),
   ],
 )
 
@@ -279,7 +279,7 @@ export const holaSessionEvents = mysqlTable(
 
 /** AI provider credentials; `ownerId` null means a deployment-wide provider. */
 export const aiProviders = mysqlTable(
-  'ai_providers',
+  'hola_ai_providers',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 }).references(() => users.id, {
@@ -319,17 +319,17 @@ export const aiProviders = mysqlTable(
     ...timestamps,
   },
   (table) => [
-    index('ai_providers_owner_idx').on(table.ownerId, table.kind),
-    index('ai_providers_owner_default_idx').on(table.ownerId, table.isDefault),
+    index('hola_ai_providers_owner_idx').on(table.ownerId, table.kind),
+    index('hola_ai_providers_owner_default_idx').on(table.ownerId, table.isDefault),
   ],
 )
 
 /**
  * 供应商的模型目录：一个供应商 N 个模型，对齐上游“模型”一节。
- * `model` 为请求 id；`position` 决定选择器顺序；默认模型为 `ai_providers.model`。
+ * `model` 为请求 id；`position` 决定选择器顺序；默认模型为 `hola_ai_providers.model`。
  */
 export const providerModels = mysqlTable(
-  'provider_models',
+  'hola_ai_provider_models',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     providerId: varchar('provider_id', { length: 36 })
@@ -352,13 +352,13 @@ export const providerModels = mysqlTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('provider_models_provider_model_uq').on(table.providerId, table.model),
-    index('provider_models_provider_idx').on(table.providerId, table.position),
+    uniqueIndex('hola_ai_provider_models_provider_model_uq').on(table.providerId, table.model),
+    index('hola_ai_provider_models_provider_idx').on(table.providerId, table.position),
   ],
 )
 
 export const skills = mysqlTable(
-  'skills',
+  'hola_skills',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 })
@@ -370,11 +370,11 @@ export const skills = mysqlTable(
     enabled: boolean('enabled').notNull().default(true),
     ...timestamps,
   },
-  (table) => [uniqueIndex('skills_owner_name_uq').on(table.ownerId, table.name)],
+  (table) => [uniqueIndex('hola_skills_owner_name_uq').on(table.ownerId, table.name)],
 )
 
 export const mcpServers = mysqlTable(
-  'mcp_servers',
+  'hola_mcp_servers',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 })
@@ -386,11 +386,11 @@ export const mcpServers = mysqlTable(
     enabled: boolean('enabled').notNull().default(true),
     ...timestamps,
   },
-  (table) => [uniqueIndex('mcp_servers_owner_name_uq').on(table.ownerId, table.name)],
+  (table) => [uniqueIndex('hola_mcp_servers_owner_name_uq').on(table.ownerId, table.name)],
 )
 
 export const agents = mysqlTable(
-  'agents',
+  'hola_agents',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 })
@@ -402,12 +402,12 @@ export const agents = mysqlTable(
     enabled: boolean('enabled').notNull().default(true),
     ...timestamps,
   },
-  (table) => [uniqueIndex('agents_owner_name_uq').on(table.ownerId, table.name)],
+  (table) => [uniqueIndex('hola_agents_owner_name_uq').on(table.ownerId, table.name)],
 )
 
 /** OpenBot tasks: lightweight work items scoped to a project and optional agent. */
 export const openbotTasks = mysqlTable(
-  'openbot_tasks',
+  'hola_tasks',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 })
@@ -427,14 +427,14 @@ export const openbotTasks = mysqlTable(
     ...timestamps,
   },
   (table) => [
-    index('openbot_tasks_owner_idx').on(table.ownerId, table.status),
-    index('openbot_tasks_project_idx').on(table.projectId),
+    index('hola_tasks_owner_idx').on(table.ownerId, table.status),
+    index('hola_tasks_project_idx').on(table.projectId),
   ],
 )
 
 /** OpenBot resources: file paths, links and notes attached to a project. */
 export const openbotResources = mysqlTable(
-  'openbot_resources',
+  'hola_resources',
   {
     id: varchar('id', { length: 36 }).primaryKey(),
     ownerId: varchar('owner_id', { length: 36 })
@@ -450,8 +450,8 @@ export const openbotResources = mysqlTable(
     ...timestamps,
   },
   (table) => [
-    index('openbot_resources_owner_idx').on(table.ownerId, table.kind),
-    index('openbot_resources_project_idx').on(table.projectId),
+    index('hola_resources_owner_idx').on(table.ownerId, table.kind),
+    index('hola_resources_project_idx').on(table.projectId),
   ],
 )
 

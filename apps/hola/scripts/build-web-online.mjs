@@ -11,10 +11,14 @@ import { spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { pnpmInvocation } from './pnpm-runner.mjs'
+
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const result = spawnSync('pnpm', ['build'], {
+const invocation = pnpmInvocation(['build'])
+const result = spawnSync(invocation.command, invocation.args, {
   cwd: appDir,
   stdio: 'inherit',
+  shell: invocation.shell,
   env: {
     ...process.env,
     VITE_HOLA_EDITION: 'online',

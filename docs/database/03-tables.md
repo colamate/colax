@@ -1,0 +1,489 @@
+# 表字典（25 张 Drizzle 产品表）
+
+字段类型以 MySQL schema 为准；SQLite / D1 类型映射见 [07-storage-drivers.md](./07-storage-drivers.md)。
+所有表均不包含真实密钥或密码明文。
+
+---
+
+## 一、身份、运营商与 RBAC
+
+### `core_operators`
+
+管理端维护的运营主体，Hola 用户可归属到某个运营商。
+
+| 字段                        | MySQL 类型                  | 约束 / 默认               | 说明       |
+| --------------------------- | --------------------------- | ------------------------- | ---------- |
+| `id`                        | `varchar(36)`               | PK                        | UUID       |
+| `code`                      | `varchar(64)`               | NOT NULL, UNIQUE          | 运营商编码 |
+| `name`                      | `varchar(128)`              | NOT NULL                  | 运营商名称 |
+| `contact_name`              | `varchar(64)`               | NULL                      | 联系人     |
+| `contact_email`             | `varchar(254)`              | NULL                      | 联系邮箱   |
+| `contact_phone`             | `varchar(32)`               | NULL                      | 联系电话   |
+| `description`               | `varchar(255)`              | NULL                      | 描述       |
+| `status`                    | `enum('active','disabled')` | NOT NULL DEFAULT `active` | 状态       |
+| `created_at` / `updated_at` | `timestamp`                 | NOT NULL DEFAULT now()    | 时间戳     |
+
+- 索引：`core_operators_code_uq`（UNIQUE `code`）、`core_operators_status_idx`（`status`）。
+- 归属：`widgets/manager/core_operators.service.ts`、`hola-metrics.service.ts`、`hola-sessions.service.ts`、`core_users.service.ts`；路由 `/manager/hola/core_operators*`。
+- 删除运营商时 `core_users.operator_id` 置 NULL（`ON DELETE SET NULL`）。
+
+### `core_users`
+
+Hola 产品端注册用户。
+
+| 字段                        | MySQL 类型                  | 约束 / 默认                             | 说明                                        |
+| --------------------------- | --------------------------- | --------------------------------------- | ------------------------------------------- |
+| `id`                        | `varchar(36)`               | PK                                      | UUID；本地/云端认证映射的稳定用户 id        |
+| `email`                     | `varchar(254)`              | NOT NULL, UNIQUE                        | 登录邮箱（唯一索引 `core_users_email_uq`）  |
+| `password_hash`             | `varchar(255)`              | NOT NULL                                | Argon2id PHC 哈希；本地 SQLite 模式为空占位 |
+| `display_name`              | `varchar(64)`               | NOT NULL                                | 显示名                                      |
+| `avatar_url`                | `varchar(512)`              | NULL                                    | 头像地址                                    |
+| `status`                    | `enum('active','disabled')` | NOT NULL DEFAULT `active`               | 账号状态                                    |
+| `operator_id`               | `varchar(36)`               | NULL, FK → `core_operators.id` SET NULL | 所属运营商                                  |
+| `email_verified_at`         | `timestamp`                 | NULL                                    | 邮箱验证时间（预留）                        |
+| `last_login_at`             | `timestamp`                 | NULL                                    | 最近登录时间                                |
+| `created_at` / `updated_at` | `timestamp`                 | NOT NULL DEFAULT now()                  | 时间戳                                      |
+
+- 索引：`core_users_email_uq`、`core_users_operator_idx`。
+- 归属：`auth.service.ts`、`access.service.ts`、`biz/auth-guard.ts`、`manager/core_users.service.ts`、`manager/hola-metrics.service.ts`、`manager/hola-sessions.service.ts`、`manager/core_operators.service.ts`。
+- 路由：`/auth/*`、`/me`、`/manager/core_users*`、`/manager/hola/*`。
+
+### `admin_managers`
+
+Alpha Admin 管理端账号；与 `core_users` 完全分离。
+
+| 字段                        | MySQL 类型                  | 约束 / 默认               | 说明          |
+| --------------------------- | --------------------------- | ------------------------- | ------------- |
+| `id`                        | `varchar(36)`               | PK                        | UUID          |
+| `email`                     | `varchar(254)`              | NOT NULL, UNIQUE          | 管理员邮箱    |
+| `password_hash`             | `varchar(255)`              | NOT NULL                  | Argon2id 哈希 |
+| `display_name`              | `varchar(64)`               | NOT NULL                  | 显示名        |
+| `status`                    | `enum('active','disabled')` | NOT NULL DEFAULT `active` | 状态          |
+| `last_login_at`             | `timestamp`                 | NULL                      | 最近登录      |
+| `created_at` / `updated_at` | `timestamp`                 | NOT NULL DEFAULT now()    | 时间戳        |
+
+- 索引：`admin_managers_email_uq`。
+- 归属：`auth.service.ts`（`loginManager`/`refreshSession`）、`access.service.ts`、`manager/admin_managers.service.ts`、`manager/shared.ts`。
+- 路由：`/manager/auth/*`、`/manager/me`、`/manager/admin_managers*`。
+
+### `core_roles`
+
+RBAC 角色目录。
+
+| 字段          | MySQL 类型                      | 约束 / 默认             | 说明                                                       |
+| ------------- | ------------------------------- | ----------------------- | ---------------------------------------------------------- |
+| `code`        | `varchar(64)`                   | PK                      | 角色编码：`user` / `super_admin` / `admin` / `operator` 等 |
+| `name`        | `varchar(128)`                  | NOT NULL                | 展示名                                                     |
+| `description` | `varchar(255)`                  | NULL                    | 描述                                                       |
+| `scope`       | `enum('user','manager','both')` | NOT NULL DEFAULT `both` | 适用账号域                                                 |
+| `created_at`  | `timestamp`                     | NOT NULL DEFAULT now()  | 创建时间                                                   |
+
+- 归属：`seed.ts`、`manager/core_roles.service.ts`、`manager/shared.ts`、`access.service.ts`。
+- 路由：`/manager/core_roles*`、`/manager/core_permissions`。
+
+### `core_permissions`
+
+权限目录。
+
+| 字段          | MySQL 类型     | 约束 / 默认            | 说明                                      |
+| ------------- | -------------- | ---------------------- | ----------------------------------------- |
+| `code`        | `varchar(128)` | PK                     | 权限编码，如 `session:read`、`user:write` |
+| `name`        | `varchar(128)` | NOT NULL               | 中文名称                                  |
+| `description` | `varchar(255)` | NULL                   | 描述                                      |
+| `created_at`  | `timestamp`    | NOT NULL DEFAULT now() | 创建时间                                  |
+
+- 归属：`seed.ts`、`manager/core_roles.service.ts`。
+
+### `core_role_permissions`
+
+角色与权限的多对多关联。
+
+| 字段              | MySQL 类型     | 约束                                     | 说明 |
+| ----------------- | -------------- | ---------------------------------------- | ---- |
+| `role_code`       | `varchar(64)`  | PK, FK → `core_roles.code` CASCADE       | 角色 |
+| `permission_code` | `varchar(128)` | PK, FK → `core_permissions.code` CASCADE | 权限 |
+
+- 主键：`(role_code, permission_code)`。
+- 归属：`seed.ts`、`access.service.ts`（`permissionsForRoles`）。
+
+### `core_user_roles`
+
+产品用户与角色的多对多关联。
+
+| 字段          | MySQL 类型    | 约束 / 默认                        | 说明     |
+| ------------- | ------------- | ---------------------------------- | -------- |
+| `user_id`     | `varchar(36)` | PK, FK → `core_users.id` CASCADE   | 用户     |
+| `role_code`   | `varchar(64)` | PK, FK → `core_roles.code` CASCADE | 角色     |
+| `assigned_at` | `timestamp`   | NOT NULL DEFAULT now()             | 分配时间 |
+
+- 主键：`(user_id, role_code)`。
+- 归属：`auth.service.ts`（注册授予 `user`）、`auth-guard.ts`、`manager/shared.ts`、`manager/core_users.service.ts`、`access.service.ts`。
+
+### `admin_manager_roles`
+
+管理员与角色的多对多关联。
+
+| 字段          | MySQL 类型    | 约束 / 默认                          | 说明     |
+| ------------- | ------------- | ------------------------------------ | -------- |
+| `manager_id`  | `varchar(36)` | PK, FK → `admin_managers.id` CASCADE | 管理员   |
+| `role_code`   | `varchar(64)` | PK, FK → `core_roles.code` CASCADE   | 角色     |
+| `assigned_at` | `timestamp`   | NOT NULL DEFAULT now()               | 分配时间 |
+
+- 主键：`(manager_id, role_code)`。
+- 归属：`seed.ts`（默认 super_admin）、`manager/admin_managers.service.ts`、`manager/shared.ts`、`access.service.ts`。
+
+### `core_refresh_tokens`
+
+一次性轮换的刷新令牌（只存哈希）。
+
+| 字段           | MySQL 类型               | 约束 / 默认            | 说明                              |
+| -------------- | ------------------------ | ---------------------- | --------------------------------- |
+| `id`           | `varchar(36)`            | PK                     | UUID                              |
+| `subject_kind` | `enum('user','manager')` | NOT NULL               | 主体类型                          |
+| `subject_id`   | `varchar(36)`            | NOT NULL               | 主体 id（多态，无 FK）            |
+| `token_hash`   | `char(64)`               | NOT NULL, UNIQUE       | refresh token 的 SHA-256 十六进制 |
+| `expires_at`   | `timestamp`              | NOT NULL               | 过期时间                          |
+| `revoked_at`   | `timestamp`              | NULL                   | 撤销时间                          |
+| `user_agent`   | `varchar(255)`           | NULL                   | 客户端 UA                         |
+| `ip`           | `varchar(64)`            | NULL                   | 客户端 IP                         |
+| `created_at`   | `timestamp`              | NOT NULL DEFAULT now() | 签发时间                          |
+
+- 索引：`core_refresh_tokens_hash_uq`、`core_refresh_tokens_subject_idx`。
+- 归属：`auth.service.ts`（`issueTokens`/`refreshSession`/`revokeSession`）。D1 数据迁移不迁移历史令牌。
+
+### `core_audit_logs`
+
+管理端写操作审计日志。
+
+| 字段          | MySQL 类型                        | 约束 / 默认            | 说明                     |
+| ------------- | --------------------------------- | ---------------------- | ------------------------ |
+| `id`          | `varchar(36)`                     | PK                     | UUID                     |
+| `actor_kind`  | `enum('user','manager','system')` | NOT NULL               | 操作者类型               |
+| `actor_id`    | `varchar(36)`                     | NULL                   | 操作者 id（多态，无 FK） |
+| `action`      | `varchar(128)`                    | NOT NULL               | 动作编码                 |
+| `target_kind` | `varchar(64)`                     | NULL                   | 目标类型                 |
+| `target_id`   | `varchar(64)`                     | NULL                   | 目标 id                  |
+| `metadata`    | `json`                            | NULL                   | 变更摘要 JSON            |
+| `ip`          | `varchar(64)`                     | NULL                   | 来源 IP                  |
+| `created_at`  | `timestamp`                       | NOT NULL DEFAULT now() | 时间                     |
+
+- 索引：`core_audit_logs_action_idx`（`action`、`created_at`）。
+- 归属：`manager/audit.service.ts`（`writeAudit`/`listAuditLogs`）；写入方包括 `core_users/core_operators/admin_managers/core_roles.service.ts`；路由 `/manager/audit-logs`。
+
+---
+
+## 二、OpenBot 工作区与扩展资产
+
+### `hola_projects`
+
+归属于用户的命名工作目录。
+
+| 字段                        | MySQL 类型                  | 约束 / 默认                            | 说明                                   |
+| --------------------------- | --------------------------- | -------------------------------------- | -------------------------------------- |
+| `id`                        | `varchar(36)`               | PK                                     | UUID                                   |
+| `owner_id`                  | `varchar(36)`               | NOT NULL, FK → `core_users.id` CASCADE | 所属用户                               |
+| `name`                      | `varchar(128)`              | NOT NULL                               | 项目名                                 |
+| `path`                      | `varchar(700)`              | NOT NULL                               | 目录路径（长度受唯一索引字节上限约束） |
+| `description`               | `varchar(255)`              | NULL                                   | 描述                                   |
+| `status`                    | `enum('active','archived')` | NOT NULL DEFAULT `active`              | 状态                                   |
+| `created_at` / `updated_at` | `timestamp`                 | NOT NULL DEFAULT now()                 | 时间戳                                 |
+
+- 索引：`hola_projects_owner_path_uq`（UNIQUE `(owner_id, path)`）、`hola_projects_owner_idx`（`owner_id, updated_at`）。
+- 归属：`widgets/openbot/projects/projects.service.ts`、`widgets/openbot/shared.ts`、`widgets/session/session.service.ts`（项目工作目录）；路由 `/openbot/projects*`。
+
+### `hola_tasks`
+
+项目下的轻量任务项。
+
+| 字段                        | MySQL 类型                              | 约束 / 默认                            | 说明       |
+| --------------------------- | --------------------------------------- | -------------------------------------- | ---------- |
+| `id`                        | `varchar(36)`                           | PK                                     | UUID       |
+| `owner_id`                  | `varchar(36)`                           | NOT NULL, FK → `core_users.id` CASCADE | 所属用户   |
+| `project_id`                | `varchar(36)`                           | NULL, FK → `hola_projects.id` SET NULL | 所属项目   |
+| `assignee_agent_id`         | `varchar(36)`                           | NULL, FK → `hola_agents.id` SET NULL   | 负责 Agent |
+| `title`                     | `varchar(255)`                          | NOT NULL                               | 标题       |
+| `description`               | `text`                                  | NULL                                   | 描述       |
+| `status`                    | `enum('todo','doing','done','blocked')` | NOT NULL DEFAULT `todo`                | 状态       |
+| `priority`                  | `enum('low','medium','high')`           | NOT NULL DEFAULT `medium`              | 优先级     |
+| `due_at`                    | `timestamp`                             | NULL                                   | 截止时间   |
+| `created_at` / `updated_at` | `timestamp`                             | NOT NULL DEFAULT now()                 | 时间戳     |
+
+- 索引：`hola_tasks_owner_idx`（`owner_id, status`）、`hola_tasks_project_idx`。
+- 归属：`widgets/openbot/tasks/tasks.service.ts`；路由 `/openbot/tasks*`。
+
+### `hola_resources`
+
+附加到项目的文件/链接/笔记资源。
+
+| 字段                        | MySQL 类型                   | 约束 / 默认                            | 说明              |
+| --------------------------- | ---------------------------- | -------------------------------------- | ----------------- |
+| `id`                        | `varchar(36)`                | PK                                     | UUID              |
+| `owner_id`                  | `varchar(36)`                | NOT NULL, FK → `core_users.id` CASCADE | 所属用户          |
+| `project_id`                | `varchar(36)`                | NULL, FK → `hola_projects.id` SET NULL | 所属项目          |
+| `name`                      | `varchar(128)`               | NOT NULL                               | 名称              |
+| `kind`                      | `enum('file','link','note')` | NOT NULL DEFAULT `file`                | 类型              |
+| `location`                  | `varchar(1024)`              | NOT NULL                               | 路径/URL/内容位置 |
+| `description`               | `varchar(255)`               | NULL                                   | 描述              |
+| `created_at` / `updated_at` | `timestamp`                  | NOT NULL DEFAULT now()                 | 时间戳            |
+
+- 索引：`hola_resources_owner_idx`（`owner_id, kind`）、`hola_resources_project_idx`。
+- 归属：`widgets/openbot/resources/resources.service.ts`；路由 `/openbot/resources*`。
+
+### `hola_skills`
+
+用户/插件中心的 Skill 配置。
+
+| 字段                        | MySQL 类型                           | 约束 / 默认                            | 说明                       |
+| --------------------------- | ------------------------------------ | -------------------------------------- | -------------------------- |
+| `id`                        | `varchar(36)`                        | PK                                     | UUID                       |
+| `owner_id`                  | `varchar(36)`                        | NOT NULL, FK → `core_users.id` CASCADE | 所属用户                   |
+| `name`                      | `varchar(128)`                       | NOT NULL                               | 名称                       |
+| `source`                    | `enum('builtin','local','registry')` | NOT NULL DEFAULT `local`               | 来源                       |
+| `config`                    | `json`                               | NULL                                   | 技能配置（含插件中心配置） |
+| `enabled`                   | `boolean`                            | NOT NULL DEFAULT true                  | 是否启用                   |
+| `created_at` / `updated_at` | `timestamp`                          | NOT NULL DEFAULT now()                 | 时间戳                     |
+
+- 索引：`hola_skills_owner_name_uq`（UNIQUE `(owner_id, name)`）。
+- 归属：`widgets/openbot/assets/skill.service.ts`、`widgets/chat/chat.hola_skills.ts`、`widgets/harness/harness.service.ts`；路由 `/openbot/assets/hola_skills*`。
+
+### `hola_mcp_servers`
+
+MCP 服务配置。
+
+| 字段                        | MySQL 类型                   | 约束 / 默认                            | 说明     |
+| --------------------------- | ---------------------------- | -------------------------------------- | -------- |
+| `id`                        | `varchar(36)`                | PK                                     | UUID     |
+| `owner_id`                  | `varchar(36)`                | NOT NULL, FK → `core_users.id` CASCADE | 所属用户 |
+| `name`                      | `varchar(128)`               | NOT NULL                               | 名称     |
+| `transport`                 | `enum('stdio','http','sse')` | NOT NULL                               | 传输方式 |
+| `config`                    | `json`                       | NULL                                   | 连接配置 |
+| `enabled`                   | `boolean`                    | NOT NULL DEFAULT true                  | 是否启用 |
+| `created_at` / `updated_at` | `timestamp`                  | NOT NULL DEFAULT now()                 | 时间戳   |
+
+- 索引：`hola_mcp_servers_owner_name_uq`（UNIQUE `(owner_id, name)`）。
+- 归属：`widgets/openbot/assets/mcp.service.ts`、`harness.capabilities.ts`；路由 `/openbot/assets/mcp-servers*`。
+
+### `hola_agents`
+
+智能体/Agent 预设配置。
+
+| 字段                        | MySQL 类型     | 约束 / 默认                            | 说明       |
+| --------------------------- | -------------- | -------------------------------------- | ---------- |
+| `id`                        | `varchar(36)`  | PK                                     | UUID       |
+| `owner_id`                  | `varchar(36)`  | NOT NULL, FK → `core_users.id` CASCADE | 所属用户   |
+| `name`                      | `varchar(128)` | NOT NULL                               | 名称       |
+| `description`               | `varchar(255)` | NULL                                   | 描述       |
+| `config`                    | `json`         | NULL                                   | Agent 配置 |
+| `enabled`                   | `boolean`      | NOT NULL DEFAULT true                  | 是否启用   |
+| `created_at` / `updated_at` | `timestamp`    | NOT NULL DEFAULT now()                 | 时间戳     |
+
+- 索引：`hola_agents_owner_name_uq`（UNIQUE `(owner_id, name)`）。
+- 归属：`widgets/openbot/assets/agent.service.ts`、`session.service.ts`（`assertAgentRefs`）；被 `hola_session_agents`、`hola_tasks.assignee_agent_id` 引用。
+
+---
+
+## 三、Hola 会话域
+
+### `hola_sessions`
+
+Hola 对话会话元数据。
+
+| 字段                        | MySQL 类型                                          | 约束 / 默认                            | 说明                                           |
+| --------------------------- | --------------------------------------------------- | -------------------------------------- | ---------------------------------------------- |
+| `id`                        | `varchar(36)`                                       | PK                                     | UUID                                           |
+| `owner_id`                  | `varchar(36)`                                       | NOT NULL, FK → `core_users.id` CASCADE | 归属用户（永远取 JWT `sub`）                   |
+| `title`                     | `varchar(255)`                                      | NOT NULL                               | 标题；默认「新对话」，首条消息后可自动生成标题 |
+| `provider_kind`             | `varchar(32)`                                       | NULL                                   | 会话级供应商类型覆盖                           |
+| `model`                     | `varchar(128)`                                      | NULL                                   | 会话级模型覆盖                                 |
+| `reasoning_effort`          | `varchar(16)`                                       | NULL                                   | 推理等级覆盖                                   |
+| `context_window`            | `int unsigned`                                      | NULL                                   | 上下文窗口覆盖                                 |
+| `max_output`                | `int unsigned`                                      | NULL                                   | 最大输出覆盖                                   |
+| `project_id`                | `varchar(36)`                                       | NULL, FK → `hola_projects.id` SET NULL | 所属项目                                       |
+| `workspace_dir`             | `varchar(1024)`                                     | NULL                                   | 会话工作目录                                   |
+| `permission_preset`         | `enum('read-only','workspace-write','full-access')` | NULL                                   | 权限预设                                       |
+| `plan_mode`                 | `boolean`                                           | NOT NULL DEFAULT false                 | 计划模式开关                                   |
+| `plan_document`             | `text`                                              | NULL                                   | 待审阅计划文档                                 |
+| `plan_status`               | `enum('pending','approved','rejected','dismissed')` | NULL                                   | 计划审阅状态                                   |
+| `goal_text`                 | `text`                                              | NULL                                   | 会话长期目标                                   |
+| `goal_status`               | `enum('active','paused')`                           | NULL                                   | 目标状态                                       |
+| `status`                    | `enum('active','archived')`                         | NOT NULL DEFAULT `active`              | 会话状态                                       |
+| `pinned`                    | `boolean`                                           | NOT NULL DEFAULT false                 | 置顶                                           |
+| `deleted_at`                | `timestamp`                                         | NULL                                   | 软删除时间；读取默认过滤                       |
+| `created_at` / `updated_at` | `timestamp`                                         | NOT NULL DEFAULT now()                 | 时间戳（列表按 pinned、updated_at 排序）       |
+
+- 索引：`hola_sessions_owner_idx`（`owner_id, updated_at`）、`hola_sessions_project_idx`、`hola_sessions_owner_deleted_idx`（`owner_id, deleted_at`）。
+- 归属：`widgets/session/session.service.ts`、`session.fork.ts`、`session.branch.ts`、`session.clone.ts`、`chat/*`、`title.service.ts`、`manager/hola-sessions.service.ts`、`manager/hola-metrics.service.ts`。
+- 路由：`/sessions*`、`/openbot/chat/sessions/:id/*`、`/manager/hola/sessions*`。
+
+### `hola_session_events`
+
+会话的追加式事件日志（聊天、工具、通知、反馈、导出等）。
+
+| 字段         | MySQL 类型        | 约束 / 默认                               | 说明                                                        |
+| ------------ | ----------------- | ----------------------------------------- | ----------------------------------------------------------- |
+| `id`         | `bigint unsigned` | PK AUTO_INCREMENT                         | 全局事件 id（游标）                                         |
+| `session_id` | `varchar(36)`     | NOT NULL, FK → `hola_sessions.id` CASCADE | 会话                                                        |
+| `seq`        | `int unsigned`    | NOT NULL                                  | 同一会话内递增序号                                          |
+| `type`       | `varchar(64)`     | NOT NULL                                  | 事件类型，见 [06-session-events.md](./06-session-events.md) |
+| `payload`    | `json`            | NOT NULL                                  | 事件载荷                                                    |
+| `created_at` | `timestamp(3)`    | NOT NULL DEFAULT now()                    | 毫秒时间；工具耗时按毫秒计算                                |
+
+- 唯一索引：`hola_session_events_seq_uq`（`(session_id, seq)`）。
+- 归属：`session.service.ts`（`appendEvent`/`listEvents`）、`chat.history.ts`、`chat.export.ts`、`chat.feedback.ts`、`chat.jobs.ts`、`chat.subagents.ts`、`chat-status.ts`、`manager/hola-sessions.service.ts`、`manager/hola-metrics.service.ts`。
+- 路由：`/sessions/:id/events`、`/sessions/:id/export`、`/openbot/chat/sessions/:id/*`、`/manager/hola/*`。
+
+### `hola_session_files`
+
+会话上传文件（内容以 base64 存库）。
+
+| 字段         | MySQL 类型     | 约束 / 默认                               | 说明                   |
+| ------------ | -------------- | ----------------------------------------- | ---------------------- |
+| `id`         | `varchar(36)`  | PK                                        | UUID                   |
+| `session_id` | `varchar(36)`  | NOT NULL, FK → `hola_sessions.id` CASCADE | 会话                   |
+| `name`       | `varchar(255)` | NOT NULL                                  | 文件名                 |
+| `mime_type`  | `varchar(128)` | NOT NULL                                  | MIME 类型              |
+| `size`       | `int unsigned` | NOT NULL                                  | 原始字节数（上限 4MB） |
+| `content`    | `longtext`     | NOT NULL                                  | base64 内容            |
+| `created_at` | `timestamp`    | NOT NULL DEFAULT now()                    | 上传时间               |
+
+- 索引：`hola_session_files_session_idx`。
+- 归属：`widgets/session/session.files.ts`、`session.clone.ts`；路由 `POST /sessions/:id/files`、`GET /sessions/:id/files/:fileId/content`。
+
+### `hola_session_attachments`
+
+会话附件索引（可指向上传文件或外部路径）。
+
+| 字段         | MySQL 类型                    | 约束 / 默认                               | 说明                       |
+| ------------ | ----------------------------- | ----------------------------------------- | -------------------------- |
+| `id`         | `varchar(36)`                 | PK                                        | UUID                       |
+| `session_id` | `varchar(36)`                 | NOT NULL, FK → `hola_sessions.id` CASCADE | 会话                       |
+| `name`       | `varchar(255)`                | NOT NULL                                  | 展示名                     |
+| `path`       | `varchar(1024)`               | NOT NULL                                  | `file:<fileId>` 或外部路径 |
+| `kind`       | `enum('file','image','link')` | NOT NULL DEFAULT `file`                   | 附件类型                   |
+| `size`       | `bigint unsigned`             | NULL                                      | 字节数                     |
+| `created_at` | `timestamp`                   | NOT NULL DEFAULT now()                    | 创建时间                   |
+
+- 索引：`hola_session_attachments_session_idx`。
+- 归属：`session.service.ts`（创建会话时写入、`getSession` 读取）、`session.clone.ts`；路由 `POST /sessions` / `GET /sessions/:id`。
+
+### `hola_session_agents`
+
+会话成员 Agent 关联。
+
+| 字段         | MySQL 类型    | 约束 / 默认                         | 说明     |
+| ------------ | ------------- | ----------------------------------- | -------- |
+| `session_id` | `varchar(36)` | PK, FK → `hola_sessions.id` CASCADE | 会话     |
+| `agent_id`   | `varchar(36)` | PK, FK → `hola_agents.id` CASCADE   | Agent    |
+| `created_at` | `timestamp`   | NOT NULL DEFAULT now()              | 关联时间 |
+
+- 主键：`(session_id, agent_id)`。
+- 归属：`session.service.ts`、`session.clone.ts`。
+
+---
+
+## 四、供应商与模型
+
+### `hola_ai_providers`
+
+用户/部署级 AI 供应商与凭据配置。
+
+| 字段                        | MySQL 类型                                       | 约束 / 默认                        | 说明                                           |
+| --------------------------- | ------------------------------------------------ | ---------------------------------- | ---------------------------------------------- |
+| `id`                        | `varchar(36)`                                    | PK                                 | UUID                                           |
+| `owner_id`                  | `varchar(36)`                                    | NULL, FK → `core_users.id` CASCADE | 所属用户；NULL 为部署级                        |
+| `kind`                      | `enum('openai','anthropic','deepseek','custom')` | NOT NULL                           | 供应商类型/接线协议                            |
+| `label`                     | `varchar(128)`                                   | NOT NULL                           | 展示名                                         |
+| `base_url`                  | `varchar(512)`                                   | NULL                               | 网关地址                                       |
+| `api_key_cipher`            | `text`                                           | NULL                               | AES-256-GCM 密文（`v1:iv:tag:data`），只写不读 |
+| `model`                     | `varchar(128)`                                   | NULL                               | 默认模型                                       |
+| `context_window`            | `int unsigned`                                   | NULL                               | 供应商级上下文窗口                             |
+| `max_output`                | `int unsigned`                                   | NULL                               | 供应商级最大输出                               |
+| `reasoning`                 | `boolean`                                        | NOT NULL DEFAULT false             | 是否支持推理档位                               |
+| `api_key_env`               | `varchar(128)`                                   | NULL                               | 环境变量名回退密钥                             |
+| `vendor_id`                 | `varchar(64)`                                    | NULL                               | 厂商目录 id（回填展示）                        |
+| `compat`                    | `json`                                           | NULL                               | 路由兼容开关                                   |
+| `priority`                  | `int`                                            | NOT NULL DEFAULT 0                 | 优先级                                         |
+| `is_default`                | `boolean`                                        | NOT NULL DEFAULT false             | 默认供应商                                     |
+| `enabled`                   | `boolean`                                        | NOT NULL DEFAULT true              | 是否启用                                       |
+| `created_at` / `updated_at` | `timestamp`                                      | NOT NULL DEFAULT now()             | 时间戳                                         |
+
+- 索引：`hola_ai_providers_owner_idx`（`owner_id, kind`）、`hola_ai_providers_owner_default_idx`（`owner_id, is_default`）。
+- 归属：`widgets/openbot/providers/providers.service.ts`、`probe.service.ts`、`chat` 路由（`resolveChatProvider`）；路由 `/openbot/providers*`。
+
+### `hola_ai_provider_models`
+
+供应商模型目录。
+
+| 字段                        | MySQL 类型      | 约束 / 默认                                   | 说明                                   |
+| --------------------------- | --------------- | --------------------------------------------- | -------------------------------------- |
+| `id`                        | `varchar(36)`   | PK                                            | UUID                                   |
+| `provider_id`               | `varchar(36)`   | NOT NULL, FK → `hola_ai_providers.id` CASCADE | 供应商                                 |
+| `model`                     | `varchar(128)`  | NOT NULL                                      | 请求模型 id                            |
+| `position`                  | `int`           | NOT NULL DEFAULT 0                            | 选择器排序                             |
+| `context_window`            | `int unsigned`  | NULL                                          | 单模型上下文覆盖                       |
+| `max_output`                | `int unsigned`  | NULL                                          | 单模型输出覆盖                         |
+| `input_price`               | `decimal(10,4)` | NULL                                          | 输入价格（USD / 1M tokens）            |
+| `output_price`              | `decimal(10,4)` | NULL                                          | 输出价格（USD / 1M tokens）            |
+| `enabled`                   | `boolean`       | NOT NULL DEFAULT true                         | 是否可选                               |
+| `modalities`                | `json`          | NULL                                          | 输入类型数组：`text/image/video/audio` |
+| `created_at` / `updated_at` | `timestamp`     | NOT NULL DEFAULT now()                        | 时间戳                                 |
+
+- 唯一索引：`hola_ai_provider_models_provider_model_uq`（`(provider_id, model)`）；索引 `hola_ai_provider_models_provider_idx`（`provider_id, position`）。
+- 归属：`providers.service.ts`（`saveModels`/`loadModels`）；级联删除随 `hola_ai_providers`。
+
+---
+
+## 五、自动化
+
+### `hola_automations`
+
+会话自动化规则（周期执行提示词）。
+
+| 字段                        | MySQL 类型     | 约束 / 默认                            | 说明             |
+| --------------------------- | -------------- | -------------------------------------- | ---------------- |
+| `id`                        | `varchar(36)`  | PK                                     | UUID             |
+| `owner_id`                  | `varchar(36)`  | NOT NULL, FK → `core_users.id` CASCADE | 所属用户         |
+| `title`                     | `varchar(255)` | NOT NULL                               | 标题             |
+| `prompt`                    | `text`         | NOT NULL                               | 周期提示词       |
+| `interval_minutes`          | `int unsigned` | NOT NULL                               | 执行间隔（分钟） |
+| `enabled`                   | `boolean`      | NOT NULL DEFAULT true                  | 是否启用         |
+| `last_run_at`               | `timestamp`    | NULL                                   | 上次运行         |
+| `next_run_at`               | `timestamp`    | NULL                                   | 下次运行         |
+| `created_at` / `updated_at` | `timestamp`    | NOT NULL DEFAULT now()                 | 时间戳           |
+
+- 索引：`hola_automations_owner_idx`（`owner_id, updated_at`）。
+- 归属：`widgets/openbot/automations/automations.service.ts`、`automations.time.ts`；路由 `/openbot/automations*`。
+
+### `hola_automation_runs`
+
+自动化规则的执行记录。
+
+| 字段            | MySQL 类型                | 约束 / 默认                                  | 说明          |
+| --------------- | ------------------------- | -------------------------------------------- | ------------- |
+| `id`            | `varchar(36)`             | PK                                           | UUID          |
+| `automation_id` | `varchar(36)`             | NOT NULL, FK → `hola_automations.id` CASCADE | 规则          |
+| `status`        | `enum('success','error')` | NOT NULL DEFAULT `success`                   | 结果          |
+| `message`       | `text`                    | NULL                                         | 结果/错误消息 |
+| `created_at`    | `timestamp`               | NOT NULL DEFAULT now()                       | 运行时间      |
+
+- 索引：`hola_automation_runs_automation_idx`（`automation_id, created_at`）。
+- 归属：`automations.service.ts`；每次手动/周期执行写入。
+
+---
+
+## 附：表关系速查
+
+| 父表                | 子表                                                                                                                                                                | 外键列              | 删除行为 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------- |
+| `core_operators`    | `core_users`                                                                                                                                                        | `operator_id`       | SET NULL |
+| `core_users`        | `core_user_roles`                                                                                                                                                   | `user_id`           | CASCADE  |
+| `core_roles`        | `core_user_roles` / `admin_manager_roles` / `core_role_permissions`                                                                                                 | `role_code`         | CASCADE  |
+| `core_permissions`  | `core_role_permissions`                                                                                                                                             | `permission_code`   | CASCADE  |
+| `admin_managers`    | `admin_manager_roles`                                                                                                                                               | `manager_id`        | CASCADE  |
+| `core_users`        | `hola_projects` / `hola_sessions` / `hola_ai_providers` / `hola_skills` / `hola_mcp_servers` / `hola_agents` / `hola_tasks` / `hola_resources` / `hola_automations` | `owner_id`          | CASCADE  |
+| `hola_projects`     | `hola_sessions` / `hola_tasks` / `hola_resources`                                                                                                                   | `project_id`        | SET NULL |
+| `hola_agents`       | `hola_tasks`                                                                                                                                                        | `assignee_agent_id` | SET NULL |
+| `hola_agents`       | `hola_session_agents`                                                                                                                                               | `agent_id`          | CASCADE  |
+| `hola_sessions`     | `hola_session_events` / `hola_session_files` / `hola_session_attachments` / `hola_session_agents`                                                                   | `session_id`        | CASCADE  |
+| `hola_ai_providers` | `hola_ai_provider_models`                                                                                                                                           | `provider_id`       | CASCADE  |
+| `hola_automations`  | `hola_automation_runs`                                                                                                                                              | `automation_id`     | CASCADE  |

@@ -26,7 +26,7 @@
 浏览器（hola / manager）
         │ HTTPS
         ▼
-  Server (Fastify)  ── MySQL 8（users / hola_sessions / hola_session_events / RBAC）
+  Server (Fastify)  ── MySQL 8（core_users / hola_sessions / hola_session_events / RBAC）
         │            └ Redis 7（会话令牌、限流、验证码）
         │ 受信调用 / 反向代理
         ▼
@@ -59,18 +59,18 @@ Tauri Shell (Rust)
 
 ## 数据模型（M1 落地）
 
-| 表                                                                            | 用途                                                                              |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `users`                                                                       | 注册用户（邮箱、密码哈希、状态）                                                  |
-| `managers`                                                                    | 管理端账号                                                                        |
-| `roles` / `permissions` / `role_permissions` / `manager_roles` / `user_roles` | RBAC                                                                              |
-| `hola_sessions`                                                               | 会话元数据（owner、标题、模型、状态、`deleted_at` 软删除、时间）                  |
-| `hola_session_events`                                                         | 追加式事件日志（seq + type + payload），供回放与统计                              |
-| `dsh_sessions` / `dsh_session_events`                                         | Harness 日志层（插件自建：header + 追加式事件）                                   |
-| `ai_providers`                                                                | 服务商配置（kind、base_url、加密密钥、模型、上下文/输出、优先级、默认项、作用域） |
-| `skills` / `mcp_servers` / `agents`                                           | 个人扩展配置                                                                      |
-| `refresh_tokens`                                                              | 刷新令牌（可哈希存储，Redis 做失效缓存）                                          |
-| `audit_logs`                                                                  | 管理端操作审计                                                                    |
+| 表                                                                                                      | 用途                                                                              |
+| ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `core_users`                                                                                            | 注册用户（邮箱、密码哈希、状态）                                                  |
+| `admin_managers`                                                                                        | 管理端账号                                                                        |
+| `core_roles` / `core_permissions` / `core_role_permissions` / `admin_manager_roles` / `core_user_roles` | RBAC                                                                              |
+| `hola_sessions`                                                                                         | 会话元数据（owner、标题、模型、状态、`deleted_at` 软删除、时间）                  |
+| `hola_session_events`                                                                                   | 追加式事件日志（seq + type + payload），供回放与统计                              |
+| `dsh_sessions` / `dsh_session_events`                                                                   | Harness 日志层（插件自建：header + 追加式事件）                                   |
+| `hola_ai_providers`                                                                                     | 服务商配置（kind、base_url、加密密钥、模型、上下文/输出、优先级、默认项、作用域） |
+| `hola_skills` / `hola_mcp_servers` / `hola_agents`                                                      | 个人扩展配置                                                                      |
+| `core_refresh_tokens`                                                                                   | 刷新令牌（可哈希存储，Redis 做失效缓存）                                          |
+| `core_audit_logs`                                                                                       | 管理端操作审计                                                                    |
 
 ## 多租户与安全边界
 
@@ -181,7 +181,7 @@ token 在挂载时通过 `GET /me` 校验，失效则清空并重新拦截。
   （SQLite 时间戳为 epoch 毫秒，`updated_at` 由触发器维护），`seed.ts`/`migrate.ts`/健康探针/原始 SQL 均有驱动分支。
 - 数据隔离：云版本会话只写云端 MySQL；本地版本会话只写本机 SQLite，两者不自动迁移或同步。
 - 统一认证：前端 `/auth/*` 始终访问 `platform.cloudApiBase`；本地 Server 拒绝本地 `/auth/*`（`CLOUD_AUTH_ONLY`），
-  认证中间件向云端 `/me` 校验 token 并把云端账号映射为本地 `users` 行（无密码）供 `owner_id` 外键与隔离使用。
+  认证中间件向云端 `/me` 校验 token 并把云端账号映射为本地 `core_users` 行（无密码）供 `owner_id` 外键与隔离使用。
 - 本地 Harness：`@colax/session-persistence-sqlite` 在 SQLite 中自建 `dsh_sessions` / `dsh_session_events`；
   `apps/hola/desktop-runtime/profiles/{web,sdk}` 按 `STORAGE_DRIVER` 选择 MySQL 或 SQLite 插件。
 - 桌面运行时：Rust `local_runtime.rs` 启动随包 Node + Server sidecar，使用随机回环端口、应用数据目录 SQLite、
