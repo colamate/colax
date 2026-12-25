@@ -22,9 +22,9 @@
 | ---------------- | ------------------------------------------ | ----------------------------------- |
 | `macos-latest`   | `dmg`（`Hola_*.dmg`、`Hola Online_*.dmg`） | `src-tauri/tauri.macos.conf.json`   |
 | `windows-latest` | `nsis`（`*_x64-setup.exe`）                | `src-tauri/tauri.windows.conf.json` |
-| `ubuntu-22.04`   | `deb`、`appimage`                          | `src-tauri/tauri.linux.conf.json`   |
+| `ubuntu-22.04`   | `deb`（`*_amd64.deb`）                     | `src-tauri/tauri.linux.conf.json`   |
 
-构建完成后，`apps/hola/scripts/collect-release-artifacts.mjs` 会把安装包收集到 `release-artifacts/`，并把文件名中的空格替换为 `-`（例如 `Hola-Online_0.63.2_aarch64.dmg`）。由于同一平台的第二次 Tauri 构建会清理 `bundle` 子目录，工作流在统一版与在线版构建后各执行一次收集，目录内已有安装包会保留。Release 任务会生成 `SHA256SUMS.txt` 一并上传。
+构建完成后，`apps/hola/scripts/collect-release-artifacts.mjs` 会把安装包收集到 `release-artifacts/`，并把文件名中的空格替换为 `-`（例如 `Hola-Online_0.63.3_aarch64.dmg`）。由于同一平台的第二次 Tauri 构建会清理 `bundle` 子目录，工作流在统一版与在线版构建后各执行一次收集，目录内已有安装包会保留。Release 任务会生成 `SHA256SUMS.txt` 一并上传。
 
 ## 发布流程
 
@@ -32,8 +32,8 @@
 2. 推送版本标签，工作流校验标签版本必须与根 `package.json` 一致后自动构建并发布正式 Release：
 
 ```sh
-git tag v0.63.2
-git push origin v0.63.2
+git tag v0.63.3
+git push origin v0.63.3
 ```
 
 3. 也可以在 GitHub Actions 页面手动触发 `Desktop Release`（`workflow_dispatch`）：
@@ -55,4 +55,4 @@ pnpm --filter @colax/hola collect:desktop-artifacts
 - 当前安装包未做 macOS 公证/Windows 代码签名；macOS 首次打开未签名应用可能需要在「系统设置 → 隐私与安全性」中放行。
 - 官网 `apps/website` 的下载入口指向 GitHub Releases 最新版本页：`https://github.com/colamate/colax/releases/latest`，并在下载区与页脚展示 GitHub 仓库地址。
 - 官网部署命令仍为 `pnpm deploy:website`。
-- 工作流在 `macos-latest`、`windows-latest`、`ubuntu-22.04` 上运行；各平台使用对应 `tauri.<platform>.conf.json` 决定安装包格式。Linux 构建安装 `libfuse2` 并设置 `APPIMAGE_EXTRACT_AND_RUN=1`，避免 AppImage 打包时 linuxdeploy 因 FUSE 无法运行。
+- 工作流在 `macos-latest`、`windows-latest`、`ubuntu-22.04` 上运行；各平台使用对应 `tauri.<platform>.conf.json` 决定安装包格式。Linux 仅产出 `.deb`，避免 Ubuntu runner 上 linuxdeploy AppImage 打包失败。
