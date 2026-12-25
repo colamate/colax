@@ -33,7 +33,7 @@ function createSqliteD1() {
   const schemaUrl = new URL('../../../d1/schema.sql', import.meta.url)
   sqlite.exec(readFileSync(fileURLToPath(schemaUrl), 'utf8'))
   sqlite.exec(`
-    INSERT INTO users (id, email, password_hash, display_name, status)
+    INSERT INTO core_users (id, email, password_hash, display_name, status)
       VALUES ('u1', 'owner@example.com', 'x', 'Owner', 'disabled');
     INSERT INTO hola_sessions (id, owner_id, title, status)
       VALUES ('s1', 'u1', 'Join test', 'active');

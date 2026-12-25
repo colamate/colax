@@ -1,6 +1,6 @@
 /**
  * @name probe.service.ts
- * @description 供应商类型，与 `ai_providers.kind` 保持一致。
+ * @description 供应商类型，与 `hola_ai_providers.kind` 保持一致。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -9,7 +9,7 @@
 
 import { aiProviders } from '@common/database/schema.js'
 
-/** 供应商类型，与 `ai_providers.kind` 保持一致。 */
+/** 供应商类型，与 `hola_ai_providers.kind` 保持一致。 */
 export type ProviderKind = typeof aiProviders.$inferSelect.kind
 
 /**

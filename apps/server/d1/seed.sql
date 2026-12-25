@@ -1,11 +1,11 @@
 -- D1 基础 RBAC 种子：与 apps/server/src/servers/common/database/seed.ts 保持一致（幂等）。
-INSERT OR IGNORE INTO roles (code, name, description, scope) VALUES
+INSERT OR IGNORE INTO core_roles (code, name, description, scope) VALUES
   ('user', '注册用户', '产品端默认角色', 'user'),
   ('super_admin', '超级管理员', '管理端全部权限', 'manager'),
   ('admin', '管理员', '管理端日常管理权限', 'manager'),
   ('operator', '运营', '只读运营权限', 'manager');
 
-INSERT OR IGNORE INTO permissions (code, name) VALUES
+INSERT OR IGNORE INTO core_permissions (code, name) VALUES
   ('session:read', '查看会话'),
   ('session:create', '创建会话'),
   ('session:delete', '删除会话'),
@@ -23,7 +23,7 @@ INSERT OR IGNORE INTO permissions (code, name) VALUES
   ('operator:read', '查看运营商'),
   ('operator:write', '编辑运营商');
 
-INSERT OR IGNORE INTO role_permissions (role_code, permission_code) VALUES
+INSERT OR IGNORE INTO core_role_permissions (role_code, permission_code) VALUES
   ('user', 'session:read'),
   ('user', 'session:create'),
   ('user', 'session:delete'),

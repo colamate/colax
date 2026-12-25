@@ -1,4 +1,4 @@
-CREATE TABLE `agents` (
+CREATE TABLE `hola_agents` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
 	`name` text NOT NULL,
@@ -7,11 +7,11 @@ CREATE TABLE `agents` (
 	`enabled` integer DEFAULT true NOT NULL,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `agents_owner_name_uq` ON `agents` (`owner_id`,`name`);--> statement-breakpoint
-CREATE TABLE `ai_providers` (
+CREATE UNIQUE INDEX `hola_agents_owner_name_uq` ON `hola_agents` (`owner_id`,`name`);--> statement-breakpoint
+CREATE TABLE `hola_ai_providers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text,
 	`kind` text NOT NULL,
@@ -30,12 +30,12 @@ CREATE TABLE `ai_providers` (
 	`enabled` integer DEFAULT true NOT NULL,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE INDEX `ai_providers_owner_idx` ON `ai_providers` (`owner_id`,`kind`);--> statement-breakpoint
-CREATE INDEX `ai_providers_owner_default_idx` ON `ai_providers` (`owner_id`,`is_default`);--> statement-breakpoint
-CREATE TABLE `audit_logs` (
+CREATE INDEX `hola_ai_providers_owner_idx` ON `hola_ai_providers` (`owner_id`,`kind`);--> statement-breakpoint
+CREATE INDEX `hola_ai_providers_owner_default_idx` ON `hola_ai_providers` (`owner_id`,`is_default`);--> statement-breakpoint
+CREATE TABLE `core_audit_logs` (
 	`id` text PRIMARY KEY NOT NULL,
 	`actor_kind` text NOT NULL,
 	`actor_id` text,
@@ -47,7 +47,7 @@ CREATE TABLE `audit_logs` (
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX `audit_logs_action_idx` ON `audit_logs` (`action`,`created_at`);--> statement-breakpoint
+CREATE INDEX `core_audit_logs_action_idx` ON `core_audit_logs` (`action`,`created_at`);--> statement-breakpoint
 CREATE TABLE `hola_automation_runs` (
 	`id` text PRIMARY KEY NOT NULL,
 	`automation_id` text NOT NULL,
@@ -69,7 +69,7 @@ CREATE TABLE `hola_automations` (
 	`next_run_at` integer,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE INDEX `hola_automations_owner_idx` ON `hola_automations` (`owner_id`,`updated_at`);--> statement-breakpoint
@@ -79,7 +79,7 @@ CREATE TABLE `hola_session_agents` (
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	PRIMARY KEY(`session_id`, `agent_id`),
 	FOREIGN KEY (`session_id`) REFERENCES `hola_sessions`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`agent_id`) REFERENCES `agents`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`agent_id`) REFERENCES `hola_agents`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
 CREATE TABLE `hola_session_attachments` (
@@ -139,23 +139,23 @@ CREATE TABLE `hola_sessions` (
 	`deleted_at` integer,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`project_id`) REFERENCES `openbot_projects`(`id`) ON UPDATE no action ON DELETE set null
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`project_id`) REFERENCES `hola_projects`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
 CREATE INDEX `hola_sessions_owner_idx` ON `hola_sessions` (`owner_id`,`updated_at`);--> statement-breakpoint
 CREATE INDEX `hola_sessions_project_idx` ON `hola_sessions` (`project_id`);--> statement-breakpoint
 CREATE INDEX `hola_sessions_owner_deleted_idx` ON `hola_sessions` (`owner_id`,`deleted_at`);--> statement-breakpoint
-CREATE TABLE `manager_roles` (
+CREATE TABLE `admin_manager_roles` (
 	`manager_id` text NOT NULL,
 	`role_code` text NOT NULL,
 	`assigned_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	PRIMARY KEY(`manager_id`, `role_code`),
-	FOREIGN KEY (`manager_id`) REFERENCES `managers`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`role_code`) REFERENCES `roles`(`code`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`manager_id`) REFERENCES `admin_managers`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`role_code`) REFERENCES `core_roles`(`code`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE TABLE `managers` (
+CREATE TABLE `admin_managers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`email` text NOT NULL,
 	`password_hash` text NOT NULL,
@@ -166,8 +166,8 @@ CREATE TABLE `managers` (
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `managers_email_uq` ON `managers` (`email`);--> statement-breakpoint
-CREATE TABLE `mcp_servers` (
+CREATE UNIQUE INDEX `admin_managers_email_uq` ON `admin_managers` (`email`);--> statement-breakpoint
+CREATE TABLE `hola_mcp_servers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
 	`name` text NOT NULL,
@@ -176,11 +176,11 @@ CREATE TABLE `mcp_servers` (
 	`enabled` integer DEFAULT true NOT NULL,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `mcp_servers_owner_name_uq` ON `mcp_servers` (`owner_id`,`name`);--> statement-breakpoint
-CREATE TABLE `openbot_projects` (
+CREATE UNIQUE INDEX `hola_mcp_servers_owner_name_uq` ON `hola_mcp_servers` (`owner_id`,`name`);--> statement-breakpoint
+CREATE TABLE `hola_projects` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
 	`name` text NOT NULL,
@@ -189,12 +189,12 @@ CREATE TABLE `openbot_projects` (
 	`status` text DEFAULT 'active' NOT NULL,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `openbot_projects_owner_path_uq` ON `openbot_projects` (`owner_id`,`path`);--> statement-breakpoint
-CREATE INDEX `openbot_projects_owner_idx` ON `openbot_projects` (`owner_id`,`updated_at`);--> statement-breakpoint
-CREATE TABLE `openbot_resources` (
+CREATE UNIQUE INDEX `hola_projects_owner_path_uq` ON `hola_projects` (`owner_id`,`path`);--> statement-breakpoint
+CREATE INDEX `hola_projects_owner_idx` ON `hola_projects` (`owner_id`,`updated_at`);--> statement-breakpoint
+CREATE TABLE `hola_resources` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
 	`project_id` text,
@@ -204,13 +204,13 @@ CREATE TABLE `openbot_resources` (
 	`description` text,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`project_id`) REFERENCES `openbot_projects`(`id`) ON UPDATE no action ON DELETE set null
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`project_id`) REFERENCES `hola_projects`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
-CREATE INDEX `openbot_resources_owner_idx` ON `openbot_resources` (`owner_id`,`kind`);--> statement-breakpoint
-CREATE INDEX `openbot_resources_project_idx` ON `openbot_resources` (`project_id`);--> statement-breakpoint
-CREATE TABLE `openbot_tasks` (
+CREATE INDEX `hola_resources_owner_idx` ON `hola_resources` (`owner_id`,`kind`);--> statement-breakpoint
+CREATE INDEX `hola_resources_project_idx` ON `hola_resources` (`project_id`);--> statement-breakpoint
+CREATE TABLE `hola_tasks` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
 	`project_id` text,
@@ -222,14 +222,14 @@ CREATE TABLE `openbot_tasks` (
 	`due_at` integer,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`project_id`) REFERENCES `openbot_projects`(`id`) ON UPDATE no action ON DELETE set null,
-	FOREIGN KEY (`assignee_agent_id`) REFERENCES `agents`(`id`) ON UPDATE no action ON DELETE set null
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`project_id`) REFERENCES `hola_projects`(`id`) ON UPDATE no action ON DELETE set null,
+	FOREIGN KEY (`assignee_agent_id`) REFERENCES `hola_agents`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
-CREATE INDEX `openbot_tasks_owner_idx` ON `openbot_tasks` (`owner_id`,`status`);--> statement-breakpoint
-CREATE INDEX `openbot_tasks_project_idx` ON `openbot_tasks` (`project_id`);--> statement-breakpoint
-CREATE TABLE `operators` (
+CREATE INDEX `hola_tasks_owner_idx` ON `hola_tasks` (`owner_id`,`status`);--> statement-breakpoint
+CREATE INDEX `hola_tasks_project_idx` ON `hola_tasks` (`project_id`);--> statement-breakpoint
+CREATE TABLE `core_operators` (
 	`id` text PRIMARY KEY NOT NULL,
 	`code` text NOT NULL,
 	`name` text NOT NULL,
@@ -242,16 +242,16 @@ CREATE TABLE `operators` (
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `operators_code_uq` ON `operators` (`code`);--> statement-breakpoint
-CREATE INDEX `operators_status_idx` ON `operators` (`status`);--> statement-breakpoint
-CREATE TABLE `permissions` (
+CREATE UNIQUE INDEX `core_operators_code_uq` ON `core_operators` (`code`);--> statement-breakpoint
+CREATE INDEX `core_operators_status_idx` ON `core_operators` (`status`);--> statement-breakpoint
+CREATE TABLE `core_permissions` (
 	`code` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
 	`description` text,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE `provider_models` (
+CREATE TABLE `hola_ai_provider_models` (
 	`id` text PRIMARY KEY NOT NULL,
 	`provider_id` text NOT NULL,
 	`model` text NOT NULL,
@@ -264,12 +264,12 @@ CREATE TABLE `provider_models` (
 	`modalities` text,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`provider_id`) REFERENCES `ai_providers`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`provider_id`) REFERENCES `hola_ai_providers`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `provider_models_provider_model_uq` ON `provider_models` (`provider_id`,`model`);--> statement-breakpoint
-CREATE INDEX `provider_models_provider_idx` ON `provider_models` (`provider_id`,`position`);--> statement-breakpoint
-CREATE TABLE `refresh_tokens` (
+CREATE UNIQUE INDEX `hola_ai_provider_models_provider_model_uq` ON `hola_ai_provider_models` (`provider_id`,`model`);--> statement-breakpoint
+CREATE INDEX `hola_ai_provider_models_provider_idx` ON `hola_ai_provider_models` (`provider_id`,`position`);--> statement-breakpoint
+CREATE TABLE `core_refresh_tokens` (
 	`id` text PRIMARY KEY NOT NULL,
 	`subject_kind` text NOT NULL,
 	`subject_id` text NOT NULL,
@@ -281,17 +281,17 @@ CREATE TABLE `refresh_tokens` (
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `refresh_tokens_hash_uq` ON `refresh_tokens` (`token_hash`);--> statement-breakpoint
-CREATE INDEX `refresh_tokens_subject_idx` ON `refresh_tokens` (`subject_kind`,`subject_id`);--> statement-breakpoint
-CREATE TABLE `role_permissions` (
+CREATE UNIQUE INDEX `core_refresh_tokens_hash_uq` ON `core_refresh_tokens` (`token_hash`);--> statement-breakpoint
+CREATE INDEX `core_refresh_tokens_subject_idx` ON `core_refresh_tokens` (`subject_kind`,`subject_id`);--> statement-breakpoint
+CREATE TABLE `core_role_permissions` (
 	`role_code` text NOT NULL,
 	`permission_code` text NOT NULL,
 	PRIMARY KEY(`role_code`, `permission_code`),
-	FOREIGN KEY (`role_code`) REFERENCES `roles`(`code`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`permission_code`) REFERENCES `permissions`(`code`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`role_code`) REFERENCES `core_roles`(`code`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`permission_code`) REFERENCES `core_permissions`(`code`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE TABLE `roles` (
+CREATE TABLE `core_roles` (
 	`code` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
 	`description` text,
@@ -299,7 +299,7 @@ CREATE TABLE `roles` (
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE `skills` (
+CREATE TABLE `hola_skills` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
 	`name` text NOT NULL,
@@ -308,20 +308,20 @@ CREATE TABLE `skills` (
 	`enabled` integer DEFAULT true NOT NULL,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `skills_owner_name_uq` ON `skills` (`owner_id`,`name`);--> statement-breakpoint
-CREATE TABLE `user_roles` (
+CREATE UNIQUE INDEX `hola_skills_owner_name_uq` ON `hola_skills` (`owner_id`,`name`);--> statement-breakpoint
+CREATE TABLE `core_user_roles` (
 	`user_id` text NOT NULL,
 	`role_code` text NOT NULL,
 	`assigned_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	PRIMARY KEY(`user_id`, `role_code`),
-	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`role_code`) REFERENCES `roles`(`code`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`user_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade,
+	FOREIGN KEY (`role_code`) REFERENCES `core_roles`(`code`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE TABLE `users` (
+CREATE TABLE `core_users` (
 	`id` text PRIMARY KEY NOT NULL,
 	`email` text NOT NULL,
 	`password_hash` text NOT NULL,
@@ -333,8 +333,8 @@ CREATE TABLE `users` (
 	`last_login_at` integer,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
-	FOREIGN KEY (`operator_id`) REFERENCES `operators`(`id`) ON UPDATE no action ON DELETE set null
+	FOREIGN KEY (`operator_id`) REFERENCES `core_operators`(`id`) ON UPDATE no action ON DELETE set null
 );
 --> statement-breakpoint
-CREATE UNIQUE INDEX `users_email_uq` ON `users` (`email`);--> statement-breakpoint
-CREATE INDEX `users_operator_idx` ON `users` (`operator_id`);
+CREATE UNIQUE INDEX `core_users_email_uq` ON `core_users` (`email`);--> statement-breakpoint
+CREATE INDEX `core_users_operator_idx` ON `core_users` (`operator_id`);

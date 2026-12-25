@@ -180,7 +180,7 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | DELETE | `/manager/hola/operators/:id`        | `operator:write`    | 删除运营商（204），关联用户保留并解除归属                                                      |
 
 会话看板的「会话用户数」按非软删除会话的 `owner_id` 去重，「会话次数」为创建会话数；
-运营商看板通过 `users.operator_id` 归属聚合，未归属用户单独展示为「未归属运营商」。
+运营商看板通过 `core_users.operator_id` 归属聚合，未归属用户单独展示为「未归属运营商」。
 
 ### 权限管理
 
@@ -199,7 +199,7 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 
 角色 `scope` 限制分配对象：`user` 只能给注册用户、`manager` 只能给管理员、`both` 通用；
 违反返回 `ROLE_SCOPE_MISMATCH`。内置角色（`user`、`super_admin`、`admin`、`operator`）不可改删，
-避免管理员把自己锁在系统外。所有写操作都会写一条 `audit_logs`。
+避免管理员把自己锁在系统外。所有写操作都会写一条 `core_audit_logs`。
 
 ### 审计日志
 

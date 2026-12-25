@@ -21,6 +21,7 @@ import * as activeSchema from '@common/database/schema.js'
 import * as mysqlSchema from '@common/database/schema.mysql.js'
 import * as sqliteSchema from '@common/database/schema.sqlite.js'
 import { SQLITE_SCHEMA_STATEMENTS } from '@common/database/sqlite-schema.js'
+import { migrateLegacySqliteNames } from '@common/database/sqlite-legacy-migration.js'
 
 /** 当前进程使用的存储驱动。 */
 export const storageDriver = env.STORAGE_DRIVER
@@ -48,6 +49,7 @@ export const sqlite: DatabaseSync | undefined = isSqliteStorage
       database.exec('PRAGMA journal_mode = WAL')
       database.exec('PRAGMA foreign_keys = ON')
       database.exec('PRAGMA busy_timeout = 5000')
+      migrateLegacySqliteNames(database)
       for (const statement of SQLITE_SCHEMA_STATEMENTS) {
         database.exec(statement)
       }
