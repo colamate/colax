@@ -36,6 +36,22 @@ export function Footer(props: { version: string }): ReactElement {
 
         <div className={styles.meta}>
           <span>v{props.version}</span>
+          <a
+            className={styles.link}
+            href={SITE.githubUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            GitHub 仓库
+          </a>
+          <a
+            className={styles.link}
+            href={SITE.releasesUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            全部下载
+          </a>
           <span>© {new Date().getFullYear()} Colax</span>
         </div>
       </div>

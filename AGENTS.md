@@ -87,7 +87,7 @@ pnpm build
     选择 MySQL 或 SQLite 插件。
   - 本地模式注册/登录仍只走云端：Hola 前端 `rawCloud` 把 `/auth/*` 发往 `platform.cloudApiBase`；本地 Server 的
     `/auth/*` 返回 `503 CLOUD_AUTH_ONLY`，`authenticateUser` 用 `CLOUD_API_BASE/me` 校验 Bearer token 并把云端账号
-    映射到本地 `users`（`password_hash` 为空）以满足会话 `owner_id` 外键与隔离。`env.ts` 新增 `STORAGE_DRIVER` /
+    映射到本地 `core_users`（`password_hash` 为空）以满足会话 `owner_id` 外键与隔离。`env.ts` 新增 `STORAGE_DRIVER` /
     `SQLITE_PATH` / `CLOUD_API_BASE` / `COLAX_RUNTIME_ROOT`（打包后解析 profiles 与 dsh）。
   - 桌面运行时：`widgets/platform/runtime-config.ts` 持久化 `colax.hola.runtime.v1`（模式/云端地址/本地地址），
     `desktop.ts` 的 `apiBase`/`cloudApiBase`/`storageMode` 改为动态 getter；首次启动 `DesktopSetup` 选模式，本地模式经
@@ -101,8 +101,15 @@ pnpm build
     `tauri.online.conf.json` 产出轻量在线版桌面端（`Hola Online`，`VITE_HOLA_EDITION=online`，默认云端
     `https://api.colamuse.com`，仅云端模式且不打包本地运行时资源）。
   - 官网：`apps/website`（`@colax/website`，端口 5176）为 Vite + React 19 + CSS Modules + 设计令牌的静态官网，
-    首页介绍 Hola 核心能力、云/本地双模式、使用流程、下载与 FAQ；SEO 资源在 `src/index.html` 与 `public/`。
+    首页介绍 Hola 核心能力、云/本地双模式、使用流程、下载与 FAQ；SEO 资源在 `src/index.html` 与 `public/`；
+    下载区、顶栏与页脚展示 GitHub 仓库地址与 GitHub Releases 下载入口。
     需求文档见 `docs/prd/v0.62.0_Hola桌面双存储与官网.md`。
+  - 桌面端发布：`.github/workflows/desktop-release.yml` 在 macOS / Windows / Linux 构建 Hola 统一版与
+    Hola Online 安装包，上传到 GitHub Releases 并生成 `SHA256SUMS.txt`；官网下载入口指向
+    `https://github.com/colamate/colax/releases/latest`。本地打包与发布流程见 `deploy/github-releases.md`。
+    v0.63.0 起官网顶栏、下载区与页脚展示 GitHub 仓库地址，下载区展示 GitHub Releases 下载地址，桌面端按钮直达最新 Release；
+    平台包格式由 `src-tauri/tauri.{macos,windows,linux}.conf.json` 决定，桌面构建脚本通过
+    `apps/hola/scripts/pnpm-runner.mjs` 兼容 Windows 下的 pnpm 调用。需求文档见 `docs/prd/v0.63.0_Hola桌面端GitHub发布与官网下载.md`。
   - **Cloudflare 部署（`colamuse.com`）**：官网 `apps/website` 部署为 Worker `colax-website`
     （`colamuse.com`、`www.colamuse.com`，`www` 308 归一到主域）；Hola 前端 `apps/hola` 部署为 Worker
     `colax-hola`（`hola.colamuse.com`，SPA 回退），`/colax-api/*` 经 Worker 反代到 `https://api.colamuse.com`；
@@ -127,7 +134,7 @@ pnpm build
   对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）、
   `admin.routes.ts`（RBAC + 审计）与 `hola.routes.ts`（Hola 运营）；业务按实体拆在
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
-  数据表新增 `operators` 与 `users.operator_id`（迁移 0014）。测试在
+  数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
 - Hola 前端自 v0.10.0 起**移除 Tailwind**：UI 统一为 **CSS Modules + 全局设计令牌**（`apps/hola/src/widgets/ui/*.module.css`，
   令牌在 `src/common/styles/{tokens,base,layout}.module.css`）。仍在用 shadcn 风格的组件 API，但类名由各组件自己的
@@ -139,7 +146,7 @@ pnpm build
   助手消息直接铺在画布上，右侧属性改为按需抽屉。设置抽屉含用户中心、外观主题（明暗 / 主题色 / 字号 /
   圆角 / 密度）、供应商、模型管理、扩展、程序与关于；偏好存 `colax.hola.preferences.v1`，
   会话展示存 `colax.hola.session-view.v1`。模型管理按供应商分组统管启停、输入类型
-  （`provider_models.enabled` / `modalities`）、容量与单价（USD / 1M tokens，落库于
+  （`hola_ai_provider_models.enabled` / `modalities`）、容量与单价（USD / 1M tokens，落库于
   `input_price` / `output_price`）；目录价缺失时回填 `vendors.catalog.ts` 的静态报价，用户编辑后以库内值为准。
   「关于」页集中展示版本、部署形态（web / docker / desktop）与 `/healthz` 服务器连接状态及地址，
   顶栏不再保留连接圆点。
@@ -166,7 +173,7 @@ pnpm build
   首条用户消息后由 `servers/widgets/chat/title.service.ts` 用 AI SDK `generateText` 异步生成标题，
   `HOLA_AUTO_TITLE=false` 可关闭；仅覆盖首句自动标题，不覆盖手动重命名。
   用户在 `/openbot/providers` 配置的默认/最高优先级供应商会覆盖
-  `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `ai_providers.api_key_cipher`，接口只写不读。
+  `OPENBOT_CHAT_*` 环境路由；密钥 AES-256-GCM 加密存 `hola_ai_providers.api_key_cipher`，接口只写不读。
 - v0.28.0 起对话交互补齐：输入区 `/` 斜杠命令补全与 `session/query` 路由、command/approval/subagent
   语义 notice 卡片（上下文压缩过程不进入对话流，仅失败时提示）、顶层 `subagent.started` / `subagent.finished` 活动徽标、zh/en 基础 i18n 与语言偏好、
   本地 steering 队列，以及消息右键复制/引用；设置抽屉新增「对话能力」分区说明命令与审批策略。
@@ -253,10 +260,10 @@ pnpm build
   `DELETE /sessions/:id` 与 `POST /sessions/batch-delete` 都只软删除数据库行（`deleted_at`）并清理该托管
   目录，绝不删除用户自选的项目目录。
 - Server 侧还有 `servers/widgets/openbot/*`（assets / projects / providers / tasks / resources）与
-  `servers/widgets/session`（扩展配置）；`skills` / `mcp_servers` / `agents` 表由 `/openbot/assets/*` 使用。
+  `servers/widgets/session`（扩展配置）；`hola_skills` / `hola_mcp_servers` / `hola_agents` 表由 `/openbot/assets/*` 使用。
   M3 最小映射已落地：`listSessions` 会把 `dsh_sessions` 中归属当前用户的 Harness 会话同步到 `hola_sessions`
   （id 去掉 `session-` 前缀），使其在产品列表可见；完整运行时绑定/回放仍待后续迭代。
-- `audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
+- `core_audit_logs` 已被管理端写操作使用（`/manager/audit-logs` 可查）。
 - 产品层 `/sessions` 读写的是 `hola_sessions` / `hola_session_events`；Harness 会话在
   `dsh_sessions` / `dsh_session_events`。M3 最小映射已把归属当前用户的 Harness 会话同步到产品列表；
   完整运行时绑定与回放仍待后续迭代，不要假设所有 Harness 会话都能在产品页继续对话。
@@ -432,7 +439,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
    `.dsh/profiles/web/package.json` 用的是**绝对路径 `link:`** 指向本仓库，换机器/搬目录后必须重建。
    `host.service.ts` 找不到 profile 时会提示先跑一次 `pnpm dsh --profile web`。
 6. 每用户 Host 的调试入口：`.dsh/users/<userId>/host.log`；凭据在
-   `.dsh/users/<userId>/.credentials.yaml`。模型密钥目前是在 Host 设置里直接填的，**不是** `ai_providers` 表。
+   `.dsh/users/<userId>/.credentials.yaml`。模型密钥目前是在 Host 设置里直接填的，**不是** `hola_ai_providers` 表。
 7. 模型路由默认使用真实 DeepSeek 网关（`deepseek-official` / `deepseek-flash`）；
    可用 `COLAX_DEFAULT_PROVIDER` / `COLAX_DEFAULT_MODEL` 覆盖，密钥走 `DEEPSEEK_API_KEY`。
 
@@ -449,8 +456,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 
 ## 数据归属
 
-- Drizzle 管的表：`users`、`managers`、RBAC、`refresh_tokens`、`hola_sessions`、`hola_session_events`、
-  `ai_providers`、`skills`、`mcp_servers`、`agents`、`audit_logs`。改表走 `pnpm db:generate` + 提交 SQL。
+- Drizzle 管的表：`core_users`、`admin_managers`、RBAC（`core_roles` / `core_permissions` / `core_role_permissions` / `core_user_roles` / `admin_manager_roles`）、`core_refresh_tokens`、`core_operators`、`core_audit_logs`、`hola_sessions`、`hola_session_events`、`hola_session_files`、`hola_session_attachments`、`hola_session_agents`、`hola_ai_providers`、`hola_ai_provider_models`、`hola_skills`、`hola_mcp_servers`、`hola_agents`、`hola_projects`、`hola_tasks`、`hola_resources`、`hola_automations`、`hola_automation_runs`。表名必须遵循 `docs/database/00-naming-standard.md` 的 scope 规范（`core_` / `hola_` / `admin_` / `dsh_`）；改表走 `pnpm db:generate` + 提交 SQL，并同步 `d1/schema.sql` 与文档。
 - `dsh_sessions` / `dsh_session_events` **不归 Drizzle**：由 `session-persistence-mysql`（云端）或
   `session-persistence-sqlite`（本地 SQLite）在挂载时自建。别往 `schema.ts` / `schema.sqlite.ts` 里加它们。
 - `pnpm db:seed` 幂等，会先跑迁移；管理端种子账号来自 `SEED_MANAGER_*`。
@@ -631,7 +637,11 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `apps/hola/harness-plugins/session-persistence-mysql/README.md`：MySQL 持久化契约、租约、批量提交、测试前置。
 - `apps/hola/harness-plugins/session-persistence-sqlite/README.md`：SQLite 持久化契约与桌面本地模式接入。
 - `apps/hola/desktop-runtime/README.md`：桌面运行时依赖包与 profile 模板。
+- `docs/database/README.md`：数据库表清单、ER 图、模块/路由对应、事件模型、存储驱动差异与线上 D1 快照（逐表详见 `03-tables.md`、`04-dsh-tables.md`、`05-module-mapping.md`）。
+- `docs/database/00-naming-standard.md`：数据表命名规范（Scope 前缀、公共/产品归属、存量表改名矩阵与分阶段治理）。
+- `deploy/github-releases.md`：Hola 桌面端 GitHub Actions 构建与 GitHub Releases 发布/下载说明。
 - `docs/prd/v0.62.0_Hola桌面双存储与官网.md`：桌面云/本地双存储、云端认证与官网需求。
+- `docs/prd/v0.63.0_Hola桌面端GitHub发布与官网下载.md`：官网 GitHub/下载入口与 GitHub Actions 桌面发布流水线需求。
 
 ## 不要做
 
@@ -642,4 +652,4 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - 不要在用户 Host 上渲染登录表单或注册入口。
 - 不要给 `settings.launcher` 再声明子槽。
 - 不要用 `pnpm update` 跨版本升级 `@deepseek-ai/*`。
-- 不要假设 `ai_providers`、Skills、MCP、Agent 已有接口（审计日志 `/manager/audit-logs` 已有）。
+- 不要假设 `hola_ai_providers`、Skills、MCP、Agent 已有接口（审计日志 `/manager/audit-logs` 已有）。

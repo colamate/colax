@@ -52,6 +52,20 @@ describe('Hola website content', () => {
     }
   })
 
+  it('links GitHub repository and release downloads', () => {
+    expect(SITE.githubUrl).toBe('https://github.com/colamate/colax')
+    expect(SITE.releasesUrl).toBe('https://github.com/colamate/colax/releases')
+    expect(SITE.latestReleaseUrl).toBe('https://github.com/colamate/colax/releases/latest')
+    for (const url of [SITE.githubUrl, SITE.releasesUrl, SITE.latestReleaseUrl]) {
+      expect(() => new URL(url)).not.toThrow()
+      expect(url.startsWith('https://')).toBe(true)
+    }
+    const desktop = DOWNLOAD_OPTIONS.find((item) => item.id === 'desktop')
+    expect(desktop?.href).toBe(SITE.latestReleaseUrl)
+    expect(desktop?.external).toBe(true)
+    expect(desktop?.description).toContain('GitHub Releases')
+  })
+
   it('keeps the website version aligned with the repository root version', () => {
     expect(packageJson.version).toBe(rootPackage.version)
     expect(packageJson.version).toMatch(/^\d+\.\d+\.\d+$/)

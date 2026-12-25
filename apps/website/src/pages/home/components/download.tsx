@@ -10,7 +10,7 @@
 import { ArrowRight, ArrowUpRight, Globe, Laptop } from 'lucide-react'
 import type { ReactElement } from 'react'
 
-import { DOWNLOAD_OPTIONS } from '@common/config/site-content'
+import { DOWNLOAD_OPTIONS, SITE } from '@common/config/site-content'
 import styles from '@pages/home/components/download.module.css'
 
 export function Download(props: { version: string }): ReactElement {
@@ -51,6 +51,31 @@ export function Download(props: { version: string }): ReactElement {
                 </article>
               )
             })}
+          </div>
+
+          <div className={styles.sources} data-testid="download-sources">
+            <span className={styles.sourceLabel}>GitHub 地址</span>
+            <a
+              className={styles.sourceLink}
+              href={SITE.githubUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              data-testid="download-github-link"
+            >
+              {SITE.githubUrl.replace(/^https:\/\//, '')}
+              <ArrowUpRight className={styles.sourceIcon} aria-hidden />
+            </a>
+            <span className={styles.sourceLabel}>下载地址</span>
+            <a
+              className={styles.sourceLink}
+              href={SITE.latestReleaseUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              data-testid="download-release-link"
+            >
+              {SITE.latestReleaseUrl.replace(/^https:\/\//, '')}
+              <ArrowUpRight className={styles.sourceIcon} aria-hidden />
+            </a>
           </div>
         </div>
       </div>

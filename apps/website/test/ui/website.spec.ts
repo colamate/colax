@@ -20,6 +20,21 @@ test('首页展示 Hola 能力、双模式与下载入口', async ({ page }) => 
   await expect(page.getByTestId('download-options').locator('article')).toHaveCount(2)
   await expect(page.getByTestId('faq-list').locator('details')).toHaveCount(6)
   await expect(page.getByTestId('header-web-link')).toHaveAttribute('href', /^https:\/\//)
+  await expect(page.getByTestId('header-github-link')).toHaveAttribute(
+    'href',
+    'https://github.com/colamate/colax',
+  )
+  await expect(page.getByTestId('download-github-link')).toHaveAttribute(
+    'href',
+    'https://github.com/colamate/colax',
+  )
+  await expect(page.getByTestId('download-release-link')).toHaveAttribute(
+    'href',
+    'https://github.com/colamate/colax/releases/latest',
+  )
+  await expect(
+    page.getByTestId('download-options').locator('article').first().locator('a'),
+  ).toHaveAttribute('href', 'https://github.com/colamate/colax/releases/latest')
 })
 
 test('响应式布局无横向溢出', async ({ page }) => {

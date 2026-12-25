@@ -32,16 +32,29 @@ export function Header(): ReactElement {
           ))}
         </nav>
 
-        <a
-          className={styles.cta}
-          href={SITE.webUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          data-testid="header-web-link"
-        >
-          <span>打开网页版</span>
-          <ArrowUpRight className={styles.ctaIcon} aria-hidden />
-        </a>
+        <div className={styles.actions}>
+          <a
+            className={styles.github}
+            href={SITE.githubUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            data-testid="header-github-link"
+          >
+            <span>GitHub</span>
+            <ArrowUpRight className={styles.ctaIcon} aria-hidden />
+          </a>
+
+          <a
+            className={styles.cta}
+            href={SITE.webUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            data-testid="header-web-link"
+          >
+            <span>打开网页版</span>
+            <ArrowUpRight className={styles.ctaIcon} aria-hidden />
+          </a>
+        </div>
       </div>
     </header>
   )

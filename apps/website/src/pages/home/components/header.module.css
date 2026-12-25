@@ -75,6 +75,33 @@
   color: var(--c-fg);
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.github {
+  display: inline-flex;
+  min-height: var(--sp-10);
+  align-items: center;
+  gap: var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-fg-2);
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+.github:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
 .cta {
   display: inline-flex;
   min-height: var(--sp-10);
