@@ -52,6 +52,19 @@
   overscroll-behavior: contain;
 }
 
+/* 苹果式侧栏层级：二级分组标题 13px/500，三级页面项 12px/500，避免与一级 15px 顶栏抢视觉。 */
+.nav :global(.ant-menu .ant-menu-submenu-title) {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+}
+
+.nav :global(.ant-menu .ant-menu-item) {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+}
+
 .navCollapsed {
   overflow: visible;
 }

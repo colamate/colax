@@ -25,6 +25,7 @@ import {
 
 import { ManagerSidebar } from '@widget/module/sidebar/managerSidebar'
 import { SettingsPanel } from '@widget/module/settingsPanel/settingsPanel'
+import { overlayDrawerConfig, overlayModalConfig } from '@widget/module/overlay/overlayConfig'
 import { describe } from '@widget/lib/describe-error'
 import styles from '@/App.module.css'
 import { SESSION_KEY } from '@common/config/session'
@@ -117,7 +118,13 @@ export function App(): ReactElement {
   }, [settings])
 
   return (
-    <ConfigProvider locale={zhCN} theme={themeConfig} button={{ autoInsertSpace: false }}>
+    <ConfigProvider
+      locale={zhCN}
+      theme={themeConfig}
+      button={{ autoInsertSpace: false }}
+      modal={overlayModalConfig}
+      drawer={overlayDrawerConfig}
+    >
       <AntdApp>
         <ManagerApp settings={settings} onThemeChange={setSettings} />
       </AntdApp>

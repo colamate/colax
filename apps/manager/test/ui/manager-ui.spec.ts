@@ -266,30 +266,50 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   const secondaryNav = await page.evaluate(() =>
     Array.from(
       document.querySelectorAll(
-        'aside .ant-menu-inline .ant-menu-item, aside .ant-menu-submenu-title',
+        'aside .ant-menu-inline .ant-menu-item, aside .ant-menu-inline .ant-menu-submenu-title',
       ),
     )
       .map((item) => {
         const icon = item.querySelector('.anticon')
-        const label = item.querySelector('.ant-menu-title-content')
+        const label =
+          item.querySelector('[data-testid^="hola-group-toggle-"]') ??
+          item.querySelector('.ant-menu-title-content')
         return {
+          level: item.classList.contains('ant-menu-submenu-title') ? 'secondary' : 'tertiary',
           fontSize: getComputedStyle(item).fontSize,
+          fontWeight: getComputedStyle(item).fontWeight,
           gap:
             icon && label
               ? Math.round(label.getBoundingClientRect().left - icon.getBoundingClientRect().right)
               : null,
         }
       })
-      .filter((entry): entry is { fontSize: string; gap: number } => entry.gap !== null),
+      .filter(
+        (entry): entry is { level: string; fontSize: string; fontWeight: string; gap: number } =>
+          entry.gap !== null,
+      ),
   )
   expect(secondaryNav.length, '应存在带图标的二级/三级菜单').toBeGreaterThan(0)
   expect(
     new Set(secondaryNav.map((entry) => entry.gap)),
     '二级/三级导航图标与文字间距统一为 4px',
   ).toEqual(new Set([4]))
-  expect(new Set(secondaryNav.map((entry) => entry.fontSize)), '菜单文字比正文大 2px').toEqual(
-    new Set(['15px']),
-  )
+  expect(
+    new Set(
+      secondaryNav.filter((entry) => entry.level === 'secondary').map((entry) => entry.fontSize),
+    ),
+    '二级菜单按苹果侧栏标准使用 13px',
+  ).toEqual(new Set(['13px']))
+  expect(
+    new Set(
+      secondaryNav.filter((entry) => entry.level === 'tertiary').map((entry) => entry.fontSize),
+    ),
+    '三级菜单按苹果侧栏标准使用 12px',
+  ).toEqual(new Set(['12px']))
+  expect(
+    new Set(secondaryNav.map((entry) => entry.fontWeight)),
+    '二/三级菜单使用 500 字重',
+  ).toEqual(new Set(['500']))
 
   const tablePadding = await page.evaluate(() => {
     const th = document.querySelector('.ant-table-thead th')
@@ -431,4 +451,83 @@ test('设计工程令牌、按压反馈与 reduced-motion 降级生效', async (
     expect(transform, 'reduced-motion 下不应保留按压缩放').toBe('none')
     await page.mouse.up()
   }
+})
+
+test('弹框与抽屉统一圆角描边、模糊遮罩和操作区布局', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+
+  await page.getByTestId('account-menu').click()
+  const drawer = page.locator('.ant-drawer-section')
+  await expect(drawer).toBeVisible()
+  const drawerStyle = await page.evaluate(() => {
+    const section = document.querySelector('.ant-drawer-section')!
+    const header = document.querySelector('.ant-drawer-header')!
+    const body = document.querySelector('.ant-drawer-body')!
+    const close = document.querySelector('.ant-drawer-close')!
+    const mask = document.querySelector('.ant-drawer-mask')!
+    const sectionStyle = getComputedStyle(section)
+    return {
+      radius: sectionStyle.borderRadius,
+      borderWidth: sectionStyle.borderTopWidth,
+      shadow: sectionStyle.boxShadow,
+      headerBorder: getComputedStyle(header).borderBottomWidth,
+      bodyPadding: getComputedStyle(body).padding,
+      closeRadius: getComputedStyle(close).borderRadius,
+      maskFilter: getComputedStyle(mask).backdropFilter,
+    }
+  })
+  expect(drawerStyle.radius, '抽屉面板圆角').toBe('16px')
+  expect(drawerStyle.borderWidth, '抽屉面板描边').toBe('1px')
+  expect(drawerStyle.shadow, '抽屉面板浮层阴影').not.toBe('none')
+  expect(drawerStyle.headerBorder, '抽屉头部与正文分隔').toBe('1px')
+  expect(drawerStyle.bodyPadding, '抽屉正文留白').toBe('16px 20px')
+  expect(drawerStyle.closeRadius, '抽屉关闭按钮圆形热区').toBe('999px')
+  expect(drawerStyle.maskFilter, '抽屉遮罩使用模糊材质').toContain('blur(12px)')
+
+  await page.getByRole('button', { name: '退出登录', exact: true }).click()
+  const modal = page.locator('.ant-modal-container')
+  await expect(modal).toBeVisible()
+  const modalStyle = await page.evaluate(() => {
+    const container = document.querySelector('.ant-modal-container')!
+    const title = document.querySelector('.ant-modal-title')!
+    const body = document.querySelector('.ant-modal-body')!
+    const footer = document.querySelector('.ant-modal-footer')!
+    const close = document.querySelector('.ant-modal-close')!
+    const mask = document.querySelector('.ant-modal-mask')!
+    const containerStyle = getComputedStyle(container)
+    const footerStyle = getComputedStyle(footer)
+    return {
+      radius: containerStyle.borderRadius,
+      borderWidth: containerStyle.borderTopWidth,
+      shadow: containerStyle.boxShadow,
+      padding: containerStyle.padding,
+      titleSize: getComputedStyle(title).fontSize,
+      titleWeight: getComputedStyle(title).fontWeight,
+      bodyPadding: getComputedStyle(body).padding,
+      footerDisplay: footerStyle.display,
+      footerJustify: footerStyle.justifyContent,
+      footerBorder: footerStyle.borderTopWidth,
+      closeRadius: getComputedStyle(close).borderRadius,
+      maskFilter: getComputedStyle(mask).backdropFilter,
+    }
+  })
+  expect(modalStyle.radius, '弹框圆角').toBe('16px')
+  expect(modalStyle.borderWidth, '弹框描边').toBe('1px')
+  expect(modalStyle.shadow, '弹框浮层阴影').not.toBe('none')
+  expect(modalStyle.padding, '弹框容器无默认内边距').toBe('0px')
+  expect(modalStyle.titleSize, '弹框标题字号').toBe('16px')
+  expect(modalStyle.titleWeight, '弹框标题字重').toBe('600')
+  expect(modalStyle.bodyPadding, '弹框正文留白').toBe('13px 20px 16px')
+  expect(modalStyle.footerDisplay, '弹框底部操作区弹性布局').toBe('flex')
+  expect(modalStyle.footerJustify, '弹框操作区右对齐').toMatch(/^(flex-end|flow-end|end)$/)
+  expect(modalStyle.footerBorder, '弹框底部操作区分隔线').toBe('1px')
+  expect(modalStyle.closeRadius, '弹框关闭按钮圆形热区').toBe('999px')
+  expect(modalStyle.maskFilter, '弹框遮罩使用模糊材质').toContain('blur(12px)')
+
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(modal).toBeHidden()
 })
