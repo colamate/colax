@@ -66,32 +66,73 @@
   text-overflow: ellipsis;
 }
 
-.filterSelect {
-  width: 220px;
+/* ---------- PC端/大宽度：保持原有宽度 ---------- */
+@media (min-width: 768px) {
+  .filterSelect {
+    width: 220px;
+  }
+
+  .logSearchField {
+    width: 150px;
+  }
+
+  .logSearchFieldSelect {
+    width: 150px;
+  }
+
+  .logSearchInput {
+    width: 260px;
+  }
+
+  .logStatusSelect {
+    width: 150px;
+  }
+
+  .logOperatorField {
+    width: 200px;
+  }
+
+  .logOperatorSelect {
+    width: 200px;
+  }
 }
 
-.logSearchField {
-  width: 150px;
-}
+/* ---------- 移动端：搜索/筛选全宽、精简 ---------- */
+@media (max-width: 767px) {
+  .filterSelect {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
 
-.logSearchFieldSelect {
-  width: 150px;
-}
+  .logSearchField {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
 
-.logSearchInput {
-  width: 260px;
-}
+  .logSearchFieldSelect {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
 
-.logStatusSelect {
-  width: 150px;
-}
+  .logSearchInput {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
 
-.logOperatorField {
-  width: 200px;
-}
+  .logStatusSelect {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
 
-.logOperatorSelect {
-  width: 200px;
+  .logOperatorField {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .logOperatorSelect {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
 }
 
 .previewList {

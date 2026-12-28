@@ -160,6 +160,9 @@ pnpm build
   v0.66.3 适配 Manager 移动端：顶部一级/二级导航隐藏滚动条并等分 Tab，移动端顶栏使用紧凑品牌；
   `PageToolbar` 筛选控件在 `<768px` 全宽等高（36px）、操作按钮铺满一行；会话日志移除内联固定宽度，
   见 `docs/prd/v0.66.3_修复Manager移动端会话日志筛选与顶部Tab适配.md`。
+  v0.66.4 起 `PageToolbar` 在 `<=900px` 使用两列等宽筛选网格、移动端标题区紧凑并隐藏副标题，页面标题桌面 20px/移动 16px；
+  表格分页规范为 32px（移动 36px）独立按钮与间距，桌面工具栏单行不换行且 Input/Select/Button 统一 36px 高，
+  见 `docs/prd/v0.66.4_修复Manager移动端结果区与工具栏分页规范化.md`。
   对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）、
   `admin.routes.ts`（RBAC + 审计）与 `hola.routes.ts`（Hola 运营）；业务按实体拆在
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
@@ -677,6 +680,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.1_修复Manager菜单字号与弹层视觉.md`：修复侧栏二/三级菜单字号并统一全部 Modal/Drawer 弹层视觉，并 bump `0.66.1`。
 - `docs/prd/v0.66.2_修复Manager列表页一屏式表格布局.md`：列表页固定搜索/表头/分页、仅表格正文滚动的一屏式布局，并 bump `0.66.2`。
 - `docs/prd/v0.66.3_修复Manager移动端会话日志筛选与顶部Tab适配.md`：移动端筛选控件等宽等高、顶部 Tab 去滚动条与分栏均分，并 bump `0.66.3`。
+- `docs/prd/v0.66.4_修复Manager移动端结果区与工具栏分页规范化.md`：移动端筛选两列网格、紧凑标题区与规范分页，PC 工具栏单行等高对齐，并 bump `0.66.4`。
 
 ## 不要做
 

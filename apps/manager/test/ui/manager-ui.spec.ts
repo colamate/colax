@@ -634,7 +634,7 @@ test('列表页滚动时搜索、表头与分页固定在同一屏内', async ({
   }
 })
 
-test('移动端会话日志筛选控件等宽且顶部 Tab 无滚动条', async ({ page }) => {
+test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await page.locator('#manager-email').fill(ADMIN_EMAIL)
@@ -654,17 +654,38 @@ test('移动端会话日志筛选控件等宽且顶部 Tab 无滚动条', async 
     ) as HTMLElement
     const primary = document.querySelector('[class*="mobilePrimary"]') as HTMLElement
     const subNav = document.querySelector('[class*="mobileSubNav"]') as HTMLElement
-    const rect = (el: Element): { width: number; height: number } => {
+    const rect = (el: Element): { width: number; height: number; top: number; bottom: number } => {
       const box = el.getBoundingClientRect()
-      return { width: Math.round(box.width), height: Math.round(box.height) }
+      return {
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        top: Math.round(box.top),
+        bottom: Math.round(box.bottom),
+      }
     }
     const filtersRect = rect(filters)
+    const pageHead = document.querySelector('[class*="pageHead"]') as HTMLElement
+    const subtitle = document.querySelector('[class*="pageSubtitle"]') as HTMLElement | null
+    const paginationTotal = document.querySelector(
+      '.ant-table-pagination .ant-pagination-total-text',
+    ) as HTMLElement | null
     return {
       viewportWidth: window.innerWidth,
       documentScrollWidth: document.documentElement.scrollWidth,
       filtersWidth: filtersRect.width,
       controls: Array.from(filters.children).map((el) => rect(el)),
       action: rect(actions.firstElementChild!),
+      pageHead: rect(pageHead),
+      subtitleDisplay: subtitle === null ? 'none' : getComputedStyle(subtitle).display,
+      tableBodyHeight: rect(document.querySelector('.ant-table-body') as HTMLElement).height,
+      paginationBottom: rect(document.querySelector('.ant-table-pagination') as HTMLElement).bottom,
+      paginationTotalDisplay:
+        paginationTotal === null ? 'none' : getComputedStyle(paginationTotal).display,
+      paginationButtons: Array.from(
+        document.querySelectorAll(
+          '.ant-table-pagination .ant-pagination-prev, .ant-table-pagination .ant-pagination-item, .ant-table-pagination .ant-pagination-next',
+        ),
+      ).map((el) => rect(el)),
       primary: {
         scrollWidth: primary.scrollWidth,
         clientWidth: primary.clientWidth,
@@ -680,9 +701,6 @@ test('移动端会话日志筛选控件等宽且顶部 Tab 无滚动条', async 
           .map((el) => rect(el))
           .filter((tab) => tab.width > 0 && tab.height > 0),
       },
-      paginationBottom: Math.round(
-        document.querySelector('.ant-table-pagination')!.getBoundingClientRect().bottom,
-      ),
     }
   })
 
@@ -690,15 +708,23 @@ test('移动端会话日志筛选控件等宽且顶部 Tab 无滚动条', async 
     mobile.viewportWidth,
   )
   expect(mobile.controls.length, '筛选栏控件数量').toBe(4)
-  expect(
-    new Set(mobile.controls.map((control) => control.width)),
-    '所有筛选输入框与下拉框等宽',
-  ).toEqual(new Set([mobile.filtersWidth]))
-  expect(new Set(mobile.controls.map((control) => control.height)), '所有筛选控件等高').toEqual(
+  expect(new Set(mobile.controls.map((control) => control.width)).size, '两列等宽网格').toBe(1)
+  expect(mobile.controls[0]?.width, '移动端筛选控件按两列等分').toBeLessThan(mobile.filtersWidth)
+  expect(new Set(mobile.controls.map((control) => control.height)), '筛选控件统一高度').toEqual(
     new Set([36]),
   )
   expect(mobile.action.width, '操作按钮与筛选栏等宽铺满').toBe(mobile.filtersWidth)
   expect(mobile.action.height).toBe(36)
+
+  expect(mobile.pageHead.height, '移动端标题区更紧凑').toBeLessThanOrEqual(46)
+  expect(mobile.subtitleDisplay, '移动端隐藏副标题释放表格空间').toBe('none')
+  expect(mobile.tableBodyHeight, '移动端表格正文保留足够结果区').toBeGreaterThanOrEqual(300)
+  expect(mobile.paginationTotalDisplay, '移动端分页不重复展示总条数').toBe('none')
+  expect(mobile.paginationButtons.length).toBeGreaterThan(1)
+  expect(new Set(mobile.paginationButtons.map((button) => button.width))).toEqual(new Set([36]))
+  expect(new Set(mobile.paginationButtons.map((button) => button.height))).toEqual(new Set([36]))
+  expect(new Set(mobile.paginationButtons.map((button) => button.top)).size).toBe(1)
+  expect(mobile.paginationBottom).toBeLessThanOrEqual(844)
 
   expect(mobile.primary.scrollbarWidth, '一级导航隐藏滚动条').toBe('none')
   expect(mobile.primary.overflowY).toBe('hidden')
@@ -707,5 +733,58 @@ test('移动端会话日志筛选控件等宽且顶部 Tab 无滚动条', async 
   expect(mobile.subNav.overflowY).toBe('hidden')
   expect(mobile.subNav.scrollWidth).toBeLessThanOrEqual(mobile.subNav.clientWidth)
   expect(new Set(mobile.subNav.tabs.map((tab) => tab.width)).size, '顶部 Tab 均分宽度').toBe(1)
-  expect(mobile.paginationBottom).toBeLessThanOrEqual(844)
+})
+
+test('PC 端会话日志搜索与刷新单行对齐且不换行', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 800 })
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('#session-log-search')).toBeVisible()
+
+  const desktop = await page.evaluate(() => {
+    const rect = (el: Element): { top: number; bottom: number; width: number; height: number } => {
+      const box = el.getBoundingClientRect()
+      return {
+        top: Math.round(box.top),
+        bottom: Math.round(box.bottom),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      }
+    }
+    const toolbar = document.querySelector('[data-table-page] > [class*="toolbar"]') as HTMLElement
+    const filters = toolbar.querySelector('[class*="filters"]') as HTMLElement
+    const actions = toolbar.querySelector('[class*="actions"]') as HTMLElement
+    const controls = Array.from(filters.children).map((el) => rect(el))
+    const paginationButtons = Array.from(
+      document.querySelectorAll(
+        '.ant-table-pagination .ant-pagination-prev, .ant-table-pagination .ant-pagination-item, .ant-table-pagination .ant-pagination-next',
+      ),
+    ).map((el) => rect(el))
+    return {
+      toolbar: rect(toolbar),
+      actionButton: rect(actions.firstElementChild as HTMLElement),
+      controls,
+      controlsTop: new Set(controls.map((control) => control.top)).size,
+      controlsHeight: new Set(controls.map((control) => control.height)).size,
+      paginationButtons,
+      pageHead: rect(document.querySelector('[class*="pageHead"]') as HTMLElement),
+      tableBody: rect(document.querySelector('.ant-table-body') as HTMLElement),
+    }
+  })
+  expect(desktop.toolbar.height, 'PC 工具栏应保持单行').toBeLessThanOrEqual(70)
+  expect(desktop.controlsTop, '搜索筛选控件顶部对齐').toBe(1)
+  expect(desktop.controlsHeight, '搜索筛选控件统一高度').toBe(1)
+  expect(desktop.controls.every((control) => control.height === 36)).toBe(true)
+  expect(desktop.actionButton.height).toBe(36)
+  expect(desktop.actionButton.top).toBe(desktop.controls[0]?.top)
+  expect(desktop.actionButton.bottom).toBe(desktop.controls[0]?.bottom)
+  expect(desktop.pageHead.height, 'PC 标题区保持紧凑').toBeLessThanOrEqual(70)
+  expect(desktop.tableBody.height, 'PC 数据区面积充足').toBeGreaterThanOrEqual(300)
+  expect(new Set(desktop.paginationButtons.map((button) => button.width))).toEqual(new Set([32]))
+  expect(new Set(desktop.paginationButtons.map((button) => button.height))).toEqual(new Set([32]))
+  expect(new Set(desktop.paginationButtons.map((button) => button.top)).size).toBe(1)
 })

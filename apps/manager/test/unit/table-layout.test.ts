@@ -60,6 +60,26 @@ describe('Alpha Admin 数据表格一屏布局规范', () => {
     expect(css).toContain('.ant-table-pagination.ant-pagination')
   })
 
+  it('桌面端工具栏单行不换行、控件等高，分页按钮独立尺寸与间距', () => {
+    const css = read('widgets/module/page-frame/pageFrame.module.css')
+    expect(css).toContain('flex-wrap: nowrap')
+    expect(css).toMatch(/\.filters\s*\{[^}]*flex: 1 1 auto/s)
+    expect(css).toMatch(/\.actions\s*\{[^}]*flex-shrink: 0/s)
+    expect(css).toContain('height: var(--ctrl-h) !important')
+    expect(css).toContain('gap: var(--sp-1-5)')
+    expect(css).toContain('width: var(--ctrl-h-sm)')
+    expect(css).toContain('min-width: var(--ctrl-h-sm)')
+    expect(css).toMatch(
+      /@media \(max-width: 767px\)[\s\S]*\.ant-pagination-total-text[\s\S]*display: none/s,
+    )
+    const appCss = read('App.module.css')
+    expect(appCss).toContain('font-size: var(--fs-xl)')
+    expect(appCss).toMatch(
+      /@media \(max-width: 767px\)[\s\S]*\.pageSubtitle\s*\{[^}]*display: none/s,
+    )
+    expect(appCss).toContain('font-size: var(--fs-title)')
+  })
+
   it('权限页 Tabs 使用 Antd v6 语义容器并隐藏非激活面板', () => {
     const css = read('pages/permissions/permissions.module.css')
     expect(css).toContain('.ant-tabs-body-holder')

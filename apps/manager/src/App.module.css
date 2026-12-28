@@ -125,45 +125,53 @@
 .pageHead {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1-5);
-  margin-bottom: var(--sp-5);
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-4);
   border-bottom: 1px solid var(--c-border);
-  padding-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
 }
 
 .pageTitleRow {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2-5);
 }
 
 .pageTitleIcon {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: var(--ctrl-h);
-  height: var(--ctrl-h);
+  width: var(--icon-btn);
+  height: var(--icon-btn);
   border-radius: var(--r-sm);
   background: var(--c-accent-soft);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-base);
   line-height: var(--lh-none);
   color: var(--c-accent);
 }
 
 .pageTitle {
   margin: 0;
-  font-size: var(--fs-2xl);
+  overflow: hidden;
+  font-size: var(--fs-xl);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   line-height: var(--lh-tight);
   color: var(--c-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pageSubtitle {
-  margin: var(--sp-1-5) 0 0;
-  font-size: var(--fs-base);
-  line-height: var(--lh-body);
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
   color: var(--c-fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .banner {
@@ -303,7 +311,7 @@
   margin: 0 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--sp-4) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
+  padding: var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom));
   background: var(--c-bg);
 }
 
@@ -329,4 +337,25 @@
 
 .mobileBody:has([data-table-page]) .pageHead {
   flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .pageHead {
+    gap: 0;
+    margin-bottom: var(--sp-3);
+    padding-bottom: var(--sp-2);
+  }
+
+  .pageTitle {
+    font-size: var(--fs-title);
+  }
+
+  .pageSubtitle {
+    display: none;
+  }
+
+  .main [data-table-page],
+  .mobileBody [data-table-page] {
+    gap: var(--sp-3) !important;
+  }
 }

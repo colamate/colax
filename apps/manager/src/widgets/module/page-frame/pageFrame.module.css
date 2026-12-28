@@ -10,7 +10,6 @@
 .toolbar {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
@@ -24,13 +23,37 @@
 .actions {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
 }
 
+.filters {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+}
+
+.filters > * {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.filters :global(.ant-select),
+.filters :global(.ant-input-affix-wrapper) {
+  height: var(--ctrl-h) !important;
+}
+
+.filters :global(.ant-select-selector) {
+  height: 100% !important;
+}
+
 .actions {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
   margin-left: auto;
+}
+
+.actions > :global(.ant-btn) {
+  height: var(--ctrl-h) !important;
 }
 
 .panel {
@@ -146,43 +169,74 @@
 }
 
 .panelBodyFill :global(.ant-table-pagination.ant-pagination) {
+  display: flex;
   flex-shrink: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1-5);
   margin: 0 !important;
   border-top: 1px solid var(--c-border);
   background: var(--c-surface);
-  padding: var(--sp-3) var(--sp-5) !important;
+  padding: var(--sp-3) var(--sp-4) !important;
 }
 
-.panelBodyPadded {
-  padding: var(--sp-5);
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-total-text) {
+  margin-inline-end: auto;
+  color: var(--c-fg-2);
+  font-size: var(--fs-sm);
+  line-height: var(--ctrl-h-sm);
 }
 
-.cellNowrap {
-  white-space: nowrap;
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-item),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-prev),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-next) {
+  display: inline-flex;
+  width: var(--ctrl-h-sm);
+  min-width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+  border-radius: var(--r-sm);
+  line-height: var(--lh-none);
 }
 
-@media (max-width: 767px) {
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-item a),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-prev button),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-next button) {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: var(--lh-none);
+}
+
+/* ---------- 移动端专用：表格宽度自适应，搜索全宽、分页等宽 ---------- */
+@media (max-width: 900px) {
   .toolbar {
-    padding: var(--sp-3);
+    align-items: stretch;
+    flex-wrap: wrap;
     gap: var(--sp-2);
   }
 
-  .filters,
-  .actions {
-    width: 100%;
-    min-width: 0;
-  }
-
   .filters {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
     gap: var(--sp-2);
   }
 
   .filters > * {
     width: 100% !important;
     min-width: 0;
-    flex: 1 1 auto;
+  }
+
+  .filters > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .filters :global(.ant-select),
@@ -206,11 +260,42 @@
   }
 
   .actions {
+    width: 100%;
+    justify-content: flex-end;
     margin-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .toolbar {
+    padding: var(--sp-2-5) var(--sp-3);
+    gap: var(--sp-2);
+  }
+
+  .panelHead {
+    padding: var(--sp-3);
   }
 
   .actions > :global(.ant-btn) {
     min-width: 0;
     flex: 1 1 0;
+  }
+
+  .panelBodyFill :global(.ant-table-pagination.ant-pagination) {
+    justify-content: center;
+    gap: var(--sp-1-5);
+    padding: var(--sp-2) var(--sp-3) !important;
+  }
+
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-total-text) {
+    display: none;
+  }
+
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-item),
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-prev),
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-next) {
+    width: var(--ctrl-h);
+    min-width: var(--ctrl-h);
+    height: var(--ctrl-h);
   }
 }

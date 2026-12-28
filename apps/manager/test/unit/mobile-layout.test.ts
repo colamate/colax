@@ -38,7 +38,8 @@ describe('Alpha Admin 移动端适配规范', () => {
   it('移动端筛选控件统一全宽、等高，操作按钮铺满一行', () => {
     const css = read('widgets/module/page-frame/pageFrame.module.css')
     expect(css).toContain('@media (max-width: 767px)')
-    expect(css).toMatch(/\.filters\s*\{[^}]*flex-direction:\s*column/s)
+    expect(css).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
+    expect(css).toContain('.filters > :last-child:nth-child(odd)')
     expect(css).toContain('.filters > *')
     expect(css).toContain('width: 100% !important')
     expect(css).toContain('height: var(--ctrl-h) !important')
