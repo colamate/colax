@@ -144,6 +144,11 @@ pnpm build
   v0.64.0 起全页面统一 `widgets/module/page-frame`（操作栏 + 图标分区面板 + 单行表头）
   与 `widgets/module/nav-icons`（一级/二/三级菜单与所有按钮图标），见
   `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`。
+  v0.66.0 起补齐设计工程动效层（本地已安装 `emilkowalski/skills`）：`common/styles/motion.css`
+  统一按钮按压 `scale(0.97)`，`tokens.css` 提供强 ease-out/ease-in-out 与 120/180/240ms 时长阶梯并同步到
+  Antd `motionEase*`/`motionDuration*` 令牌，路由内容淡入、设置抽屉前进/返回方向动效、登录卡片入场、
+  顶栏材质实底回退与移动端安全区；`prefers-reduced-motion: reduce` 时 Antd `motion: false` 且按钮不放缩，
+  组件视觉仍保持 Antd 默认样式。见 `docs/prd/v0.66.0_Manager设计工程与交互质感改造.md`。
   对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）、
   `admin.routes.ts`（RBAC + 审计）与 `hola.routes.ts`（Hola 运营）；业务按实体拆在
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
@@ -657,6 +662,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.63.0_Hola桌面端GitHub发布与官网下载.md`：官网 GitHub/下载入口与 GitHub Actions 桌面发布流水线需求。
 - `docs/prd/v0.63.4_修复Release发布与安装包收集.md`：修复 Ubuntu runner AppImage 打包失败并 bump `0.63.4`。
 - `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`：全页面层次与主次操作重构、菜单/按钮全量图标、字号切换与防换行对齐，并 bump `0.64.0`。
+- `docs/prd/v0.66.0_Manager设计工程与交互质感改造.md`：Emil Kowalski 设计工程技能落地 Manager，动效令牌/按压反馈/材质降级/reduced-motion 与移动端安全区，并 bump `0.66.0`。
 
 ## 不要做
 

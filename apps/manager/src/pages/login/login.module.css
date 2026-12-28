@@ -12,7 +12,13 @@
   min-height: 100dvh;
   align-items: center;
   justify-content: center;
-  background: var(--c-bg);
+  background:
+    radial-gradient(
+      900px 480px at 50% -10%,
+      color-mix(in srgb, var(--c-accent) 12%, transparent),
+      transparent 70%
+    ),
+    var(--c-bg);
   padding: var(--sp-6);
 }
 
@@ -20,6 +26,32 @@
   width: 100%;
   max-width: 420px;
   box-shadow: none;
+  animation: login-card-enter var(--dur-slow) var(--ease-out);
+}
+
+@keyframes login-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation-name: login-card-fade;
+  }
+}
+
+@keyframes login-card-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .page {
+    background: var(--c-bg);
+  }
 }
 
 .body {

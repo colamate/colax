@@ -21,6 +21,41 @@
   font-size: var(--fs-xs);
 }
 
+.view {
+  animation: settings-enter-forward var(--dur) var(--ease-out);
+}
+
+.view[data-direction='back'] {
+  animation-name: settings-enter-back;
+}
+
+@keyframes settings-enter-forward {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@keyframes settings-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view,
+  .view[data-direction='back'] {
+    animation-name: settings-enter-fade;
+  }
+}
+
+@keyframes settings-enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 .page {
   display: flex;
   flex-direction: column;

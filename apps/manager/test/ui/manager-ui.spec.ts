@@ -368,3 +368,67 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   await page.getByTestId('theme-back').click()
   await expect(page.getByTestId('settings-theme-option')).toBeVisible()
 })
+
+test('设计工程令牌、按压反馈与 reduced-motion 降级生效', async ({ page }) => {
+  await page.goto('/')
+  const loginButton = page.getByRole('button', { name: '登录', exact: true })
+  await expect(loginButton).toBeVisible()
+
+  const loginMotion = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement)
+    const card = document.querySelector('.ant-card')
+    return {
+      easeOut: root.getPropertyValue('--ease-out').trim(),
+      durFast: root.getPropertyValue('--dur-fast').trim(),
+      cardAnimation: card === null ? '' : getComputedStyle(card).animationName,
+    }
+  })
+  expect(loginMotion.easeOut, '使用命名的强 ease-out 曲线').toBe('cubic-bezier(0.23, 1, 0.32, 1)')
+  expect(loginMotion.durFast).toBe('120ms')
+  expect(loginMotion.cardAnimation, '登录卡片应有入场动效').not.toBe('none')
+
+  const box = await loginButton.boundingBox()
+  expect(box, '登录按钮应可见').not.toBeNull()
+  if (box !== null) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await expect
+      .poll(() => loginButton.evaluate((el) => getComputedStyle(el).transform))
+      .toMatch(/matrix\(0\.97/)
+    await page.mouse.up()
+  }
+
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+
+  const pageEnter = await page.getByTestId('page-view').evaluate((el) => ({
+    name: getComputedStyle(el).animationName,
+    duration: getComputedStyle(el).animationDuration,
+  }))
+  expect(pageEnter.name, '路由切换应有淡入').not.toBe('none')
+  expect(pageEnter.duration).not.toBe('0s')
+
+  await page.getByTestId('account-menu').click()
+  await page.getByTestId('settings-theme-option').click()
+  await expect(page.getByTestId('settings-view')).toHaveAttribute('data-direction', 'forward')
+  await page.getByTestId('theme-back').click()
+  await expect(page.getByTestId('settings-view')).toHaveAttribute('data-direction', 'back')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('settings-theme-option')).toBeHidden()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const toggle = page.getByTestId('sidebar-toggle')
+  await expect(toggle).toBeVisible()
+  const toggleBox = await toggle.boundingBox()
+  expect(toggleBox).not.toBeNull()
+  if (toggleBox !== null) {
+    await page.mouse.move(toggleBox.x + toggleBox.width / 2, toggleBox.y + toggleBox.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(180)
+    const transform = await toggle.evaluate((el) => getComputedStyle(el).transform)
+    expect(transform, 'reduced-motion 下不应保留按压缩放').toBe('none')
+    await page.mouse.up()
+  }
+})

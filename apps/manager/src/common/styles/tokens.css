@@ -113,11 +113,14 @@
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.14);
 
-  /* 动效 */
+  /* 动效（命名时长与曲线统一来自设计工程规范，禁止组件内自造曲线） */
   --dur-fast: 120ms;
-  --dur: 160ms;
-  --dur-slow: 220ms;
+  --dur: 180ms;
+  --dur-slow: 240ms;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* 层级 */
   --z-overlay: 50;

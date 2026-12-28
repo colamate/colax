@@ -12,12 +12,17 @@ import type { ThemeConfig } from 'antd'
 import type { ThemeSettings } from '@common/config/themes'
 
 /**
- * 生成 Ant Design 主题配置：只透传主题编辑器管理的 seed token，其余组件使用 Antd 默认样式。
+ * 生成 Ant Design 主题配置：透传主题编辑器 seed token，并追加统一的动效与降级令牌。
  *
  * @param settings 主题编辑器配置
+ * @param options.reducedMotion 是否处于 `prefers-reduced-motion: reduce`
  * @returns ConfigProvider theme 配置
  */
-export function buildAntdTheme(settings: ThemeSettings): ThemeConfig {
+export function buildAntdTheme(
+  settings: ThemeSettings,
+  options: { reducedMotion?: boolean } = {},
+): ThemeConfig {
+  const reducedMotion = options.reducedMotion === true
   return {
     token: {
       colorPrimary: settings.token.colorPrimary,
@@ -27,6 +32,13 @@ export function buildAntdTheme(settings: ThemeSettings): ThemeConfig {
       sizeUnit: settings.token.sizeUnit,
       borderRadius: settings.token.borderRadius,
       wireframe: settings.token.wireframe,
+      // 与 CSS 令牌同源：入场/缩放用强 ease-out，面板移动用强 ease-in-out。
+      motionEaseOut: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      motionEaseInOut: 'cubic-bezier(0.77, 0, 0.175, 1)',
+      motionDurationFast: '120ms',
+      motionDurationMid: '180ms',
+      motionDurationSlow: '240ms',
+      motion: !reducedMotion,
     },
     components: {
       // 按钮图标 2px、导航图标 4px；表格保留舒适内边距，避免主题 sizeUnit=2 时内容贴边。

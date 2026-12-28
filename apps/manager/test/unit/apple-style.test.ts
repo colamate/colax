@@ -152,7 +152,15 @@ describe('Alpha Admin Ant Design 迁移规范', () => {
       },
     })
     const theme = buildAntdTheme(DEFAULT_THEME)
-    expect(theme.token).toEqual(DEFAULT_THEME.token)
+    expect(theme.token).toEqual({
+      ...DEFAULT_THEME.token,
+      motionEaseOut: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      motionEaseInOut: 'cubic-bezier(0.77, 0, 0.175, 1)',
+      motionDurationFast: '120ms',
+      motionDurationMid: '180ms',
+      motionDurationSlow: '240ms',
+      motion: true,
+    })
     expect(theme.algorithm).toBeUndefined()
     expect(theme.components).toEqual({
       Button: { iconGap: 2 },
