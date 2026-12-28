@@ -1,0 +1,75 @@
+/**
+ * @name AssetImportDialog.module.css
+ * @description Hola pages/assets/components/AssetImportDialog.module.css 的组件样式
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.content {
+  max-width: 640px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.modes {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.preview {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3);
+  background: var(--c-surface);
+}
+
+.previewTitle {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--c-fg);
+}
+
+.previewDetail {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-base);
+}
+
+.error {
+  font-size: var(--fs-base);
+  color: var(--c-danger);
+}

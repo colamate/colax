@@ -63,8 +63,12 @@ export function PluginMarket(props: PluginMarketProps): ReactElement {
   const installedByPlugin = useMemo(() => {
     const map = new Map<string, SkillItem>()
     for (const skill of props.skills) {
-      const pluginId = skill.config?.pluginId
-      if (skill.source === 'registry' && typeof pluginId === 'string') {
+      const metadata = skill.manifest?.metadata
+      const pluginId =
+        typeof metadata === 'object' && metadata !== null
+          ? (metadata as { pluginId?: unknown }).pluginId
+          : skill.config?.pluginId
+      if (typeof pluginId === 'string') {
         map.set(pluginId, skill)
       }
     }
@@ -155,16 +159,25 @@ export function PluginMarket(props: PluginMarketProps): ReactElement {
                         variant={
                           installed === undefined
                             ? 'outline'
-                            : installed.enabled
-                              ? 'success'
-                              : 'outline'
+                            : !installed.enabled
+                              ? 'outline'
+                              : installed.status === 'failed'
+                                ? 'destructive'
+                                : installed.status === 'installed'
+                                  ? 'success'
+                                  : 'secondary'
                         }
                       >
                         {installed === undefined
                           ? '未安装'
-                          : installed.enabled
-                            ? '已安装'
-                            : '已停用'}
+                          : !installed.enabled
+                            ? '已停用'
+                            : installed.status === 'failed'
+                              ? '安装失败'
+                              : installed.status === 'installing' ||
+                                  installed.status === 'verifying'
+                                ? '安装中'
+                                : '已安装'}
                       </Badge>
                       {installed !== undefined && (
                         <Switch

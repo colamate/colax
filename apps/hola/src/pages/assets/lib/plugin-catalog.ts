@@ -7,6 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import type { SkillItem } from '@widget/api/interface/assets'
 import type { MarketPlugin, PluginConfigValue } from '@pages/assets/interface/types'
 
 const TEXT = 'text' as const
@@ -208,6 +209,72 @@ export function buildPluginSkillConfig(
     }
   }
   return config
+}
+
+/** 插件安装后的 Skill 名称，固定前缀避免与用户手工技能冲突。 */
+export function pluginSkillName(plugin: MarketPlugin): string {
+  return `plugin-${plugin.id}`
+}
+
+/**
+ * 生成通过统一 Skill 导入管线安装的真实 `SKILL.md` manifest。
+ * 配置字段写入 frontmatter 与指令正文，既驱动模型也对配置弹窗可回填。
+ *
+ * @param plugin 插件目录条目
+ * @param values 动态配置字段值
+ * @returns 符合 hola-skill/v1 的 manifest 对象
+ */
+export function buildPluginSkillManifest(
+  plugin: MarketPlugin,
+  values: Record<string, PluginConfigValue>,
+): Record<string, unknown> {
+  const name = pluginSkillName(plugin)
+  const config = buildPluginSkillConfig(plugin, values)
+  const configLines = plugin.configFields
+    .map((field) => `${field.key}: ${String(config[field.key] ?? field.defaultValue)}`)
+    .join('\n')
+  const content = [
+    '---',
+    `name: ${name}`,
+    `description: ${JSON.stringify(plugin.description)}`,
+    `version: ${plugin.version}`,
+    '---',
+    '',
+    `你是「${plugin.name}」插件，请按以下说明协助用户完成请求。`,
+    '',
+    `插件目标：${plugin.description}`,
+    '',
+    '当前配置：',
+    configLines,
+    '',
+    '执行要求：先确认必要输入，再按配置完成处理；若依赖外部服务不可用，请明确说明原因。',
+  ].join('\n')
+  return {
+    format: 'hola-skill/v1',
+    name,
+    description: plugin.description,
+    version: plugin.version,
+    content,
+    files: [],
+    metadata: { pluginId: plugin.id, displayName: plugin.name, pluginConfig: config },
+  }
+}
+
+/** 从已安装 Skill 读取插件配置，兼容旧版 registry Skill 的 config。 */
+export function readPluginConfigFromSkill(
+  plugin: MarketPlugin,
+  skill: SkillItem | undefined,
+): Record<string, PluginConfigValue> {
+  if (skill === undefined) return defaultPluginConfig(plugin)
+  const metadata = skill.manifest?.metadata
+  const saved =
+    typeof metadata === 'object' && metadata !== null
+      ? (metadata as { pluginConfig?: unknown }).pluginConfig
+      : undefined
+  if (typeof saved === 'object' && saved !== null) {
+    return readPluginConfig(plugin, saved as Record<string, unknown>)
+  }
+  return readPluginConfig(plugin, skill.config ?? null)
 }
 
 /** 按关键字与分类筛选市场插件（大小写不敏感）。 */

@@ -18,6 +18,7 @@ import { db, sqliteFilePath } from '@common/database/client.js'
 import { holaSessionEvents } from '@common/database/schema.js'
 import { badRequest, conflict } from '@common/libs/app-error.js'
 import { prepareHome, repoRoot, resolveDshLauncher } from '@widget/host/host.service.js'
+import { buildMcpRuntimeEnv, writeMcpPatchForOwner } from '@widget/openbot/assets/mcp.patch.js'
 import { chatRouteKey, resolveChatRoute, type ChatRoute } from '@widget/chat/chat.route.js'
 import {
   JsonRpcTransport,
@@ -50,6 +51,8 @@ class SdkRuntime {
   private starting: Promise<void> | undefined
   private serverRequestHandler: ServerRequestHandler | undefined
   busy = false
+  /** MCP 资产变更时置位；忙碌回合结束后由下一条消息触发重建。 */
+  pendingRestart = false
   lastUsed = Date.now()
 
   constructor(sessionId: string, userId: string, child: ChildProcess) {
@@ -213,14 +216,20 @@ async function launchRuntime(
     throw badRequest('未找到 dsh 可执行文件，请先安装依赖', 'CHAT_RUNTIME_MISSING')
   }
 
+  const assetPatch = await writeMcpPatchForOwner(ownerId).catch(() => undefined)
+  const mcpEnv = await buildMcpRuntimeEnv(ownerId).catch(() => ({}))
   const args = [...launcher.args, '--profile', 'sdk']
   if (route.patch !== undefined) {
     args.push('--patch', route.patch)
+  }
+  if (assetPatch !== undefined && assetPatch !== route.patch) {
+    args.push('--patch', assetPatch)
   }
   const child = spawn(launcher.command, args, {
     cwd,
     env: {
       ...process.env,
+      ...mcpEnv,
       DSH_HOME: home,
       COLAX_USER_SCOPE: ownerId,
       COLAX_CHAT_STREAM_MARKER: STREAM_MARKER,
@@ -256,6 +265,12 @@ async function launchRuntime(
 export async function ensureRuntime(ownerId: string, session: SessionLike): Promise<SdkRuntime> {
   const live = runtimes.get(session.id)
   if (live !== undefined) {
+    if (live.pendingRestart && !live.busy) {
+      // MCP patch 只在进程启动时加载：空闲会话在下一条消息前重建，通过 session/resume 保留历史。
+      live.close()
+      runtimes.delete(session.id)
+      return (await launchRuntime(ownerId, session)).runtime
+    }
     const cwd = await resolveCwd(session)
     if (live.cwd !== cwd) {
       // SDK 的 cwd 在启动时固定；目录变化后只能重启运行时。
@@ -306,6 +321,27 @@ export function stopChatRuntime(sessionId: string): boolean {
   }
   runtime.stop()
   return true
+}
+
+/**
+ * 资产变更后使该用户的会话运行时失效。
+ * Skills 由 DSH 文件 watcher 热更新，不重启进程；MCP patch 需要重启：
+ * 空闲运行时立即关闭，忙碌运行时标记待重启，在当前回合结束后的下一条消息前重建。
+ *
+ * @param ownerId 资产归属用户
+ * @param kind 变更的资产类型
+ */
+export function invalidateAssetRuntimes(ownerId: string, kind: 'skill' | 'mcp'): void {
+  if (kind !== 'mcp') return
+  for (const [sessionId, runtime] of runtimes) {
+    if (runtime.userId !== ownerId) continue
+    if (runtime.busy) {
+      runtime.pendingRestart = true
+      continue
+    }
+    runtime.close()
+    runtimes.delete(sessionId)
+  }
 }
 
 /** 停止全部运行时并清空表，服务关闭时调用。 */
