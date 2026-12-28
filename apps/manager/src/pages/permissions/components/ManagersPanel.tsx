@@ -255,7 +255,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-table-page>
       <PageToolbar
         filters={
           <>
@@ -301,6 +301,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
         icon={<UserOutlined aria-hidden="true" />}
         title="管理员账号"
         meta={`共 ${total} 条`}
+        fill
       >
         <Table<ManagerItem>
           rowKey="id"
@@ -308,7 +309,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
           loading={busy}
           columns={columns}
           dataSource={managers}
-          scroll={{ x: 880 }}
+          scroll={{ x: 880, y: 1 }}
           locale={{ emptyText: busy ? '加载中…' : '没有匹配的管理员' }}
           pagination={{
             current: page,

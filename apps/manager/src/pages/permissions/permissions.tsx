@@ -50,12 +50,14 @@ export function Permissions(props: {
   }))
 
   return (
-    <Tabs
-      className={styles.tabs}
-      tabBarStyle={{ marginBottom: 'var(--sp-5)' }}
-      activeKey={props.tab}
-      onChange={(key) => props.onTabChange(key as PermissionsTab)}
-      items={items}
-    />
+    <div className={styles.page} data-table-page>
+      <Tabs
+        className={styles.tabs}
+        tabBarStyle={{ marginBottom: 'var(--sp-5)' }}
+        activeKey={props.tab}
+        onChange={(key) => props.onTabChange(key as PermissionsTab)}
+        items={items}
+      />
+    </div>
   )
 }

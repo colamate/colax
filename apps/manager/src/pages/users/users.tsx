@@ -259,7 +259,7 @@ export function Users(props: { token: string }): ReactElement {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-table-page>
       <PageToolbar
         filters={
           <>
@@ -322,6 +322,7 @@ export function Users(props: { token: string }): ReactElement {
         icon={<UserSwitchOutlined aria-hidden="true" />}
         title="用户列表"
         meta={`共 ${total} 条`}
+        fill
       >
         <Table<UserItem>
           rowKey="id"
@@ -329,7 +330,7 @@ export function Users(props: { token: string }): ReactElement {
           loading={busy}
           columns={columns}
           dataSource={users}
-          scroll={{ x: 1020 }}
+          scroll={{ x: 1020, y: 1 }}
           locale={{ emptyText: busy ? '加载中…' : '没有匹配的用户' }}
           pagination={{
             current: page,

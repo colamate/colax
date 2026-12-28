@@ -531,3 +531,105 @@ test('弹框与抽屉统一圆角描边、模糊遮罩和操作区布局', async
   await page.getByRole('button', { name: '取消', exact: true }).click()
   await expect(modal).toBeHidden()
 })
+
+test('列表页滚动时搜索、表头与分页固定在同一屏内', async ({ page, request }) => {
+  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+  const login = await request.post(`${API_URL}/manager/auth/login`, {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+  })
+  expect(login.ok(), '管理端 API 登录失败').toBe(true)
+  const loginBody = (await login.json()) as { tokens: { accessToken: string } }
+  const authHeaders = { Authorization: `Bearer ${loginBody.tokens.accessToken}` }
+  const createdIds: string[] = []
+  try {
+    for (let index = 0; index < 24; index += 1) {
+      const response = await request.post(`${API_URL}/manager/hola/operators`, {
+        headers: authHeaders,
+        data: {
+          code: `ui_scroll_${suffix.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${index}`,
+          name: `滚动测试运营商 ${index}`,
+        },
+      })
+      expect(response.status(), '创建滚动测试运营商').toBe(201)
+      const body = (await response.json()) as { operator: { id: string } }
+      createdIds.push(body.operator.id)
+    }
+
+    await page.goto('/')
+    await page.locator('#manager-email').fill(ADMIN_EMAIL)
+    await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+    await page.getByRole('button', { name: '登录', exact: true }).click()
+    await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+    await page.goto('/hola/operators?status=all')
+    await expect(page.getByTestId('operator-create')).toBeVisible()
+    await expect(page.locator('.ant-table-body')).toBeVisible()
+
+    const layout = await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      const body = document.querySelector('.ant-table-body')!
+      const header = document.querySelector('.ant-table-header')!
+      const pagination = document.querySelector('.ant-table-pagination')!
+      const search = document.querySelector('#operator-search')!
+      const rect = (el: Element): { top: number; bottom: number } => {
+        const box = el.getBoundingClientRect()
+        return { top: Math.round(box.top), bottom: Math.round(box.bottom) }
+      }
+      return {
+        viewportHeight: window.innerHeight,
+        mainOverflowY: getComputedStyle(main).overflowY,
+        mainScrollTop: main.scrollTop,
+        bodyOverflowY: getComputedStyle(body).overflowY,
+        bodyScrollable: body.scrollHeight > body.clientHeight,
+        headerStyle: { position: getComputedStyle(header).position },
+        search: rect(search),
+        header: rect(header),
+        body: rect(body),
+        pagination: rect(pagination),
+      }
+    })
+    expect(layout.mainOverflowY, '列表页主容器不再整体滚动').toBe('hidden')
+    expect(layout.bodyOverflowY, '仅表格正文区域承担纵向滚动').toBe('auto')
+    expect(layout.bodyScrollable, '测试数据应让表格正文产生滚动').toBe(true)
+    expect(layout.search.top).toBeGreaterThanOrEqual(0)
+    expect(layout.search.bottom).toBeLessThanOrEqual(layout.viewportHeight)
+    expect(layout.header.top).toBeGreaterThanOrEqual(0)
+    expect(layout.header.bottom).toBeLessThanOrEqual(layout.viewportHeight)
+    expect(layout.pagination.top).toBeGreaterThanOrEqual(0)
+    expect(layout.pagination.bottom, '分页条应固定在一屏内').toBeLessThanOrEqual(
+      layout.viewportHeight,
+    )
+
+    await page.locator('.ant-table-body').evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+    })
+    await page.waitForTimeout(120)
+    const afterScroll = await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      const header = document.querySelector('.ant-table-header')!
+      const pagination = document.querySelector('.ant-table-pagination')!
+      const search = document.querySelector('#operator-search')!
+      const rect = (el: Element): { top: number; bottom: number } => {
+        const box = el.getBoundingClientRect()
+        return { top: Math.round(box.top), bottom: Math.round(box.bottom) }
+      }
+      return {
+        bodyScrollTop: document.querySelector('.ant-table-body')!.scrollTop,
+        mainScrollTop: main.scrollTop,
+        search: rect(search),
+        header: rect(header),
+        pagination: rect(pagination),
+      }
+    })
+    expect(afterScroll.bodyScrollTop, '表格正文已滚动').toBeGreaterThan(0)
+    expect(afterScroll.mainScrollTop, '页面容器保持不动').toBe(0)
+    expect(afterScroll.search).toEqual(layout.search)
+    expect(afterScroll.header).toEqual(layout.header)
+    expect(afterScroll.pagination).toEqual(layout.pagination)
+  } finally {
+    for (const id of createdIds) {
+      await request.delete(`${API_URL}/manager/hola/operators/${encodeURIComponent(id)}`, {
+        headers: authHeaders,
+      })
+    }
+  }
+})

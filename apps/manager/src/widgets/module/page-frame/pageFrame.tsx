@@ -8,11 +8,19 @@
  */
 
 import { Card, Typography } from 'antd'
-import type { ReactElement, ReactNode } from 'react'
+import type { CSSProperties, ReactElement, ReactNode } from 'react'
 
 import { CARD_ROOT_STYLE, PANEL_BODY_STYLE } from '@pages/hola/components/dashboard-style'
 import { cx } from '@widget/lib/cx'
 import styles from '@widget/module/page-frame/pageFrame.module.css'
+
+const PANEL_BODY_FILL_STYLE: CSSProperties = {
+  ...PANEL_BODY_STYLE,
+  display: 'flex',
+  minHeight: 0,
+  flex: 1,
+  flexDirection: 'column',
+}
 
 /**
  * 表格表头文本：强制单行，避免窄列把表头拆成两行打乱列高。
@@ -48,6 +56,7 @@ export function PageToolbar(props: { filters?: ReactNode; actions?: ReactNode })
  * @param props.meta 次级说明（如记录数）
  * @param props.extra 标题右侧扩展
  * @param props.padded 内容区是否需要内边距（描述/表单类内容需要，表格不需要）
+ * @param props.fill 是否占满剩余一屏高度并让内部表格正文滚动
  * @param props.children 面板内容
  * @returns 分区面板
  */
@@ -57,10 +66,17 @@ export function SectionCard(props: {
   meta?: ReactNode
   extra?: ReactNode
   padded?: boolean
+  fill?: boolean
   children: ReactNode
 }): ReactElement {
   return (
-    <Card className={styles.panel} styles={{ root: CARD_ROOT_STYLE, body: PANEL_BODY_STYLE }}>
+    <Card
+      className={cx(styles.panel, props.fill === true && styles.panelFill)}
+      styles={{
+        root: CARD_ROOT_STYLE,
+        body: props.fill === true ? PANEL_BODY_FILL_STYLE : PANEL_BODY_STYLE,
+      }}
+    >
       <div className={styles.panelHead}>
         <div className={styles.titleGroup}>
           {props.icon !== undefined && <span className={styles.icon}>{props.icon}</span>}
@@ -75,7 +91,13 @@ export function SectionCard(props: {
         </div>
         {props.extra}
       </div>
-      <div className={cx(styles.panelBody, props.padded === true && styles.panelBodyPadded)}>
+      <div
+        className={cx(
+          styles.panelBody,
+          props.fill === true && styles.panelBodyFill,
+          props.padded === true && styles.panelBodyPadded,
+        )}
+      >
         {props.children}
       </div>
     </Card>

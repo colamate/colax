@@ -153,6 +153,10 @@ pnpm build
   `widgets/module/overlay/overlayConfig.ts` 统一全部 Modal/Drawer 的 16px 圆角、描边、浮层阴影、
   固定头尾/滚动正文、32px 圆形关闭热区与 12px 模糊遮罩（降低透明度/增强对比度回退实底），见
   `docs/prd/v0.66.1_修复Manager菜单字号与弹层视觉.md`。
+  v0.66.2 起全部列表页（用户查询、会话日志、运营商、管理员、角色、审计日志）采用一屏式表格布局：
+  `data-table-page` + `SectionCard fill` 固定搜索/操作栏、表头与底部分页，仅 `.ant-table-body` 独立滚动，
+  权限页 Tabs 适配 Antd v6 `.ant-tabs-body-holder`/`.ant-tabs-content-active` 高度链路，见
+  `docs/prd/v0.66.2_修复Manager列表页一屏式表格布局.md`。
   对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）、
   `admin.routes.ts`（RBAC + 审计）与 `hola.routes.ts`（Hola 运营）；业务按实体拆在
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
@@ -668,6 +672,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`：全页面层次与主次操作重构、菜单/按钮全量图标、字号切换与防换行对齐，并 bump `0.64.0`。
 - `docs/prd/v0.66.0_Manager设计工程与交互质感改造.md`：Emil Kowalski 设计工程技能落地 Manager，动效令牌/按压反馈/材质降级/reduced-motion 与移动端安全区，并 bump `0.66.0`。
 - `docs/prd/v0.66.1_修复Manager菜单字号与弹层视觉.md`：修复侧栏二/三级菜单字号并统一全部 Modal/Drawer 弹层视觉，并 bump `0.66.1`。
+- `docs/prd/v0.66.2_修复Manager列表页一屏式表格布局.md`：列表页固定搜索/表头/分页、仅表格正文滚动的一屏式布局，并 bump `0.66.2`。
 
 ## 不要做
 

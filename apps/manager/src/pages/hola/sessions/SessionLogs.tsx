@@ -228,7 +228,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-table-page>
       <PageToolbar
         filters={
           <>
@@ -296,6 +296,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
         icon={<FileTextOutlined aria-hidden="true" />}
         title="会话记录"
         meta={`共 ${total} 条`}
+        fill
       >
         <Table<AdminSessionItem>
           rowKey="id"
@@ -303,7 +304,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
           loading={busy}
           columns={columns}
           dataSource={sessions}
-          scroll={{ x: 1060 }}
+          scroll={{ x: 1060, y: 1 }}
           onRow={() =>
             ({ 'data-testid': 'manager-session-row' }) as React.HTMLAttributes<HTMLElement>
           }

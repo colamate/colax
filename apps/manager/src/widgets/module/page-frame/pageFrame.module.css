@@ -38,6 +38,17 @@
   overflow: hidden;
 }
 
+.panelFill {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelFill .panelHead {
+  flex-shrink: 0;
+}
+
 .panelHead {
   display: flex;
   min-width: 0;
@@ -81,6 +92,65 @@
 
 .panelBody {
   min-width: 0;
+}
+
+.panelBodyFill {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* Antd Table 拆成固定表头 + 独立滚动正文 + 固定分页栏，表格页不再滚动整个页面。 */
+.panelBodyFill :global(.ant-table-wrapper) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-spin-nested-loading),
+.panelBodyFill :global(.ant-spin),
+.panelBodyFill :global(.ant-spin-container) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-table) {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-table-container) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-table-header) {
+  flex-shrink: 0;
+}
+
+.panelBodyFill :global(.ant-table-body) {
+  min-height: 0;
+  max-height: none !important;
+  flex: 1;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+
+.panelBodyFill :global(.ant-table-pagination.ant-pagination) {
+  flex-shrink: 0;
+  margin: 0 !important;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+  padding: var(--sp-3) var(--sp-5) !important;
 }
 
 .panelBodyPadded {

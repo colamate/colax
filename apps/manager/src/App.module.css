@@ -86,6 +86,31 @@
   margin: 0 auto;
 }
 
+/* 数据表格页固定在一屏内：页面头/搜索栏/表头/分页固定，只有表格正文区滚动。 */
+.main:has([data-table-page]) {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.main:has([data-table-page]) .content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.main:has([data-table-page]) .pageView {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.main:has([data-table-page]) .pageHead {
+  flex-shrink: 0;
+}
+
 /* 路由切换只做极短 opacity 淡入：降低从列表到详情的跳变，又不拖慢高频导航。 */
 .pageView {
   animation: page-enter var(--dur-fast) var(--ease-out);
@@ -234,4 +259,28 @@
   overscroll-behavior: contain;
   padding: var(--sp-4) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
   background: var(--c-bg);
+}
+
+.mobileBody:has([data-table-page]) {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.mobileBody:has([data-table-page]) .content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.mobileBody:has([data-table-page]) .pageView {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.mobileBody:has([data-table-page]) .pageHead {
+  flex-shrink: 0;
 }
