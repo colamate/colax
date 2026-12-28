@@ -13,7 +13,15 @@ import { MAX_IMPORT_BYTES, type AssetRuntimeSurface } from '@widget/openbot/asse
 const MAX_REDIRECTS = 3
 const FETCH_TIMEOUT_MS = 15_000
 
-function isPrivateHost(hostname: string, surface: AssetRuntimeSurface): boolean {
+/**
+ * 判断主机名是否指向本机、内网或链路本地地址。
+ * 云端额外拦截 RFC1918 / CGNAT 私网段；本地允许非回环内网（如局域网服务）。
+ *
+ * @param hostname URL 主机名
+ * @param surface 运行端
+ * @returns 是否属于禁止访问的主机
+ */
+export function isPrivateHost(hostname: string, surface: AssetRuntimeSurface): boolean {
   const host = hostname.toLowerCase().replace(/^\[|\]$/g, '')
   if (host === '' || host === 'localhost' || host.endsWith('.localhost')) return true
   if (host === '::1' || host === '::' || host === '0.0.0.0') return true

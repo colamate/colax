@@ -484,6 +484,48 @@ describe('MCP 导入、探测与 patch 同步', () => {
     }
   })
 
+  it('远程 MCP 探测遇到 401 标记 needs_auth，错误信息不回显密钥', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('unauthorized', { status: 401 })),
+    )
+    const serverName = `auth_${PREFIX.replace(/[^a-zA-Z0-9]/g, '_').slice(-12)}`
+    const imported = await app.inject({
+      method: 'POST',
+      url: '/openbot/assets/mcp-servers/import',
+      headers: bearer(tokenA),
+      payload: {
+        source: {
+          kind: 'inline',
+          manifest: {
+            serverName,
+            transport: 'streamable-http',
+            url: 'https://auth.example.test/mcp',
+            headers: { Authorization: 'Bearer top-secret-token' },
+          },
+        },
+      },
+    })
+    expect(imported.statusCode).toBe(201)
+    expect(imported.body).not.toContain('top-secret-token')
+    const server = imported.json().mcpServer as { id: string; status: string }
+    expect(server.status).toBe('needs_auth')
+
+    const retry = await app.inject({
+      method: 'POST',
+      url: `/openbot/assets/mcp-servers/${server.id}/retry`,
+      headers: bearer(tokenA),
+    })
+    expect(retry.statusCode).toBe(200)
+    expect(retry.json().mcpServer.status).toBe('needs_auth')
+
+    await app.inject({
+      method: 'DELETE',
+      url: `/openbot/assets/mcp-servers/${server.id}`,
+      headers: bearer(tokenA),
+    })
+  })
+
   it('探测失败记录 failed，同步错误与非法 manifest 返回稳定错误码', async () => {
     const serverName = `fail_${PREFIX.replace(/[^a-zA-Z0-9]/g, '_').slice(-12)}`
     const imported = await app.inject({

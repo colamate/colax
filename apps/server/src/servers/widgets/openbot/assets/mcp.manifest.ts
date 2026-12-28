@@ -10,6 +10,7 @@
 import { AppError, badRequest } from '@common/libs/app-error.js'
 import { decryptSecret, encryptSecret } from '@common/libs/provider-cipher.js'
 import type { AssetRuntimeSurface } from '@widget/openbot/assets/asset.runtime.js'
+import { isPrivateHost } from '@widget/openbot/assets/asset.source.js'
 
 export type McpTransport = 'stdio' | 'streamable-http'
 
@@ -210,6 +211,9 @@ export function normalizeMcpManifest(
   }
 
   const url = validateUrl(typeof record.url === 'string' ? record.url.trim() : '')
+  if (surface === 'cloud' && isPrivateHost(new URL(url).hostname, surface)) {
+    throw badRequest('云端 MCP 地址不能指向本机或内网', 'MCP_URL_FORBIDDEN')
+  }
   const headers = asStringRecord(record.headers, 'headers')
   const manifest: McpManifest = {
     format: 'hola-mcp/v1',
