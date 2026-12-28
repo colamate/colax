@@ -240,7 +240,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-table-page>
       <PageToolbar
         filters={
           <Select<RoleItem['scope'] | 'all'>
@@ -275,6 +275,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
         icon={<SafetyCertificateOutlined aria-hidden="true" />}
         title="角色目录"
         meta={`共 ${roles.length} 个角色`}
+        fill
       >
         <Table<RoleItem>
           rowKey="code"
@@ -282,7 +283,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
           loading={busy}
           columns={columns}
           dataSource={roles}
-          scroll={{ x: 820 }}
+          scroll={{ x: 820, y: 1 }}
           locale={{ emptyText: busy ? '加载中…' : '还没有角色' }}
           pagination={false}
         />

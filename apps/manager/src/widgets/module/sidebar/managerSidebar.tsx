@@ -247,10 +247,7 @@ export function ManagerSidebar(props: {
             openKeys={openKeys}
             onOpenChange={onOpenChange}
             onClick={onClick}
-            style={{
-              borderInlineEnd: 0,
-              fontSize: 'calc(var(--ant-font-size) + 2px)',
-            }}
+            style={{ borderInlineEnd: 0 }}
           />
         </div>
         <div className={cx(styles.footer, props.collapsed && styles.footerCollapsed)}>

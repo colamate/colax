@@ -1,0 +1,48 @@
+/**
+ * @name overlay.module.css
+ * @description 弹框与抽屉的遮罩材质、滚动容器与无障碍降级补充样式。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.modalMask,
+.drawerMask {
+  background: var(--c-overlay) !important;
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .modalMask,
+  .drawerMask {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--c-overlay) !important;
+  }
+}
+
+/* 侧边抽屉改为离开视口边缘的浮动面板，桌面端保留 12px 呼吸间距。 */
+.drawerWrapper {
+  padding: var(--sp-3);
+}
+
+@media (max-width: 767px) {
+  .drawerWrapper {
+    padding: var(--sp-2);
+  }
+}
+
+.modalFooter:global(.ant-modal-footer) > :global(.ant-btn) + :global(.ant-btn) {
+  margin-inline-start: 0;
+}
+
+/* 弹层内容长文本在窄屏下安全换行，避免撑破容器。 */
+.modalBody {
+  overflow-wrap: anywhere;
+}
+
+.drawerBody {
+  overflow-wrap: anywhere;
+}

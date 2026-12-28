@@ -144,6 +144,25 @@ pnpm build
   v0.64.0 起全页面统一 `widgets/module/page-frame`（操作栏 + 图标分区面板 + 单行表头）
   与 `widgets/module/nav-icons`（一级/二/三级菜单与所有按钮图标），见
   `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`。
+  v0.66.0 起补齐设计工程动效层（本地已安装 `emilkowalski/skills`）：`common/styles/motion.css`
+  统一按钮按压 `scale(0.97)`，`tokens.css` 提供强 ease-out/ease-in-out 与 120/180/240ms 时长阶梯并同步到
+  Antd `motionEase*`/`motionDuration*` 令牌，路由内容淡入、设置抽屉前进/返回方向动效、登录卡片入场、
+  顶栏材质实底回退与移动端安全区；`prefers-reduced-motion: reduce` 时 Antd `motion: false` 且按钮不放缩，
+  组件视觉仍保持 Antd 默认样式。见 `docs/prd/v0.66.0_Manager设计工程与交互质感改造.md`。
+  v0.66.1 修复侧栏二级 13px/三级 12px（500 字重）字号层级，并通过
+  `widgets/module/overlay/overlayConfig.ts` 统一全部 Modal/Drawer 的 16px 圆角、描边、浮层阴影、
+  固定头尾/滚动正文、32px 圆形关闭热区与 12px 模糊遮罩（降低透明度/增强对比度回退实底），见
+  `docs/prd/v0.66.1_修复Manager菜单字号与弹层视觉.md`。
+  v0.66.2 起全部列表页（用户查询、会话日志、运营商、管理员、角色、审计日志）采用一屏式表格布局：
+  `data-table-page` + `SectionCard fill` 固定搜索/操作栏、表头与底部分页，仅 `.ant-table-body` 独立滚动，
+  权限页 Tabs 适配 Antd v6 `.ant-tabs-body-holder`/`.ant-tabs-content-active` 高度链路，见
+  `docs/prd/v0.66.2_修复Manager列表页一屏式表格布局.md`。
+  v0.66.3 适配 Manager 移动端：顶部一级/二级导航隐藏滚动条并等分 Tab，移动端顶栏使用紧凑品牌；
+  `PageToolbar` 筛选控件在 `<768px` 全宽等高（36px）、操作按钮铺满一行；会话日志移除内联固定宽度，
+  见 `docs/prd/v0.66.3_修复Manager移动端会话日志筛选与顶部Tab适配.md`。
+  v0.66.4 起 `PageToolbar` 在 `<=900px` 使用两列等宽筛选网格、移动端标题区紧凑并隐藏副标题，页面标题桌面 20px/移动 16px；
+  表格分页规范为 32px（移动 36px）独立按钮与间距，桌面工具栏单行不换行且 Input/Select/Button 统一 36px 高，
+  见 `docs/prd/v0.66.4_修复Manager移动端结果区与工具栏分页规范化.md`。
   对应 Server 路由在 `src/servers/biz/manager/auth.routes.ts`（认证 + `/me`）、
   `admin.routes.ts`（RBAC + 审计）与 `hola.routes.ts`（Hola 运营）；业务按实体拆在
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
@@ -657,6 +676,11 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.63.0_Hola桌面端GitHub发布与官网下载.md`：官网 GitHub/下载入口与 GitHub Actions 桌面发布流水线需求。
 - `docs/prd/v0.63.4_修复Release发布与安装包收集.md`：修复 Ubuntu runner AppImage 打包失败并 bump `0.63.4`。
 - `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`：全页面层次与主次操作重构、菜单/按钮全量图标、字号切换与防换行对齐，并 bump `0.64.0`。
+- `docs/prd/v0.66.0_Manager设计工程与交互质感改造.md`：Emil Kowalski 设计工程技能落地 Manager，动效令牌/按压反馈/材质降级/reduced-motion 与移动端安全区，并 bump `0.66.0`。
+- `docs/prd/v0.66.1_修复Manager菜单字号与弹层视觉.md`：修复侧栏二/三级菜单字号并统一全部 Modal/Drawer 弹层视觉，并 bump `0.66.1`。
+- `docs/prd/v0.66.2_修复Manager列表页一屏式表格布局.md`：列表页固定搜索/表头/分页、仅表格正文滚动的一屏式布局，并 bump `0.66.2`。
+- `docs/prd/v0.66.3_修复Manager移动端会话日志筛选与顶部Tab适配.md`：移动端筛选控件等宽等高、顶部 Tab 去滚动条与分栏均分，并 bump `0.66.3`。
+- `docs/prd/v0.66.4_修复Manager移动端结果区与工具栏分页规范化.md`：移动端筛选两列网格、紧凑标题区与规范分页，PC 工具栏单行等高对齐，并 bump `0.66.4`。
 
 ## 不要做
 

@@ -10,7 +10,6 @@
 .toolbar {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
@@ -24,18 +23,53 @@
 .actions {
   display: flex;
   min-width: 0;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
 }
 
+.filters {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+}
+
+.filters > * {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.filters :global(.ant-select),
+.filters :global(.ant-input-affix-wrapper) {
+  height: var(--ctrl-h) !important;
+}
+
+.filters :global(.ant-select-selector) {
+  height: 100% !important;
+}
+
 .actions {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
   margin-left: auto;
+}
+
+.actions > :global(.ant-btn) {
+  height: var(--ctrl-h) !important;
 }
 
 .panel {
   min-width: 0;
   overflow: hidden;
+}
+
+.panelFill {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelFill .panelHead {
+  flex-shrink: 0;
 }
 
 .panelHead {
@@ -83,10 +117,185 @@
   min-width: 0;
 }
 
-.panelBodyPadded {
-  padding: var(--sp-5);
+.panelBodyFill {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
 }
 
-.cellNowrap {
-  white-space: nowrap;
+/* Antd Table 拆成固定表头 + 独立滚动正文 + 固定分页栏，表格页不再滚动整个页面。 */
+.panelBodyFill :global(.ant-table-wrapper) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-spin-nested-loading),
+.panelBodyFill :global(.ant-spin),
+.panelBodyFill :global(.ant-spin-container) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-table) {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-table-container) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.panelBodyFill :global(.ant-table-header) {
+  flex-shrink: 0;
+}
+
+.panelBodyFill :global(.ant-table-body) {
+  min-height: 0;
+  max-height: none !important;
+  flex: 1;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+
+.panelBodyFill :global(.ant-table-pagination.ant-pagination) {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-1-5);
+  margin: 0 !important;
+  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
+  padding: var(--sp-3) var(--sp-4) !important;
+}
+
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-total-text) {
+  margin-inline-end: auto;
+  color: var(--c-fg-2);
+  font-size: var(--fs-sm);
+  line-height: var(--ctrl-h-sm);
+}
+
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-item),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-prev),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-next) {
+  display: inline-flex;
+  width: var(--ctrl-h-sm);
+  min-width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
+  align-items: center;
+  justify-content: center;
+  margin: 0 !important;
+  border-radius: var(--r-sm);
+  line-height: var(--lh-none);
+}
+
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-item a),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-prev button),
+.panelBodyFill :global(.ant-table-pagination .ant-pagination-next button) {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: var(--lh-none);
+}
+
+/* ---------- 移动端专用：表格宽度自适应，搜索全宽、分页等宽 ---------- */
+@media (max-width: 900px) {
+  .toolbar {
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
+
+  .filters {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--sp-2);
+  }
+
+  .filters > * {
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .filters > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .filters :global(.ant-select),
+  .filters :global(.ant-input-affix-wrapper),
+  .filters :global(.ant-input-group-wrapper) {
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .filters :global(.ant-select) {
+    height: var(--ctrl-h) !important;
+  }
+
+  .filters :global(.ant-select-selector) {
+    height: 100% !important;
+  }
+
+  .filters :global(.ant-input-affix-wrapper),
+  .actions > :global(.ant-btn) {
+    height: var(--ctrl-h) !important;
+  }
+
+  .actions {
+    width: 100%;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .toolbar {
+    padding: var(--sp-2-5) var(--sp-3);
+    gap: var(--sp-2);
+  }
+
+  .panelHead {
+    padding: var(--sp-3);
+  }
+
+  .actions > :global(.ant-btn) {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .panelBodyFill :global(.ant-table-pagination.ant-pagination) {
+    justify-content: center;
+    gap: var(--sp-1-5);
+    padding: var(--sp-2) var(--sp-3) !important;
+  }
+
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-total-text) {
+    display: none;
+  }
+
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-item),
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-prev),
+  .panelBodyFill :global(.ant-table-pagination .ant-pagination-next) {
+    width: var(--ctrl-h);
+    min-width: var(--ctrl-h);
+    height: var(--ctrl-h);
+  }
 }

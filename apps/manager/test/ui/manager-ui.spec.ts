@@ -266,30 +266,50 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   const secondaryNav = await page.evaluate(() =>
     Array.from(
       document.querySelectorAll(
-        'aside .ant-menu-inline .ant-menu-item, aside .ant-menu-submenu-title',
+        'aside .ant-menu-inline .ant-menu-item, aside .ant-menu-inline .ant-menu-submenu-title',
       ),
     )
       .map((item) => {
         const icon = item.querySelector('.anticon')
-        const label = item.querySelector('.ant-menu-title-content')
+        const label =
+          item.querySelector('[data-testid^="hola-group-toggle-"]') ??
+          item.querySelector('.ant-menu-title-content')
         return {
+          level: item.classList.contains('ant-menu-submenu-title') ? 'secondary' : 'tertiary',
           fontSize: getComputedStyle(item).fontSize,
+          fontWeight: getComputedStyle(item).fontWeight,
           gap:
             icon && label
               ? Math.round(label.getBoundingClientRect().left - icon.getBoundingClientRect().right)
               : null,
         }
       })
-      .filter((entry): entry is { fontSize: string; gap: number } => entry.gap !== null),
+      .filter(
+        (entry): entry is { level: string; fontSize: string; fontWeight: string; gap: number } =>
+          entry.gap !== null,
+      ),
   )
   expect(secondaryNav.length, '应存在带图标的二级/三级菜单').toBeGreaterThan(0)
   expect(
     new Set(secondaryNav.map((entry) => entry.gap)),
     '二级/三级导航图标与文字间距统一为 4px',
   ).toEqual(new Set([4]))
-  expect(new Set(secondaryNav.map((entry) => entry.fontSize)), '菜单文字比正文大 2px').toEqual(
-    new Set(['15px']),
-  )
+  expect(
+    new Set(
+      secondaryNav.filter((entry) => entry.level === 'secondary').map((entry) => entry.fontSize),
+    ),
+    '二级菜单按苹果侧栏标准使用 13px',
+  ).toEqual(new Set(['13px']))
+  expect(
+    new Set(
+      secondaryNav.filter((entry) => entry.level === 'tertiary').map((entry) => entry.fontSize),
+    ),
+    '三级菜单按苹果侧栏标准使用 12px',
+  ).toEqual(new Set(['12px']))
+  expect(
+    new Set(secondaryNav.map((entry) => entry.fontWeight)),
+    '二/三级菜单使用 500 字重',
+  ).toEqual(new Set(['500']))
 
   const tablePadding = await page.evaluate(() => {
     const th = document.querySelector('.ant-table-thead th')
@@ -367,4 +387,404 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
 
   await page.getByTestId('theme-back').click()
   await expect(page.getByTestId('settings-theme-option')).toBeVisible()
+})
+
+test('设计工程令牌、按压反馈与 reduced-motion 降级生效', async ({ page }) => {
+  await page.goto('/')
+  const loginButton = page.getByRole('button', { name: '登录', exact: true })
+  await expect(loginButton).toBeVisible()
+
+  const loginMotion = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement)
+    const card = document.querySelector('.ant-card')
+    return {
+      easeOut: root.getPropertyValue('--ease-out').trim(),
+      durFast: root.getPropertyValue('--dur-fast').trim(),
+      cardAnimation: card === null ? '' : getComputedStyle(card).animationName,
+    }
+  })
+  expect(loginMotion.easeOut, '使用命名的强 ease-out 曲线').toBe('cubic-bezier(0.23, 1, 0.32, 1)')
+  expect(loginMotion.durFast).toBe('120ms')
+  expect(loginMotion.cardAnimation, '登录卡片应有入场动效').not.toBe('none')
+
+  const box = await loginButton.boundingBox()
+  expect(box, '登录按钮应可见').not.toBeNull()
+  if (box !== null) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.down()
+    await expect
+      .poll(() => loginButton.evaluate((el) => getComputedStyle(el).transform))
+      .toMatch(/matrix\(0\.97/)
+    await page.mouse.up()
+  }
+
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+
+  const pageEnter = await page.getByTestId('page-view').evaluate((el) => ({
+    name: getComputedStyle(el).animationName,
+    duration: getComputedStyle(el).animationDuration,
+  }))
+  expect(pageEnter.name, '路由切换应有淡入').not.toBe('none')
+  expect(pageEnter.duration).not.toBe('0s')
+
+  await page.getByTestId('account-menu').click()
+  await page.getByTestId('settings-theme-option').click()
+  await expect(page.getByTestId('settings-view')).toHaveAttribute('data-direction', 'forward')
+  await page.getByTestId('theme-back').click()
+  await expect(page.getByTestId('settings-view')).toHaveAttribute('data-direction', 'back')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('settings-theme-option')).toBeHidden()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const toggle = page.getByTestId('sidebar-toggle')
+  await expect(toggle).toBeVisible()
+  const toggleBox = await toggle.boundingBox()
+  expect(toggleBox).not.toBeNull()
+  if (toggleBox !== null) {
+    await page.mouse.move(toggleBox.x + toggleBox.width / 2, toggleBox.y + toggleBox.height / 2)
+    await page.mouse.down()
+    await page.waitForTimeout(180)
+    const transform = await toggle.evaluate((el) => getComputedStyle(el).transform)
+    expect(transform, 'reduced-motion 下不应保留按压缩放').toBe('none')
+    await page.mouse.up()
+  }
+})
+
+test('弹框与抽屉统一圆角描边、模糊遮罩和操作区布局', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+
+  await page.getByTestId('account-menu').click()
+  const drawer = page.locator('.ant-drawer-section')
+  await expect(drawer).toBeVisible()
+  const drawerStyle = await page.evaluate(() => {
+    const section = document.querySelector('.ant-drawer-section')!
+    const header = document.querySelector('.ant-drawer-header')!
+    const body = document.querySelector('.ant-drawer-body')!
+    const close = document.querySelector('.ant-drawer-close')!
+    const mask = document.querySelector('.ant-drawer-mask')!
+    const sectionStyle = getComputedStyle(section)
+    return {
+      radius: sectionStyle.borderRadius,
+      borderWidth: sectionStyle.borderTopWidth,
+      shadow: sectionStyle.boxShadow,
+      headerBorder: getComputedStyle(header).borderBottomWidth,
+      bodyPadding: getComputedStyle(body).padding,
+      closeRadius: getComputedStyle(close).borderRadius,
+      maskFilter: getComputedStyle(mask).backdropFilter,
+    }
+  })
+  expect(drawerStyle.radius, '抽屉面板圆角').toBe('16px')
+  expect(drawerStyle.borderWidth, '抽屉面板描边').toBe('1px')
+  expect(drawerStyle.shadow, '抽屉面板浮层阴影').not.toBe('none')
+  expect(drawerStyle.headerBorder, '抽屉头部与正文分隔').toBe('1px')
+  expect(drawerStyle.bodyPadding, '抽屉正文留白').toBe('16px 20px')
+  expect(drawerStyle.closeRadius, '抽屉关闭按钮圆形热区').toBe('999px')
+  expect(drawerStyle.maskFilter, '抽屉遮罩使用模糊材质').toContain('blur(12px)')
+
+  await page.getByRole('button', { name: '退出登录', exact: true }).click()
+  const modal = page.locator('.ant-modal-container')
+  await expect(modal).toBeVisible()
+  const modalStyle = await page.evaluate(() => {
+    const container = document.querySelector('.ant-modal-container')!
+    const title = document.querySelector('.ant-modal-title')!
+    const body = document.querySelector('.ant-modal-body')!
+    const footer = document.querySelector('.ant-modal-footer')!
+    const close = document.querySelector('.ant-modal-close')!
+    const mask = document.querySelector('.ant-modal-mask')!
+    const containerStyle = getComputedStyle(container)
+    const footerStyle = getComputedStyle(footer)
+    return {
+      radius: containerStyle.borderRadius,
+      borderWidth: containerStyle.borderTopWidth,
+      shadow: containerStyle.boxShadow,
+      padding: containerStyle.padding,
+      titleSize: getComputedStyle(title).fontSize,
+      titleWeight: getComputedStyle(title).fontWeight,
+      bodyPadding: getComputedStyle(body).padding,
+      footerDisplay: footerStyle.display,
+      footerJustify: footerStyle.justifyContent,
+      footerBorder: footerStyle.borderTopWidth,
+      closeRadius: getComputedStyle(close).borderRadius,
+      maskFilter: getComputedStyle(mask).backdropFilter,
+    }
+  })
+  expect(modalStyle.radius, '弹框圆角').toBe('16px')
+  expect(modalStyle.borderWidth, '弹框描边').toBe('1px')
+  expect(modalStyle.shadow, '弹框浮层阴影').not.toBe('none')
+  expect(modalStyle.padding, '弹框容器无默认内边距').toBe('0px')
+  expect(modalStyle.titleSize, '弹框标题字号').toBe('16px')
+  expect(modalStyle.titleWeight, '弹框标题字重').toBe('600')
+  expect(modalStyle.bodyPadding, '弹框正文留白').toBe('13px 20px 16px')
+  expect(modalStyle.footerDisplay, '弹框底部操作区弹性布局').toBe('flex')
+  expect(modalStyle.footerJustify, '弹框操作区右对齐').toMatch(/^(flex-end|flow-end|end)$/)
+  expect(modalStyle.footerBorder, '弹框底部操作区分隔线').toBe('1px')
+  expect(modalStyle.closeRadius, '弹框关闭按钮圆形热区').toBe('999px')
+  expect(modalStyle.maskFilter, '弹框遮罩使用模糊材质').toContain('blur(12px)')
+
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(modal).toBeHidden()
+})
+
+test('列表页滚动时搜索、表头与分页固定在同一屏内', async ({ page, request }) => {
+  const suffix = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+  const login = await request.post(`${API_URL}/manager/auth/login`, {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+  })
+  expect(login.ok(), '管理端 API 登录失败').toBe(true)
+  const loginBody = (await login.json()) as { tokens: { accessToken: string } }
+  const authHeaders = { Authorization: `Bearer ${loginBody.tokens.accessToken}` }
+  const createdIds: string[] = []
+  try {
+    for (let index = 0; index < 24; index += 1) {
+      const response = await request.post(`${API_URL}/manager/hola/operators`, {
+        headers: authHeaders,
+        data: {
+          code: `ui_scroll_${suffix.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${index}`,
+          name: `滚动测试运营商 ${index}`,
+        },
+      })
+      expect(response.status(), '创建滚动测试运营商').toBe(201)
+      const body = (await response.json()) as { operator: { id: string } }
+      createdIds.push(body.operator.id)
+    }
+
+    await page.goto('/')
+    await page.locator('#manager-email').fill(ADMIN_EMAIL)
+    await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+    await page.getByRole('button', { name: '登录', exact: true }).click()
+    await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+    await page.goto('/hola/operators?status=all')
+    await expect(page.getByTestId('operator-create')).toBeVisible()
+    await expect(page.locator('.ant-table-body')).toBeVisible()
+
+    const layout = await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      const body = document.querySelector('.ant-table-body')!
+      const header = document.querySelector('.ant-table-header')!
+      const pagination = document.querySelector('.ant-table-pagination')!
+      const search = document.querySelector('#operator-search')!
+      const rect = (el: Element): { top: number; bottom: number } => {
+        const box = el.getBoundingClientRect()
+        return { top: Math.round(box.top), bottom: Math.round(box.bottom) }
+      }
+      return {
+        viewportHeight: window.innerHeight,
+        mainOverflowY: getComputedStyle(main).overflowY,
+        mainScrollTop: main.scrollTop,
+        bodyOverflowY: getComputedStyle(body).overflowY,
+        bodyScrollable: body.scrollHeight > body.clientHeight,
+        headerStyle: { position: getComputedStyle(header).position },
+        search: rect(search),
+        header: rect(header),
+        body: rect(body),
+        pagination: rect(pagination),
+      }
+    })
+    expect(layout.mainOverflowY, '列表页主容器不再整体滚动').toBe('hidden')
+    expect(layout.bodyOverflowY, '仅表格正文区域承担纵向滚动').toBe('auto')
+    expect(layout.bodyScrollable, '测试数据应让表格正文产生滚动').toBe(true)
+    expect(layout.search.top).toBeGreaterThanOrEqual(0)
+    expect(layout.search.bottom).toBeLessThanOrEqual(layout.viewportHeight)
+    expect(layout.header.top).toBeGreaterThanOrEqual(0)
+    expect(layout.header.bottom).toBeLessThanOrEqual(layout.viewportHeight)
+    expect(layout.pagination.top).toBeGreaterThanOrEqual(0)
+    expect(layout.pagination.bottom, '分页条应固定在一屏内').toBeLessThanOrEqual(
+      layout.viewportHeight,
+    )
+
+    await page.locator('.ant-table-body').evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+    })
+    await page.waitForTimeout(120)
+    const afterScroll = await page.evaluate(() => {
+      const main = document.querySelector('main')!
+      const header = document.querySelector('.ant-table-header')!
+      const pagination = document.querySelector('.ant-table-pagination')!
+      const search = document.querySelector('#operator-search')!
+      const rect = (el: Element): { top: number; bottom: number } => {
+        const box = el.getBoundingClientRect()
+        return { top: Math.round(box.top), bottom: Math.round(box.bottom) }
+      }
+      return {
+        bodyScrollTop: document.querySelector('.ant-table-body')!.scrollTop,
+        mainScrollTop: main.scrollTop,
+        search: rect(search),
+        header: rect(header),
+        pagination: rect(pagination),
+      }
+    })
+    expect(afterScroll.bodyScrollTop, '表格正文已滚动').toBeGreaterThan(0)
+    expect(afterScroll.mainScrollTop, '页面容器保持不动').toBe(0)
+    expect(afterScroll.search).toEqual(layout.search)
+    expect(afterScroll.header).toEqual(layout.header)
+    expect(afterScroll.pagination).toEqual(layout.pagination)
+  } finally {
+    for (const id of createdIds) {
+      await request.delete(`${API_URL}/manager/hola/operators/${encodeURIComponent(id)}`, {
+        headers: authHeaders,
+      })
+    }
+  }
+})
+
+test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('#session-log-search')).toBeVisible()
+  await expect(page.locator('.ant-table-body')).toBeVisible()
+
+  const mobile = await page.evaluate(() => {
+    const filters = document.querySelector(
+      '[data-table-page] > [class*="toolbar"] > [class*="filters"]',
+    ) as HTMLElement
+    const actions = document.querySelector(
+      '[data-table-page] > [class*="toolbar"] > [class*="actions"]',
+    ) as HTMLElement
+    const primary = document.querySelector('[class*="mobilePrimary"]') as HTMLElement
+    const subNav = document.querySelector('[class*="mobileSubNav"]') as HTMLElement
+    const rect = (el: Element): { width: number; height: number; top: number; bottom: number } => {
+      const box = el.getBoundingClientRect()
+      return {
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        top: Math.round(box.top),
+        bottom: Math.round(box.bottom),
+      }
+    }
+    const filtersRect = rect(filters)
+    const pageHead = document.querySelector('[class*="pageHead"]') as HTMLElement
+    const subtitle = document.querySelector('[class*="pageSubtitle"]') as HTMLElement | null
+    const paginationTotal = document.querySelector(
+      '.ant-table-pagination .ant-pagination-total-text',
+    ) as HTMLElement | null
+    return {
+      viewportWidth: window.innerWidth,
+      documentScrollWidth: document.documentElement.scrollWidth,
+      filtersWidth: filtersRect.width,
+      controls: Array.from(filters.children).map((el) => rect(el)),
+      action: rect(actions.firstElementChild!),
+      pageHead: rect(pageHead),
+      subtitleDisplay: subtitle === null ? 'none' : getComputedStyle(subtitle).display,
+      tableBodyHeight: rect(document.querySelector('.ant-table-body') as HTMLElement).height,
+      paginationBottom: rect(document.querySelector('.ant-table-pagination') as HTMLElement).bottom,
+      paginationTotalDisplay:
+        paginationTotal === null ? 'none' : getComputedStyle(paginationTotal).display,
+      paginationButtons: Array.from(
+        document.querySelectorAll(
+          '.ant-table-pagination .ant-pagination-prev, .ant-table-pagination .ant-pagination-item, .ant-table-pagination .ant-pagination-next',
+        ),
+      ).map((el) => rect(el)),
+      primary: {
+        scrollWidth: primary.scrollWidth,
+        clientWidth: primary.clientWidth,
+        scrollbarWidth: getComputedStyle(primary).scrollbarWidth,
+        overflowY: getComputedStyle(primary).overflowY,
+      },
+      subNav: {
+        scrollWidth: subNav.scrollWidth,
+        clientWidth: subNav.clientWidth,
+        scrollbarWidth: getComputedStyle(subNav).scrollbarWidth,
+        overflowY: getComputedStyle(subNav).overflowY,
+        tabs: Array.from(subNav.querySelectorAll('.ant-menu-submenu'))
+          .map((el) => rect(el))
+          .filter((tab) => tab.width > 0 && tab.height > 0),
+      },
+    }
+  })
+
+  expect(mobile.documentScrollWidth, '移动端页面不应出现横向滚动').toBeLessThanOrEqual(
+    mobile.viewportWidth,
+  )
+  expect(mobile.controls.length, '筛选栏控件数量').toBe(4)
+  expect(new Set(mobile.controls.map((control) => control.width)).size, '两列等宽网格').toBe(1)
+  expect(mobile.controls[0]?.width, '移动端筛选控件按两列等分').toBeLessThan(mobile.filtersWidth)
+  expect(new Set(mobile.controls.map((control) => control.height)), '筛选控件统一高度').toEqual(
+    new Set([36]),
+  )
+  expect(mobile.action.width, '操作按钮与筛选栏等宽铺满').toBe(mobile.filtersWidth)
+  expect(mobile.action.height).toBe(36)
+
+  expect(mobile.pageHead.height, '移动端标题区更紧凑').toBeLessThanOrEqual(46)
+  expect(mobile.subtitleDisplay, '移动端隐藏副标题释放表格空间').toBe('none')
+  expect(mobile.tableBodyHeight, '移动端表格正文保留足够结果区').toBeGreaterThanOrEqual(300)
+  expect(mobile.paginationTotalDisplay, '移动端分页不重复展示总条数').toBe('none')
+  expect(mobile.paginationButtons.length).toBeGreaterThan(1)
+  expect(new Set(mobile.paginationButtons.map((button) => button.width))).toEqual(new Set([36]))
+  expect(new Set(mobile.paginationButtons.map((button) => button.height))).toEqual(new Set([36]))
+  expect(new Set(mobile.paginationButtons.map((button) => button.top)).size).toBe(1)
+  expect(mobile.paginationBottom).toBeLessThanOrEqual(844)
+
+  expect(mobile.primary.scrollbarWidth, '一级导航隐藏滚动条').toBe('none')
+  expect(mobile.primary.overflowY).toBe('hidden')
+  expect(mobile.primary.scrollWidth).toBeLessThanOrEqual(mobile.primary.clientWidth)
+  expect(mobile.subNav.scrollbarWidth, '二级 Tab 隐藏滚动条').toBe('none')
+  expect(mobile.subNav.overflowY).toBe('hidden')
+  expect(mobile.subNav.scrollWidth).toBeLessThanOrEqual(mobile.subNav.clientWidth)
+  expect(new Set(mobile.subNav.tabs.map((tab) => tab.width)).size, '顶部 Tab 均分宽度').toBe(1)
+})
+
+test('PC 端会话日志搜索与刷新单行对齐且不换行', async ({ page }) => {
+  await page.setViewportSize({ width: 1152, height: 800 })
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('#session-log-search')).toBeVisible()
+
+  const desktop = await page.evaluate(() => {
+    const rect = (el: Element): { top: number; bottom: number; width: number; height: number } => {
+      const box = el.getBoundingClientRect()
+      return {
+        top: Math.round(box.top),
+        bottom: Math.round(box.bottom),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      }
+    }
+    const toolbar = document.querySelector('[data-table-page] > [class*="toolbar"]') as HTMLElement
+    const filters = toolbar.querySelector('[class*="filters"]') as HTMLElement
+    const actions = toolbar.querySelector('[class*="actions"]') as HTMLElement
+    const controls = Array.from(filters.children).map((el) => rect(el))
+    const paginationButtons = Array.from(
+      document.querySelectorAll(
+        '.ant-table-pagination .ant-pagination-prev, .ant-table-pagination .ant-pagination-item, .ant-table-pagination .ant-pagination-next',
+      ),
+    ).map((el) => rect(el))
+    return {
+      toolbar: rect(toolbar),
+      actionButton: rect(actions.firstElementChild as HTMLElement),
+      controls,
+      controlsTop: new Set(controls.map((control) => control.top)).size,
+      controlsHeight: new Set(controls.map((control) => control.height)).size,
+      paginationButtons,
+      pageHead: rect(document.querySelector('[class*="pageHead"]') as HTMLElement),
+      tableBody: rect(document.querySelector('.ant-table-body') as HTMLElement),
+    }
+  })
+  expect(desktop.toolbar.height, 'PC 工具栏应保持单行').toBeLessThanOrEqual(70)
+  expect(desktop.controlsTop, '搜索筛选控件顶部对齐').toBe(1)
+  expect(desktop.controlsHeight, '搜索筛选控件统一高度').toBe(1)
+  expect(desktop.controls.every((control) => control.height === 36)).toBe(true)
+  expect(desktop.actionButton.height).toBe(36)
+  expect(desktop.actionButton.top).toBe(desktop.controls[0]?.top)
+  expect(desktop.actionButton.bottom).toBe(desktop.controls[0]?.bottom)
+  expect(desktop.pageHead.height, 'PC 标题区保持紧凑').toBeLessThanOrEqual(70)
+  expect(desktop.tableBody.height, 'PC 数据区面积充足').toBeGreaterThanOrEqual(300)
+  expect(new Set(desktop.paginationButtons.map((button) => button.width))).toEqual(new Set([32]))
+  expect(new Set(desktop.paginationButtons.map((button) => button.height))).toEqual(new Set([32]))
+  expect(new Set(desktop.paginationButtons.map((button) => button.top)).size).toBe(1)
 })

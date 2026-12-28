@@ -1,13 +1,14 @@
 /**
  * @name index.css
- * @description 样式入口：令牌 → 基础层。组件样式各自在 `*.module.css` 中声明。
+ * @description 样式入口：令牌 → 基础层 → 动效原语。组件样式各自在 `*.module.css` 中声明。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-/** 样式入口：令牌 → 基础层。组件样式各自在 `*.module.css` 中声明。 */
+/** 样式入口：令牌 → 基础层 → 动效原语。组件样式各自在 `*.module.css` 中声明。 */
 
 @import '@common/styles/tokens.css';
 @import '@common/styles/base.css';
+@import '@common/styles/motion.css';

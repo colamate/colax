@@ -34,10 +34,26 @@
   align-items: center;
   gap: var(--sp-6);
   border-bottom: 1px solid var(--c-border);
-  background: color-mix(in srgb, var(--c-surface) 82%, transparent);
+  background: color-mix(in srgb, var(--c-surface) 72%, transparent);
   padding: 0 var(--sp-6);
   line-height: var(--lh-normal);
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* 不支持 backdrop-filter 或用户要求降低透明度/增强对比度时退回实底。 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar {
+    background: var(--c-surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .topbar {
+    background: var(--c-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .primaryMenu {
@@ -70,48 +86,92 @@
   margin: 0 auto;
 }
 
+/* 数据表格页固定在一屏内：页面头/搜索栏/表头/分页固定，只有表格正文区滚动。 */
+.main:has([data-table-page]) {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.main:has([data-table-page]) .content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.main:has([data-table-page]) .pageView {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.main:has([data-table-page]) .pageHead {
+  flex-shrink: 0;
+}
+
+/* 路由切换只做极短 opacity 淡入：降低从列表到详情的跳变，又不拖慢高频导航。 */
+.pageView {
+  animation: page-enter var(--dur-fast) var(--ease-out);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+}
+
 .pageHead {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1-5);
-  margin-bottom: var(--sp-5);
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-4);
   border-bottom: 1px solid var(--c-border);
-  padding-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
 }
 
 .pageTitleRow {
   display: flex;
+  min-width: 0;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2-5);
 }
 
 .pageTitleIcon {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: var(--ctrl-h);
-  height: var(--ctrl-h);
+  width: var(--icon-btn);
+  height: var(--icon-btn);
   border-radius: var(--r-sm);
   background: var(--c-accent-soft);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-base);
   line-height: var(--lh-none);
   color: var(--c-accent);
 }
 
 .pageTitle {
   margin: 0;
-  font-size: var(--fs-2xl);
+  overflow: hidden;
+  font-size: var(--fs-xl);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   line-height: var(--lh-tight);
   color: var(--c-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pageSubtitle {
-  margin: var(--sp-1-5) 0 0;
-  font-size: var(--fs-base);
-  line-height: var(--lh-body);
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
   color: var(--c-fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .banner {
@@ -172,29 +232,75 @@
   position: relative;
   z-index: 20;
   display: flex;
-  height: var(--topbar-h);
+  height: calc(var(--topbar-h) + env(safe-area-inset-top));
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
-  padding: 0 var(--sp-4);
+  padding: env(safe-area-inset-top) var(--sp-4) 0;
   line-height: var(--lh-normal);
 }
 
 .mobilePrimary {
-  flex-shrink: 0;
+  min-width: 0;
+  flex: 1;
   overflow-x: auto;
-  border-bottom: 1px solid var(--c-border);
-  background: var(--c-surface);
-  padding: 0 var(--sp-3);
+  overflow-y: hidden;
+  border-bottom: 0;
+  background: transparent;
+  padding: 0;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.mobilePrimary::-webkit-scrollbar {
+  display: none;
+}
+
+.mobilePrimary :global(.ant-menu-horizontal) {
+  display: flex;
+  width: 100%;
+  justify-content: space-evenly;
+}
+
+.mobilePrimary :global(.ant-menu-horizontal > .ant-menu-item) {
+  padding-inline: var(--sp-2);
 }
 
 .mobileSubNav {
   flex-shrink: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-surface);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.mobileSubNav::-webkit-scrollbar {
+  display: none;
+}
+
+.mobileSubNav :global(.ant-menu-horizontal) {
+  display: flex;
+  width: 100%;
+  line-height: var(--ctrl-h-lg) !important;
+  font-size: calc(var(--ant-font-size) + 1px) !important;
+  border-bottom: 0 !important;
+  white-space: nowrap;
+}
+
+.mobileSubNav :global(.ant-menu-horizontal > .ant-menu-item),
+.mobileSubNav :global(.ant-menu-horizontal > .ant-menu-submenu) {
+  display: inline-flex;
+  max-width: none;
+  min-width: 0;
+  flex: 1 1 0;
+  justify-content: center;
+  margin-inline: 0;
 }
 
 .mobileBody {
@@ -205,6 +311,51 @@
   margin: 0 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--sp-4);
+  padding: var(--sp-3) var(--sp-3) calc(var(--sp-3) + env(safe-area-inset-bottom));
   background: var(--c-bg);
+}
+
+.mobileBody:has([data-table-page]) {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+}
+
+.mobileBody:has([data-table-page]) .content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.mobileBody:has([data-table-page]) .pageView {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.mobileBody:has([data-table-page]) .pageHead {
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .pageHead {
+    gap: 0;
+    margin-bottom: var(--sp-3);
+    padding-bottom: var(--sp-2);
+  }
+
+  .pageTitle {
+    font-size: var(--fs-title);
+  }
+
+  .pageSubtitle {
+    display: none;
+  }
+
+  .main [data-table-page],
+  .mobileBody [data-table-page] {
+    gap: var(--sp-3) !important;
+  }
 }

@@ -131,7 +131,7 @@ export function Audit(props: { token: string }): ReactElement {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-table-page>
       <PageToolbar
         filters={
           <Input
@@ -165,6 +165,7 @@ export function Audit(props: { token: string }): ReactElement {
         icon={<AuditOutlined aria-hidden="true" />}
         title="操作记录"
         meta={`共 ${total} 条`}
+        fill
       >
         <Table<AuditItem>
           rowKey="id"
@@ -172,7 +173,7 @@ export function Audit(props: { token: string }): ReactElement {
           loading={busy}
           columns={columns}
           dataSource={logs}
-          scroll={{ x: 1070 }}
+          scroll={{ x: 1070, y: 1 }}
           locale={{ emptyText: busy ? '加载中…' : '没有匹配的审计日志' }}
           pagination={{
             current: page,

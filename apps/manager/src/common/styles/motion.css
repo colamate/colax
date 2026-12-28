@@ -1,0 +1,37 @@
+/**
+ * @name motion.css
+ * @description 管理端交互动效原语：按压反馈、触控优化与 reduced-motion 降级。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+/* 按压反馈只在允许动效时启用；reduced-motion 下由 Antd motion:false 与下方降级共同兜底。 */
+@media (prefers-reduced-motion: no-preference) {
+  .ant-btn:not(:disabled) {
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: var(--dur), var(--dur), var(--dur), var(--dur), var(--dur-fast);
+    transition-timing-function: var(--ease), var(--ease), var(--ease), var(--ease), var(--ease-out);
+  }
+
+  .ant-btn:not(:disabled):active {
+    transform: scale(0.97);
+  }
+}
+
+/* 触屏设备去掉高亮闪烁并由 :active 状态承担即时反馈。 */
+@media (hover: none) and (pointer: coarse) {
+  .ant-btn:not(:disabled):hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ant-btn:not(:disabled),
+  .ant-btn:not(:disabled):active {
+    animation-duration: 0.01ms;
+    transition-duration: 0.01ms;
+    transform: none;
+  }
+}

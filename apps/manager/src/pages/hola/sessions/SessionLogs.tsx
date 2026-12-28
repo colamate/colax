@@ -228,14 +228,14 @@ export function SessionLogs(props: { token: string }): ReactElement {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-table-page>
       <PageToolbar
         filters={
           <>
-            <div data-testid="session-search-field">
+            <div data-testid="session-search-field" className={styles.logSearchField}>
               <Select<SessionSearchField>
                 value={searchField}
-                style={{ width: 150 }}
+                className={styles.logSearchFieldSelect}
                 onChange={(value) => updateQuery({ searchField: value, page: undefined })}
                 options={SEARCH_FIELDS}
               />
@@ -244,21 +244,21 @@ export function SessionLogs(props: { token: string }): ReactElement {
               id="session-log-search"
               allowClear
               prefix={<SearchOutlined aria-hidden="true" />}
-              style={{ width: 260 }}
+              className={styles.logSearchInput}
               placeholder="输入关键词搜索"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
             <Select
               value={status}
-              style={{ width: 150 }}
+              className={styles.logStatusSelect}
               onChange={(value) => updateQuery({ status: value, page: undefined })}
               options={STATUS_OPTIONS}
             />
-            <div data-testid="session-operator-filter">
+            <div data-testid="session-operator-filter" className={styles.logOperatorField}>
               <Select
                 value={operatorId}
-                style={{ width: 200 }}
+                className={styles.logOperatorSelect}
                 onChange={(value) =>
                   updateQuery({
                     operatorId: value === ALL ? undefined : String(value),
@@ -296,6 +296,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
         icon={<FileTextOutlined aria-hidden="true" />}
         title="会话记录"
         meta={`共 ${total} 条`}
+        fill
       >
         <Table<AdminSessionItem>
           rowKey="id"
@@ -303,7 +304,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
           loading={busy}
           columns={columns}
           dataSource={sessions}
-          scroll={{ x: 1060 }}
+          scroll={{ x: 1060, y: 1 }}
           onRow={() =>
             ({ 'data-testid': 'manager-session-row' }) as React.HTMLAttributes<HTMLElement>
           }

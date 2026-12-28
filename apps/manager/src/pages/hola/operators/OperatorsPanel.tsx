@@ -298,7 +298,7 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-table-page>
       <PageToolbar
         filters={
           <>
@@ -348,6 +348,7 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
         icon={<ShopOutlined aria-hidden="true" />}
         title="运营商列表"
         meta={`共 ${total} 条`}
+        fill
       >
         <Table<OperatorItem>
           rowKey="id"
@@ -355,7 +356,7 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
           loading={busy}
           columns={columns}
           dataSource={operators}
-          scroll={{ x: 1010 }}
+          scroll={{ x: 1010, y: 1 }}
           onRow={() => ({ 'data-testid': 'operator-row' }) as React.HTMLAttributes<HTMLElement>}
           locale={{ emptyText: busy ? '加载中…' : '暂无运营商，点击「新建运营商」创建' }}
           pagination={{

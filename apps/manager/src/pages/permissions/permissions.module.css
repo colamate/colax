@@ -7,6 +7,43 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+.page {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tabs {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tabs :global(.ant-tabs-nav) {
+  flex-shrink: 0;
+}
+
+.tabs :global(.ant-tabs-body-holder),
+.tabs :global(.ant-tabs-body) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tabs :global(.ant-tabs-content-active) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tabs :global(.ant-tabs-content-hidden) {
+  display: none;
+}
+
 .tabLabel {
   display: inline-flex;
   align-items: center;

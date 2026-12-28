@@ -25,6 +25,7 @@ import {
 
 import { ManagerSidebar } from '@widget/module/sidebar/managerSidebar'
 import { SettingsPanel } from '@widget/module/settingsPanel/settingsPanel'
+import { overlayDrawerConfig, overlayModalConfig } from '@widget/module/overlay/overlayConfig'
 import { describe } from '@widget/lib/describe-error'
 import styles from '@/App.module.css'
 import { SESSION_KEY } from '@common/config/session'
@@ -91,10 +92,25 @@ function useIsMobile(): boolean {
   return mobile
 }
 
+/** 监听系统 reduced-motion 偏好，用于关闭 Antd 动效与自定义位移。 */
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const listener = (event: MediaQueryListEvent): void => setReduced(event.matches)
+    query.addEventListener('change', listener)
+    return () => query.removeEventListener('change', listener)
+  }, [])
+  return reduced
+}
+
 /** Alpha Admin 入口：主题、登录态与一级/二级/三级菜单骨架。 */
 export function App(): ReactElement {
   const [settings, setSettings] = useState<ThemeSettings>(() => loadTheme())
-  const themeConfig = buildAntdTheme(settings)
+  const reducedMotion = usePrefersReducedMotion()
+  const themeConfig = buildAntdTheme(settings, { reducedMotion })
 
   useEffect(() => {
     saveTheme(settings)
@@ -102,7 +118,13 @@ export function App(): ReactElement {
   }, [settings])
 
   return (
-    <ConfigProvider locale={zhCN} theme={themeConfig} button={{ autoInsertSpace: false }}>
+    <ConfigProvider
+      locale={zhCN}
+      theme={themeConfig}
+      button={{ autoInsertSpace: false }}
+      modal={overlayModalConfig}
+      drawer={overlayDrawerConfig}
+    >
       <AntdApp>
         <ManagerApp settings={settings} onThemeChange={setSettings} />
       </AntdApp>
@@ -233,6 +255,8 @@ function ManagerApp(props: {
   const accountName = me?.manager.displayName ?? '—'
   const accountEmail = me?.manager.email ?? ''
   const token = session.tokens.accessToken
+  // 仅页面级路由变化时重放入场淡入，页签/筛选等页内更新保持原位。
+  const viewKey = primary === 'hola' ? `hola:${holaPage}` : primary
 
   const settingsPanel = (
     <SettingsPanel
@@ -353,7 +377,7 @@ function ManagerApp(props: {
     return (
       <Layout className={styles.mobileShell}>
         <Header className={styles.mobileTop}>
-          <Brand />
+          <Brand compact />
           <div className={styles.mobilePrimary}>{primaryMenu}</div>
           <Button
             type="text"
@@ -386,16 +410,18 @@ function ManagerApp(props: {
         )}
         <Content className={styles.mobileBody}>
           <div className={styles.content}>
-            <div className={styles.pageHead}>
-              <div className={styles.pageTitleRow}>
-                <span className={styles.pageTitleIcon} aria-hidden="true">
-                  {pageIcon}
-                </span>
-                <h1 className={styles.pageTitle}>{meta.title}</h1>
+            <div key={viewKey} className={styles.pageView} data-testid="page-view">
+              <div className={styles.pageHead}>
+                <div className={styles.pageTitleRow}>
+                  <span className={styles.pageTitleIcon} aria-hidden="true">
+                    {pageIcon}
+                  </span>
+                  <h1 className={styles.pageTitle}>{meta.title}</h1>
+                </div>
+                <p className={styles.pageSubtitle}>{meta.subtitle}</p>
               </div>
-              <p className={styles.pageSubtitle}>{meta.subtitle}</p>
+              {content}
             </div>
-            {content}
           </div>
         </Content>
         {settingsPanel}
@@ -424,16 +450,18 @@ function ManagerApp(props: {
         </Header>
         <Content className={styles.main}>
           <div className={styles.content}>
-            <div className={styles.pageHead}>
-              <div className={styles.pageTitleRow}>
-                <span className={styles.pageTitleIcon} aria-hidden="true">
-                  {pageIcon}
-                </span>
-                <h1 className={styles.pageTitle}>{meta.title}</h1>
+            <div key={viewKey} className={styles.pageView} data-testid="page-view">
+              <div className={styles.pageHead}>
+                <div className={styles.pageTitleRow}>
+                  <span className={styles.pageTitleIcon} aria-hidden="true">
+                    {pageIcon}
+                  </span>
+                  <h1 className={styles.pageTitle}>{meta.title}</h1>
+                </div>
+                <p className={styles.pageSubtitle}>{meta.subtitle}</p>
               </div>
-              <p className={styles.pageSubtitle}>{meta.subtitle}</p>
+              {content}
             </div>
-            {content}
           </div>
         </Content>
       </Layout>

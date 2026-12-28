@@ -62,6 +62,7 @@ export function SettingsPanel(props: {
 }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
   const [view, setView] = useState<View>('menu')
+  const [direction, setDirection] = useState<'forward' | 'back'>('forward')
   const { token } = props.settings
 
   const update = (patch: Partial<ThemeTokens>): void => {
@@ -214,7 +215,10 @@ export function SettingsPanel(props: {
         className={styles.option}
         data-testid="settings-theme-option"
         icon={<BgColorsOutlined aria-hidden="true" />}
-        onClick={() => setView('theme')}
+        onClick={() => {
+          setDirection('forward')
+          setView('theme')
+        }}
       >
         <span className={styles.optionText}>
           <span className={styles.optionTitle}>主题</span>
@@ -260,7 +264,10 @@ export function SettingsPanel(props: {
             icon={<ArrowLeftOutlined aria-hidden="true" />}
             aria-label="返回设置"
             data-testid="theme-back"
-            onClick={() => setView('menu')}
+            onClick={() => {
+              setDirection('back')
+              setView('menu')
+            }}
           />
         ) : undefined
       }
@@ -286,7 +293,14 @@ export function SettingsPanel(props: {
         </div>
       }
     >
-      {view === 'theme' ? editor : menu}
+      <div
+        key={view}
+        className={styles.view}
+        data-direction={direction}
+        data-testid="settings-view"
+      >
+        {view === 'theme' ? editor : menu}
+      </div>
     </Drawer>
   )
 }
