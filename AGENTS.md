@@ -657,6 +657,12 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.63.0_Hola桌面端GitHub发布与官网下载.md`：官网 GitHub/下载入口与 GitHub Actions 桌面发布流水线需求。
 - `docs/prd/v0.63.4_修复Release发布与安装包收集.md`：修复 Ubuntu runner AppImage 打包失败并 bump `0.63.4`。
 - `docs/prd/v0.64.0_Manager全页面排版与图标体系.md`：全页面层次与主次操作重构、菜单/按钮全量图标、字号切换与防换行对齐，并 bump `0.64.0`。
+- `docs/prd/v0.65.0_Hola云端与桌面Skills_MCP安装管理.md`：云端与桌面 Skills / MCP 安装、同步、运行时生效与状态可见需求。
+  v0.65.0 起 `hola_skills` / `hola_mcp_servers` 增加 manifest、密钥密文、状态、版本与能力字段；`/openbot/assets/*`
+  新增 capabilities、skills/mcp-servers 的 import/probe/retry/sync 接口；桌面本地将启用的 Skill 物化到
+  `<DSH_HOME>/skills/`，MCP 生成 `<DSH_HOME>/assets.mcp.patch.yml` 并通过可重复 `--patch` 与进程环境变量注入密钥，
+  MCP 变更时空闲 SDK 运行时立即重建、忙碌运行时在回合结束后下一条消息前重建；扩展管理页支持粘贴/URL 导入、
+  状态徽标、轮询、探测/重试/同步与真实 Plugin 安装链路。
 
 ## 不要做
 

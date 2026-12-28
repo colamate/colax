@@ -1,13 +1,13 @@
 /**
  * @name assets.tsx
- * @description 资产管理页：Agents、Skills、MCPs 与插件市场。
+ * @description 资产管理页：Agents、Skills、MCPs 与插件市场，支持导入、状态、探测、重试与同步。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { Plus, RefreshCw } from 'lucide-react'
+import { Plus, RefreshCw, Upload } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement } from 'react'
 import { toast } from 'sonner'
 
@@ -16,7 +16,14 @@ import { Button } from '@widget/ui/button'
 import { ConfirmDialog } from '@widget/ui/confirm-dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@widget/ui/tabs'
 import { api } from '@widget/api/api'
-import type { AgentItem, McpServerItem, SkillItem } from '@widget/api/interface/assets'
+import type {
+  AgentItem,
+  AssetCapabilities,
+  AssetImportSource,
+  McpImportSource,
+  McpServerItem,
+  SkillItem,
+} from '@widget/api/interface/assets'
 import type {
   AssetFormValues,
   AssetKind,
@@ -26,15 +33,22 @@ import type {
 } from '@pages/assets/interface/types'
 import { describe } from '@widget/lib/describe-error'
 import { parseConfig } from '@pages/assets/lib/asset-config'
-import { PLUGIN_CATALOG, buildPluginSkillConfig } from '@pages/assets/lib/plugin-catalog'
+import {
+  canRetryMcpStatus,
+  isTransitionalStatus,
+  mcpStatusInfo,
+  skillStatusInfo,
+} from '@pages/assets/lib/asset-status'
+import {
+  PLUGIN_CATALOG,
+  buildPluginSkillConfig,
+  buildPluginSkillManifest,
+} from '@pages/assets/lib/plugin-catalog'
 import { AssetFormDialog } from '@pages/assets/components/AssetFormDialog'
-import { AssetGrid } from '@pages/assets/components/AssetGrid'
+import { AssetGrid, type AssetGridItem } from '@pages/assets/components/AssetGrid'
+import { AssetImportDialog } from '@pages/assets/components/AssetImportDialog'
 import { PluginMarket } from '@pages/assets/components/PluginMarket'
 import styles from '@pages/assets/assets.module.css'
-
-function isPluginSkill(skill: SkillItem): boolean {
-  return skill.source === 'registry' && typeof skill.config?.pluginId === 'string'
-}
 
 const DEFAULT_FORM: AssetFormValues = {
   name: '',
@@ -51,8 +65,10 @@ export function Assets(): ReactElement {
   const [skills, setSkills] = useState<SkillItem[]>([])
   const [mcps, setMcps] = useState<McpServerItem[]>([])
   const [agents, setAgents] = useState<AgentItem[]>([])
+  const [capabilities, setCapabilities] = useState<AssetCapabilities | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [importKind, setImportKind] = useState<'skill' | 'mcp' | null>(null)
   const [editing, setEditing] = useState<{
     kind: AssetKind
     id?: string
@@ -65,8 +81,8 @@ export function Assets(): ReactElement {
     name: string
   } | null>(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     setError(null)
     try {
       const [skillResult, mcpResult, agentResult] = await Promise.all([
@@ -78,15 +94,30 @@ export function Assets(): ReactElement {
       setMcps(mcpResult.mcpServers)
       setAgents(agentResult.agents)
     } catch (caught) {
-      setError(describe(caught))
+      if (!silent) setError(describe(caught))
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
     void load()
+    api
+      .capabilities()
+      .then((result) => setCapabilities(result.capabilities))
+      .catch(() => setCapabilities(null))
   }, [load])
+
+  const polling =
+    skills.some((item) => isTransitionalStatus(item.status)) ||
+    mcps.some((item) => isTransitionalStatus(item.status))
+  useEffect(() => {
+    if (!polling) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true)
+    }, 2000)
+    return () => window.clearInterval(timer)
+  }, [polling, load])
 
   const openCreate = (kind: AssetKind): void => {
     setEditing({ kind, values: { ...DEFAULT_FORM } })
@@ -185,29 +216,98 @@ export function Assets(): ReactElement {
       if (kind === 'skill') await api.updateSkill(id, { enabled })
       else if (kind === 'mcp') await api.updateMcpServer(id, { enabled })
       else await api.updateAgent(id, { enabled })
-      await load()
+      await load(true)
     } catch (caught) {
       toast.error(describe(caught))
     }
   }
 
-  const regularSkills = skills.filter((skill) => !isPluginSkill(skill))
+  const importAsset = async (input: {
+    source: AssetImportSource
+    enabled: boolean
+  }): Promise<void> => {
+    if (importKind === null) return
+    try {
+      if (importKind === 'skill') {
+        const result = await api.importSkill(input)
+        toast.success(`已导入 ${result.skill.name}`)
+      } else {
+        const result = await api.importMcpServer({
+          source: input.source as McpImportSource,
+          enabled: input.enabled,
+        })
+        toast.success(`已导入 ${result.mcpServer.name}`)
+      }
+      await load(true)
+      setImportKind(null)
+    } catch (caught) {
+      throw new Error(describe(caught), { cause: caught })
+    }
+  }
+
+  const probeSkill = async (id: string): Promise<void> => {
+    try {
+      const result = await api.probeSkill(id)
+      toast.success(`Skill 状态：${skillStatusInfo(result.skill.status).label}`)
+      await load(true)
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
+  const syncSkill = async (id: string): Promise<void> => {
+    try {
+      const result = await api.syncSkill(id)
+      toast.success(`Skill 同步：${skillStatusInfo(result.skill.status).label}`)
+      await load(true)
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
+  const probeMcp = async (id: string): Promise<void> => {
+    try {
+      const result = await api.probeMcpServer(id)
+      toast.success(`MCP 状态：${mcpStatusInfo(result.mcpServer.status).label}`)
+      await load(true)
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
+  const retryMcp = async (id: string): Promise<void> => {
+    try {
+      const result = await api.retryMcpServer(id)
+      toast.success(`MCP 重试：${mcpStatusInfo(result.mcpServer.status).label}`)
+      await load(true)
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
+
+  const syncMcp = async (id: string): Promise<void> => {
+    try {
+      const result = await api.syncMcpServer(id)
+      toast.success(`MCP 同步：${mcpStatusInfo(result.mcpServer.status).label}`)
+      await load(true)
+    } catch (caught) {
+      toast.error(describe(caught))
+    }
+  }
 
   const installPlugin = async (
     plugin: MarketPlugin,
     values: Record<string, PluginConfigValue>,
   ): Promise<void> => {
     try {
-      await api.createSkill({
-        name: `plugin-${plugin.id}`,
-        source: 'registry',
-        config: buildPluginSkillConfig(plugin, values),
+      await api.importSkill({
+        source: { kind: 'inline', manifest: buildPluginSkillManifest(plugin, values) },
         enabled: true,
       })
       toast.success(`已安装 ${plugin.name}`)
-      await load()
+      await load(true)
     } catch (caught) {
-      throw new Error(describe(caught))
+      throw new Error(describe(caught), { cause: caught })
     }
   }
 
@@ -217,18 +317,21 @@ export function Assets(): ReactElement {
     values: Record<string, PluginConfigValue>,
   ): Promise<void> => {
     try {
-      await api.updateSkill(skill.id, { config: buildPluginSkillConfig(plugin, values) })
+      await api.updateSkill(skill.id, {
+        manifest: buildPluginSkillManifest(plugin, values),
+        config: buildPluginSkillConfig(plugin, values),
+      })
       toast.success(`已更新 ${plugin.name} 配置`)
-      await load()
+      await load(true)
     } catch (caught) {
-      throw new Error(describe(caught))
+      throw new Error(describe(caught), { cause: caught })
     }
   }
 
   const togglePlugin = async (skill: SkillItem, enabled: boolean): Promise<void> => {
     try {
       await api.updateSkill(skill.id, { enabled })
-      await load()
+      await load(true)
     } catch (caught) {
       toast.error(describe(caught))
     }
@@ -238,15 +341,67 @@ export function Assets(): ReactElement {
     try {
       await api.deleteSkill(skill.id)
       toast.success(`已卸载 ${plugin.name}`)
-      await load()
+      await load(true)
     } catch (caught) {
       toast.error(describe(caught))
     }
   }
 
+  const skillItems: AssetGridItem[] = skills.map((item) => {
+    const status = skillStatusInfo(item.status)
+    return {
+      id: item.id,
+      name: item.name,
+      meta: item.source,
+      description:
+        item.description !== ''
+          ? item.description
+          : item.config === null
+            ? ''
+            : JSON.stringify(item.config),
+      enabled: item.enabled,
+      statusLabel: status.label,
+      statusTone: status.tone,
+      statusMessage: item.statusMessage,
+      metaExtra: `v${item.version}${
+        item.runtimeCapabilities === null || item.runtimeCapabilities === undefined
+          ? ''
+          : ` · ${item.runtimeCapabilities.join(' / ')}`
+      }`,
+      ...(item.manifest !== null ? { onProbe: () => void probeSkill(item.id) } : {}),
+      ...(item.manifest !== null ? { onSync: () => void syncSkill(item.id) } : {}),
+    }
+  })
+
+  const mcpItems: AssetGridItem[] = mcps.map((item) => {
+    const status = mcpStatusInfo(item.status)
+    const toolText = item.toolCount > 0 ? ` · ${item.toolCount} 个工具` : ''
+    const secretText =
+      item.secretKeys.length > 0 ? ` · 已配置 ${item.secretKeys.length} 项密钥` : ''
+    return {
+      id: item.id,
+      name: item.name,
+      meta: item.transport,
+      description:
+        item.description !== ''
+          ? item.description
+          : item.config === null
+            ? ''
+            : JSON.stringify(item.config),
+      enabled: item.enabled,
+      statusLabel: status.label,
+      statusTone: status.tone,
+      statusMessage: item.statusMessage,
+      metaExtra: `${item.serverName ?? item.transport}${toolText}${secretText}`,
+      onProbe: () => void probeMcp(item.id),
+      ...(canRetryMcpStatus(item.status) ? { onRetry: () => void retryMcp(item.id) } : {}),
+      onSync: () => void syncMcp(item.id),
+    }
+  })
+
   const total =
     tab === 'skills'
-      ? regularSkills.length
+      ? skills.length
       : tab === 'mcps'
         ? mcps.length
         : tab === 'agents'
@@ -270,6 +425,17 @@ export function Assets(): ReactElement {
             <RefreshCw />
             刷新
           </Button>
+          {(tab === 'skills' || tab === 'mcps') && (
+            <Button
+              variant="outline"
+              size="sm"
+              data-testid="asset-import-button"
+              onClick={() => setImportKind(tab === 'skills' ? 'skill' : 'mcp')}
+            >
+              <Upload />
+              导入
+            </Button>
+          )}
           {tab !== 'plugins' && (
             <Button
               size="sm"
@@ -315,35 +481,23 @@ export function Assets(): ReactElement {
         </TabsContent>
         <TabsContent value="skills" className={styles.tabContent}>
           <AssetGrid
-            items={regularSkills.map((item) => ({
-              id: item.id,
-              name: item.name,
-              meta: item.source,
-              description: item.config === null ? '' : JSON.stringify(item.config),
-              enabled: item.enabled,
-            }))}
-            emptyText="还没有 Skills，点击右上角“新建”。"
+            items={skillItems}
+            emptyText="还没有 Skills，点击右上角“导入”粘贴 SKILL.md 或从 URL 导入。"
             onEdit={(id) => {
-              const item = regularSkills.find((row) => row.id === id)
+              const item = skills.find((row) => row.id === id)
               if (item !== undefined) openEdit('skill', item)
             }}
             onToggle={(id, enabled) => void toggle('skill', id, enabled)}
             onDelete={(id) => {
-              const item = regularSkills.find((row) => row.id === id)
+              const item = skills.find((row) => row.id === id)
               if (item !== undefined) setPendingDelete({ kind: 'skill', id, name: item.name })
             }}
           />
         </TabsContent>
         <TabsContent value="mcps" className={styles.tabContent}>
           <AssetGrid
-            items={mcps.map((item) => ({
-              id: item.id,
-              name: item.name,
-              meta: item.transport,
-              description: item.config === null ? '' : JSON.stringify(item.config),
-              enabled: item.enabled,
-            }))}
-            emptyText="还没有 MCP 服务，点击右上角“新建”。"
+            items={mcpItems}
+            emptyText="还没有 MCP 服务，点击右上角“导入”粘贴 manifest JSON。"
             onEdit={(id) => {
               const item = mcps.find((row) => row.id === id)
               if (item !== undefined) openEdit('mcp', item)
@@ -375,10 +529,19 @@ export function Assets(): ReactElement {
         onSubmit={(event) => void submit(event)}
       />
 
+      {importKind !== null && (
+        <AssetImportDialog
+          kind={importKind}
+          capabilities={capabilities}
+          onClose={() => setImportKind(null)}
+          onSubmit={importAsset}
+        />
+      )}
+
       <ConfirmDialog
         open={pendingDelete !== null}
         title={`删除 ${pendingDelete?.name ?? '资产'}？`}
-        description="删除后无法恢复。"
+        description="删除后无法恢复，下一会话起不再可用。"
         confirmText="删除"
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null)

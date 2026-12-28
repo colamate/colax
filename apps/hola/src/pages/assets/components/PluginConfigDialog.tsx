@@ -31,7 +31,7 @@ import type {
 import {
   defaultPluginConfig,
   pluginPermissionLabel,
-  readPluginConfig,
+  readPluginConfigFromSkill,
   validatePluginConfig,
 } from '@pages/assets/lib/plugin-catalog'
 import styles from '@pages/assets/components/PluginConfigDialog.module.css'
@@ -155,7 +155,7 @@ function PluginConfigFieldInput(props: {
 export function PluginConfigDialog(props: PluginConfigDialogProps): ReactElement {
   const { plugin, skill } = props
   const [values, setValues] = useState<Record<string, PluginConfigValue>>(() =>
-    readPluginConfig(plugin, skill?.config ?? null),
+    readPluginConfigFromSkill(plugin, skill),
   )
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)

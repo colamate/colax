@@ -231,37 +231,61 @@ RBAC 角色目录。
 
 ### `hola_skills`
 
-用户/插件中心的 Skill 配置。
+用户 Skill 资产：保存 SKILL.md 指令与运行端同步状态。
 
-| 字段                        | MySQL 类型                           | 约束 / 默认                            | 说明                       |
-| --------------------------- | ------------------------------------ | -------------------------------------- | -------------------------- |
-| `id`                        | `varchar(36)`                        | PK                                     | UUID                       |
-| `owner_id`                  | `varchar(36)`                        | NOT NULL, FK → `core_users.id` CASCADE | 所属用户                   |
-| `name`                      | `varchar(128)`                       | NOT NULL                               | 名称                       |
-| `source`                    | `enum('builtin','local','registry')` | NOT NULL DEFAULT `local`               | 来源                       |
-| `config`                    | `json`                               | NULL                                   | 技能配置（含插件中心配置） |
-| `enabled`                   | `boolean`                            | NOT NULL DEFAULT true                  | 是否启用                   |
-| `created_at` / `updated_at` | `timestamp`                          | NOT NULL DEFAULT now()                 | 时间戳                     |
+| 字段                        | MySQL 类型                           | 约束 / 默认                            | 说明                                    |
+| --------------------------- | ------------------------------------ | -------------------------------------- | --------------------------------------- |
+| `id`                        | `varchar(36)`                        | PK                                     | UUID                                    |
+| `owner_id`                  | `varchar(36)`                        | NOT NULL, FK → `core_users.id` CASCADE | 所属用户                                |
+| `name`                      | `varchar(128)`                       | NOT NULL                               | 名称（导入时为 kebab-case slug）        |
+| `source`                    | `enum('builtin','local','registry')` | NOT NULL DEFAULT `local`               | 来源                                    |
+| `config`                    | `json`                               | NULL                                   | 历史/插件配置                           |
+| `enabled`                   | `boolean`                            | NOT NULL DEFAULT true                  | 是否启用                                |
+| `description`               | `varchar(512)`                       | NOT NULL DEFAULT `''`                  | frontmatter 描述                        |
+| `version`                   | `varchar(64)`                        | NOT NULL DEFAULT `'0.0.0'`             | 版本                                    |
+| `source_url`                | `text`                               | NULL                                   | URL 导入地址（已去除查询参数）          |
+| `checksum`                  | `varchar(64)`                        | NULL                                   | 内容 SHA-256                            |
+| `manifest`                  | `json`                               | NULL                                   | 规范化 `hola-skill/v1` manifest         |
+| `status`                    | `varchar(32)`                        | NOT NULL DEFAULT `'installed'`         | 安装/同步状态                           |
+| `status_message`            | `text`                               | NULL                                   | 状态说明/错误                           |
+| `runtime_capabilities`      | `json`                               | NULL                                   | 当前运行端能力（instructions/files 等） |
+| `installed_at`              | `timestamp`                          | NULL                                   | 安装时间                                |
+| `synced_at`                 | `timestamp`                          | NULL                                   | 最近同步到运行端时间                    |
+| `created_at` / `updated_at` | `timestamp`                          | NOT NULL DEFAULT now()                 | 时间戳                                  |
 
 - 索引：`hola_skills_owner_name_uq`（UNIQUE `(owner_id, name)`）。
-- 归属：`widgets/openbot/assets/skill.service.ts`、`widgets/chat/chat.hola_skills.ts`、`widgets/harness/harness.service.ts`；路由 `/openbot/assets/hola_skills*`。
+- 归属：`widgets/openbot/assets/skill.service.ts`、`asset.runtime.ts`、`asset.source.ts`、`skill.manifest.ts`、`skill.sync.ts`、`widgets/chat/chat.hola_skills.ts`、`widgets/harness/harness.service.ts`；路由 `/openbot/assets/skills*`（含 import/probe/sync）。
 
 ### `hola_mcp_servers`
 
-MCP 服务配置。
+MCP 服务资产：规范化 manifest、加密密钥、探测状态与工具缓存。
 
-| 字段                        | MySQL 类型                   | 约束 / 默认                            | 说明     |
-| --------------------------- | ---------------------------- | -------------------------------------- | -------- |
-| `id`                        | `varchar(36)`                | PK                                     | UUID     |
-| `owner_id`                  | `varchar(36)`                | NOT NULL, FK → `core_users.id` CASCADE | 所属用户 |
-| `name`                      | `varchar(128)`               | NOT NULL                               | 名称     |
-| `transport`                 | `enum('stdio','http','sse')` | NOT NULL                               | 传输方式 |
-| `config`                    | `json`                       | NULL                                   | 连接配置 |
-| `enabled`                   | `boolean`                    | NOT NULL DEFAULT true                  | 是否启用 |
-| `created_at` / `updated_at` | `timestamp`                  | NOT NULL DEFAULT now()                 | 时间戳   |
+| 字段                         | MySQL 类型                        | 约束 / 默认                            | 说明                                           |
+| ---------------------------- | --------------------------------- | -------------------------------------- | ---------------------------------------------- |
+| `id`                         | `varchar(36)`                     | PK                                     | UUID                                           |
+| `owner_id`                   | `varchar(36)`                     | NOT NULL, FK → `core_users.id` CASCADE | 所属用户                                       |
+| `name`                       | `varchar(128)`                    | NOT NULL                               | 展示名称                                       |
+| `transport`                  | `enum('stdio','streamable-http')` | NOT NULL                               | 传输方式（旧 http/sse 迁移为 streamable-http） |
+| `config`                     | `json`                            | NULL                                   | 非敏感规范化配置（兼容展示）                   |
+| `enabled`                    | `boolean`                         | NOT NULL DEFAULT true                  | 是否启用                                       |
+| `server_name`                | `varchar(64)`                     | NULL                                   | 工具命名空间 `[A-Za-z0-9_-]{1,32}`             |
+| `description`                | `varchar(512)`                    | NOT NULL DEFAULT `''`                  | 描述                                           |
+| `version`                    | `varchar(64)`                     | NOT NULL DEFAULT `'0.0.0'`             | 版本                                           |
+| `source_url`                 | `text`                            | NULL                                   | URL 导入地址                                   |
+| `checksum`                   | `varchar(64)`                     | NULL                                   | manifest+密钥键摘要                            |
+| `manifest`                   | `json`                            | NULL                                   | 规范化 `hola-mcp/v1` manifest（不含密钥值）    |
+| `secrets_cipher`             | `text`                            | NULL                                   | AES-256-GCM 加密的 env/headers 密钥            |
+| `status`                     | `varchar(32)`                     | NOT NULL DEFAULT `'probing'`           | installing/probing/connected/needs_auth/...    |
+| `status_message`             | `text`                            | NULL                                   | 状态说明/错误                                  |
+| `tool_count`                 | `int`                             | NOT NULL DEFAULT 0                     | 探测到的工具数量                               |
+| `tools_cache`                | `json`                            | NULL                                   | 探测到的工具名/描述缓存                        |
+| `last_probe_at`              | `timestamp`                       | NULL                                   | 最近探测时间                                   |
+| `runtime_capabilities`       | `json`                            | NULL                                   | 当前运行端支持的 transport                     |
+| `installed_at` / `synced_at` | `timestamp`                       | NULL                                   | 安装/同步时间                                  |
+| `created_at` / `updated_at`  | `timestamp`                       | NOT NULL DEFAULT now()                 | 时间戳                                         |
 
-- 索引：`hola_mcp_servers_owner_name_uq`（UNIQUE `(owner_id, name)`）。
-- 归属：`widgets/openbot/assets/mcp.service.ts`、`harness.capabilities.ts`；路由 `/openbot/assets/mcp-servers*`。
+- 索引：`hola_mcp_servers_owner_name_uq`（UNIQUE `(owner_id, name)`）、`hola_mcp_servers_owner_server_idx`（`owner_id, server_name`）。
+- 归属：`widgets/openbot/assets/mcp.service.ts`、`mcp.manifest.ts`、`mcp.patch.ts`、`mcp.probe.ts`、`harness.capabilities.ts`；路由 `/openbot/assets/mcp-servers*`（含 import/probe/retry/sync）。
 
 ### `hola_agents`
 

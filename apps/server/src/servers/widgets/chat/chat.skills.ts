@@ -11,6 +11,7 @@ import { and, eq } from 'drizzle-orm'
 
 import { db } from '@common/database/client.js'
 import { skills } from '@common/database/schema.js'
+import { skillInstructionsOf } from '@widget/openbot/assets/skill.manifest.js'
 
 /** 已解析的技能调用：技能名与稳定保存的指令正文。 */
 export interface SkillInvocation {
@@ -56,7 +57,9 @@ export async function resolveSkillCommand(
   const row = rows.find((item) => item.name.toLowerCase() === term)
   if (row === undefined) return null
   const instructions =
-    extractSkillInstructions(row.config) || `使用技能「${row.name}」协助完成用户请求。`
+    skillInstructionsOf({ manifest: row.manifest, config: row.config }) ||
+    extractSkillInstructions(row.config) ||
+    `使用技能「${row.name}」协助完成用户请求。`
   return { name: row.name, instructions }
 }
 

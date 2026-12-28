@@ -78,6 +78,57 @@ function tableExists(database: DatabaseSync, name: string): boolean {
   return row !== undefined
 }
 
+const ASSET_COLUMN_UPGRADES: ReadonlyArray<readonly [table: string, column: string, ddl: string]> =
+  [
+    ['hola_skills', 'description', "text NOT NULL DEFAULT ''"],
+    ['hola_skills', 'version', "text NOT NULL DEFAULT '0.0.0'"],
+    ['hola_skills', 'source_url', 'text'],
+    ['hola_skills', 'checksum', 'text'],
+    ['hola_skills', 'manifest', 'text'],
+    ['hola_skills', 'status', "text NOT NULL DEFAULT 'installed'"],
+    ['hola_skills', 'status_message', 'text'],
+    ['hola_skills', 'runtime_capabilities', 'text'],
+    ['hola_skills', 'installed_at', 'integer'],
+    ['hola_skills', 'synced_at', 'integer'],
+    ['hola_mcp_servers', 'server_name', 'text'],
+    ['hola_mcp_servers', 'description', "text NOT NULL DEFAULT ''"],
+    ['hola_mcp_servers', 'version', "text NOT NULL DEFAULT '0.0.0'"],
+    ['hola_mcp_servers', 'source_url', 'text'],
+    ['hola_mcp_servers', 'checksum', 'text'],
+    ['hola_mcp_servers', 'manifest', 'text'],
+    ['hola_mcp_servers', 'secrets_cipher', 'text'],
+    ['hola_mcp_servers', 'status', "text NOT NULL DEFAULT 'probing'"],
+    ['hola_mcp_servers', 'status_message', 'text'],
+    ['hola_mcp_servers', 'tool_count', 'integer NOT NULL DEFAULT 0'],
+    ['hola_mcp_servers', 'tools_cache', 'text'],
+    ['hola_mcp_servers', 'last_probe_at', 'integer'],
+    ['hola_mcp_servers', 'runtime_capabilities', 'text'],
+    ['hola_mcp_servers', 'installed_at', 'integer'],
+    ['hola_mcp_servers', 'synced_at', 'integer'],
+  ]
+
+function columnNames(database: DatabaseSync, table: string): Set<string> {
+  const rows = database.prepare(`PRAGMA table_info(\`${table}\`)`).all() as Array<{ name?: string }>
+  return new Set(
+    rows.map((row) => row.name).filter((name): name is string => typeof name === 'string'),
+  )
+}
+
+function ensureAssetColumns(database: DatabaseSync): void {
+  const cache = new Map<string, Set<string>>()
+  for (const [table, column, ddl] of ASSET_COLUMN_UPGRADES) {
+    if (!tableExists(database, table)) continue
+    let columns = cache.get(table)
+    if (columns === undefined) {
+      columns = columnNames(database, table)
+      cache.set(table, columns)
+    }
+    if (columns.has(column)) continue
+    database.exec(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${ddl}`)
+    columns.add(column)
+  }
+}
+
 /**
  * 幂等迁移本地 SQLite 存量库：旧表存在且新表不存在时执行 RENAME，并清理旧索引/触发器名。
  * 新 schema 随后由调用方执行 `SQLITE_SCHEMA_STATEMENTS` 创建新索引与触发器。
@@ -95,4 +146,5 @@ export function migrateLegacySqliteNames(database: DatabaseSync): void {
   for (const name of LEGACY_TRIGGER_NAMES) {
     database.exec(`DROP TRIGGER IF EXISTS \`${name}\``)
   }
+  ensureAssetColumns(database)
 }

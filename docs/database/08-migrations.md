@@ -20,6 +20,7 @@
 | `0013_tidy_lenny_balinger.sql` | `hola_sessions` 增加 `pinned`                                                                                                                                                                                                                                                                              | 会话置顶                         |
 | `0014_abandoned_arachne.sql`   | 创建运营商表与 `core_users.operator_id` 外键与索引（当时旧表名）                                                                                                                                                                                                                                           | 运营商管理                       |
 | `0015_scope_rename.sql`        | 一次性重命名 18 张表到 scope 规范（`core_*` / `admin_*` / `hola_*`），同步重命名索引与 22 个外键约束；`openbot_*`→`hola_*`、`ai_providers`/`provider_models`→`hola_ai_providers`/`hola_ai_provider_models`                                                                                                 | Scope 命名规范治理               |
+| `0016_stiff_ken_ellis.sql`     | `hola_skills` / `hola_mcp_servers` 增加 manifest、密钥密文、状态、版本与能力字段；transport 归一化为 `stdio` / `streamable-http`（旧 http/sse 迁移）；新增 `hola_mcp_servers_owner_server_idx`                                                                                                             | v0.65.0 Skills / MCP 安装管理    |
 
 > `apps/server/drizzle/meta/` 保存 drizzle-kit 快照与 journal；`__drizzle_migrations` 表由 drizzle-kit 维护，不参与业务。
 > `0000`–`0014` 表格中的表名按**当前最终表名**描述，便于阅读；历史 DDL 中的旧名由 `0015_scope_rename.sql` 统一重命名。
@@ -45,7 +46,8 @@ flowchart LR
 ```
 
 - 本地 SQLite 不再运行迁移文件，而是直接执行内嵌的幂等 `CREATE ... IF NOT EXISTS` 语句（`SQLITE_SCHEMA_STATEMENTS`）；
-  启动时会先执行 `sqlite-legacy-migration.ts`，把旧表 `RENAME TABLE` 到 scope 新表名并清理旧索引/触发器名，再创建新索引与触发器。
+  启动时会先执行 `sqlite-legacy-migration.ts`，把旧表 `RENAME TABLE` 到 scope 新表名并清理旧索引/触发器名，再为存量资产表补齐 v0.65.0 新增列，最后创建新索引与触发器。
+- 存量 D1 库通过 `d1/migrations/0002_asset_manifests.sql` 补齐 v0.65.0 资产列并归一化 transport。
 - D1 使用 `d1/schema.sql`（与 `sqlite-schema.ts` 同源，新增/修改表后运行 `pnpm --filter @colax/server d1:schema` 重新生成并提交）；
   存量 D1 库通过 `d1/migrations/0001_scope_rename.sql` 重命名表并清理旧索引/触发器，再重新执行 `d1/schema.sql`。
 - `schema.mysql.ts` 与 `schema.sqlite.ts` 必须保持同表同列；`apps/server/tests/method/servers/common/database/schema-docs.test.ts` 会校验产品表名集合、scope 前缀与本文档条目一致。
