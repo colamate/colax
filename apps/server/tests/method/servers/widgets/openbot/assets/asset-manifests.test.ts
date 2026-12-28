@@ -130,13 +130,23 @@ describe('MCP manifest', () => {
     ).toThrow('serverName')
   })
 
-  it('云端拒绝 stdio，本地能力矩阵包含 stdio', () => {
+  it('云端拒绝 stdio 与私网 MCP URL，本地能力矩阵包含 stdio', () => {
     expect(() =>
       normalizeMcpManifest(
         { serverName: 'local-mcp', transport: 'stdio', command: 'node' },
         'cloud',
       ),
     ).toThrow('云端不支持 stdio')
+    expect(() =>
+      normalizeMcpManifest(
+        {
+          serverName: 'private-mcp',
+          transport: 'streamable-http',
+          url: 'http://127.0.0.1:3000/mcp',
+        },
+        'cloud',
+      ),
+    ).toThrow('本机或内网')
     expect(assetCapabilities('cloud').transports).toEqual(['streamable-http'])
     expect(assetCapabilities('local').transports).toEqual(['stdio', 'streamable-http'])
   })

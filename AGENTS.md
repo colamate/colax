@@ -662,7 +662,9 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
   新增 capabilities、skills/mcp-servers 的 import/probe/retry/sync 接口；桌面本地将启用的 Skill 物化到
   `<DSH_HOME>/skills/`，MCP 生成 `<DSH_HOME>/assets.mcp.patch.yml` 并通过可重复 `--patch` 与进程环境变量注入密钥，
   MCP 变更时空闲 SDK 运行时立即重建、忙碌运行时在回合结束后下一条消息前重建；扩展管理页支持粘贴/URL 导入、
-  状态徽标、轮询、探测/重试/同步与真实 Plugin 安装链路。
+  状态徽标、轮询、探测/重试/同步与真实 Plugin 安装链路。云端 `edge-chat` 注入启用 Skills 目录并提供 `skill`
+  工具与 `/技能名` 展开，按资产版本缓存 Streamable HTTP MCP 工具目录，支持 OpenAI 兼容 / Anthropic 工具调用循环、
+  工具事件落库（`chat/tool-call` / `chat/tool-result`）、`needs_auth` 状态回写与 SSRF 私网拦截。
 
 ## 不要做
 

@@ -52,7 +52,11 @@ import {
   deriveSessionTitle,
   getSession,
 } from '@widget/session/session.service.js'
+import { expandSkillPrompt } from '@widget/chat/chat.skills.js'
 import type { ChatFrame, ChatNotice, ChatUsage, SessionLike } from '@widget/chat/chat.types.js'
+import { requestEdgeTurn } from '@worker/edge-llm.js'
+import { EdgeToolRuntime } from '@worker/edge-tools.js'
+import type { EdgeProviderMessage } from '@worker/edge-llm.js'
 import type { EdgeApp, EdgeReply, EdgeRequest } from '@worker/fastify-lite.js'
 
 interface ResolvedEdgeRoute {
@@ -137,285 +141,6 @@ async function resolveForSession(
       : (session.providerKind as 'openai' | 'anthropic' | 'deepseek' | 'custom')
   const resolved = await resolveChatProvider(ownerId, kind).catch(() => undefined)
   return resolveEdgeProvider(resolved, session)
-}
-
-function mapUsage(raw: Record<string, unknown> | undefined): ChatUsage | undefined {
-  if (raw === undefined) return undefined
-  const input = Number(raw.prompt_tokens ?? raw.input_tokens ?? Number.NaN)
-  const output = Number(raw.completion_tokens ?? raw.output_tokens ?? Number.NaN)
-  if (!Number.isFinite(input) || !Number.isFinite(output)) return undefined
-  const totalRaw = Number(raw.total_tokens ?? input + output)
-  const total = Number.isFinite(totalRaw) ? totalRaw : input + output
-  const details = raw.prompt_tokens_details as { cached_tokens?: unknown } | undefined
-  const cacheRead = Number(details?.cached_tokens ?? raw.cache_read_input_tokens ?? Number.NaN)
-  const cacheWrite = Number(raw.cache_creation_input_tokens ?? Number.NaN)
-  return {
-    inputTokens: input,
-    outputTokens: output,
-    totalTokens: total,
-    ...(Number.isFinite(cacheRead) ? { cacheReadTokens: cacheRead } : {}),
-    ...(Number.isFinite(cacheWrite) ? { cacheWriteTokens: cacheWrite } : {}),
-  }
-}
-
-function textOfContent(value: unknown): string {
-  if (typeof value === 'string') return value
-  if (Array.isArray(value)) {
-    return value
-      .map((item) => {
-        if (typeof item === 'string') return item
-        if (typeof item === 'object' && item !== null) {
-          const text = (item as { text?: unknown }).text
-          if (typeof text === 'string') return text
-          if (typeof text === 'object' && text !== null) {
-            const nested = (text as { value?: unknown }).value
-            if (typeof nested === 'string') return nested
-          }
-        }
-        return ''
-      })
-      .join('')
-  }
-  return ''
-}
-
-function completionsUrl(baseUrl: string, kind: ResolvedEdgeRoute['kind']): string {
-  const base = baseUrl.trim().replace(/\/+$/, '')
-  if (kind === 'anthropic') {
-    const root = base.endsWith('/v1') ? base.slice(0, -3) : base
-    return `${root}/v1/messages`
-  }
-  if (base.endsWith('/chat/completions')) return base
-  return `${base}/chat/completions`
-}
-
-async function consumeSse(response: Response, onData: (data: string) => void): Promise<void> {
-  const body = response.body
-  if (body === null) return
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      let boundary = buffer.indexOf('\n\n')
-      while (boundary >= 0) {
-        const block = buffer.slice(0, boundary)
-        buffer = buffer.slice(boundary + 2)
-        for (const rawLine of block.split('\n')) {
-          const line = rawLine.replace(/\r$/, '')
-          if (line.startsWith('data:')) {
-            const data = line.slice(5).trim()
-            if (data !== '') onData(data)
-          }
-        }
-        boundary = buffer.indexOf('\n\n')
-      }
-    }
-    for (const rawLine of buffer.split('\n')) {
-      const line = rawLine.replace(/\r$/, '')
-      if (line.startsWith('data:')) {
-        const data = line.slice(5).trim()
-        if (data !== '') onData(data)
-      }
-    }
-  } finally {
-    reader.releaseLock()
-  }
-}
-
-interface StreamState {
-  text: string
-  reasoning: string
-  model: string
-  usage: ChatUsage | undefined
-  onDelta: (kind: 'text' | 'reasoning', chunk: string) => void
-}
-
-async function requestOpenAiCompatible(
-  route: ResolvedEdgeRoute,
-  history: Array<{ role: 'user' | 'assistant'; content: string }>,
-  systemPrompt: string,
-  signal: AbortSignal,
-  state: StreamState,
-): Promise<void> {
-  const response = await fetch(completionsUrl(route.baseUrl, route.kind), {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${route.apiKey}`,
-      'content-type': 'application/json',
-      accept: 'text/event-stream',
-    },
-    body: JSON.stringify({
-      model: route.model,
-      stream: true,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...history.map((item) => ({ role: item.role, content: item.content })),
-      ],
-      ...(route.maxOutput !== null ? { max_tokens: route.maxOutput } : {}),
-    }),
-    signal,
-  })
-  if (!response.ok) {
-    const raw = await response.text().catch(() => '')
-    const detail = raw.slice(0, 400).replace(/\s+/g, ' ').trim()
-    throw new Error(`HTTP ${response.status} ${detail}`)
-  }
-  const contentType = response.headers.get('content-type') ?? ''
-  if (!contentType.includes('text/event-stream')) {
-    const payload = (await response.json().catch(() => null)) as {
-      choices?: Array<{ message?: { content?: unknown; reasoning_content?: unknown } }>
-      usage?: Record<string, unknown>
-      error?: { message?: string }
-    } | null
-    if (payload?.error?.message !== undefined) throw new Error(payload.error.message)
-    const message = payload?.choices?.[0]?.message
-    const reasoning = textOfContent(message?.reasoning_content)
-    if (reasoning !== '') {
-      state.reasoning += reasoning
-      state.onDelta('reasoning', reasoning)
-    }
-    const text = textOfContent(message?.content)
-    if (text !== '') {
-      state.text += text
-      state.onDelta('text', text)
-    }
-    state.usage = mapUsage(payload?.usage)
-    return
-  }
-  await consumeSse(response, (data) => {
-    if (data === '[DONE]') return
-    let parsed: {
-      choices?: Array<{
-        delta?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }
-      }>
-      usage?: Record<string, unknown>
-      error?: { message?: string }
-    }
-    try {
-      parsed = JSON.parse(data) as typeof parsed
-    } catch {
-      return
-    }
-    if (parsed.error?.message !== undefined) throw new Error(parsed.error.message)
-    if (parsed.usage !== undefined) state.usage = mapUsage(parsed.usage) ?? state.usage
-    const delta = parsed.choices?.[0]?.delta
-    if (delta === undefined) return
-    const reasoning = textOfContent(delta.reasoning_content ?? delta.reasoning)
-    if (reasoning !== '') {
-      state.reasoning += reasoning
-      state.onDelta('reasoning', reasoning)
-    }
-    const text = textOfContent(delta.content)
-    if (text !== '') {
-      state.text += text
-      state.onDelta('text', text)
-    }
-  })
-}
-
-async function requestAnthropic(
-  route: ResolvedEdgeRoute,
-  history: Array<{ role: 'user' | 'assistant'; content: string }>,
-  systemPrompt: string,
-  signal: AbortSignal,
-  state: StreamState,
-): Promise<void> {
-  const messages: Array<{ role: 'user' | 'assistant'; content: string }> = []
-  for (const item of history) {
-    const last = messages[messages.length - 1]
-    if (last !== undefined && last.role === item.role) {
-      last.content = `${last.content}\n\n${item.content}`
-    } else {
-      messages.push({ role: item.role, content: item.content })
-    }
-  }
-  if (messages[0]?.role !== 'user') {
-    messages.unshift({ role: 'user', content: history[0]?.content ?? '你好' })
-  }
-  const response = await fetch(completionsUrl(route.baseUrl, 'anthropic'), {
-    method: 'POST',
-    headers: {
-      'x-api-key': route.apiKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-      accept: 'text/event-stream',
-    },
-    body: JSON.stringify({
-      model: route.model,
-      max_tokens: route.maxOutput ?? 4096,
-      system: systemPrompt,
-      messages,
-      stream: true,
-    }),
-    signal,
-  })
-  if (!response.ok) {
-    const raw = await response.text().catch(() => '')
-    const detail = raw.slice(0, 400).replace(/\s+/g, ' ').trim()
-    throw new Error(`HTTP ${response.status} ${detail}`)
-  }
-  let inputTokens = 0
-  let outputTokens = 0
-  let cacheRead = 0
-  let cacheWrite = 0
-  await consumeSse(response, (data) => {
-    let parsed: Record<string, unknown>
-    try {
-      parsed = JSON.parse(data) as Record<string, unknown>
-    } catch {
-      return
-    }
-    const type = parsed.type
-    if (type === 'message_start') {
-      const usage = (parsed.message as { usage?: Record<string, unknown> } | undefined)?.usage
-      if (usage !== undefined) {
-        inputTokens = Number(usage.input_tokens ?? 0)
-        outputTokens = Number(usage.output_tokens ?? 0)
-        cacheRead = Number(usage.cache_read_input_tokens ?? 0)
-        cacheWrite = Number(usage.cache_creation_input_tokens ?? 0)
-      }
-      return
-    }
-    if (type === 'content_block_delta') {
-      const delta = parsed.delta as
-        { type?: string; text?: unknown; thinking?: unknown } | undefined
-      if (delta?.type === 'text_delta' && typeof delta.text === 'string') {
-        state.text += delta.text
-        state.onDelta('text', delta.text)
-      } else if (
-        (delta?.type === 'thinking_delta' || delta?.type === 'reasoning_delta') &&
-        typeof delta.thinking === 'string'
-      ) {
-        state.reasoning += delta.thinking
-        state.onDelta('reasoning', delta.thinking)
-      }
-      return
-    }
-    if (type === 'message_delta') {
-      const usage = parsed.usage as Record<string, unknown> | undefined
-      if (usage?.output_tokens !== undefined) {
-        outputTokens = Number(usage.output_tokens ?? outputTokens)
-      }
-      return
-    }
-    if (type === 'error') {
-      const error = parsed.error as { message?: unknown } | undefined
-      if (typeof error?.message === 'string') throw new Error(error.message)
-    }
-  })
-  if (inputTokens > 0 || outputTokens > 0) {
-    state.usage = {
-      inputTokens,
-      outputTokens,
-      totalTokens: inputTokens + outputTokens,
-      ...(cacheRead > 0 ? { cacheReadTokens: cacheRead } : {}),
-      ...(cacheWrite > 0 ? { cacheWriteTokens: cacheWrite } : {}),
-    }
-  }
 }
 
 function updateFallbackTitle(ownerId: string, sessionId: string, text: string): Promise<void> {
@@ -603,6 +328,37 @@ export async function streamEdgeChat(
       return
     }
 
+    const toolRuntime = await EdgeToolRuntime.create(ownerId)
+    let skillInvocation: { name: string; instructions: string; args: string } | null = null
+    if (slashCommand.kind === 'unknown') {
+      const skill = toolRuntime.findSkill(slashCommand.name)
+      if (skill !== undefined) {
+        skillInvocation = {
+          name: skill.name,
+          instructions: skill.instructions,
+          args: slashCommand.args,
+        }
+      }
+    }
+    if (skillInvocation !== null && options.appendUser !== false) {
+      const notice: ChatNotice = {
+        kind: 'skill',
+        status: 'done',
+        title: 'Instructions',
+        detail: `技能：${skillInvocation.name}`,
+        instructions: skillInvocation.instructions,
+      }
+      await persistNotice(ownerId, session.id, notice)
+      sendNotice(emit, session.id, notice)
+    }
+    const basePrompt =
+      skillInvocation === null
+        ? trimmed
+        : expandSkillPrompt(
+            { name: skillInvocation.name, instructions: skillInvocation.instructions },
+            skillInvocation.args,
+          )
+
     // 重新读取最新事件以构造完整上下文，避免沿用过期会话投影。
     const page = await listChatMessages(ownerId, session, { limit: 200 })
     let history = page.messages
@@ -618,6 +374,12 @@ export async function streamEdgeChat(
     if (history.length === 0) {
       history = [{ role: 'user', content: trimmed }]
     }
+    if (skillInvocation !== null) {
+      const lastUserIndex = history.findLastIndex((item) => item.role === 'user')
+      if (lastUserIndex >= 0) {
+        history[lastUserIndex] = { ...history[lastUserIndex]!, content: basePrompt }
+      }
+    }
     if (options.appendUser !== false && attachments.length > 0) {
       const last = history[history.length - 1]
       if (last !== undefined) {
@@ -629,76 +391,139 @@ export async function streamEdgeChat(
 
     const goal = await readSessionGoal(session.id)
     const planMode = await getSessionPlanMode(session.id)
+    const catalog = toolRuntime.skillCatalogPrompt()
     const systemPrompt = [
       '你是 Hola 云端 AI 助手，请用简体中文清晰、准确地回答用户。',
+      ...(catalog === '' ? [] : [catalog]),
       ...(goal.goalStatus === 'active' && goal.goalText !== null && goal.goalText !== ''
         ? [`当前会话的长期目标：${goal.goalText}`]
         : []),
       ...(planMode ? ['当前处于计划模式：请先给出可审阅的实施方案，不要直接执行修改。'] : []),
     ].join('\n')
 
-    const state: StreamState = {
-      text: '',
-      reasoning: '',
-      model: route.model,
-      usage: undefined,
-      onDelta: (kind, chunk) => {
-        if (active.stopped) return
-        armTimeout()
-        send(
-          kind === 'text'
-            ? { type: 'assistant-delta', text: chunk }
-            : { type: 'reasoning-delta', text: chunk },
+    const providerMessages: EdgeProviderMessage[] = history.map((item) =>
+      item.role === 'user'
+        ? { role: 'user', content: item.content }
+        : { role: 'assistant', content: item.content },
+    )
+    const tools = toolRuntime.specs.map((spec) => ({
+      name: spec.name,
+      description: spec.description,
+      parameters: spec.parameters,
+    }))
+    const MAX_TOOL_ITERATIONS = 8
+    let finalText = ''
+    let finalReasoning = ''
+    let finalUsage: ChatUsage | undefined
+    let finished = false
+    for (let iteration = 0; iteration < MAX_TOOL_ITERATIONS; iteration += 1) {
+      if (active.stopped) break
+      const turn = await requestEdgeTurn({
+        route,
+        messages: providerMessages,
+        systemPrompt,
+        tools,
+        signal: active.controller.signal,
+        onDelta: (kind, chunk) => {
+          if (active.stopped) return
+          armTimeout()
+          send(
+            kind === 'text'
+              ? { type: 'assistant-delta', text: chunk }
+              : { type: 'reasoning-delta', text: chunk },
+          )
+        },
+      })
+      if (turn.toolCalls.length === 0) {
+        finalText = turn.text
+        finalReasoning = turn.reasoning
+        finalUsage = turn.usage
+        finished = true
+        break
+      }
+      if (active.stopped) break
+      if (turn.reasoning !== '') {
+        await persist('chat/reasoning', { text: turn.reasoning })
+        send({ type: 'reasoning', text: turn.reasoning })
+      }
+      if (turn.text.trim() !== '') {
+        const payload = {
+          text: turn.text,
+          model: route.model,
+          ...(turn.usage === undefined ? {} : { usage: turn.usage }),
+        }
+        await persist('chat/assistant', payload)
+        send({ type: 'assistant', ...payload })
+      }
+      providerMessages.push({ role: 'assistant', content: turn.text, toolCalls: turn.toolCalls })
+      for (const call of turn.toolCalls) {
+        if (active.stopped) break
+        await persist('chat/tool-call', {
+          callId: call.id,
+          name: call.name,
+          arguments: call.arguments,
+        })
+        send({ type: 'tool-call', callId: call.id, name: call.name, arguments: call.arguments })
+        const result = await toolRuntime.execute(
+          call.name,
+          call.arguments,
+          active.controller.signal,
         )
-      },
-    }
-
-    if (route.kind === 'anthropic') {
-      await requestAnthropic(route, history, systemPrompt, active.controller.signal, state)
-    } else {
-      await requestOpenAiCompatible(route, history, systemPrompt, active.controller.signal, state)
+        await persist('chat/tool-result', {
+          callId: call.id,
+          output: result.output,
+          isError: result.isError,
+        })
+        send({
+          type: 'tool-result',
+          callId: call.id,
+          output: result.output,
+          isError: result.isError,
+        })
+        providerMessages.push({
+          role: 'tool',
+          toolCallId: call.id,
+          name: call.name,
+          content: result.output,
+          ...(result.isError ? { isError: true } : {}),
+        })
+      }
     }
 
     if (active.stopped) {
-      if (state.text !== '') {
-        await persist('chat/assistant', {
-          text: state.text,
+      if (finalText !== '') {
+        const payload = {
+          text: finalText,
           model: route.model,
-          ...(state.usage === undefined ? {} : { usage: state.usage }),
-        })
-        send({
-          type: 'assistant',
-          text: state.text,
-          model: route.model,
-          ...(state.usage === undefined ? {} : { usage: state.usage }),
-        })
+          ...(finalUsage === undefined ? {} : { usage: finalUsage }),
+        }
+        await persist('chat/assistant', payload)
+        send({ type: 'assistant', ...payload })
       }
       await persist('chat/stop', { reason: 'user' })
       send({ type: 'stopped' })
       return
     }
-
-    if (state.reasoning !== '') {
-      await persist('chat/reasoning', { text: state.reasoning })
-      send({ type: 'reasoning', text: state.reasoning })
+    if (!finished) {
+      throw new Error('工具调用轮次超过上限')
     }
-    if (state.text.trim() === '') {
+    if (finalReasoning !== '') {
+      await persist('chat/reasoning', { text: finalReasoning })
+      send({ type: 'reasoning', text: finalReasoning })
+    }
+    if (finalText.trim() === '') {
       throw new Error('模型未返回内容')
     }
-    await persist('chat/assistant', {
-      text: state.text,
+    const assistantPayload = {
+      text: finalText,
       model: route.model,
-      ...(state.usage === undefined ? {} : { usage: state.usage }),
-    })
-    send({
-      type: 'assistant',
-      text: state.text,
-      model: route.model,
-      ...(state.usage === undefined ? {} : { usage: state.usage }),
-    })
+      ...(finalUsage === undefined ? {} : { usage: finalUsage }),
+    }
+    await persist('chat/assistant', assistantPayload)
+    send({ type: 'assistant', ...assistantPayload })
 
     if (planMode) {
-      await saveSessionPlan(ownerId, session.id, state.text.trim())
+      await saveSessionPlan(ownerId, session.id, finalText.trim())
       const notice: ChatNotice = {
         kind: 'command',
         status: 'done',
