@@ -633,3 +633,79 @@ test('列表页滚动时搜索、表头与分页固定在同一屏内', async ({
     }
   }
 })
+
+test('移动端会话日志筛选控件等宽且顶部 Tab 无滚动条', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('#session-log-search')).toBeVisible()
+  await expect(page.locator('.ant-table-body')).toBeVisible()
+
+  const mobile = await page.evaluate(() => {
+    const filters = document.querySelector(
+      '[data-table-page] > [class*="toolbar"] > [class*="filters"]',
+    ) as HTMLElement
+    const actions = document.querySelector(
+      '[data-table-page] > [class*="toolbar"] > [class*="actions"]',
+    ) as HTMLElement
+    const primary = document.querySelector('[class*="mobilePrimary"]') as HTMLElement
+    const subNav = document.querySelector('[class*="mobileSubNav"]') as HTMLElement
+    const rect = (el: Element): { width: number; height: number } => {
+      const box = el.getBoundingClientRect()
+      return { width: Math.round(box.width), height: Math.round(box.height) }
+    }
+    const filtersRect = rect(filters)
+    return {
+      viewportWidth: window.innerWidth,
+      documentScrollWidth: document.documentElement.scrollWidth,
+      filtersWidth: filtersRect.width,
+      controls: Array.from(filters.children).map((el) => rect(el)),
+      action: rect(actions.firstElementChild!),
+      primary: {
+        scrollWidth: primary.scrollWidth,
+        clientWidth: primary.clientWidth,
+        scrollbarWidth: getComputedStyle(primary).scrollbarWidth,
+        overflowY: getComputedStyle(primary).overflowY,
+      },
+      subNav: {
+        scrollWidth: subNav.scrollWidth,
+        clientWidth: subNav.clientWidth,
+        scrollbarWidth: getComputedStyle(subNav).scrollbarWidth,
+        overflowY: getComputedStyle(subNav).overflowY,
+        tabs: Array.from(subNav.querySelectorAll('.ant-menu-submenu'))
+          .map((el) => rect(el))
+          .filter((tab) => tab.width > 0 && tab.height > 0),
+      },
+      paginationBottom: Math.round(
+        document.querySelector('.ant-table-pagination')!.getBoundingClientRect().bottom,
+      ),
+    }
+  })
+
+  expect(mobile.documentScrollWidth, '移动端页面不应出现横向滚动').toBeLessThanOrEqual(
+    mobile.viewportWidth,
+  )
+  expect(mobile.controls.length, '筛选栏控件数量').toBe(4)
+  expect(
+    new Set(mobile.controls.map((control) => control.width)),
+    '所有筛选输入框与下拉框等宽',
+  ).toEqual(new Set([mobile.filtersWidth]))
+  expect(new Set(mobile.controls.map((control) => control.height)), '所有筛选控件等高').toEqual(
+    new Set([36]),
+  )
+  expect(mobile.action.width, '操作按钮与筛选栏等宽铺满').toBe(mobile.filtersWidth)
+  expect(mobile.action.height).toBe(36)
+
+  expect(mobile.primary.scrollbarWidth, '一级导航隐藏滚动条').toBe('none')
+  expect(mobile.primary.overflowY).toBe('hidden')
+  expect(mobile.primary.scrollWidth).toBeLessThanOrEqual(mobile.primary.clientWidth)
+  expect(mobile.subNav.scrollbarWidth, '二级 Tab 隐藏滚动条').toBe('none')
+  expect(mobile.subNav.overflowY).toBe('hidden')
+  expect(mobile.subNav.scrollWidth).toBeLessThanOrEqual(mobile.subNav.clientWidth)
+  expect(new Set(mobile.subNav.tabs.map((tab) => tab.width)).size, '顶部 Tab 均分宽度').toBe(1)
+  expect(mobile.paginationBottom).toBeLessThanOrEqual(844)
+})

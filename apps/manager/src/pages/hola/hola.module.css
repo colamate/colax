@@ -70,6 +70,30 @@
   width: 220px;
 }
 
+.logSearchField {
+  width: 150px;
+}
+
+.logSearchFieldSelect {
+  width: 150px;
+}
+
+.logSearchInput {
+  width: 260px;
+}
+
+.logStatusSelect {
+  width: 150px;
+}
+
+.logOperatorField {
+  width: 200px;
+}
+
+.logOperatorSelect {
+  width: 200px;
+}
+
 .previewList {
   display: flex;
   max-height: 460px;

@@ -377,7 +377,7 @@ function ManagerApp(props: {
     return (
       <Layout className={styles.mobileShell}>
         <Header className={styles.mobileTop}>
-          <Brand />
+          <Brand compact />
           <div className={styles.mobilePrimary}>{primaryMenu}</div>
           <Button
             type="text"

@@ -160,3 +160,57 @@
 .cellNowrap {
   white-space: nowrap;
 }
+
+@media (max-width: 767px) {
+  .toolbar {
+    padding: var(--sp-3);
+    gap: var(--sp-2);
+  }
+
+  .filters,
+  .actions {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-2);
+  }
+
+  .filters > * {
+    width: 100% !important;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .filters :global(.ant-select),
+  .filters :global(.ant-input-affix-wrapper),
+  .filters :global(.ant-input-group-wrapper) {
+    width: 100% !important;
+    min-width: 0;
+  }
+
+  .filters :global(.ant-select) {
+    height: var(--ctrl-h) !important;
+  }
+
+  .filters :global(.ant-select-selector) {
+    height: 100% !important;
+  }
+
+  .filters :global(.ant-input-affix-wrapper),
+  .actions > :global(.ant-btn) {
+    height: var(--ctrl-h) !important;
+  }
+
+  .actions {
+    margin-left: 0;
+  }
+
+  .actions > :global(.ant-btn) {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+}
