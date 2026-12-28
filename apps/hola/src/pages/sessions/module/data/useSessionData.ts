@@ -20,7 +20,7 @@ import type { AgentItem } from '@widget/api/interface/assets'
 import type { ProjectItem } from '@widget/api/interface/projects'
 import type { ProviderItem } from '@widget/api/interface/providers'
 import type { PlanStatus, SessionDetail, SessionItem } from '@widget/api/interface/sessions'
-import type { ModelSelection } from '@pages/sessions/interface/types'
+import { EMPTY_MODEL_SELECTION, type ModelSelection } from '@pages/sessions/interface/types'
 import { refreshProviders, useProviders } from '@pages/sessions/module/data/provider-store'
 import { permissionPresetLabel, type PermissionPresetId } from '@common/config/permissions'
 import {
@@ -72,6 +72,8 @@ export function useSessionData(): {
   setDetail: (detail: SessionDetail | null) => void
   selected: SessionItem | SessionDetail | null
   selectedProject: ProjectItem | null
+  /** 新会话草稿态的模型选择；选中存量会话时以 selected 为准。 */
+  draftModel: ModelSelection
   groups: ReturnType<typeof groupSessions>
   load: () => Promise<void>
   claimCreatedSession: (session: SessionDetail) => void
@@ -117,8 +119,10 @@ export function useSessionData(): {
     draftNewChatRef.current = true
     setSelectedIdState(null)
     setDetail(null)
+    setDraftModel(EMPTY_MODEL_SELECTION)
   }, [])
   const [detail, setDetail] = useState<SessionDetail | null>(null)
+  const [draftModel, setDraftModel] = useState<ModelSelection>(EMPTY_MODEL_SELECTION)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectMode, setSelectMode] = useState(false)
@@ -322,6 +326,7 @@ export function useSessionData(): {
     setSessions((current) => [session, ...current.filter((item) => item.id !== session.id)])
     setSelectedId(session.id)
     setDetail(session)
+    setDraftModel(EMPTY_MODEL_SELECTION)
   }
 
   /** 聊天侧消费跳过标记：新建会话的消息历史已在本地，无需拉取。 */
@@ -393,6 +398,13 @@ export function useSessionData(): {
 
   const chooseModel = async (next: ModelSelection): Promise<void> => {
     if (selectedId === null) {
+      // 新建会话尚未落库：先写入草稿模型参数，首次发送创建会话时一并提交。
+      setDraftModel({ ...next })
+      toast.success(
+        next.providerKind === null && next.model === null
+          ? '已跟随默认模型'
+          : `已切换为 ${modelLabel(next.providerKind, next.model)}`,
+      )
       return
     }
     try {
@@ -531,6 +543,7 @@ export function useSessionData(): {
     setDetail,
     selected,
     selectedProject,
+    draftModel,
     groups,
     load,
     claimCreatedSession,

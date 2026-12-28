@@ -168,6 +168,7 @@ pnpm build
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
   数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
+- Hola v0.66.5 修复新建会话草稿态无法切换模型：`useSessionData` 维护 `draftModel`，`chooseModel` 在 `selectedId === null` 时更新草稿并提示，`sessions.tsx` 回填模型/推理标签，首次发送经 `newSessionModelDraft` 把供应商、模型、推理等级与上下文/输出上限写入 `POST /sessions`；见 `docs/prd/v0.66.5_修复Hola新会话无法切换模型.md`。
 - Hola 前端自 v0.10.0 起**移除 Tailwind**：UI 统一为 **CSS Modules + 全局设计令牌**（`apps/hola/src/widgets/ui/*.module.css`，
   令牌在 `src/common/styles/{tokens,base,layout}.module.css`）。仍在用 shadcn 风格的组件 API，但类名由各组件自己的
   `*.module.css` 声明，禁止再写工具类。Manager 已按同一规则迁移（见下方样式规则）。
@@ -681,6 +682,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.2_修复Manager列表页一屏式表格布局.md`：列表页固定搜索/表头/分页、仅表格正文滚动的一屏式布局，并 bump `0.66.2`。
 - `docs/prd/v0.66.3_修复Manager移动端会话日志筛选与顶部Tab适配.md`：移动端筛选控件等宽等高、顶部 Tab 去滚动条与分栏均分，并 bump `0.66.3`。
 - `docs/prd/v0.66.4_修复Manager移动端结果区与工具栏分页规范化.md`：移动端筛选两列网格、紧凑标题区与规范分页，PC 工具栏单行等高对齐，并 bump `0.66.4`。
+- `docs/prd/v0.66.5_修复Hola新会话无法切换模型.md`：新建会话草稿态支持切换模型并在首次创建会话时持久化，并 bump `0.66.5`。
 
 ## 不要做
 

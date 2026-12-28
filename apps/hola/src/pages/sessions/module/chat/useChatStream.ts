@@ -23,7 +23,8 @@ import type {
   SessionDetail,
 } from '@widget/api/interface/sessions'
 import type { PermissionPresetId } from '@common/config/permissions'
-import type { AttachmentDraft } from '@pages/sessions/interface/types'
+import type { AttachmentDraft, ModelSelection } from '@pages/sessions/interface/types'
+import { newSessionModelDraft } from '@pages/sessions/lib/model-menu'
 import { finishStreaming } from '@pages/sessions/lib/chat-stream'
 import { isNearBottom, isProgrammaticScroll } from '@pages/sessions/lib/chat-scroll'
 import { normalizeEditText } from '@pages/sessions/lib/message-edit'
@@ -60,6 +61,8 @@ export function useChatStream(options: {
   running: boolean
   /** 新建会话时写入的默认权限预设。 */
   defaultPermission: PermissionPresetId
+  /** 新建会话草稿态已选择的模型参数；首次发送创建会话时写入。 */
+  draftModel: ModelSelection
   draft: ChatDraftHandle
 }): {
   messages: ChatMessage[]
@@ -101,8 +104,11 @@ export function useChatStream(options: {
     readiness,
     running,
     defaultPermission,
+    draftModel,
     draft: draftApi,
   } = options
+  const draftModelRef = useRef(draftModel)
+  draftModelRef.current = draftModel
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [live, setLive] = useState<ChatLiveSnapshot | null>(null)
   const [stopped, setStopped] = useState(false)
@@ -422,6 +428,7 @@ export function useChatStream(options: {
           projectId: draftTarget.projectId,
           workspaceDir: draftTarget.workspaceDir,
           permissionPreset: defaultPermission,
+          ...newSessionModelDraft(draftModelRef.current),
         })
         sessionId = result.session.id
         claimCreatedSession(result.session)
