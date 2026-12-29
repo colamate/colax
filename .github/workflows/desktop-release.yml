@@ -137,11 +137,41 @@ jobs:
       - name: Build unified desktop (cloud + local)
         run: pnpm --filter @colax/hola build:desktop
 
+      - name: Verify unified macOS code signature
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(apps/hola/src-tauri/target/release/bundle/macos/*.app)
+          if [ ${#apps[@]} -eq 0 ]; then
+            echo "No unified macOS app bundle found" >&2
+            exit 1
+          fi
+          for app in "${apps[@]}"; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+          done
+
       - name: Collect unified desktop package
         run: node apps/hola/scripts/collect-release-artifacts.mjs
 
       - name: Build online desktop (cloud only)
         run: pnpm --filter @colax/hola build:desktop:online
+
+      - name: Verify online macOS code signature
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=(apps/hola/src-tauri/target/release/bundle/macos/*.app)
+          if [ ${#apps[@]} -eq 0 ]; then
+            echo "No online macOS app bundle found" >&2
+            exit 1
+          fi
+          for app in "${apps[@]}"; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+          done
 
       - name: Collect online desktop package
         run: node apps/hola/scripts/collect-release-artifacts.mjs

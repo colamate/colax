@@ -106,6 +106,17 @@ describe('desktop GitHub release', () => {
     expect(workflow).toContain('--repo "$REPO"')
   })
 
+  it('ad-hoc signs macOS app bundles so downloaded DMGs are not reported as damaged', () => {
+    const config = JSON.parse(
+      readFileSync(resolve(repoRoot, 'apps/hola/src-tauri/tauri.macos.conf.json'), 'utf8'),
+    ) as { bundle?: { macOS?: { signingIdentity?: string } } }
+    expect(config.bundle?.macOS?.signingIdentity).toBe('-')
+
+    const workflow = readFileSync(workflowPath, 'utf8')
+    expect(workflow.match(/codesign --verify --deep --strict/g)?.length).toBeGreaterThanOrEqual(2)
+    expect(workflow).toContain("if: runner.os == 'macOS'")
+  })
+
   it('declares platform bundle targets and cross-platform pnpm runner', () => {
     const configs: Array<[string, string[]]> = [
       ['apps/hola/src-tauri/tauri.macos.conf.json', ['app', 'dmg']],
