@@ -31,7 +31,7 @@ export class EdgeMcpError extends Error {
 }
 
 const PROTOCOL_VERSION = '2025-06-18'
-const CLIENT_INFO = { name: 'hola-cloud', version: '0.68.1' }
+const CLIENT_INFO = { name: 'hola-cloud', version: '0.68.2' }
 const MAX_TOOL_PAGES = 5
 const MAX_OUTPUT_CHARS = 8_000
 

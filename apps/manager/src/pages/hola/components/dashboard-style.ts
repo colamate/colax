@@ -26,6 +26,11 @@ export const CARD_BODY_STYLE: CSSProperties = {
   padding: 'var(--sp-5)',
 }
 
+/** 窄屏指标卡收紧内边距，为双列指标腾出数值空间。 */
+export const COMPACT_CARD_BODY_STYLE: CSSProperties = {
+  padding: 'var(--sp-4)',
+}
+
 /** 数据面板由分区标题与表格直接拼接，自身不留内层边距。 */
 export const PANEL_BODY_STYLE: CSSProperties = {
   padding: 0,

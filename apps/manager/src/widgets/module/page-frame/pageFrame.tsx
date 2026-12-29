@@ -7,11 +7,14 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { Card, Typography } from 'antd'
+import { FilterOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Typography } from 'antd'
 import type { CSSProperties, ReactElement, ReactNode } from 'react'
+import { useState } from 'react'
 
 import { CARD_ROOT_STYLE, PANEL_BODY_STYLE } from '@pages/hola/components/dashboard-style'
 import { cx } from '@widget/lib/cx'
+import { useIsMobile } from '@widget/lib/use-media-query'
 import styles from '@widget/module/page-frame/pageFrame.module.css'
 
 const PANEL_BODY_FILL_STYLE: CSSProperties = {
@@ -34,17 +37,96 @@ export function columnTitle(title: string): ReactElement {
 
 /**
  * 页面操作栏：筛选条件居左，主次操作居右，避免按钮随窗口宽度乱序。
+ * 移动端当 `collapsible` 为 true 时，筛选器默认收起为「筛选（N）」按钮，释放表格结果区。
  *
  * @param props.filters 筛选控件
  * @param props.actions 操作按钮
+ * @param props.collapsible 移动端是否折叠筛选区（列表页开启）
+ * @param props.activeFilterCount 当前已启用的筛选数量
  * @returns 操作栏
  */
-export function PageToolbar(props: { filters?: ReactNode; actions?: ReactNode }): ReactElement {
+export function PageToolbar(props: {
+  filters?: ReactNode
+  actions?: ReactNode
+  collapsible?: boolean
+  activeFilterCount?: number
+}): ReactElement {
+  const mobile = useIsMobile()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const showToggle = props.collapsible === true && mobile
+  const filtersVisible = !showToggle || filtersOpen
+  const filterCount = props.activeFilterCount ?? 0
   return (
-    <div className={styles.toolbar}>
-      <div className={styles.filters}>{props.filters}</div>
+    <div className={cx(styles.toolbar, showToggle && styles.toolbarCollapsible)}>
+      {showToggle && (
+        <Button
+          className={styles.filterToggle}
+          icon={<FilterOutlined aria-hidden="true" />}
+          aria-expanded={filtersOpen}
+          aria-controls="manager-toolbar-filters"
+          data-testid="toolbar-filter-toggle"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          筛选{filterCount > 0 ? `（${filterCount}）` : ''}
+        </Button>
+      )}
+      {filtersVisible && (
+        <div id="manager-toolbar-filters" className={styles.filters}>
+          {props.filters}
+        </div>
+      )}
       <div className={styles.actions}>{props.actions}</div>
     </div>
+  )
+}
+
+/**
+ * 表格空态：在提示文案之外提供下一步操作入口（清空筛选、新建或刷新）。
+ *
+ * @param props.title 空态主文案
+ * @param props.hint 补充说明
+ * @param props.action 操作按钮
+ * @returns 空态节点
+ */
+export function TableEmpty(props: {
+  title: string
+  hint?: string
+  action?: ReactNode
+}): ReactElement {
+  return (
+    <div className={styles.empty} data-testid="table-empty">
+      <span className={styles.emptyTitle}>{props.title}</span>
+      {props.hint !== undefined && <span className={styles.emptyHint}>{props.hint}</span>}
+      {props.action !== undefined && <div className={styles.emptyAction}>{props.action}</div>}
+    </div>
+  )
+}
+
+/**
+ * 列表错误提示：保留关闭能力，并提供一键重试入口。
+ *
+ * @param props.message 错误文案
+ * @param props.onRetry 重试回调
+ * @param props.onClose 关闭回调
+ * @returns Alert 节点
+ */
+export function RetryAlert(props: {
+  message: string
+  onRetry: () => void
+  onClose: () => void
+}): ReactElement {
+  return (
+    <Alert
+      type="error"
+      showIcon
+      title={props.message}
+      closable={{ onClose: props.onClose }}
+      action={
+        <Button size="small" icon={<ReloadOutlined aria-hidden="true" />} onClick={props.onRetry}>
+          重试
+        </Button>
+      }
+    />
   )
 }
 
@@ -80,7 +162,7 @@ export function SectionCard(props: {
       <div className={styles.panelHead}>
         <div className={styles.titleGroup}>
           {props.icon !== undefined && <span className={styles.icon}>{props.icon}</span>}
-          <Typography.Title level={5} className={styles.sectionTitle}>
+          <Typography.Title level={2} className={styles.sectionTitle}>
             {props.title}
           </Typography.Title>
           {props.meta !== undefined && (

@@ -147,6 +147,7 @@ export function UserDetailDialog(props: {
                 <div data-testid="user-operator-select" style={{ flex: 1 }}>
                   <Select
                     value={operatorId}
+                    aria-label="所属运营商"
                     style={{ width: '100%' }}
                     onChange={(value) => setOperatorId(String(value))}
                     options={[

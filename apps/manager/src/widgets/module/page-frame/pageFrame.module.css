@@ -56,6 +56,36 @@
   height: var(--ctrl-h) !important;
 }
 
+.filterToggle {
+  flex-shrink: 0;
+  height: var(--ctrl-h) !important;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--c-fg);
+}
+
+.emptyHint {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.emptyAction {
+  margin-top: var(--sp-2);
+}
+
 .panel {
   min-width: 0;
   overflow: hidden;
@@ -101,8 +131,10 @@
 /* antd Typography.Title 自带 margin，需归零以保持与面板内边距对齐。 */
 .sectionTitle {
   margin: 0 !important;
-  line-height: var(--lh-snug);
-  color: var(--c-fg);
+  font-size: var(--fs-title) !important;
+  font-weight: 600 !important;
+  line-height: var(--lh-snug) !important;
+  color: var(--c-fg) !important;
   white-space: nowrap;
 }
 
@@ -115,6 +147,10 @@
 
 .panelBody {
   min-width: 0;
+}
+
+.panelBodyPadded {
+  padding: var(--sp-5);
 }
 
 .panelBodyFill {
@@ -166,6 +202,10 @@
   flex: 1;
   overflow-y: auto !important;
   overscroll-behavior: contain;
+}
+
+.panelBodyFill :global(.ant-table-cell) {
+  font-variant-numeric: tabular-nums;
 }
 
 .panelBodyFill :global(.ant-table-pagination.ant-pagination) {
@@ -264,6 +304,21 @@
     justify-content: flex-end;
     margin-left: 0;
   }
+
+  .toolbarCollapsible .filterToggle {
+    width: auto;
+  }
+
+  .toolbarCollapsible .actions {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .toolbarCollapsible .filters {
+    order: 3;
+    flex-basis: 100%;
+  }
 }
 
 @media (max-width: 767px) {
@@ -279,6 +334,10 @@
   .actions > :global(.ant-btn) {
     min-width: 0;
     flex: 1 1 0;
+  }
+
+  .toolbarCollapsible .actions > :global(.ant-btn) {
+    flex: 0 0 auto;
   }
 
   .panelBodyFill :global(.ant-table-pagination.ant-pagination) {
@@ -297,5 +356,14 @@
     width: var(--ctrl-h);
     min-width: var(--ctrl-h);
     height: var(--ctrl-h);
+  }
+}
+
+@media (max-width: 767px) {
+  .panelBodyFill :global(.ant-table-tbody .ant-btn) {
+    min-width: var(--ctrl-h);
+    height: var(--ctrl-h) !important;
+    padding-inline: var(--sp-1);
+    line-height: var(--lh-none);
   }
 }

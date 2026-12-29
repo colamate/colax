@@ -124,18 +124,18 @@
 
 .pageHead {
   display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
+  min-width: 0;
+  align-items: center;
+  gap: var(--sp-3);
   margin-bottom: var(--sp-4);
-  border-bottom: 1px solid var(--c-border);
-  padding-bottom: var(--sp-3);
 }
 
 .pageTitleRow {
   display: flex;
   min-width: 0;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--sp-2-5);
+  gap: var(--sp-1-5);
 }
 
 .pageTitleIcon {
@@ -143,13 +143,9 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: var(--icon-btn);
-  height: var(--icon-btn);
-  border-radius: var(--r-sm);
-  background: var(--c-accent-soft);
-  font-size: var(--fs-base);
+  font-size: var(--fs-lg);
   line-height: var(--lh-none);
-  color: var(--c-accent);
+  color: var(--c-fg-2);
 }
 
 .pageTitle {
@@ -165,8 +161,11 @@
 }
 
 .pageSubtitle {
+  min-width: 0;
   margin: 0;
   overflow: hidden;
+  border-left: 1px solid var(--c-border);
+  padding-left: var(--sp-3);
   font-size: var(--fs-sm);
   line-height: var(--lh-snug);
   color: var(--c-fg-2);
@@ -339,11 +338,17 @@
   flex-shrink: 0;
 }
 
+/* 个人中心采用 960px 阅读宽度，页面头与卡片保持同一居中轴线。 */
+.pageView:has([data-profile-page]) .pageHead {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+}
+
 @media (max-width: 767px) {
   .pageHead {
-    gap: 0;
+    gap: var(--sp-2);
     margin-bottom: var(--sp-3);
-    padding-bottom: var(--sp-2);
   }
 
   .pageTitle {
@@ -358,4 +363,27 @@
   .mobileBody [data-table-page] {
     gap: var(--sp-3) !important;
   }
+
+  .pageView:has([data-profile-page]) .pageHead {
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+
+.skipLink {
+  position: fixed;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: var(--z-tip);
+  transform: translateY(-200%);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-base);
+  color: var(--c-accent);
+}
+
+.skipLink:focus-visible {
+  transform: translateY(0);
 }

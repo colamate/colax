@@ -67,6 +67,12 @@ svg {
   background: transparent;
 }
 
+/* 表格只保留横向分隔线：关闭 Antd 表头单元格之间的竖向伪元素分隔线。 */
+.ant-table-wrapper .ant-table-thead > tr > th::before,
+.ant-table-wrapper .ant-table-thead > tr > td::before {
+  display: none !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

@@ -20,6 +20,7 @@ import { Brand } from '@widget/module/brand/brand'
 import {
   HOLA_GROUP_ICONS,
   HOLA_LEAF_ICONS,
+  PERMISSIONS_ICONS,
   PRIMARY_NAV_ICONS,
 } from '@widget/module/nav-icons/navIcons'
 
@@ -27,6 +28,7 @@ import { ManagerSidebar } from '@widget/module/sidebar/managerSidebar'
 import { SettingsPanel } from '@widget/module/settingsPanel/settingsPanel'
 import { overlayDrawerConfig, overlayModalConfig } from '@widget/module/overlay/overlayConfig'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile } from '@widget/lib/use-media-query'
 import styles from '@/App.module.css'
 import { SESSION_KEY } from '@common/config/session'
 import {
@@ -41,6 +43,7 @@ import {
   canonicalRedirect,
   holaPageHref,
   matchManagerRoute,
+  PERMISSIONS_TABS,
   parsePermissionsTab,
   permissionsHref,
   ROUTE_PATHS,
@@ -79,17 +82,6 @@ function readSession(): StoredSession | null {
   } catch {
     return null
   }
-}
-
-function useIsMobile(): boolean {
-  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 767px)')
-    const listener = (event: MediaQueryListEvent): void => setMobile(event.matches)
-    query.addEventListener('change', listener)
-    return () => query.removeEventListener('change', listener)
-  }, [])
-  return mobile
 }
 
 /** 监听系统 reduced-motion 偏好，用于关闭 Antd 动效与自定义位移。 */
@@ -145,6 +137,7 @@ function ManagerApp(props: {
   }
   const primary = route.primary
   const holaPage = route.holaPage
+  const meta = primaryPageMeta(primary, holaPage)
   const permissionsTab = parsePermissionsTab(new URLSearchParams(location.search).get('tab'))
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -160,6 +153,10 @@ function ManagerApp(props: {
   const [error, setError] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
+
+  useEffect(() => {
+    document.title = session === null ? '管理员登录 · Alpha Admin' : `${meta.title} · Alpha Admin`
+  }, [meta.title, session])
 
   useEffect(() => {
     const redirect = canonicalRedirect(location.pathname, location.search)
@@ -250,7 +247,6 @@ function ManagerApp(props: {
     return <Login busy={loading} error={error} onSubmit={handleLogin} />
   }
 
-  const meta = primaryPageMeta(primary, holaPage)
   const pageIcon = primary === 'hola' ? HOLA_LEAF_ICONS[holaPage] : PRIMARY_NAV_ICONS[primary]
   const accountName = me?.manager.displayName ?? '—'
   const accountEmail = me?.manager.email ?? ''
@@ -275,6 +271,7 @@ function ManagerApp(props: {
         setSettingsOpen(false)
         setConfirmLogout(true)
       }}
+      mobile={isMobile}
     />
   )
 
@@ -331,13 +328,7 @@ function ManagerApp(props: {
         />
       )}
       {primary === 'home' && <Profile me={me} loading={loading} />}
-      {primary === 'permissions' && (
-        <Permissions
-          token={token}
-          tab={permissionsTab}
-          onTabChange={(tab: PermissionsTab) => navigate(permissionsHref(tab))}
-        />
-      )}
+      {primary === 'permissions' && <Permissions token={token} tab={permissionsTab} />}
       {primary === 'hola' && holaPage === 'session-dashboard' && <SessionDashboard token={token} />}
       {primary === 'hola' && holaPage === 'session-logs' && <SessionLogs token={token} />}
       {primary === 'hola' && holaPage === 'operator-dashboard' && (
@@ -373,100 +364,131 @@ function ManagerApp(props: {
     </Modal>
   )
 
+  const skipLink = (
+    <a className={styles.skipLink} href="#manager-main-content">
+      跳到主要内容
+    </a>
+  )
+
   if (isMobile) {
     return (
-      <Layout className={styles.mobileShell}>
-        <Header className={styles.mobileTop}>
-          <Brand compact />
-          <div className={styles.mobilePrimary}>{primaryMenu}</div>
-          <Button
-            type="text"
-            icon={<UserOutlined aria-hidden="true" />}
-            aria-label="账户与设置"
-            data-testid="account-menu"
-            onClick={() => setSettingsOpen(true)}
-          />
-        </Header>
-
-        {primary === 'hola' && (
-          <div className={styles.mobileSubNav}>
-            <Menu
-              mode="horizontal"
-              selectedKeys={[holaPage]}
-              items={mobileHolaItems}
-              onClick={({ key }) => {
-                const page = HOLA_MENU.flatMap((group) => group.children).find(
-                  (leaf) => leaf.key === key,
-                )
-                if (page !== undefined) navigate(holaPageHref(page.key))
-              }}
-              style={{
-                borderBottom: 0,
-                lineHeight: 'var(--topbar-h)',
-                fontSize: 'calc(var(--ant-font-size) + 2px)',
-              }}
+      <>
+        {skipLink}
+        <Layout className={styles.mobileShell}>
+          <Header className={styles.mobileTop}>
+            <Brand compact />
+            <div className={styles.mobilePrimary}>{primaryMenu}</div>
+            <Button
+              type="text"
+              icon={<UserOutlined aria-hidden="true" />}
+              aria-label="账户与设置"
+              data-testid="account-menu"
+              onClick={() => setSettingsOpen(true)}
             />
-          </div>
-        )}
-        <Content className={styles.mobileBody}>
-          <div className={styles.content}>
-            <div key={viewKey} className={styles.pageView} data-testid="page-view">
-              <div className={styles.pageHead}>
-                <div className={styles.pageTitleRow}>
-                  <span className={styles.pageTitleIcon} aria-hidden="true">
-                    {pageIcon}
-                  </span>
-                  <h1 className={styles.pageTitle}>{meta.title}</h1>
-                </div>
-                <p className={styles.pageSubtitle}>{meta.subtitle}</p>
-              </div>
-              {content}
+          </Header>
+
+          {primary === 'hola' && (
+            <div className={styles.mobileSubNav}>
+              <Menu
+                mode="horizontal"
+                selectedKeys={[holaPage]}
+                items={mobileHolaItems}
+                onClick={({ key }) => {
+                  const page = HOLA_MENU.flatMap((group) => group.children).find(
+                    (leaf) => leaf.key === key,
+                  )
+                  if (page !== undefined) navigate(holaPageHref(page.key))
+                }}
+                style={{
+                  borderBottom: 0,
+                  lineHeight: 'var(--topbar-h)',
+                  fontSize: 'calc(var(--ant-font-size) + 2px)',
+                }}
+              />
             </div>
-          </div>
-        </Content>
-        {settingsPanel}
-        {logoutModal}
-      </Layout>
+          )}
+          {primary === 'permissions' && (
+            <div className={styles.mobileSubNav}>
+              <Menu
+                mode="horizontal"
+                selectedKeys={[permissionsTab]}
+                items={PERMISSIONS_TABS.map((tab) => ({
+                  key: tab.value,
+                  icon: PERMISSIONS_ICONS[tab.value],
+                  label: tab.label,
+                }))}
+                onClick={({ key }) => navigate(permissionsHref(key as PermissionsTab))}
+                style={{
+                  borderBottom: 0,
+                  lineHeight: 'var(--topbar-h)',
+                  fontSize: 'calc(var(--ant-font-size) + 2px)',
+                }}
+              />
+            </div>
+          )}
+          <Content className={styles.mobileBody} id="manager-main-content" tabIndex={-1}>
+            <div className={styles.content}>
+              <div key={viewKey} className={styles.pageView} data-testid="page-view">
+                <div className={styles.pageHead}>
+                  <div className={styles.pageTitleRow}>
+                    <span className={styles.pageTitleIcon} aria-hidden="true">
+                      {pageIcon}
+                    </span>
+                    <h1 className={styles.pageTitle}>{meta.title}</h1>
+                  </div>
+                  <p className={styles.pageSubtitle}>{meta.subtitle}</p>
+                </div>
+                {content}
+              </div>
+            </div>
+          </Content>
+          {settingsPanel}
+          {logoutModal}
+        </Layout>
+      </>
     )
   }
 
   return (
-    <Layout className={styles.shell}>
-      <ManagerSidebar
-        primary={primary}
-        holaPage={holaPage}
-        permissionsTab={permissionsTab}
-        collapsed={sidebarCollapsed}
-        onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
-        accountName={accountName}
-        accountEmail={accountEmail}
-        avatarUrl={me?.manager.avatarUrl ?? null}
-        onOpenAccount={() => setSettingsOpen(true)}
-      />
-      <Layout className={styles.right}>
-        <Header className={styles.topbar}>
-          {primaryMenu}
-          <div className={styles.topbarRight}>{statusBadge}</div>
-        </Header>
-        <Content className={styles.main}>
-          <div className={styles.content}>
-            <div key={viewKey} className={styles.pageView} data-testid="page-view">
-              <div className={styles.pageHead}>
-                <div className={styles.pageTitleRow}>
-                  <span className={styles.pageTitleIcon} aria-hidden="true">
-                    {pageIcon}
-                  </span>
-                  <h1 className={styles.pageTitle}>{meta.title}</h1>
+    <>
+      {skipLink}
+      <Layout className={styles.shell}>
+        <ManagerSidebar
+          primary={primary}
+          holaPage={holaPage}
+          permissionsTab={permissionsTab}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
+          accountName={accountName}
+          accountEmail={accountEmail}
+          avatarUrl={me?.manager.avatarUrl ?? null}
+          onOpenAccount={() => setSettingsOpen(true)}
+        />
+        <Layout className={styles.right}>
+          <Header className={styles.topbar}>
+            {primaryMenu}
+            <div className={styles.topbarRight}>{statusBadge}</div>
+          </Header>
+          <Content className={styles.main} id="manager-main-content" tabIndex={-1}>
+            <div className={styles.content}>
+              <div key={viewKey} className={styles.pageView} data-testid="page-view">
+                <div className={styles.pageHead}>
+                  <div className={styles.pageTitleRow}>
+                    <span className={styles.pageTitleIcon} aria-hidden="true">
+                      {pageIcon}
+                    </span>
+                    <h1 className={styles.pageTitle}>{meta.title}</h1>
+                  </div>
+                  <p className={styles.pageSubtitle}>{meta.subtitle}</p>
                 </div>
-                <p className={styles.pageSubtitle}>{meta.subtitle}</p>
+                {content}
               </div>
-              {content}
             </div>
-          </div>
-        </Content>
+          </Content>
+        </Layout>
+        {settingsPanel}
+        {logoutModal}
       </Layout>
-      {settingsPanel}
-      {logoutModal}
-    </Layout>
+    </>
   )
 }

@@ -9,10 +9,11 @@
 
 import { CloseOutlined, SaveOutlined } from '@ant-design/icons'
 import { Alert, Button, Flex, Form, Input, Modal, Select } from 'antd'
-import type { ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import type { PermissionItem, RoleItem } from '@widget/api/interface/roles'
 import type { RoleFormValues } from '@pages/permissions/interface/types'
+import { validateRoleFields } from '@pages/permissions/lib/role-form'
 import { RolePermissionPicker } from '@pages/permissions/components/RolePermissionPicker'
 
 /**
@@ -43,21 +44,57 @@ export function RoleFormDialog(props: {
   onClose: () => void
 }): ReactElement {
   const { form, onFormChange } = props
+  const [formInstance] = Form.useForm()
+  const [attempted, setAttempted] = useState(false)
+  const fieldErrors = validateRoleFields(form)
   const readOnly = props.editing?.builtIn === true
+
+  useEffect(() => {
+    if (!props.open) setAttempted(false)
+  }, [props.open])
 
   return (
     <Modal
       open={props.open}
       title={props.creating ? '新建角色' : `编辑角色 · ${props.editing?.code ?? ''}`}
       onCancel={props.onClose}
-      footer={null}
       cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
       destroyOnHidden
       width={672}
+      footer={
+        <Flex justify="flex-end" gap={8}>
+          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
+            取消
+          </Button>
+          <Button
+            type="primary"
+            icon={<SaveOutlined aria-hidden="true" />}
+            loading={props.busy}
+            disabled={readOnly}
+            onClick={() => formInstance.submit()}
+          >
+            保存
+          </Button>
+        </Flex>
+      }
     >
-      <Form layout="vertical" onFinish={props.onSubmit}>
+      <Form
+        form={formInstance}
+        layout="vertical"
+        onFinish={() => {
+          setAttempted(true)
+          if (fieldErrors.code !== undefined || fieldErrors.name !== undefined) return
+          props.onSubmit()
+        }}
+      >
         <Flex gap={16} wrap>
-          <Form.Item label="标识" style={{ flex: 1, minWidth: 220 }}>
+          <Form.Item
+            label="标识"
+            htmlFor="role-code"
+            validateStatus={attempted && fieldErrors.code !== undefined ? 'error' : undefined}
+            help={attempted ? fieldErrors.code : undefined}
+            style={{ flex: 1, minWidth: 220 }}
+          >
             <Input
               id="role-code"
               value={form.code}
@@ -67,7 +104,13 @@ export function RoleFormDialog(props: {
               autoComplete="off"
             />
           </Form.Item>
-          <Form.Item label="名称" style={{ flex: 1, minWidth: 220 }}>
+          <Form.Item
+            label="名称"
+            htmlFor="role-name"
+            validateStatus={attempted && fieldErrors.name !== undefined ? 'error' : undefined}
+            help={attempted ? fieldErrors.name : undefined}
+            style={{ flex: 1, minWidth: 220 }}
+          >
             <Input
               id="role-name"
               value={form.name}
@@ -77,7 +120,7 @@ export function RoleFormDialog(props: {
             />
           </Form.Item>
         </Flex>
-        <Form.Item label="说明">
+        <Form.Item label="说明" htmlFor="role-description">
           <Input
             id="role-description"
             value={form.description}
@@ -86,8 +129,10 @@ export function RoleFormDialog(props: {
             autoComplete="off"
           />
         </Form.Item>
-        <Form.Item label="范围">
+        <Form.Item label="范围" htmlFor="role-scope">
           <Select<RoleItem['scope']>
+            id="role-scope"
+            aria-label="角色范围"
             value={form.scope}
             disabled={readOnly}
             onChange={(scope) => onFormChange({ ...form, scope })}
@@ -98,7 +143,7 @@ export function RoleFormDialog(props: {
             ]}
           />
         </Form.Item>
-        <Form.Item label="权限">
+        <Form.Item label="权限" htmlFor="role-permissions">
           <RolePermissionPicker
             permissions={props.permissions}
             selected={form.permissionCodes}
@@ -111,20 +156,6 @@ export function RoleFormDialog(props: {
             <Alert type="error" showIcon title={props.error} />
           </Form.Item>
         )}
-        <Flex justify="flex-end" gap={8}>
-          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
-            取消
-          </Button>
-          <Button
-            type="primary"
-            icon={<SaveOutlined aria-hidden="true" />}
-            htmlType="submit"
-            loading={props.busy}
-            disabled={readOnly}
-          >
-            保存
-          </Button>
-        </Flex>
       </Form>
     </Modal>
   )

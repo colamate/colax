@@ -88,9 +88,12 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
   await expect(page).toHaveURL(/\/hola\/operators\?status=all$/)
   await page.getByTestId('operator-create').click()
   const dialog = page.getByTestId('operator-dialog')
+  await page.getByTestId('operator-save').click()
+  await expect(dialog).toContainText('运营商编码需为')
+  await expect(dialog).toContainText('请输入运营商名称')
   await dialog.locator('#operator-code').fill(code)
   await dialog.locator('#operator-name').fill(name)
-  await dialog.getByTestId('operator-save').click()
+  await page.getByTestId('operator-save').click()
   await expect(dialog).toHaveCount(0)
   const row = page.getByTestId('operator-row').filter({ hasText: name })
   await expect(row).toBeVisible()
@@ -114,8 +117,10 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
 
   await page.getByTestId('primary-nav-permissions').click()
   await expect(page).toHaveURL(/\/permissions\?tab=roles$/)
-  await page.getByRole('tab', { name: '审计日志' }).click()
+  await expect(page.locator('.ant-tabs'), '权限管理不再展示重复页签').toHaveCount(0)
+  await page.getByTestId('sidebar-nav-permissions-audit').click()
   await expect(page).toHaveURL(/\/permissions\?tab=audit$/)
+  await expect(page.locator('.ant-tabs'), '切换侧栏分区仍不出现页签').toHaveCount(0)
   await expect(
     page.getByTestId('sidebar-nav-permissions-audit').locator('xpath=ancestor::li[1]'),
   ).toHaveClass(/ant-menu-item-selected/)
@@ -341,8 +346,31 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   await expect(page.getByTestId('theme-json')).toContainText('"colorPrimary": "#0c45ff"')
   await expect(page.getByTestId('theme-json')).toContainText('"wireframe": false')
 
+  await expect(page.getByTestId('theme-preview')).toBeVisible()
+  const themeLayout = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll('[class*="fieldRow"]'))
+    const rightEdges = rows.map((row) =>
+      Math.round(row.lastElementChild!.getBoundingClientRect().right),
+    )
+    const body = document.querySelector('.ant-drawer-body') as HTMLElement
+    return {
+      rowCount: rows.length,
+      uniqueRightEdges: new Set(rightEdges).size,
+      overflow: body.scrollWidth - body.clientWidth,
+    }
+  })
+  expect(themeLayout.rowCount, '主题编辑器使用紧凑字段行').toBeGreaterThanOrEqual(7)
+  expect(themeLayout.uniqueRightEdges, '主题设置控件右边缘对齐').toBe(1)
+  expect(themeLayout.overflow, '主题设置无横向溢出').toBeLessThanOrEqual(1)
   await page.getByTestId('theme-font-size').fill('15')
   await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 15')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--fs-base').trim(),
+      ),
+    )
+    .toBe('15px')
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -373,6 +401,7 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   expect(persisted).toContain('"wireframe":true')
 
   await page.getByTestId('theme-reset').click()
+  await page.getByRole('button', { name: '恢复', exact: true }).click()
   await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 13')
   await expect(page.getByTestId('theme-json')).toContainText('"wireframe": false')
   await expect
@@ -484,7 +513,7 @@ test('弹框与抽屉统一圆角描边、模糊遮罩和操作区布局', async
   expect(drawerStyle.borderWidth, '抽屉面板描边').toBe('1px')
   expect(drawerStyle.shadow, '抽屉面板浮层阴影').not.toBe('none')
   expect(drawerStyle.headerBorder, '抽屉头部与正文分隔').toBe('1px')
-  expect(drawerStyle.bodyPadding, '抽屉正文留白').toBe('16px 20px')
+  expect(drawerStyle.bodyPadding, '抽屉正文留白').toBe('20px 24px')
   expect(drawerStyle.closeRadius, '抽屉关闭按钮圆形热区').toBe('999px')
   expect(drawerStyle.maskFilter, '抽屉遮罩使用模糊材质').toContain('blur(12px)')
 
@@ -521,7 +550,7 @@ test('弹框与抽屉统一圆角描边、模糊遮罩和操作区布局', async
   expect(modalStyle.padding, '弹框容器无默认内边距').toBe('0px')
   expect(modalStyle.titleSize, '弹框标题字号').toBe('16px')
   expect(modalStyle.titleWeight, '弹框标题字重').toBe('600')
-  expect(modalStyle.bodyPadding, '弹框正文留白').toBe('13px 20px 16px')
+  expect(modalStyle.bodyPadding, '弹框正文留白').toBe('16px 24px 20px')
   expect(modalStyle.footerDisplay, '弹框底部操作区弹性布局').toBe('flex')
   expect(modalStyle.footerJustify, '弹框操作区右对齐').toMatch(/^(flex-end|flow-end|end)$/)
   expect(modalStyle.footerBorder, '弹框底部操作区分隔线').toBe('1px')
@@ -642,6 +671,15 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByTestId('primary-nav-home')).toBeVisible()
   await page.goto('/hola/sessions/logs?searchField=all')
+  const filterToggle = page.getByTestId('toolbar-filter-toggle')
+  await expect(filterToggle).toBeVisible()
+  await expect(filterToggle).toContainText('筛选')
+  await expect(page.locator('#session-log-search')).toBeHidden()
+  const collapsedBodyHeight = await page
+    .locator('.ant-table-body')
+    .evaluate((el) => Math.round(el.getBoundingClientRect().height))
+  expect(collapsedBodyHeight, '折叠筛选后移动端结果区更大').toBeGreaterThanOrEqual(430)
+  await filterToggle.click()
   await expect(page.locator('#session-log-search')).toBeVisible()
   await expect(page.locator('.ant-table-body')).toBeVisible()
 
@@ -652,6 +690,7 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
     const actions = document.querySelector(
       '[data-table-page] > [class*="toolbar"] > [class*="actions"]',
     ) as HTMLElement
+    const toggle = document.querySelector('[data-testid="toolbar-filter-toggle"]') as HTMLElement
     const primary = document.querySelector('[class*="mobilePrimary"]') as HTMLElement
     const subNav = document.querySelector('[class*="mobileSubNav"]') as HTMLElement
     const rect = (el: Element): { width: number; height: number; top: number; bottom: number } => {
@@ -675,6 +714,7 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
       filtersWidth: filtersRect.width,
       controls: Array.from(filters.children).map((el) => rect(el)),
       action: rect(actions.firstElementChild!),
+      toggle: rect(toggle),
       pageHead: rect(pageHead),
       subtitleDisplay: subtitle === null ? 'none' : getComputedStyle(subtitle).display,
       tableBodyHeight: rect(document.querySelector('.ant-table-body') as HTMLElement).height,
@@ -713,8 +753,11 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
   expect(new Set(mobile.controls.map((control) => control.height)), '筛选控件统一高度').toEqual(
     new Set([36]),
   )
-  expect(mobile.action.width, '操作按钮与筛选栏等宽铺满').toBe(mobile.filtersWidth)
+  expect(mobile.toggle.height, '筛选切换按钮与操作按钮等高').toBe(36)
   expect(mobile.action.height).toBe(36)
+  expect(mobile.toggle.width + mobile.action.width, '切换与操作按钮同行紧凑排布').toBeLessThan(
+    mobile.filtersWidth,
+  )
 
   expect(mobile.pageHead.height, '移动端标题区更紧凑').toBeLessThanOrEqual(46)
   expect(mobile.subtitleDisplay, '移动端隐藏副标题释放表格空间').toBe('none')
@@ -733,6 +776,14 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
   expect(mobile.subNav.overflowY).toBe('hidden')
   expect(mobile.subNav.scrollWidth).toBeLessThanOrEqual(mobile.subNav.clientWidth)
   expect(new Set(mobile.subNav.tabs.map((tab) => tab.width)).size, '顶部 Tab 均分宽度').toBe(1)
+
+  await page.goto('/permissions?tab=roles')
+  await expect(page.locator('.ant-tabs')).toHaveCount(0)
+  const permissionSubNav = page.locator('[class*="mobileSubNav"]')
+  await expect(permissionSubNav).toBeVisible()
+  await permissionSubNav.getByRole('menuitem', { name: /管理员账号/ }).click()
+  await expect(page).toHaveURL(/\/permissions\?tab=managers$/)
+  await expect(permissionSubNav.locator('.ant-menu-item-selected')).toContainText('管理员账号')
 })
 
 test('PC 端会话日志搜索与刷新单行对齐且不换行', async ({ page }) => {
@@ -787,4 +838,292 @@ test('PC 端会话日志搜索与刷新单行对齐且不换行', async ({ page 
   expect(new Set(desktop.paginationButtons.map((button) => button.width))).toEqual(new Set([32]))
   expect(new Set(desktop.paginationButtons.map((button) => button.height))).toEqual(new Set([32]))
   expect(new Set(desktop.paginationButtons.map((button) => button.top)).size).toBe(1)
+})
+
+test('可访问性与移动端固定操作列：标题层级、控件命名、跳过导航与行操作可达', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+  const homeLayout = await page.evaluate(() => {
+    const head = document.querySelector('[class*="pageHead"]') as HTMLElement
+    const page = document.querySelector('[data-profile-page]') as HTMLElement
+    const card = document.querySelector('[data-profile-page] .ant-card') as HTMLElement
+    const title = card.querySelector('h2') as HTMLElement
+    const body = card.querySelector('[class*="panelBody"]') as HTMLElement
+    const desc = card.querySelector('.ant-descriptions') as HTMLElement
+    const headRect = head.getBoundingClientRect()
+    const pageRect = page.getBoundingClientRect()
+    const cardRect = card.getBoundingClientRect()
+    const descRect = desc.getBoundingClientRect()
+    return {
+      headLeft: Math.round(headRect.left),
+      pageLeft: Math.round(pageRect.left),
+      pageWidth: Math.round(pageRect.width),
+      sectionTitleSize: parseFloat(getComputedStyle(title).fontSize),
+      bodyPaddingLeft: parseFloat(getComputedStyle(body).paddingLeft),
+      descOffset: Math.round(descRect.left - cardRect.left),
+      overflowX: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }
+  })
+  expect(homeLayout.overflowX, '首页无横向溢出').toBeLessThanOrEqual(homeLayout.innerWidth)
+  expect(homeLayout.pageWidth, '首页阅读宽度收敛到 960px').toBeLessThanOrEqual(960)
+  expect(homeLayout.headLeft, '页面头与首页卡片同轴对齐').toBe(homeLayout.pageLeft)
+  expect(homeLayout.sectionTitleSize, '分区标题保持 16px 紧凑字号').toBe(16)
+  expect(homeLayout.bodyPaddingLeft, '卡片内容保留 20px 内边距').toBe(20)
+  expect(homeLayout.descOffset, '描述内容相对卡片有内边距，不贴边').toBeGreaterThanOrEqual(20)
+
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('#session-log-search')).toBeVisible()
+
+  const desktopA11y = await page.evaluate(() => {
+    const isVisible = (el: Element): boolean => {
+      const rect = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        style.visibility !== 'hidden' &&
+        style.display !== 'none'
+      )
+    }
+    const main = document.querySelector('main')!
+    const controls = Array.from(main.querySelectorAll('input, select, textarea, [role="combobox"]'))
+      .filter(isVisible)
+      .filter((el) => !(el as HTMLInputElement).type || (el as HTMLInputElement).type !== 'hidden')
+    const unnamed = controls.filter((el) => {
+      const aria = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')
+      const id = el.id
+      const label = id !== '' ? document.querySelector(`label[for="${id}"]`) : null
+      return aria === null && label === null
+    })
+    const skip = document.querySelector('a[href="#manager-main-content"]') as HTMLElement | null
+    skip?.focus()
+    return {
+      title: document.title,
+      h1: main.querySelectorAll('h1').length,
+      h5: main.querySelectorAll('h5').length,
+      h2: main.querySelectorAll('h2').length,
+      unnamedControls: unnamed.map((el) => `${el.tagName}.${el.className}`),
+      skipVisible: skip !== null && getComputedStyle(skip).transform === 'matrix(1, 0, 0, 1, 0, 0)',
+      hasMainTarget: document.getElementById('manager-main-content') !== null,
+    }
+  })
+  expect(desktopA11y.title, '路由同步 document.title').toContain('会话日志')
+  expect(desktopA11y.h1, '页面仅一个 h1').toBe(1)
+  expect(desktopA11y.h5, '页面不再使用跳级 h5 分区标题').toBe(0)
+  expect(desktopA11y.h2, '分区标题使用 h2').toBeGreaterThan(0)
+  expect(desktopA11y.unnamedControls, '所有可见搜索/筛选控件均有可访问名称').toEqual([])
+  expect(desktopA11y.hasMainTarget, '主内容可被 skip link 定位').toBe(true)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  const filterToggle = page.getByTestId('toolbar-filter-toggle')
+  await expect(filterToggle).toBeVisible()
+  await filterToggle.click()
+  await expect(page.locator('#session-log-search')).toBeVisible()
+  const row = page.locator('.ant-table-tbody .ant-table-row').first()
+  await expect(row).toBeVisible()
+  const mobileActions = await page.evaluate(() => {
+    const rowEl = document.querySelector('.ant-table-tbody .ant-table-row')!
+    const buttons = Array.from(rowEl.querySelectorAll('button')).filter((btn) => {
+      const rect = btn.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0
+    })
+    return {
+      actionButtons: buttons.map((btn) => {
+        const rect = btn.getBoundingClientRect()
+        return {
+          label: btn.getAttribute('aria-label') ?? btn.textContent?.trim() ?? '',
+          top: Math.round(rect.top),
+          right: Math.round(rect.right),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      }),
+      viewportWidth: window.innerWidth,
+      scrollLeft: document.querySelector('.ant-table-body')?.scrollLeft ?? -1,
+    }
+  })
+  expect(mobileActions.scrollLeft, '移动端初始未横向滚动时操作列已可见').toBe(0)
+  expect(mobileActions.actionButtons.length, '行操作按钮存在').toBeGreaterThanOrEqual(2)
+  for (const button of mobileActions.actionButtons) {
+    expect(button.right, `${button.label} 应在视口内`).toBeLessThanOrEqual(
+      mobileActions.viewportWidth,
+    )
+    expect(button.height, `${button.label} 触控高度 >= 36px`).toBeGreaterThanOrEqual(36)
+    expect(button.width, `${button.label} 触控宽度 >= 36px`).toBeGreaterThanOrEqual(36)
+  }
+
+  const tagFontSize = await page.evaluate(() => {
+    const tag = document.querySelector('.ant-tag')
+    return tag === null ? 12 : parseFloat(getComputedStyle(tag).fontSize)
+  })
+  expect(tagFontSize, 'Tag 字号不低于 12px').toBeGreaterThanOrEqual(12)
+
+  const headerDivider = await page.evaluate(() => {
+    const th = document.querySelector('.ant-table-thead th')
+    return th === null ? null : getComputedStyle(th, '::before').display
+  })
+  expect(headerDivider, '表格表头不显示竖向分隔线').toBe('none')
+
+  // 平板：看板表格适配内容宽度，不产生横向页面溢出。
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto('/hola/sessions/dashboard?granularity=day')
+  await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible()
+  const tabletLayout = await page.evaluate(() => {
+    const table = document.querySelector('.ant-table') as HTMLElement
+    const wrapper = document.querySelector('.ant-table-wrapper') as HTMLElement
+    const grid = document.querySelector(
+      '[data-testid="page-view"] [class*="metricGrid"]',
+    ) as HTMLElement
+    const tableRect = table.getBoundingClientRect()
+    const wrapperRect = wrapper.getBoundingClientRect()
+    return {
+      docWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      tableRight: Math.round(tableRect.right),
+      wrapperRight: Math.round(wrapperRect.right),
+      gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+    }
+  })
+  expect(tabletLayout.docWidth, '平板看板无横向溢出').toBeLessThanOrEqual(tabletLayout.innerWidth)
+  expect(tabletLayout.tableRight, '平板看板表格不超出卡片').toBeLessThanOrEqual(
+    tabletLayout.wrapperRight,
+  )
+  expect(tabletLayout.gridColumns, '平板指标卡保持双列').toBe(2)
+
+  // 手机：设置抽屉为贴合底部的面板；看板指标保持双列且隐藏被截断的提示语。
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  await page.getByTestId('account-menu').click()
+  await expect(page.getByTestId('settings-view')).toBeVisible()
+  await page.waitForTimeout(400)
+  const mobileSheet = await page.evaluate(() => {
+    const section = document.querySelector('.ant-drawer-section') as HTMLElement
+    const rect = section.getBoundingClientRect()
+    return {
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+      width: Math.round(rect.width),
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }
+  })
+  expect(mobileSheet.top, '移动端设置面板不超出视口顶部').toBeGreaterThanOrEqual(0)
+  expect(mobileSheet.bottom, '移动端设置面板贴合视口底部').toBeLessThanOrEqual(
+    mobileSheet.innerHeight,
+  )
+  expect(mobileSheet.bottom, '移动端设置面板贴近底部安全间距').toBeGreaterThanOrEqual(
+    mobileSheet.innerHeight - 24,
+  )
+  expect(mobileSheet.width, '移动端设置面板接近满宽').toBeGreaterThanOrEqual(
+    mobileSheet.innerWidth - 24,
+  )
+  await page.keyboard.press('Escape')
+  await page.goto('/hola/sessions/dashboard?granularity=day')
+  await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible()
+  const mobileDashboard = await page.evaluate(() => {
+    const grid = document.querySelector(
+      '[data-testid="page-view"] [class*="metricGrid"]',
+    ) as HTMLElement
+    const hint = document.querySelector('[class*="metricHint"]') as HTMLElement
+    const cards = Array.from(document.querySelectorAll('[class*="metricCard"]')).map((el) => {
+      const rect = el.getBoundingClientRect()
+      return { top: Math.round(rect.top), height: Math.round(rect.height) }
+    })
+    return {
+      columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      hintDisplay: getComputedStyle(hint).display,
+      sameRow: cards.length === 2 && cards[0]?.top === cards[1]?.top,
+      docWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }
+  })
+  expect(mobileDashboard.columns, '手机看板指标卡保持双列').toBe(2)
+  expect(mobileDashboard.sameRow, '手机两张指标卡同排对齐').toBe(true)
+  expect(mobileDashboard.hintDisplay, '手机隐藏易被截断的指标提示语').toBe('none')
+  expect(mobileDashboard.docWidth, '手机看板无横向溢出').toBeLessThanOrEqual(
+    mobileDashboard.innerWidth,
+  )
+
+  // 新建角色弹窗：复选框与首行文字对齐，即使文案换行也不被拉到中间。
+  await page.goto('/permissions?tab=roles')
+  await page.getByRole('button', { name: /新建角色/ }).click()
+  const roleDialog = page.getByRole('dialog')
+  await expect(roleDialog).toContainText('新建角色')
+  const checkboxAlign = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('.ant-checkbox-wrapper')).map((wrapper) => {
+      const box = wrapper.querySelector('.ant-checkbox')!.getBoundingClientRect()
+      const text = wrapper.querySelector('span:last-child')!.getBoundingClientRect()
+      return { delta: Math.round(box.top - text.top), height: Math.round(text.height) }
+    }),
+  )
+  expect(checkboxAlign.length, '共渲染 16 个权限复选框').toBeGreaterThanOrEqual(16)
+  for (const entry of checkboxAlign) {
+    expect(Math.abs(entry.delta), '复选框与首行文字居中对齐').toBeLessThanOrEqual(3)
+  }
+  expect(
+    checkboxAlign.some((entry) => entry.height > 30),
+    '多行权限文案仍保持首行对齐',
+  ).toBe(true)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+
+  // 会话详情：核心数字条与时间字段不折行，弹窗不超出手机视口。
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible()
+  await page.getByTestId('session-log-detail').first().click()
+  const detail = page.getByTestId('manager-session-detail')
+  await expect(detail).toContainText('事件总数')
+  await expect(detail).toContainText('上传文件')
+  const detailLayout = await page.evaluate(() => {
+    const modal = document.querySelector('.ant-modal-container') as HTMLElement
+    const rect = modal.getBoundingClientRect()
+    const timeSpans = Array.from(
+      document.querySelectorAll('[data-testid="manager-session-detail"] [class*="time"]'),
+    )
+    const timeLines = timeSpans.map((span) => {
+      const range = document.createRange()
+      range.selectNodeContents(span)
+      return range.getClientRects().length
+    })
+    return {
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      innerWidth: window.innerWidth,
+      docWidth: document.documentElement.scrollWidth,
+      timeLines,
+    }
+  })
+  expect(detailLayout.left, '详情弹窗不超出视口左侧').toBeGreaterThanOrEqual(0)
+  expect(detailLayout.right, '详情弹窗不超出视口右侧').toBeLessThanOrEqual(detailLayout.innerWidth)
+  expect(detailLayout.docWidth, '详情弹窗不引起页面横向滚动').toBeLessThanOrEqual(
+    detailLayout.innerWidth,
+  )
+  expect(detailLayout.timeLines.length, '时间字段均已渲染').toBeGreaterThanOrEqual(3)
+  expect(new Set(detailLayout.timeLines), '时间字段保持单行不折行').toEqual(new Set([1]))
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+
+  // 会话预览：元信息可换行但不拆词、不溢出气泡宽度。
+  await page.getByTestId('session-log-preview').first().click()
+  await expect(page.getByTestId('preview-message').first()).toBeVisible()
+  const previewMeta = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[class*="previewMeta"]')).map((meta) => ({
+      wrap: getComputedStyle(meta).flexWrap,
+      innerOverflow: meta.scrollWidth - meta.clientWidth,
+      childOverflow: Array.from(meta.children)
+        .map((child) => child.scrollWidth - child.clientWidth)
+        .filter((delta) => delta > 1).length,
+    })),
+  )
+  expect(previewMeta.length, '会话预览渲染消息元信息').toBeGreaterThan(0)
+  for (const meta of previewMeta) {
+    expect(meta.wrap, '元信息允许整项换行').toBe('wrap')
+    expect(meta.innerOverflow, '元信息不横向溢出').toBeLessThanOrEqual(1)
+    expect(meta.childOverflow, '角色/模型/时间不拆词').toBe(0)
+  }
 })

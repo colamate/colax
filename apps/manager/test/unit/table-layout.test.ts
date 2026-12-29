@@ -35,7 +35,7 @@ describe('Alpha Admin 数据表格一屏布局规范', () => {
       const source = read(file)
       expect(source, file).toContain('data-table-page')
       expect(source, file).toContain('fill')
-      expect(source, file).toMatch(/scroll=\{\{ x: \d+, y: 1 \}\}/)
+      expect(source, file).toMatch(/scroll=\{\{ x: (?:compact \? \d+ : )?\d+, y: 1 \}\}/)
     }
     const appCss = read('App.module.css')
     expect(appCss).toContain('.main:has([data-table-page])')
@@ -80,14 +80,16 @@ describe('Alpha Admin 数据表格一屏布局规范', () => {
     expect(appCss).toContain('font-size: var(--fs-title)')
   })
 
-  it('权限页 Tabs 使用 Antd v6 语义容器并隐藏非激活面板', () => {
-    const css = read('pages/permissions/permissions.module.css')
-    expect(css).toContain('.ant-tabs-body-holder')
-    expect(css).toContain('.ant-tabs-body)')
-    expect(css).toContain('.ant-tabs-content-active')
-    expect(css).toContain('.ant-tabs-content-hidden')
-    expect(css).toContain('display: none')
+  it('权限管理直接按侧栏分区渲染面板，不再出现重复页签', () => {
     const tsx = read('pages/permissions/permissions.tsx')
-    expect(tsx).toContain('data-table-page')
+    expect(tsx).not.toContain('Tabs')
+    expect(tsx).toContain("props.tab === 'managers'")
+    expect(tsx).toContain("props.tab === 'audit'")
+    expect(tsx).toContain('<RolesPanel')
+    const app = read('App.tsx')
+    expect(app).toContain('PERMISSIONS_TABS')
+    expect(app).toContain('mobileSubNav')
+    expect(app).toContain('permissionsHref')
+    expect(app).not.toContain('onTabChange')
   })
 })

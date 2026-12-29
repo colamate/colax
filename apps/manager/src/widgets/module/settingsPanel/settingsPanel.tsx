@@ -18,6 +18,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons'
 import {
+  Alert,
   App as AntdApp,
   Avatar,
   Button,
@@ -26,11 +27,13 @@ import {
   Drawer,
   Flex,
   InputNumber,
+  Popconfirm,
   Switch,
   Typography,
 } from 'antd'
 import { useState, type ReactElement } from 'react'
 
+import { passesTextContrast } from '@common/config/color-contrast'
 import type { ThemeSettings, ThemeTokens } from '@common/config/themes'
 import styles from '@widget/module/settingsPanel/settingsPanel.module.css'
 
@@ -83,11 +86,17 @@ export function SettingsPanel(props: {
 
   const editor = (
     <div className={styles.page}>
-      <div className={styles.group}>
-        <Typography.Text strong>品牌色</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          colorPrimary
-        </Typography.Text>
+      <Typography.Title level={3} className={styles.sectionTitle}>
+        颜色
+      </Typography.Title>
+
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>品牌色</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            colorPrimary
+          </Typography.Text>
+        </div>
         <ColorPicker
           data-testid="theme-color-primary"
           value={token.colorPrimary}
@@ -97,11 +106,13 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.group}>
-        <Typography.Text strong>信息色</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          colorInfo
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>信息色</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            colorInfo
+          </Typography.Text>
+        </div>
         <ColorPicker
           data-testid="theme-color-info"
           value={token.colorInfo}
@@ -111,18 +122,61 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <Divider />
+      {(!passesTextContrast(token.colorPrimary) || !passesTextContrast(token.colorInfo)) && (
+        <Alert
+          data-testid="theme-contrast-warning"
+          type="warning"
+          showIcon
+          title="当前强调色对浅色背景对比度不足 4.5:1，文字可读性可能受影响"
+        />
+      )}
 
-      <Typography.Title level={5} className={styles.sectionTitle}>
+      <div
+        className={styles.preview}
+        data-testid="theme-preview"
+        data-wireframe={token.wireframe ? 'true' : 'false'}
+        aria-label="主题实时预览"
+        style={{ borderRadius: `${token.borderRadius}px` }}
+      >
+        <div className={styles.previewHead}>
+          <span className={styles.previewTitle}>运营管理端</span>
+          <span className={styles.previewTag}>示例标签</span>
+        </div>
+        <p className={styles.previewText}>字号、品牌色、圆角与线框风格实时生效。</p>
+        <div className={styles.previewActions}>
+          <span
+            className={styles.previewPrimary}
+            style={{ borderRadius: `${token.borderRadius}px` }}
+          >
+            主操作
+          </span>
+          <span
+            className={styles.previewOutline}
+            style={{ borderRadius: `${token.borderRadius}px` }}
+          >
+            次操作
+          </span>
+        </div>
+      </div>
+
+      <Divider className={styles.divider} />
+
+      <Typography.Title level={3} className={styles.sectionTitle}>
         尺寸
       </Typography.Title>
 
-      <div className={styles.group}>
-        <Typography.Text strong>字号</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          fontSize
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>基础字号</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            fontSize
+          </Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldHint}>
+            同步缩放 Ant Design 组件与自定义界面字号
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-font-size"
           min={10}
           max={24}
@@ -131,12 +185,18 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.group}>
-        <Typography.Text strong>尺寸步长</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          sizeStep
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>尺寸步长</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            sizeStep
+          </Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldHint}>
+            仅作用于 Ant Design 组件尺寸阶梯
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-size-step"
           min={0}
           max={8}
@@ -145,12 +205,18 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.group}>
-        <Typography.Text strong>尺寸变化单位</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          sizeUnit
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>尺寸变化单位</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            sizeUnit
+          </Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldHint}>
+            仅作用于 Ant Design 组件尺寸
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-size-unit"
           min={1}
           max={6}
@@ -159,18 +225,21 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <Divider />
+      <Divider className={styles.divider} />
 
-      <Typography.Title level={5} className={styles.sectionTitle}>
+      <Typography.Title level={3} className={styles.sectionTitle}>
         风格
       </Typography.Title>
 
-      <div className={styles.group}>
-        <Typography.Text strong>圆角</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          borderRadius
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>圆角</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            borderRadius
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-border-radius"
           min={0}
           max={24}
@@ -179,7 +248,7 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.row}>
+      <div className={styles.fieldRow}>
         <div className={styles.fieldLabels}>
           <Typography.Text strong>线框化</Typography.Text>
           <Typography.Text type="secondary" className={styles.fieldKey}>
@@ -188,12 +257,13 @@ export function SettingsPanel(props: {
         </div>
         <Switch
           data-testid="theme-wireframe"
+          aria-label="线框化"
           checked={token.wireframe}
           onChange={(checked) => update({ wireframe: checked })}
         />
       </div>
 
-      <Divider />
+      <Divider className={styles.divider} />
 
       <Flex align="center" justify="space-between" gap={8}>
         <Typography.Text strong>主题配置</Typography.Text>
@@ -256,7 +326,7 @@ export function SettingsPanel(props: {
       onClose={close}
       title={view === 'theme' ? '主题设置' : '设置'}
       placement={props.mobile === true ? 'bottom' : 'right'}
-      size={props.mobile === true ? '60%' : 380}
+      size={props.mobile === true ? (view === 'theme' ? '85dvh' : 'auto') : 380}
       extra={
         view === 'theme' ? (
           <Button
@@ -278,13 +348,18 @@ export function SettingsPanel(props: {
           </Typography.Text>
           {view === 'theme' ? (
             <Flex gap={8}>
-              <Button
-                icon={<UndoOutlined aria-hidden="true" />}
-                data-testid="theme-reset"
-                onClick={props.onReset}
+              <Popconfirm
+                title="恢复默认主题配置？"
+                description="当前自定义的颜色、字号与圆角将被重置。"
+                okText="恢复"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                onConfirm={props.onReset}
               >
-                恢复默认
-              </Button>
+                <Button icon={<UndoOutlined aria-hidden="true" />} data-testid="theme-reset">
+                  恢复默认
+                </Button>
+              </Popconfirm>
               <Button type="primary" icon={<CheckOutlined aria-hidden="true" />} onClick={close}>
                 完成
               </Button>
