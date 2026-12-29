@@ -39,18 +39,33 @@ export function ManagerCreateDialog(props: {
   onClose: () => void
 }): ReactElement {
   const { form, onFormChange } = props
+  const [formInstance] = Form.useForm()
 
   return (
     <Modal
       open={props.open}
       title="新建管理员"
       onCancel={props.onClose}
-      footer={null}
       cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
       destroyOnHidden
       width={672}
+      footer={
+        <Flex justify="flex-end" gap={8}>
+          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
+            取消
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined aria-hidden="true" />}
+            loading={props.busy}
+            onClick={() => formInstance.submit()}
+          >
+            创建
+          </Button>
+        </Flex>
+      }
     >
-      <Form layout="vertical" onFinish={props.onSubmit}>
+      <Form form={formInstance} layout="vertical" onFinish={props.onSubmit}>
         <Form.Item label="邮箱" htmlFor="manager-new-email">
           <Input
             id="manager-new-email"
@@ -88,19 +103,6 @@ export function ManagerCreateDialog(props: {
             <Alert type="error" showIcon title={props.error} />
           </Form.Item>
         )}
-        <Flex justify="flex-end" gap={8}>
-          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
-            取消
-          </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined aria-hidden="true" />}
-            htmlType="submit"
-            loading={props.busy}
-          >
-            创建
-          </Button>
-        </Flex>
       </Form>
     </Modal>
   )

@@ -14,7 +14,7 @@ export interface AccentTokens {
   fg: string
 }
 
-const FALLBACK = '#0071e3'
+const FALLBACK = '#0c45ff'
 
 function channel(hex: string, start: number): number {
   return Number.parseInt(hex.slice(start, start + 2), 16)
@@ -36,7 +36,7 @@ function luminance(red: number, green: number, blue: number): number {
  * 柔光底按明暗主题取不同透明度；前景色按相对亮度切换，
  * 与默认令牌一致：中深色用白字，浅色用深字。
  *
- * @param color 形如 `#0071e3` 的颜色；非法值回退默认蓝
+ * @param color 形如 `#0c45ff` 的颜色；非法值回退默认蓝
  * @param dark 当前是否暗色主题
  * @returns 强调色、柔光底与前景色
  */

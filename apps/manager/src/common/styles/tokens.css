@@ -77,18 +77,17 @@
   --sp-2: 8px;
   --sp-2-5: 10px;
   --sp-3: 12px;
-  --sp-4: 13px;
-  --sp-5: 16px;
-  --sp-6: 20px;
-  --sp-8: 28px;
-  --sp-10: 32px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
   --sp-12: 48px;
   --sp-16: 64px;
 
   /* 字号（对齐 OpenCode Console 的紧凑信息密度；组件禁止写死 px 字号） */
   --fs-xs: 11px;
   --fs-sm: 12px;
-  --fs-md: 12px;
   --fs-base: 13px;
   --fs-title: 16px;
   --fs-lg: 16px;

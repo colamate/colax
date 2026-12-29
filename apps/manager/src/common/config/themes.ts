@@ -107,11 +107,28 @@ export function saveTheme(settings: ThemeSettings): void {
   writeStorage(JSON.stringify(settings))
 }
 
-/** 将品牌色派生为布局层强调色令牌，保证自定义 CSS 与 Ant Design 主色一致。 */
+/** 将主题 fontSize 派生为自定义界面的字号令牌，避免自定义 CSS 与 Antd 缩放脱节。 */
+export function fontScaleTokens(fontSize: number): Record<string, string> {
+  const base = Math.max(10, Math.min(24, Math.round(fontSize)))
+  return {
+    '--fs-xs': `${Math.max(10, base - 2)}px`,
+    '--fs-sm': `${Math.max(10, base - 1)}px`,
+    '--fs-base': `${base}px`,
+    '--fs-title': `${Math.max(12, base + 3)}px`,
+    '--fs-lg': `${Math.max(12, base + 3)}px`,
+    '--fs-xl': `${Math.max(14, base + 7)}px`,
+    '--fs-2xl': `${Math.max(16, base + 11)}px`,
+  }
+}
+
+/** 将品牌色与字号派生为 CSS 令牌，保证自定义 CSS 与 Ant Design 主题一致。 */
 export function applyDocumentTheme(settings: ThemeSettings): void {
   const accent = accentTokens(settings.token.colorPrimary, false)
   const root = document.documentElement
   root.style.setProperty('--c-accent', accent.accent)
   root.style.setProperty('--c-accent-soft', accent.soft)
   root.style.setProperty('--c-accent-fg', accent.fg)
+  for (const [name, value] of Object.entries(fontScaleTokens(settings.token.fontSize))) {
+    root.style.setProperty(name, value)
+  }
 }

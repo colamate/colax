@@ -90,7 +90,7 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
   const dialog = page.getByTestId('operator-dialog')
   await dialog.locator('#operator-code').fill(code)
   await dialog.locator('#operator-name').fill(name)
-  await dialog.getByTestId('operator-save').click()
+  await page.getByTestId('operator-save').click()
   await expect(dialog).toHaveCount(0)
   const row = page.getByTestId('operator-row').filter({ hasText: name })
   await expect(row).toBeVisible()
@@ -341,8 +341,16 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   await expect(page.getByTestId('theme-json')).toContainText('"colorPrimary": "#0c45ff"')
   await expect(page.getByTestId('theme-json')).toContainText('"wireframe": false')
 
+  await expect(page.getByTestId('theme-preview')).toBeVisible()
   await page.getByTestId('theme-font-size').fill('15')
   await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 15')
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--fs-base').trim(),
+      ),
+    )
+    .toBe('15px')
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -373,6 +381,7 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   expect(persisted).toContain('"wireframe":true')
 
   await page.getByTestId('theme-reset').click()
+  await page.getByRole('button', { name: '恢复', exact: true }).click()
   await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 13')
   await expect(page.getByTestId('theme-json')).toContainText('"wireframe": false')
   await expect
@@ -484,7 +493,7 @@ test('弹框与抽屉统一圆角描边、模糊遮罩和操作区布局', async
   expect(drawerStyle.borderWidth, '抽屉面板描边').toBe('1px')
   expect(drawerStyle.shadow, '抽屉面板浮层阴影').not.toBe('none')
   expect(drawerStyle.headerBorder, '抽屉头部与正文分隔').toBe('1px')
-  expect(drawerStyle.bodyPadding, '抽屉正文留白').toBe('16px 20px')
+  expect(drawerStyle.bodyPadding, '抽屉正文留白').toBe('20px 24px')
   expect(drawerStyle.closeRadius, '抽屉关闭按钮圆形热区').toBe('999px')
   expect(drawerStyle.maskFilter, '抽屉遮罩使用模糊材质').toContain('blur(12px)')
 
@@ -521,7 +530,7 @@ test('弹框与抽屉统一圆角描边、模糊遮罩和操作区布局', async
   expect(modalStyle.padding, '弹框容器无默认内边距').toBe('0px')
   expect(modalStyle.titleSize, '弹框标题字号').toBe('16px')
   expect(modalStyle.titleWeight, '弹框标题字重').toBe('600')
-  expect(modalStyle.bodyPadding, '弹框正文留白').toBe('13px 20px 16px')
+  expect(modalStyle.bodyPadding, '弹框正文留白').toBe('16px 24px 20px')
   expect(modalStyle.footerDisplay, '弹框底部操作区弹性布局').toBe('flex')
   expect(modalStyle.footerJustify, '弹框操作区右对齐').toMatch(/^(flex-end|flow-end|end)$/)
   expect(modalStyle.footerBorder, '弹框底部操作区分隔线').toBe('1px')

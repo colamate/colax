@@ -18,6 +18,7 @@ import {
   UserOutlined,
 } from '@ant-design/icons'
 import {
+  Alert,
   App as AntdApp,
   Avatar,
   Button,
@@ -26,11 +27,13 @@ import {
   Drawer,
   Flex,
   InputNumber,
+  Popconfirm,
   Switch,
   Typography,
 } from 'antd'
 import { useState, type ReactElement } from 'react'
 
+import { passesTextContrast } from '@common/config/color-contrast'
 import type { ThemeSettings, ThemeTokens } from '@common/config/themes'
 import styles from '@widget/module/settingsPanel/settingsPanel.module.css'
 
@@ -111,6 +114,43 @@ export function SettingsPanel(props: {
         />
       </div>
 
+      {(!passesTextContrast(token.colorPrimary) || !passesTextContrast(token.colorInfo)) && (
+        <Alert
+          data-testid="theme-contrast-warning"
+          type="warning"
+          showIcon
+          title="当前强调色对浅色背景对比度不足 4.5:1，文字可读性可能受影响"
+        />
+      )}
+
+      <div
+        className={styles.preview}
+        data-testid="theme-preview"
+        data-wireframe={token.wireframe ? 'true' : 'false'}
+        aria-label="主题实时预览"
+        style={{ borderRadius: `${token.borderRadius}px` }}
+      >
+        <div className={styles.previewHead}>
+          <span className={styles.previewTitle}>运营管理端</span>
+          <span className={styles.previewTag}>示例标签</span>
+        </div>
+        <p className={styles.previewText}>字号、品牌色、圆角与线框风格实时生效。</p>
+        <div className={styles.previewActions}>
+          <span
+            className={styles.previewPrimary}
+            style={{ borderRadius: `${token.borderRadius}px` }}
+          >
+            主操作
+          </span>
+          <span
+            className={styles.previewOutline}
+            style={{ borderRadius: `${token.borderRadius}px` }}
+          >
+            次操作
+          </span>
+        </div>
+      </div>
+
       <Divider />
 
       <Typography.Title level={3} className={styles.sectionTitle}>
@@ -118,9 +158,12 @@ export function SettingsPanel(props: {
       </Typography.Title>
 
       <div className={styles.group}>
-        <Typography.Text strong>字号</Typography.Text>
+        <Typography.Text strong>基础字号</Typography.Text>
         <Typography.Text type="secondary" className={styles.fieldKey}>
           fontSize
+        </Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldHint}>
+          同步缩放 Ant Design 组件与自定义界面字号
         </Typography.Text>
         <InputNumber
           data-testid="theme-font-size"
@@ -136,6 +179,9 @@ export function SettingsPanel(props: {
         <Typography.Text type="secondary" className={styles.fieldKey}>
           sizeStep
         </Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldHint}>
+          仅作用于 Ant Design 组件尺寸阶梯
+        </Typography.Text>
         <InputNumber
           data-testid="theme-size-step"
           min={0}
@@ -149,6 +195,9 @@ export function SettingsPanel(props: {
         <Typography.Text strong>尺寸变化单位</Typography.Text>
         <Typography.Text type="secondary" className={styles.fieldKey}>
           sizeUnit
+        </Typography.Text>
+        <Typography.Text type="secondary" className={styles.fieldHint}>
+          仅作用于 Ant Design 组件尺寸
         </Typography.Text>
         <InputNumber
           data-testid="theme-size-unit"
@@ -188,6 +237,7 @@ export function SettingsPanel(props: {
         </div>
         <Switch
           data-testid="theme-wireframe"
+          aria-label="线框化"
           checked={token.wireframe}
           onChange={(checked) => update({ wireframe: checked })}
         />
@@ -278,13 +328,18 @@ export function SettingsPanel(props: {
           </Typography.Text>
           {view === 'theme' ? (
             <Flex gap={8}>
-              <Button
-                icon={<UndoOutlined aria-hidden="true" />}
-                data-testid="theme-reset"
-                onClick={props.onReset}
+              <Popconfirm
+                title="恢复默认主题配置？"
+                description="当前自定义的颜色、字号与圆角将被重置。"
+                okText="恢复"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                onConfirm={props.onReset}
               >
-                恢复默认
-              </Button>
+                <Button icon={<UndoOutlined aria-hidden="true" />} data-testid="theme-reset">
+                  恢复默认
+                </Button>
+              </Popconfirm>
               <Button type="primary" icon={<CheckOutlined aria-hidden="true" />} onClick={close}>
                 完成
               </Button>

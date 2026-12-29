@@ -168,6 +168,7 @@ pnpm build
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
   数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
+- Manager v0.66.7（阶段 2 设计系统与弹层一致性）：间距恢复 4px 网格并删除重复 `--fs-md`；Antd** 映射表面/边框/文字/字体/阴影令牌**；运营商/角色/管理员弹窗统一 `Modal footer`，会话预览移除双层滚动；主题编辑器增加实时预览、对比度警示、重置确认，`applyDocumentTheme` 按 `fontSize` 同步 `--fs-*`；见 `docs/prd/v0.66.7_修复Manager设计系统与弹层主题一致性.md`。
 - Manager v0.66.6（阶段 1 可读性与移动端操作列）：对比度令牌与 Antd 对比度/`fontSizeSM` 令牌达标；分区标题 `h2`/设置面板 `h3`；路由同步 `document.title` 并提供 skip link；全量搜索/筛选控件补齐可访问名称；用户/会话日志/运营商/管理员/角色操作列移动端 `fixed: 'right'` 图标按钮 36px 触控热区；见 `docs/prd/v0.66.6_修复Manager可读性与移动端操作列.md`。
 - Hola v0.66.5 修复新建会话草稿态无法切换模型：`useSessionData` 维护 `draftModel`，`chooseModel` 在 `selectedId === null` 时更新草稿并提示，`sessions.tsx` 回填模型/推理标签，首次发送经 `newSessionModelDraft` 把供应商、模型、推理等级与上下文/输出上限写入 `POST /sessions`；见 `docs/prd/v0.66.5_修复Hola新会话无法切换模型.md`。
 - Hola 前端自 v0.10.0 起**移除 Tailwind**：UI 统一为 **CSS Modules + 全局设计令牌**（`apps/hola/src/widgets/ui/*.module.css`，
@@ -566,7 +567,7 @@ Hola 与 Manager 共用同一套视觉语言：**安静、扁平、层级靠留�
 - 间距只用 `--sp-0/1/1-5/2/2-5/3/4/5/6/8/10/12/16`（2/4/6/8/10/12/16/20/24/32/40/48/64）。
   禁止 `3px`、`13px` 之类游离值；图标对齐的光学补偿写成 `calc(var(--icon-md) + 1px)` 并注释来源。
 - 控件高度：`--ctrl-h-lg`（40px，大按钮）/`--ctrl-h`（36px，默认输入与按钮）/
-  `--ctrl-h-sm`（32px，小按钮与小输入）/`--icon-btn`（28px，图标按钮）。同一行的控件必须同高。
+  `--ctrl-h-sm`（32px，小按钮与小输入）/`--icon-btn`（32px，图标按钮）。同一行的控件必须同高。
 - 圆角只用 `--r-xs`(4) / `--r-sm`(8) / `--r-md`(12) / `--r-lg`(16) / `--r-xl`(20) /
   `--r-panel`(28，对话框与 Composer) / `--r-full`（胶囊）。禁止 6px、10px 等非阶梯值。
 - 边框统一 `1px solid var(--c-border)`；强调态用 `--c-border-strong`；选中下划线等结构性线条可用 `2px`；
@@ -685,6 +686,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.4_修复Manager移动端结果区与工具栏分页规范化.md`：移动端筛选两列网格、紧凑标题区与规范分页，PC 工具栏单行等高对齐，并 bump `0.66.4`。
 - `docs/prd/v0.66.5_修复Hola新会话无法切换模型.md`：新建会话草稿态支持切换模型并在首次创建会话时持久化，并 bump `0.66.5`。
 - `docs/prd/v0.66.6_修复Manager可读性与移动端操作列.md`：阶段 1——对比度/字号、标题语义、路由标题、skip link、控件可访问名称与移动端固定 36px 操作列，并 bump `0.66.6`。
+- `docs/prd/v0.66.7_修复Manager设计系统与弹层主题一致性.md`：阶段 2——间距/字号令牌治理、Antd 弹层令牌映射、统一 Modal footer、主题预览/对比度警示/重置确认与字号联动，并 bump `0.66.7`。
 
 ## 不要做
 

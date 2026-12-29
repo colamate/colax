@@ -60,6 +60,7 @@ const PAGE_SIZE = 20
 export function OperatorsPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
   const mobile = useIsMobile()
+  const [formInstance] = Form.useForm()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const query = params.get('query')?.trim() ?? ''
@@ -394,12 +395,30 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
         title={editing === null ? '新建运营商' : '编辑运营商'}
         onCancel={() => setDialogOpen(false)}
         cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
-        footer={null}
         destroyOnHidden
         width={672}
+        footer={
+          <Flex justify="flex-end" gap={8}>
+            <Button
+              icon={<CloseOutlined aria-hidden="true" />}
+              onClick={() => setDialogOpen(false)}
+            >
+              取消
+            </Button>
+            <Button
+              type="primary"
+              icon={<SaveOutlined aria-hidden="true" />}
+              loading={saving}
+              data-testid="operator-save"
+              onClick={() => formInstance.submit()}
+            >
+              保存
+            </Button>
+          </Flex>
+        }
       >
         <div data-testid="operator-dialog">
-          <Form layout="vertical" onFinish={() => void submit()}>
+          <Form form={formInstance} layout="vertical" onFinish={() => void submit()}>
             <Flex gap={16} wrap>
               <Form.Item label="编码" htmlFor="operator-code" style={{ flex: 1, minWidth: 200 }}>
                 <Input
@@ -476,23 +495,6 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
                 <Alert type="error" showIcon title={formError} />
               </Form.Item>
             )}
-            <Flex justify="flex-end" gap={8}>
-              <Button
-                icon={<CloseOutlined aria-hidden="true" />}
-                onClick={() => setDialogOpen(false)}
-              >
-                取消
-              </Button>
-              <Button
-                type="primary"
-                icon={<SaveOutlined aria-hidden="true" />}
-                htmlType="submit"
-                loading={saving}
-                data-testid="operator-save"
-              >
-                保存
-              </Button>
-            </Flex>
           </Form>
         </div>
       </Modal>

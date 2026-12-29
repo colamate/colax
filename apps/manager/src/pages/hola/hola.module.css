@@ -137,10 +137,8 @@
 
 .previewList {
   display: flex;
-  max-height: 460px;
   flex-direction: column;
   gap: var(--sp-3);
-  overflow-y: auto;
   padding: var(--sp-2);
 }
 

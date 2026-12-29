@@ -43,6 +43,7 @@ export function RoleFormDialog(props: {
   onClose: () => void
 }): ReactElement {
   const { form, onFormChange } = props
+  const [formInstance] = Form.useForm()
   const readOnly = props.editing?.builtIn === true
 
   return (
@@ -50,12 +51,27 @@ export function RoleFormDialog(props: {
       open={props.open}
       title={props.creating ? '新建角色' : `编辑角色 · ${props.editing?.code ?? ''}`}
       onCancel={props.onClose}
-      footer={null}
       cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
       destroyOnHidden
       width={672}
+      footer={
+        <Flex justify="flex-end" gap={8}>
+          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
+            取消
+          </Button>
+          <Button
+            type="primary"
+            icon={<SaveOutlined aria-hidden="true" />}
+            loading={props.busy}
+            disabled={readOnly}
+            onClick={() => formInstance.submit()}
+          >
+            保存
+          </Button>
+        </Flex>
+      }
     >
-      <Form layout="vertical" onFinish={props.onSubmit}>
+      <Form form={formInstance} layout="vertical" onFinish={props.onSubmit}>
         <Flex gap={16} wrap>
           <Form.Item label="标识" htmlFor="role-code" style={{ flex: 1, minWidth: 220 }}>
             <Input
@@ -113,20 +129,6 @@ export function RoleFormDialog(props: {
             <Alert type="error" showIcon title={props.error} />
           </Form.Item>
         )}
-        <Flex justify="flex-end" gap={8}>
-          <Button icon={<CloseOutlined aria-hidden="true" />} onClick={props.onClose}>
-            取消
-          </Button>
-          <Button
-            type="primary"
-            icon={<SaveOutlined aria-hidden="true" />}
-            htmlType="submit"
-            loading={props.busy}
-            disabled={readOnly}
-          >
-            保存
-          </Button>
-        </Flex>
       </Form>
     </Modal>
   )
