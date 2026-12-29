@@ -332,7 +332,8 @@ SSE 每帧为 `data: {"type": ...}`：
   用全文收口，避免重复。
 
 - 未配置可用供应商/模型/密钥时，`POST messages` 与 `regenerate` 直接返回 400 `CHAT_MODEL_UNCONFIGURED`，不启动 SDK；前端同时禁用发送并引导到「设置 → 供应商」。
-- 回合超时是**空闲超时**而非整轮总时长：模型输出、工具调用/结果、思考增量等任何活动都会重置
+- 回合超时是**空闲超时**而非整轮总时长：模型输出、工具调用/结果、思考增量以及 DSH 内部事件
+  （如 `compaction/*`、`step/start`、`llm/retry`）等任何活动都会重置
   `OPENBOT_CHAT_TIMEOUT_SECONDS`（默认 180 秒）。真正空闲超时后会关闭该会话的 SDK 子进程并落库
   `chat/error`（`CHAT_TIMEOUT`），下一轮自动重新拉起并 `session/resume` 恢复上下文。`CHAT_TIMEOUT`
   是**可继续的暂停态**：前端用中性卡片展示“本轮已暂停，当前进度已保留”并提供「继续完成」按钮，

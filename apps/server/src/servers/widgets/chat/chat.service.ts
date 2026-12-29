@@ -393,6 +393,9 @@ export async function streamChat(
   })
 
   const offNotification = runtime.onNotification((frame) => {
+    // DSH 内部事件（如上下文压缩 compaction/*、step/start、llm/retry）不一定转成前端帧，
+    // 但收到运行时通知说明回合仍在推进，必须重置空闲计时，避免长压缩被误判为超时。
+    watchdog?.touch()
     if (frame.method === 'session.status') {
       const status = (frame.params as { status?: 'idle' | 'running' } | undefined)?.status
       if (status !== undefined) {

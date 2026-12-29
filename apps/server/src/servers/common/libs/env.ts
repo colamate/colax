@@ -93,7 +93,7 @@ const EnvSchema = z.object({
   OPENBOT_CHAT_MODEL: z.string().min(1).default('deepseek-flash'),
   OPENBOT_CHAT_BASE_URL: z.string().default('https://api.deepseek.com'),
   OPENBOT_CHAT_API_KEY_ENV: z.string().min(1).default('DEEPSEEK_API_KEY'),
-  /** 单轮助手回复的超时秒数，超时后 SSE 返回错误帧。 */
+  /** 空闲超时秒数：连续无前端帧或 DSH 内部事件时暂停本轮，超时后 SSE 返回错误帧。 */
   OPENBOT_CHAT_TIMEOUT_SECONDS: z.coerce.number().int().positive().default(180),
   /**
    * 每会话托管工作区的根目录。未显式指定目录的会话使用

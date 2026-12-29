@@ -712,6 +712,8 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
   `/openbot/assets/market/mcp/search` 代理 Official MCP Registry，转换 Streamable HTTP / npm stdio manifest 与配置提示，
   前端市场页签支持一键导入与预填确认；上游请求限制大小/超时并带 30 秒缓存。
 - `docs/prd/v0.68.2_合入Manager视觉与权限优化.md`：将 v0.66.5–v0.66.11 的 Manager 修复与主干 v0.68.1 合并，统一版本 0.68.2。
+- `docs/prd/v0.68.2_修复Hola空闲超时误杀上下文压缩.md`：聊天空闲看门狗将 DSH 运行时通知（含不产生前端帧的
+  `compaction/*`、`step/start`、`llm/retry`）计入活动，避免长上下文压缩被误判为 `CHAT_TIMEOUT`，并 bump `0.68.2`。
 
 ## 不要做
 
