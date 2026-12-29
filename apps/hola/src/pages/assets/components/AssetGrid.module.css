@@ -59,6 +59,25 @@
   margin-left: auto;
 }
 
+.status {
+  flex-shrink: 0;
+}
+
+.metaLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.statusMessage {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-danger);
+  overflow-wrap: anywhere;
+}
+
 .description {
   flex: 1;
   display: -webkit-box;

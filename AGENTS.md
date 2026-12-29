@@ -681,6 +681,14 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.2_修复Manager列表页一屏式表格布局.md`：列表页固定搜索/表头/分页、仅表格正文滚动的一屏式布局，并 bump `0.66.2`。
 - `docs/prd/v0.66.3_修复Manager移动端会话日志筛选与顶部Tab适配.md`：移动端筛选控件等宽等高、顶部 Tab 去滚动条与分栏均分，并 bump `0.66.3`。
 - `docs/prd/v0.66.4_修复Manager移动端结果区与工具栏分页规范化.md`：移动端筛选两列网格、紧凑标题区与规范分页，PC 工具栏单行等高对齐，并 bump `0.66.4`。
+- `docs/prd/v0.67.0_Hola云端与桌面Skills_MCP安装管理.md`：云端与桌面 Skills / MCP 安装、同步、运行时生效与状态可见需求。
+  v0.67.0 起 `hola_skills` / `hola_mcp_servers` 增加 manifest、密钥密文、状态、版本与能力字段；`/openbot/assets/*`
+  新增 capabilities、skills/mcp-servers 的 import/probe/retry/sync 接口；桌面本地将启用的 Skill 物化到
+  `<DSH_HOME>/skills/`，MCP 生成 `<DSH_HOME>/assets.mcp.patch.yml` 并通过可重复 `--patch` 与进程环境变量注入密钥，
+  MCP 变更时空闲 SDK 运行时立即重建、忙碌运行时在回合结束后下一条消息前重建；扩展管理页支持粘贴/URL 导入、
+  状态徽标、轮询、探测/重试/同步与真实 Plugin 安装链路。云端 `edge-chat` 注入启用 Skills 目录并提供 `skill`
+  工具与 `/技能名` 展开，按资产版本缓存 Streamable HTTP MCP 工具目录，支持 OpenAI 兼容 / Anthropic 工具调用循环、
+  工具事件落库（`chat/tool-call` / `chat/tool-result`）、`needs_auth` 状态回写与 SSRF 私网拦截。
 
 ## 不要做
 

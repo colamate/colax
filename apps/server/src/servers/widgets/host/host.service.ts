@@ -94,6 +94,19 @@ function userHomeRoot(): string {
   return env.DSH_HOME_ROOT !== '' ? env.DSH_HOME_ROOT : join(repoRoot(), '.dsh', 'users')
 }
 
+/**
+ * 确保每用户 DSH_HOME 目录存在；不要求共享 profiles 已初始化。
+ * 供 Skills / MCP 资产同步使用，避免资产写入依赖 Host 首次启动。
+ *
+ * @param userId 用户 id
+ * @returns 该用户 DSH_HOME 绝对路径
+ */
+export async function ensureUserDshHome(userId: string): Promise<string> {
+  const home = join(userHomeRoot(), userId)
+  await mkdir(home, { recursive: true })
+  return home
+}
+
 /** Create `<home>/profiles` as a link to the repository's shared profile tree. */
 export async function prepareHome(userId: string): Promise<string> {
   const home = join(userHomeRoot(), userId)

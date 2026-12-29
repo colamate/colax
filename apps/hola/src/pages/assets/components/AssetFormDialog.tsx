@@ -96,8 +96,7 @@ export function AssetFormDialog(props: {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="stdio">stdio</SelectItem>
-                  <SelectItem value="http">HTTP</SelectItem>
-                  <SelectItem value="sse">SSE</SelectItem>
+                  <SelectItem value="streamable-http">streamable-http</SelectItem>
                 </SelectContent>
               </Select>
             </div>
