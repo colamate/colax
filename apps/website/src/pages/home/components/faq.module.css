@@ -1,6 +1,6 @@
 /**
  * @name faq.module.css
- * @description 常见问题区样式。
+ * @description 常见问题区样式：左侧标题、右侧分隔线问答列表。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,21 +8,20 @@
  */
 
 .section {
-  border-top: 1px solid var(--c-border);
+  background: var(--c-surface);
   padding: var(--sp-16) var(--sp-6);
 }
 
 .inner {
-  display: flex;
+  display: grid;
   max-width: var(--max-w);
-  flex-direction: column;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   margin: 0 auto;
 }
 
 .head {
   display: flex;
-  max-width: 620px;
+  max-width: 560px;
   flex-direction: column;
   gap: var(--sp-3);
 }
@@ -30,34 +29,30 @@
 .eyebrow {
   font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--c-accent);
 }
 
 .title {
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-section);
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: var(--lh-tight);
+  color: var(--c-fg);
 }
 
 .list {
-  display: grid;
-  gap: var(--sp-3);
-  grid-template-columns: 1fr;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--c-border);
 }
 
 .item {
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-surface);
-  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-4) 0;
 }
 
 .item[open] {
-  border-color: var(--c-border-strong);
+  padding-bottom: var(--sp-5);
 }
 
 .question {
@@ -68,12 +63,17 @@
   font-size: var(--fs-base);
   font-weight: 600;
   line-height: var(--lh-snug);
+  color: var(--c-fg);
   cursor: pointer;
   list-style: none;
 }
 
 .question::-webkit-details-marker {
   display: none;
+}
+
+.question:hover {
+  color: var(--c-accent);
 }
 
 .chevron {
@@ -89,6 +89,7 @@
 }
 
 .answer {
+  max-width: 46em;
   margin-top: var(--sp-3);
   font-size: var(--fs-base);
   line-height: var(--lh-body);
@@ -99,13 +100,23 @@
   .section {
     padding: var(--sp-20) var(--sp-8);
   }
+}
 
-  .title {
-    font-size: var(--fs-section);
+@media (min-width: 960px) {
+  .inner {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    align-items: start;
+    gap: var(--sp-16);
   }
 
-  .list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-4);
+  .head {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--sp-8));
+  }
+}
+
+@media (max-width: 520px) {
+  .section {
+    padding: var(--sp-12) var(--sp-4);
   }
 }

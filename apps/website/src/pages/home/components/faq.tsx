@@ -18,9 +18,9 @@ export function Faq(): ReactElement {
     <section className={styles.section} id="faq" aria-labelledby="faq-title">
       <div className={styles.inner}>
         <div className={styles.head}>
-          <span className={styles.eyebrow}>常见问题</span>
+          <span className={styles.eyebrow}>问与答</span>
           <h2 className={styles.title} id="faq-title">
-            关于 Hola 的几个关键问题。
+            几个常见问题。
           </h2>
         </div>
 

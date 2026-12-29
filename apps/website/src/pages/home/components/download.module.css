@@ -1,6 +1,6 @@
 /**
  * @name download.module.css
- * @description 下载与开始区样式。
+ * @description 下载与开始区样式：反色工作台区块、两条清晰入口与仓库地址。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,6 +8,7 @@
  */
 
 .section {
+  background: var(--c-bg);
   padding: var(--sp-16) var(--sp-6);
 }
 
@@ -20,52 +21,64 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
-  border: 1px solid var(--c-border);
   border-radius: var(--r-panel);
-  background: var(--c-sunken);
+  background: var(--c-fg);
   padding: var(--sp-8) var(--sp-6);
+  color: var(--c-bg);
 }
 
 .copy {
   display: flex;
-  max-width: 640px;
+  max-width: 660px;
   flex-direction: column;
   gap: var(--sp-3);
 }
 
-.eyebrow {
+.kicker {
   font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-accent);
+  color: color-mix(in srgb, var(--c-bg) 66%, transparent);
 }
 
 .title {
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-section);
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: var(--lh-tight);
+  color: var(--c-bg);
 }
 
 .lead {
   font-size: var(--fs-base);
-  color: var(--c-fg-2);
+  line-height: var(--lh-body);
+  color: color-mix(in srgb, var(--c-bg) 74%, transparent);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-1);
 }
 
 .version {
-  align-self: flex-start;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-full);
-  background: var(--c-surface);
-  padding: var(--sp-1) var(--sp-3);
-  font-size: var(--fs-sm);
-  color: var(--c-fg-2);
+  border: 1px solid color-mix(in srgb, var(--c-bg) 28%, transparent);
+  border-radius: var(--r-sm);
+  padding: var(--sp-1) var(--sp-2-5);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-bg);
+}
+
+.platforms {
+  font-size: var(--fs-xs);
+  color: color-mix(in srgb, var(--c-bg) 66%, transparent);
 }
 
 .options {
   display: grid;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   grid-template-columns: 1fr;
 }
 
@@ -73,55 +86,60 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2-5);
-  border: 1px solid var(--c-border);
+  border: 1px solid color-mix(in srgb, var(--c-bg) 18%, transparent);
   border-radius: var(--r-lg);
-  background: var(--c-surface);
+  background: color-mix(in srgb, var(--c-bg) 6%, transparent);
   padding: var(--sp-5);
 }
 
-.iconWrap {
-  display: grid;
-  width: var(--sp-10);
-  height: var(--sp-10);
-  place-items: center;
-  border-radius: var(--r-md);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
+.optionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 .icon {
   width: var(--icon-md);
   height: var(--icon-md);
+  color: var(--c-bg);
 }
 
 .optionTitle {
   font-size: var(--fs-lg);
   font-weight: 600;
-  line-height: var(--lh-tight);
+  line-height: var(--lh-snug);
+  color: var(--c-bg);
 }
 
 .optionText {
-  font-size: var(--fs-base);
+  font-size: var(--fs-sm);
   line-height: var(--lh-body);
-  color: var(--c-fg-2);
+  color: color-mix(in srgb, var(--c-bg) 72%, transparent);
 }
 
 .action {
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
-  gap: var(--sp-1);
-  margin-top: var(--sp-2);
+  gap: var(--sp-1-5);
+  margin-top: auto;
   border-radius: var(--r-sm);
-  padding: var(--sp-1) var(--sp-2);
-  font-size: var(--fs-base);
-  font-weight: 500;
-  color: var(--c-accent);
-  transition: background-color var(--dur) var(--ease);
+  background: var(--c-accent);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-accent-fg);
+  transition:
+    background-color var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .action:hover {
-  background: var(--c-accent-soft);
+  background: var(--c-accent-strong);
+}
+
+.action:active {
+  transform: scale(0.97);
 }
 
 .actionIcon {
@@ -134,35 +152,34 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2) var(--sp-4);
-  border-top: 1px solid var(--c-border);
+  border-top: 1px solid color-mix(in srgb, var(--c-bg) 16%, transparent);
   padding-top: var(--sp-4);
 }
 
 .sourceLabel {
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--c-fg-3);
+  font-size: var(--fs-xs);
+  color: color-mix(in srgb, var(--c-bg) 60%, transparent);
 }
 
 .sourceLink {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-xs);
   padding: var(--sp-1) var(--sp-2);
   font-family: var(--font-mono);
-  font-size: var(--fs-sm);
-  color: var(--c-accent);
+  font-size: var(--fs-xs);
+  color: var(--c-bg);
   transition: background-color var(--dur) var(--ease);
 }
 
 .sourceLink:hover {
-  background: var(--c-accent-soft);
+  background: color-mix(in srgb, var(--c-bg) 10%, transparent);
 }
 
 .sourceIcon {
-  width: var(--icon-sm);
-  height: var(--icon-sm);
+  width: var(--sp-3);
+  height: var(--sp-3);
 }
 
 @media (min-width: 720px) {
@@ -174,11 +191,30 @@
     padding: var(--sp-12);
   }
 
-  .title {
-    font-size: var(--fs-section);
-  }
-
   .options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1040px) {
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+    align-items: start;
+    gap: var(--sp-12);
+  }
+
+  .sources {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .section {
+    padding: var(--sp-12) var(--sp-4);
+  }
+
+  .card {
+    padding: var(--sp-6) var(--sp-4);
   }
 }

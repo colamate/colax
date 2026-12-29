@@ -1,6 +1,6 @@
 /**
  * @name header.module.css
- * @description 官网顶部导航样式：粘性顶栏、品牌与响应式隐藏导航项。
+ * @description 官网顶部导航样式：粘性顶栏、品牌与响应式布局。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -13,7 +13,14 @@
   z-index: 20;
   border-bottom: 1px solid var(--c-border);
   background: var(--c-overlay);
-  backdrop-filter: saturate(160%) blur(18px);
+  backdrop-filter: saturate(150%) blur(16px);
+  -webkit-backdrop-filter: saturate(150%) blur(16px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header {
+    background: var(--c-bg);
+  }
 }
 
 .inner {
@@ -29,9 +36,9 @@
 
 .brand {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--sp-2);
-  flex-shrink: 0;
 }
 
 .mark {
@@ -42,7 +49,7 @@
   border-radius: var(--r-sm);
   background: var(--c-accent);
   color: var(--c-accent-fg);
-  font-size: var(--fs-base);
+  font-size: var(--fs-sm);
   font-weight: 700;
   line-height: var(--lh-none);
 }
@@ -50,19 +57,19 @@
 .brandName {
   font-size: var(--fs-lg);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 .nav {
   display: none;
   align-items: center;
-  gap: var(--sp-5);
+  gap: var(--sp-1);
 }
 
 .link {
   border-radius: var(--r-sm);
-  padding: var(--sp-1) var(--sp-2);
-  font-size: var(--fs-base);
+  padding: var(--sp-1-5) var(--sp-2-5);
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-fg-2);
   transition:
@@ -86,9 +93,8 @@
   min-height: var(--sp-10);
   align-items: center;
   gap: var(--sp-1);
-  border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
-  padding: 0 var(--sp-3);
+  padding: 0 var(--sp-2-5);
   font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-fg-2);
@@ -111,13 +117,19 @@
   background: var(--c-fg);
   padding: 0 var(--sp-4);
   color: var(--c-bg);
-  font-size: var(--fs-base);
-  font-weight: 500;
-  transition: opacity var(--dur) var(--ease);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  transition:
+    opacity var(--dur) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .cta:hover {
-  opacity: 0.86;
+  opacity: 0.88;
+}
+
+.cta:active {
+  transform: scale(0.97);
 }
 
 .ctaIcon {
@@ -125,12 +137,18 @@
   height: var(--icon-sm);
 }
 
-@media (min-width: 860px) {
+@media (min-width: 1040px) {
   .nav {
     display: flex;
   }
 
   .inner {
     padding: var(--sp-2) var(--sp-8);
+  }
+}
+
+@media (max-width: 520px) {
+  .inner {
+    padding: var(--sp-2) var(--sp-4);
   }
 }

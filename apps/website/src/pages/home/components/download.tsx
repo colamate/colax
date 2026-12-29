@@ -1,6 +1,6 @@
 /**
  * @name Download.tsx
- * @description 下载与开始区：桌面端与网页版入口、版本信息与模式说明。
+ * @description 下载与开始区：下载桌面端 / 打开网页版入口、版本信息与仓库链接。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -19,14 +19,18 @@ export function Download(props: { version: string }): ReactElement {
       <div className={styles.inner}>
         <div className={styles.card}>
           <div className={styles.copy}>
-            <span className={styles.eyebrow}>下载与开始</span>
+            <p className={styles.kicker}>下载与开始</p>
             <h2 className={styles.title} id="download-title">
-              在桌面端或浏览器里开始使用 Hola。
+              把 Hola 放到桌面上。
             </h2>
             <p className={styles.lead}>
-              想在本机保存会话数据，选择桌面端本地版本；想在多设备继续同一份会话，使用云版本或网页版。
+              本地版本把会话留在本机
+              SQLite；云版本和网页版让你跨设备继续同一份会话。两者使用同一个云端账号。
             </p>
-            <div className={styles.version}>当前版本 v{props.version}</div>
+            <div className={styles.metaRow}>
+              <span className={styles.version}>当前版本 v{props.version}</span>
+              <span className={styles.platforms}>macOS · Windows · Linux · Web</span>
+            </div>
           </div>
 
           <div className={styles.options} data-testid="download-options">
@@ -35,10 +39,10 @@ export function Download(props: { version: string }): ReactElement {
               const ActionIcon = option.external ? ArrowUpRight : ArrowRight
               return (
                 <article key={option.id} className={styles.option}>
-                  <span className={styles.iconWrap}>
+                  <div className={styles.optionHead}>
                     <Icon className={styles.icon} aria-hidden />
-                  </span>
-                  <h3 className={styles.optionTitle}>{option.title}</h3>
+                    <h3 className={styles.optionTitle}>{option.title}</h3>
+                  </div>
                   <p className={styles.optionText}>{option.description}</p>
                   <a
                     className={styles.action}

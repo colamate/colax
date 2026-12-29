@@ -1,6 +1,6 @@
 /**
  * @name workflow.module.css
- * @description 使用流程区样式。
+ * @description 开始使用区样式：左侧标题 + 右侧连续编号清单。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,14 +8,15 @@
  */
 
 .section {
+  border-bottom: 1px solid var(--c-border);
+  background: var(--c-bg);
   padding: var(--sp-16) var(--sp-6);
 }
 
 .inner {
-  display: flex;
+  display: grid;
   max-width: var(--max-w);
-  flex-direction: column;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   margin: 0 auto;
 }
 
@@ -26,49 +27,64 @@
   gap: var(--sp-3);
 }
 
-.eyebrow {
+.kicker {
   font-size: var(--fs-sm);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--c-accent);
 }
 
 .title {
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: var(--fs-section);
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: var(--lh-tight);
+  color: var(--c-fg);
+}
+
+.lead {
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
+  color: var(--c-fg-2);
 }
 
 .steps {
-  display: grid;
-  gap: var(--sp-5);
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--c-border);
 }
 
 .step {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-2);
-  border-top: 1px solid var(--c-border);
-  padding-top: var(--sp-4);
+  display: grid;
+  gap: var(--sp-3);
+  border-bottom: 1px solid var(--c-border);
+  padding: var(--sp-4) 0;
+  grid-template-columns: var(--sp-8) minmax(0, 1fr);
 }
 
 .number {
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
   font-weight: 600;
+  line-height: var(--lh-normal);
   color: var(--c-accent);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
 }
 
 .stepTitle {
   font-size: var(--fs-lg);
   font-weight: 600;
-  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
 }
 
 .stepText {
+  max-width: 44em;
   font-size: var(--fs-base);
   line-height: var(--lh-body);
   color: var(--c-fg-2);
@@ -78,19 +94,23 @@
   .section {
     padding: var(--sp-20) var(--sp-8);
   }
+}
 
-  .title {
-    font-size: var(--fs-section);
+@media (min-width: 960px) {
+  .inner {
+    grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+    align-items: start;
+    gap: var(--sp-16);
   }
 
-  .steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-8);
+  .head {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--sp-8));
   }
 }
 
-@media (min-width: 1040px) {
-  .steps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+@media (max-width: 520px) {
+  .section {
+    padding: var(--sp-12) var(--sp-4);
   }
 }

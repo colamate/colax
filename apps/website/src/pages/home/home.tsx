@@ -1,6 +1,6 @@
 /**
  * @name home.tsx
- * @description 官网首页：按顺序组装导航、首屏、能力、双模式、流程、下载、FAQ 与页脚。
+ * @description 官网首页：按顺序组装导航、首屏、真实场景、能力、双存储、开始使用、下载、FAQ 与页脚。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -17,6 +17,7 @@ import { Footer } from '@pages/home/components/footer'
 import { Header } from '@pages/home/components/header'
 import { Hero } from '@pages/home/components/hero'
 import { Modes } from '@pages/home/components/modes'
+import { Scenarios } from '@pages/home/components/scenarios'
 import { Workflow } from '@pages/home/components/workflow'
 import styles from '@pages/home/home.module.css'
 
@@ -29,6 +30,7 @@ export function Home(): ReactElement {
       <Header />
       <main id="main">
         <Hero />
+        <Scenarios />
         <Capabilities />
         <Modes />
         <Workflow />
