@@ -715,6 +715,8 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.68.2_合入Manager视觉与权限优化.md`：将 v0.66.5–v0.66.11 的 Manager 修复与主干 v0.68.1 合并，统一版本 0.68.2。
 - `docs/prd/v0.68.2_修复Hola空闲超时误杀上下文压缩.md`：聊天空闲看门狗将 DSH 运行时通知（含不产生前端帧的
   `compaction/*`、`step/start`、`llm/retry`）计入活动，避免长上下文压缩被误判为 `CHAT_TIMEOUT`，并 bump `0.68.2`。
+- `docs/prd/v0.68.3_修复Hola_Online_macOS已损坏.md`：macOS 平台配置启用 ad-hoc `signingIdentity: "-"` 为整个
+  `.app` 签名，工作流增加 `codesign --verify --deep --strict` 校验，修复下载 DMG 打开提示“已损坏”，并 bump `0.68.3`。
 - `docs/prd/v0.69.0_Hola官网首页重设计.md`：官网首页改为真实场景驱动的工作台视觉，含首屏动画、场景切换、双存储流向图与三端响应式，并 bump `0.69.0`。
 
 ## 不要做

@@ -52,7 +52,7 @@ pnpm --filter @colax/hola collect:desktop-artifacts
 
 说明：
 
-- 当前安装包未做 macOS 公证/Windows 代码签名；macOS 首次打开未签名应用可能需要在「系统设置 → 隐私与安全性」中放行。
+- macOS 包通过 `tauri.macos.conf.json` 的 `bundle.macOS.signingIdentity: "-"` 做 ad-hoc 签名，确保下载的 DMG 内 `.app` 通过 `codesign --verify --deep --strict`（避免 Gatekeeper 报“已损坏，无法打开”）；工作流在打包前后均会校验签名。当前仍未做 macOS 公证/Windows 代码签名，首次打开 ad-hoc 签名应用可能需要在「系统设置 → 隐私与安全性」中放行。
 - 官网 `apps/website` 的下载入口指向 GitHub Releases 最新版本页：`https://github.com/colamate/colax/releases/latest`，并在下载区与页脚展示 GitHub 仓库地址。
 - 官网部署命令仍为 `pnpm deploy:website`。
 - 工作流在 `macos-latest`、`windows-latest`、`ubuntu-22.04` 上运行；各平台使用对应 `tauri.<platform>.conf.json` 决定安装包格式。Linux 仅产出 `.deb`，避免 Ubuntu runner 上 linuxdeploy AppImage 打包失败。
