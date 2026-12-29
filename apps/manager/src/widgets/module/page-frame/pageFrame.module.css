@@ -56,6 +56,36 @@
   height: var(--ctrl-h) !important;
 }
 
+.filterToggle {
+  flex-shrink: 0;
+  height: var(--ctrl-h) !important;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-8) var(--sp-4);
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--c-fg);
+}
+
+.emptyHint {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.emptyAction {
+  margin-top: var(--sp-2);
+}
+
 .panel {
   min-width: 0;
   overflow: hidden;
@@ -170,6 +200,10 @@
   overscroll-behavior: contain;
 }
 
+.panelBodyFill :global(.ant-table-cell) {
+  font-variant-numeric: tabular-nums;
+}
+
 .panelBodyFill :global(.ant-table-pagination.ant-pagination) {
   display: flex;
   flex-shrink: 0;
@@ -265,6 +299,21 @@
     width: 100%;
     justify-content: flex-end;
     margin-left: 0;
+  }
+
+  .toolbarCollapsible .filterToggle {
+    width: auto;
+  }
+
+  .toolbarCollapsible .actions {
+    width: auto;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .toolbarCollapsible .filters {
+    order: 3;
+    flex-basis: 100%;
   }
 }
 

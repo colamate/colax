@@ -14,7 +14,7 @@ import {
   ReloadOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Input, Select, Space, Table, Tag } from 'antd'
+import { Button, Input, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -26,7 +26,13 @@ import { useIsMobile } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import { SessionDetailDialog } from '@pages/hola/sessions/SessionDetailDialog'
 import { SessionPreviewDialog } from '@pages/hola/sessions/SessionPreviewDialog'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/hola/hola.module.css'
 
 const PAGE_SIZE = 20
@@ -234,9 +240,26 @@ export function SessionLogs(props: { token: string }): ReactElement {
     },
   ]
 
+  const activeFilterCount =
+    (searchField === 'all' ? 0 : 1) +
+    (query === '' ? 0 : 1) +
+    (status === 'all' ? 0 : 1) +
+    (operatorId === ALL ? 0 : 1)
+  const clearFilters = (): void => {
+    updateQuery({
+      query: undefined,
+      searchField: undefined,
+      status: undefined,
+      operatorId: undefined,
+      page: undefined,
+    })
+  }
+
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <>
             <div data-testid="session-search-field" className={styles.logSearchField}>
@@ -300,7 +323,11 @@ export function SessionLogs(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert
+          message={error}
+          onRetry={() => setReloadKey((value) => value + 1)}
+          onClose={() => setError(null)}
+        />
       )}
 
       <SectionCard
@@ -319,7 +346,23 @@ export function SessionLogs(props: { token: string }): ReactElement {
           onRow={() =>
             ({ 'data-testid': 'manager-session-row' }) as React.HTMLAttributes<HTMLElement>
           }
-          locale={{ emptyText: busy ? '加载中…' : '没有匹配的会话' }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="没有匹配的会话"
+                hint={activeFilterCount > 0 ? '尝试调整或清空筛选条件' : '暂无会话记录'}
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,

@@ -9,10 +9,11 @@
 
 import { CloseOutlined, SaveOutlined } from '@ant-design/icons'
 import { Alert, Button, Flex, Form, Input, Modal, Select } from 'antd'
-import type { ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import type { PermissionItem, RoleItem } from '@widget/api/interface/roles'
 import type { RoleFormValues } from '@pages/permissions/interface/types'
+import { validateRoleFields } from '@pages/permissions/lib/role-form'
 import { RolePermissionPicker } from '@pages/permissions/components/RolePermissionPicker'
 
 /**
@@ -44,7 +45,13 @@ export function RoleFormDialog(props: {
 }): ReactElement {
   const { form, onFormChange } = props
   const [formInstance] = Form.useForm()
+  const [attempted, setAttempted] = useState(false)
+  const fieldErrors = validateRoleFields(form)
   const readOnly = props.editing?.builtIn === true
+
+  useEffect(() => {
+    if (!props.open) setAttempted(false)
+  }, [props.open])
 
   return (
     <Modal
@@ -71,9 +78,23 @@ export function RoleFormDialog(props: {
         </Flex>
       }
     >
-      <Form form={formInstance} layout="vertical" onFinish={props.onSubmit}>
+      <Form
+        form={formInstance}
+        layout="vertical"
+        onFinish={() => {
+          setAttempted(true)
+          if (fieldErrors.code !== undefined || fieldErrors.name !== undefined) return
+          props.onSubmit()
+        }}
+      >
         <Flex gap={16} wrap>
-          <Form.Item label="标识" htmlFor="role-code" style={{ flex: 1, minWidth: 220 }}>
+          <Form.Item
+            label="标识"
+            htmlFor="role-code"
+            validateStatus={attempted && fieldErrors.code !== undefined ? 'error' : undefined}
+            help={attempted ? fieldErrors.code : undefined}
+            style={{ flex: 1, minWidth: 220 }}
+          >
             <Input
               id="role-code"
               value={form.code}
@@ -83,7 +104,13 @@ export function RoleFormDialog(props: {
               autoComplete="off"
             />
           </Form.Item>
-          <Form.Item label="名称" htmlFor="role-name" style={{ flex: 1, minWidth: 220 }}>
+          <Form.Item
+            label="名称"
+            htmlFor="role-name"
+            validateStatus={attempted && fieldErrors.name !== undefined ? 'error' : undefined}
+            help={attempted ? fieldErrors.name : undefined}
+            style={{ flex: 1, minWidth: 220 }}
+          >
             <Input
               id="role-name"
               value={form.name}

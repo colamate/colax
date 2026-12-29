@@ -15,7 +15,7 @@ import {
   ReloadOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
-import { Alert, App as AntdApp, Button, Popconfirm, Select, Space, Table, Tag } from 'antd'
+import { App as AntdApp, Button, Popconfirm, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -28,7 +28,13 @@ import type { RoleFormValues } from '@pages/permissions/interface/types'
 import { EMPTY_ROLE, toRoleDraft, validateRoleForm } from '@pages/permissions/lib/role-form'
 import { scopeLabel } from '@pages/permissions/lib/scope-label'
 import { RoleFormDialog } from '@pages/permissions/components/RoleFormDialog'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/permissions/components/RolesPanel.module.css'
 
 /**
@@ -254,9 +260,16 @@ export function RolesPanel(props: { token: string }): ReactElement {
     },
   ]
 
+  const activeFilterCount = scope === 'all' ? 0 : 1
+  const clearFilters = (): void => {
+    updateQuery({ scope: undefined })
+  }
+
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <Select<RoleItem['scope'] | 'all'>
             value={scope}
@@ -284,7 +297,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert message={error} onRetry={refresh} onClose={() => setError(null)} />
       )}
 
       <SectionCard
@@ -300,7 +313,27 @@ export function RolesPanel(props: { token: string }): ReactElement {
           columns={columns}
           dataSource={roles}
           scroll={{ x: 820, y: 1 }}
-          locale={{ emptyText: busy ? '加载中…' : '还没有角色' }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="还没有角色"
+                hint={activeFilterCount > 0 ? '尝试清空范围筛选' : '点击右上角「新建角色」创建'}
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : (
+                    <Button size="small" onClick={openCreate}>
+                      新建角色
+                    </Button>
+                  )
+                }
+              />
+            ),
+          }}
           pagination={false}
         />
       </SectionCard>

@@ -8,7 +8,7 @@
  */
 
 import { CopyOutlined, IdcardOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
-import { App as AntdApp, Button, Card, Descriptions, Flex, Tag, Typography } from 'antd'
+import { App as AntdApp, Button, Card, Descriptions, Flex, Skeleton, Tag, Typography } from 'antd'
 import type { ReactElement } from 'react'
 
 import type { MeResponse } from '@widget/api/interface/auth'
@@ -23,7 +23,11 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
   if (props.me === null) {
     return (
       <Card>
-        <Typography.Text type="secondary">{props.loading ? '加载中…' : '暂无数据'}</Typography.Text>
+        {props.loading ? (
+          <Skeleton active title={false} paragraph={{ rows: 4 }} />
+        ) : (
+          <Typography.Text type="secondary">暂无数据</Typography.Text>
+        )}
       </Card>
     )
   }

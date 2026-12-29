@@ -1,6 +1,6 @@
 {
   "name": "@colax/session-persistence-mysql",
-  "version": "0.66.7",
+  "version": "0.66.8",
   "private": true,
   "type": "module",
   "license": "MIT",

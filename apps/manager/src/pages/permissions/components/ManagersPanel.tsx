@@ -16,7 +16,7 @@ import {
   StopOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { Alert, App as AntdApp, Button, Input, Select, Space, Table, Tag } from 'antd'
+import { App as AntdApp, Button, Input, Popconfirm, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -35,7 +35,13 @@ import {
 } from '@pages/permissions/lib/manager-form'
 import { ManagerCreateDialog } from '@pages/permissions/components/ManagerCreateDialog'
 import { ManagerRolesDialog } from '@pages/permissions/components/ManagerRolesDialog'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/permissions/components/ManagersPanel.module.css'
 
 const PAGE_SIZE = 20
@@ -67,6 +73,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
   const [editing, setEditing] = useState<ManagerItem | null>(null)
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [pendingId, setPendingId] = useState<string | null>(null)
 
   const refresh = (): void => setReloadKey((value) => value + 1)
 
@@ -141,6 +148,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
 
   const toggleStatus = async (manager: ManagerItem): Promise<void> => {
     setError(null)
+    setPendingId(manager.id)
     try {
       const next = manager.status === 'active' ? 'disabled' : 'active'
       await api.updateManagerStatus(props.token, manager.id, next)
@@ -148,6 +156,8 @@ export function ManagersPanel(props: { token: string }): ReactElement {
       refresh()
     } catch (caught) {
       setError(describe(caught))
+    } finally {
+      setPendingId(null)
     }
   }
 
@@ -241,32 +251,52 @@ export function ManagersPanel(props: { token: string }): ReactElement {
             >
               {!mobile && '角色'}
             </Button>
-            <Button
-              type="link"
-              size="small"
-              icon={
-                manager.status === 'active' ? (
-                  <StopOutlined aria-hidden="true" />
-                ) : (
-                  <CheckCircleOutlined aria-hidden="true" />
-                )
+            <Popconfirm
+              title={`${toggleLabel}管理员「${manager.displayName}」？`}
+              description={
+                manager.status === 'active'
+                  ? '禁用后该管理员将无法登录 Alpha Admin。'
+                  : '启用后该管理员可重新登录管理端。'
               }
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              danger={manager.status === 'active'}
-              onClick={() => void toggleStatus(manager)}
+              okText={toggleLabel}
+              cancelText="取消"
+              okButtonProps={{ danger: manager.status === 'active' }}
+              onConfirm={() => void toggleStatus(manager)}
             >
-              {!mobile && toggleLabel}
-            </Button>
+              <Button
+                type="link"
+                size="small"
+                icon={
+                  manager.status === 'active' ? (
+                    <StopOutlined aria-hidden="true" />
+                  ) : (
+                    <CheckCircleOutlined aria-hidden="true" />
+                  )
+                }
+                aria-label={toggleLabel}
+                title={toggleLabel}
+                danger={manager.status === 'active'}
+                loading={pendingId === manager.id}
+              >
+                {!mobile && toggleLabel}
+              </Button>
+            </Popconfirm>
           </Space>
         )
       },
     },
   ]
 
+  const activeFilterCount = (search === '' ? 0 : 1) + (status === 'all' ? 0 : 1)
+  const clearFilters = (): void => {
+    updateQuery({ query: undefined, status: undefined, page: undefined })
+  }
+
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <>
             <Input
@@ -306,7 +336,7 @@ export function ManagersPanel(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert message={error} onRetry={refresh} onClose={() => setError(null)} />
       )}
 
       <SectionCard
@@ -322,7 +352,29 @@ export function ManagersPanel(props: { token: string }): ReactElement {
           columns={columns}
           dataSource={managers}
           scroll={{ x: 880, y: 1 }}
-          locale={{ emptyText: busy ? '加载中…' : '没有匹配的管理员' }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="没有匹配的管理员"
+                hint={
+                  activeFilterCount > 0 ? '尝试调整或清空筛选条件' : '点击右上角「新建管理员」创建'
+                }
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : (
+                    <Button size="small" onClick={openCreate}>
+                      新建管理员
+                    </Button>
+                  )
+                }
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,

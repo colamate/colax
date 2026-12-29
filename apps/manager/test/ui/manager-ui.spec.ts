@@ -88,6 +88,9 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
   await expect(page).toHaveURL(/\/hola\/operators\?status=all$/)
   await page.getByTestId('operator-create').click()
   const dialog = page.getByTestId('operator-dialog')
+  await page.getByTestId('operator-save').click()
+  await expect(dialog).toContainText('运营商编码需为')
+  await expect(dialog).toContainText('请输入运营商名称')
   await dialog.locator('#operator-code').fill(code)
   await dialog.locator('#operator-name').fill(name)
   await page.getByTestId('operator-save').click()
@@ -651,6 +654,15 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByTestId('primary-nav-home')).toBeVisible()
   await page.goto('/hola/sessions/logs?searchField=all')
+  const filterToggle = page.getByTestId('toolbar-filter-toggle')
+  await expect(filterToggle).toBeVisible()
+  await expect(filterToggle).toContainText('筛选')
+  await expect(page.locator('#session-log-search')).toBeHidden()
+  const collapsedBodyHeight = await page
+    .locator('.ant-table-body')
+    .evaluate((el) => Math.round(el.getBoundingClientRect().height))
+  expect(collapsedBodyHeight, '折叠筛选后移动端结果区更大').toBeGreaterThanOrEqual(430)
+  await filterToggle.click()
   await expect(page.locator('#session-log-search')).toBeVisible()
   await expect(page.locator('.ant-table-body')).toBeVisible()
 
@@ -661,6 +673,7 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
     const actions = document.querySelector(
       '[data-table-page] > [class*="toolbar"] > [class*="actions"]',
     ) as HTMLElement
+    const toggle = document.querySelector('[data-testid="toolbar-filter-toggle"]') as HTMLElement
     const primary = document.querySelector('[class*="mobilePrimary"]') as HTMLElement
     const subNav = document.querySelector('[class*="mobileSubNav"]') as HTMLElement
     const rect = (el: Element): { width: number; height: number; top: number; bottom: number } => {
@@ -684,6 +697,7 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
       filtersWidth: filtersRect.width,
       controls: Array.from(filters.children).map((el) => rect(el)),
       action: rect(actions.firstElementChild!),
+      toggle: rect(toggle),
       pageHead: rect(pageHead),
       subtitleDisplay: subtitle === null ? 'none' : getComputedStyle(subtitle).display,
       tableBodyHeight: rect(document.querySelector('.ant-table-body') as HTMLElement).height,
@@ -722,8 +736,11 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
   expect(new Set(mobile.controls.map((control) => control.height)), '筛选控件统一高度').toEqual(
     new Set([36]),
   )
-  expect(mobile.action.width, '操作按钮与筛选栏等宽铺满').toBe(mobile.filtersWidth)
+  expect(mobile.toggle.height, '筛选切换按钮与操作按钮等高').toBe(36)
   expect(mobile.action.height).toBe(36)
+  expect(mobile.toggle.width + mobile.action.width, '切换与操作按钮同行紧凑排布').toBeLessThan(
+    mobile.filtersWidth,
+  )
 
   expect(mobile.pageHead.height, '移动端标题区更紧凑').toBeLessThanOrEqual(46)
   expect(mobile.subtitleDisplay, '移动端隐藏副标题释放表格空间').toBe('none')
@@ -849,6 +866,9 @@ test('可访问性与移动端固定操作列：标题层级、控件命名、�
 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
+  const filterToggle = page.getByTestId('toolbar-filter-toggle')
+  await expect(filterToggle).toBeVisible()
+  await filterToggle.click()
   await expect(page.locator('#session-log-search')).toBeVisible()
   const row = page.locator('.ant-table-tbody .ant-table-row').first()
   await expect(row).toBeVisible()

@@ -9,10 +9,11 @@
 
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import { Alert, Button, Flex, Form, Input, Modal } from 'antd'
-import type { ReactElement } from 'react'
+import { useEffect, useState, type ReactElement } from 'react'
 
 import type { RoleItem } from '@widget/api/interface/roles'
 import type { ManagerFormValues } from '@pages/permissions/interface/types'
+import { validateManagerFields } from '@pages/permissions/lib/manager-form'
 import { RoleChecklist } from '@pages/permissions/components/RoleChecklist'
 
 /**
@@ -40,6 +41,12 @@ export function ManagerCreateDialog(props: {
 }): ReactElement {
   const { form, onFormChange } = props
   const [formInstance] = Form.useForm()
+  const [attempted, setAttempted] = useState(false)
+  const fieldErrors = validateManagerFields(form)
+
+  useEffect(() => {
+    if (!props.open) setAttempted(false)
+  }, [props.open])
 
   return (
     <Modal
@@ -65,8 +72,27 @@ export function ManagerCreateDialog(props: {
         </Flex>
       }
     >
-      <Form form={formInstance} layout="vertical" onFinish={props.onSubmit}>
-        <Form.Item label="邮箱" htmlFor="manager-new-email">
+      <Form
+        form={formInstance}
+        layout="vertical"
+        onFinish={() => {
+          setAttempted(true)
+          if (
+            fieldErrors.email !== undefined ||
+            fieldErrors.displayName !== undefined ||
+            fieldErrors.password !== undefined
+          ) {
+            return
+          }
+          props.onSubmit()
+        }}
+      >
+        <Form.Item
+          label="邮箱"
+          htmlFor="manager-new-email"
+          validateStatus={attempted && fieldErrors.email !== undefined ? 'error' : undefined}
+          help={attempted ? fieldErrors.email : undefined}
+        >
           <Input
             id="manager-new-email"
             value={form.email}
@@ -74,7 +100,12 @@ export function ManagerCreateDialog(props: {
             autoComplete="off"
           />
         </Form.Item>
-        <Form.Item label="名称" htmlFor="manager-new-name">
+        <Form.Item
+          label="名称"
+          htmlFor="manager-new-name"
+          validateStatus={attempted && fieldErrors.displayName !== undefined ? 'error' : undefined}
+          help={attempted ? fieldErrors.displayName : undefined}
+        >
           <Input
             id="manager-new-name"
             value={form.displayName}
@@ -82,7 +113,12 @@ export function ManagerCreateDialog(props: {
             autoComplete="off"
           />
         </Form.Item>
-        <Form.Item label="初始密码（至少 8 位）" htmlFor="manager-new-password">
+        <Form.Item
+          label="初始密码（至少 8 位）"
+          htmlFor="manager-new-password"
+          validateStatus={attempted && fieldErrors.password !== undefined ? 'error' : undefined}
+          help={attempted ? fieldErrors.password : undefined}
+        >
           <Input.Password
             id="manager-new-password"
             value={form.password}

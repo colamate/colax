@@ -19,12 +19,12 @@ import {
   UserSwitchOutlined,
 } from '@ant-design/icons'
 import {
-  Alert,
   App as AntdApp,
   Button,
   Checkbox,
   Input,
   Modal,
+  Popconfirm,
   Select,
   Space,
   Table,
@@ -43,7 +43,13 @@ import { describe } from '@widget/lib/describe-error'
 import { useIsMobile } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import { UserDetailDialog } from '@pages/users/UserDetailDialog'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/users/users.module.css'
 
 const PAGE_SIZE = 20
@@ -71,6 +77,7 @@ export function Users(props: { token: string }): ReactElement {
   const [detailId, setDetailId] = useState<string | null>(null)
   const [editing, setEditing] = useState<UserItem | null>(null)
   const [selectedRoles, setSelectedRoles] = useState<string[]>([])
+  const [pendingId, setPendingId] = useState<string | null>(null)
 
   useEffect(() => {
     setInput(search)
@@ -131,6 +138,7 @@ export function Users(props: { token: string }): ReactElement {
 
   const toggleStatus = async (user: UserItem): Promise<void> => {
     setError(null)
+    setPendingId(user.id)
     try {
       const next = user.status === 'active' ? 'disabled' : 'active'
       await api.updateUserStatus(props.token, user.id, next)
@@ -138,6 +146,8 @@ export function Users(props: { token: string }): ReactElement {
       refresh()
     } catch (caught) {
       setError(describe(caught))
+    } finally {
+      setPendingId(null)
     }
   }
 
@@ -247,32 +257,57 @@ export function Users(props: { token: string }): ReactElement {
             >
               {!mobile && '角色'}
             </Button>
-            <Button
-              type="link"
-              size="small"
-              icon={
-                user.status === 'active' ? (
-                  <StopOutlined aria-hidden="true" />
-                ) : (
-                  <CheckCircleOutlined aria-hidden="true" />
-                )
+            <Popconfirm
+              title={
+                user.status === 'active'
+                  ? `将 ${user.displayName} 加入黑名单？`
+                  : `将 ${user.displayName} 移出黑名单？`
               }
-              aria-label={toggleLabel}
-              title={toggleLabel}
-              danger={user.status === 'active'}
-              onClick={() => void toggleStatus(user)}
+              description={
+                user.status === 'active'
+                  ? '加入黑名单后该用户将无法继续使用产品。'
+                  : '移出后该用户恢复正常使用。'
+              }
+              okText={toggleLabel}
+              cancelText="取消"
+              okButtonProps={{ danger: user.status === 'active' }}
+              onConfirm={() => void toggleStatus(user)}
             >
-              {!mobile && toggleLabel}
-            </Button>
+              <Button
+                type="link"
+                size="small"
+                icon={
+                  user.status === 'active' ? (
+                    <StopOutlined aria-hidden="true" />
+                  ) : (
+                    <CheckCircleOutlined aria-hidden="true" />
+                  )
+                }
+                aria-label={toggleLabel}
+                title={toggleLabel}
+                danger={user.status === 'active'}
+                loading={pendingId === user.id}
+              >
+                {!mobile && toggleLabel}
+              </Button>
+            </Popconfirm>
           </Space>
         )
       },
     },
   ]
 
+  const activeFilterCount =
+    (search === '' ? 0 : 1) + (status === 'all' ? 0 : 1) + (operatorFilter === '__all' ? 0 : 1)
+  const clearFilters = (): void => {
+    updateQuery({ query: undefined, status: undefined, operatorId: undefined, page: undefined })
+  }
+
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <>
             <Input
@@ -330,7 +365,7 @@ export function Users(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert message={error} onRetry={refresh} onClose={() => setError(null)} />
       )}
 
       <SectionCard
@@ -346,7 +381,23 @@ export function Users(props: { token: string }): ReactElement {
           columns={columns}
           dataSource={users}
           scroll={{ x: 1020, y: 1 }}
-          locale={{ emptyText: busy ? '加载中…' : '没有匹配的用户' }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="没有匹配的用户"
+                hint={activeFilterCount > 0 ? '尝试调整或清空筛选条件' : '暂无用户数据'}
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,
