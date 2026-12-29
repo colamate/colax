@@ -336,6 +336,10 @@
     flex: 1 1 0;
   }
 
+  .toolbarCollapsible .actions > :global(.ant-btn) {
+    flex: 0 0 auto;
+  }
+
   .panelBodyFill :global(.ant-table-pagination.ant-pagination) {
     justify-content: center;
     gap: var(--sp-1-5);

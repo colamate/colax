@@ -105,3 +105,27 @@ describe('Manager 首页布局规范', () => {
     expect(read('pages/profile/profile.tsx')).toContain('data-profile-page')
   })
 })
+
+describe('Manager 多屏适配与视觉一致性', () => {
+  it('表格关闭表头竖线，看板与列表在平板宽度切换紧凑模式，移动端使用底部设置抽屉', () => {
+    const baseCss = read('common/styles/base.css')
+    expect(baseCss).toMatch(/\.ant-table-thead\s*>\s*tr\s*>\s*th::before[^}]*display:\s*none/s)
+    const metric = read('pages/hola/components/MetricDashboard.tsx')
+    expect(metric).toContain("useMediaQuery('(max-width: 1023px)')")
+    expect(metric).toContain('COMPACT_CARD_BODY_STYLE')
+    expect(metric).not.toContain('useIsMobile')
+    const operator = read('pages/hola/operators/OperatorDashboard.tsx')
+    expect(operator).toContain("useMediaQuery('(max-width: 1023px)')")
+    expect(operator).toContain('filterSelectWrap')
+    const holaCss = read('pages/hola/hola.module.css')
+    expect(holaCss).toMatch(
+      /@media \(max-width: 767px\)[\s\S]*?\.metricHint\s*\{[^}]*display:\s*none/s,
+    )
+    expect(holaCss).toMatch(/\.filterSelectWrap\s*\{[^}]*width:\s*100%/s)
+    const app = read('App.tsx')
+    expect(app).toMatch(/<SettingsPanel[\s\S]*?mobile=\{isMobile\}/s)
+    const settings = read('widgets/module/settingsPanel/settingsPanel.tsx')
+    expect(settings).toContain("placement={props.mobile === true ? 'bottom' : 'right'}")
+    expect(settings).toContain("view === 'theme' ? '85dvh' : 'auto'")
+  })
+})

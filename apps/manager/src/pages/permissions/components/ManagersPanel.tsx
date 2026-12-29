@@ -25,7 +25,7 @@ import { api } from '@widget/api/api'
 import type { ManagerItem } from '@widget/api/interface/managers'
 import type { RoleItem } from '@widget/api/interface/roles'
 import { describe } from '@widget/lib/describe-error'
-import { useIsMobile } from '@widget/lib/use-media-query'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import type { ManagerFormValues } from '@pages/permissions/interface/types'
 import {
@@ -55,6 +55,7 @@ const PAGE_SIZE = 20
 export function ManagersPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
   const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const search = params.get('query')?.trim() ?? ''
@@ -349,9 +350,13 @@ export function ManagersPanel(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact
+              ? columns.filter((col) => col.key === 'email' || col.key === 'actions')
+              : columns
+          }
           dataSource={managers}
-          scroll={{ x: 880, y: 1 }}
+          scroll={{ x: compact ? 340 : 880, y: 1 }}
           locale={{
             emptyText: busy ? (
               '加载中…'

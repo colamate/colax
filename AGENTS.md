@@ -168,6 +168,7 @@ pnpm build
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
   数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
+- Manager v0.66.10 全端视觉与多屏适配：关闭 Antd 表头竖向分隔线；6 个列表页在 `<=1023px` 使用紧凑列（手机/平板隐藏次要信息列，操作列为 36px 图标按钮固定右侧）；会话/运营商看板 `<=1023px` 取消固定列宽与横向滚动、手机指标卡双列并隐藏截断提示、筛选框 `<=900px` 全宽；移动端设置抽屉改为底部面板（菜单自适应高度、主题编辑 `85dvh` 滚动）；逐页完成 1440/820/390 三视口截图审计；见 `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`。
 - Manager v0.66.9 修复首页布局：恢复 `.panelBodyPadded` 20px 内边距并把 `h2/h3.sectionTitle` 锁定为 16px（避免 Antd 28px 覆盖）；个人中心 `max-width: 960px` 居中、页面头与卡片同轴，角色/权限分组展示计数与空态，账号 ID 单行省略；见 `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`。
 - Manager v0.66.8（阶段 3 交互反馈与移动端信息密度）：`PageToolbar` 移动端折叠筛选（筛选 N 计数/清空筛选），用户黑名单、管理员启停、运营商启停统一 Popconfirm + 行级 pending；运营商/角色/管理员弹窗字段级 `validateStatus/help`；`TableEmpty`/`RetryAlert` 空态与重试、资料页 Skeleton、表格 `tabular-nums`；见 `docs/prd/v0.66.8_修复Manager交互反馈与移动端信息密度.md`。
 - Manager v0.66.7（阶段 2 设计系统与弹层一致性）：间距恢复 4px 网格并删除重复 `--fs-md`；Antd** 映射表面/边框/文字/字体/阴影令牌**；运营商/角色/管理员弹窗统一 `Modal footer`，会话预览移除双层滚动；主题编辑器增加实时预览、对比度警示、重置确认，`applyDocumentTheme` 按 `fontSize` 同步 `--fs-*`；见 `docs/prd/v0.66.7_修复Manager设计系统与弹层主题一致性.md`。
@@ -691,6 +692,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.7_修复Manager设计系统与弹层主题一致性.md`：阶段 2——间距/字号令牌治理、Antd 弹层令牌映射、统一 Modal footer、主题预览/对比度警示/重置确认与字号联动，并 bump `0.66.7`。
 - `docs/prd/v0.66.8_修复Manager交互反馈与移动端信息密度.md`：阶段 3——移动端折叠筛选与计数、Popconfirm/行级 pending、字段级校验、空态/重试/Skeleton/等宽数字，并 bump `0.66.8`。
 - `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`：修复首页分区标题字号、卡片内边距与 960px 居中布局，并 bump `0.66.9`。
+- `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`：关闭表头竖线、列表与看板平板/手机紧凑适配、移动端设置底部抽屉与全端截图审计，并 bump `0.66.10`。
 
 ## 不要做
 

@@ -49,6 +49,13 @@
   text-overflow: ellipsis;
 }
 
+/* 窄屏指标卡以标题和数值为主，避免提示语被截断成无法阅读的半句。 */
+@media (max-width: 767px) {
+  .metricHint {
+    display: none;
+  }
+}
+
 .cellNowrap {
   overflow: hidden;
   white-space: nowrap;
@@ -98,7 +105,11 @@
 }
 
 /* ---------- 移动端：搜索/筛选全宽、精简 ---------- */
-@media (max-width: 767px) {
+@media (max-width: 900px) {
+  .filterSelectWrap {
+    width: 100%;
+  }
+
   .filterSelect {
     width: 100% !important;
     min-width: 0 !important;
@@ -181,6 +192,10 @@
 
 @media (max-width: 767px) {
   .metricGrid {
-    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sp-3);
+  }
+
+  .metricBody {
+    gap: var(--sp-2);
   }
 }

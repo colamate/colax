@@ -35,7 +35,7 @@ describe('Alpha Admin 数据表格一屏布局规范', () => {
       const source = read(file)
       expect(source, file).toContain('data-table-page')
       expect(source, file).toContain('fill')
-      expect(source, file).toMatch(/scroll=\{\{ x: \d+, y: 1 \}\}/)
+      expect(source, file).toMatch(/scroll=\{\{ x: (?:compact \? \d+ : )?\d+, y: 1 \}\}/)
     }
     const appCss = read('App.module.css')
     expect(appCss).toContain('.main:has([data-table-page])')

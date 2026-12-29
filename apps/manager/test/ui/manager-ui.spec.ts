@@ -937,4 +937,90 @@ test('可访问性与移动端固定操作列：标题层级、控件命名、�
     return tag === null ? 12 : parseFloat(getComputedStyle(tag).fontSize)
   })
   expect(tagFontSize, 'Tag 字号不低于 12px').toBeGreaterThanOrEqual(12)
+
+  const headerDivider = await page.evaluate(() => {
+    const th = document.querySelector('.ant-table-thead th')
+    return th === null ? null : getComputedStyle(th, '::before').display
+  })
+  expect(headerDivider, '表格表头不显示竖向分隔线').toBe('none')
+
+  // 平板：看板表格适配内容宽度，不产生横向页面溢出。
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await page.goto('/hola/sessions/dashboard?granularity=day')
+  await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible()
+  const tabletLayout = await page.evaluate(() => {
+    const table = document.querySelector('.ant-table') as HTMLElement
+    const wrapper = document.querySelector('.ant-table-wrapper') as HTMLElement
+    const grid = document.querySelector(
+      '[data-testid="page-view"] [class*="metricGrid"]',
+    ) as HTMLElement
+    const tableRect = table.getBoundingClientRect()
+    const wrapperRect = wrapper.getBoundingClientRect()
+    return {
+      docWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      tableRight: Math.round(tableRect.right),
+      wrapperRight: Math.round(wrapperRect.right),
+      gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+    }
+  })
+  expect(tabletLayout.docWidth, '平板看板无横向溢出').toBeLessThanOrEqual(tabletLayout.innerWidth)
+  expect(tabletLayout.tableRight, '平板看板表格不超出卡片').toBeLessThanOrEqual(
+    tabletLayout.wrapperRight,
+  )
+  expect(tabletLayout.gridColumns, '平板指标卡保持双列').toBe(2)
+
+  // 手机：设置抽屉为贴合底部的面板；看板指标保持双列且隐藏被截断的提示语。
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  await page.getByTestId('account-menu').click()
+  await expect(page.getByTestId('settings-view')).toBeVisible()
+  await page.waitForTimeout(400)
+  const mobileSheet = await page.evaluate(() => {
+    const section = document.querySelector('.ant-drawer-section') as HTMLElement
+    const rect = section.getBoundingClientRect()
+    return {
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+      width: Math.round(rect.width),
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+    }
+  })
+  expect(mobileSheet.top, '移动端设置面板不超出视口顶部').toBeGreaterThanOrEqual(0)
+  expect(mobileSheet.bottom, '移动端设置面板贴合视口底部').toBeLessThanOrEqual(
+    mobileSheet.innerHeight,
+  )
+  expect(mobileSheet.bottom, '移动端设置面板贴近底部安全间距').toBeGreaterThanOrEqual(
+    mobileSheet.innerHeight - 24,
+  )
+  expect(mobileSheet.width, '移动端设置面板接近满宽').toBeGreaterThanOrEqual(
+    mobileSheet.innerWidth - 24,
+  )
+  await page.keyboard.press('Escape')
+  await page.goto('/hola/sessions/dashboard?granularity=day')
+  await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible()
+  const mobileDashboard = await page.evaluate(() => {
+    const grid = document.querySelector(
+      '[data-testid="page-view"] [class*="metricGrid"]',
+    ) as HTMLElement
+    const hint = document.querySelector('[class*="metricHint"]') as HTMLElement
+    const cards = Array.from(document.querySelectorAll('[class*="metricCard"]')).map((el) => {
+      const rect = el.getBoundingClientRect()
+      return { top: Math.round(rect.top), height: Math.round(rect.height) }
+    })
+    return {
+      columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+      hintDisplay: getComputedStyle(hint).display,
+      sameRow: cards.length === 2 && cards[0]?.top === cards[1]?.top,
+      docWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }
+  })
+  expect(mobileDashboard.columns, '手机看板指标卡保持双列').toBe(2)
+  expect(mobileDashboard.sameRow, '手机两张指标卡同排对齐').toBe(true)
+  expect(mobileDashboard.hintDisplay, '手机隐藏易被截断的指标提示语').toBe('none')
+  expect(mobileDashboard.docWidth, '手机看板无横向溢出').toBeLessThanOrEqual(
+    mobileDashboard.innerWidth,
+  )
 })

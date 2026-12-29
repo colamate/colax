@@ -22,7 +22,7 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { AdminSessionItem, OperatorItem, SessionSearchField } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
-import { useIsMobile } from '@widget/lib/use-media-query'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import { SessionDetailDialog } from '@pages/hola/sessions/SessionDetailDialog'
 import { SessionPreviewDialog } from '@pages/hola/sessions/SessionPreviewDialog'
@@ -55,6 +55,7 @@ const STATUS_OPTIONS = [
 /** 会话日志页：按搜索类目检索跨用户会话，并打开详情与对话预览。 */
 export function SessionLogs(props: { token: string }): ReactElement {
   const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const query = params.get('query')?.trim() ?? ''
@@ -340,9 +341,13 @@ export function SessionLogs(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact
+              ? columns.filter((col) => col.key === 'session' || col.key === 'actions')
+              : columns
+          }
           dataSource={sessions}
-          scroll={{ x: 1060, y: 1 }}
+          scroll={{ x: compact ? 340 : 1060, y: 1 }}
           onRow={() =>
             ({ 'data-testid': 'manager-session-row' }) as React.HTMLAttributes<HTMLElement>
           }

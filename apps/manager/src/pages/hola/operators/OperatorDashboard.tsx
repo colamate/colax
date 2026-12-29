@@ -23,6 +23,7 @@ import type {
 import { describe } from '@widget/lib/describe-error'
 import { MetricDashboard } from '@pages/hola/components/MetricDashboard'
 import { SectionCard } from '@widget/module/page-frame/pageFrame'
+import { useMediaQuery } from '@widget/lib/use-media-query'
 import styles from '@pages/hola/hola.module.css'
 
 const ALL_OPERATORS = '__all'
@@ -34,6 +35,7 @@ function parseGranularity(raw: string | null): DashboardGranularity {
 
 /** 运营商看板页：按粒度查看总体指标与各运营商会话拆分，筛选同步 URL query。 */
 export function OperatorDashboard(props: { token: string }): ReactElement {
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const granularity = parseGranularity(params.get('granularity'))
@@ -86,14 +88,14 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
       title: <span className={styles.cellNowrap}>运营商</span>,
       dataIndex: 'operatorName',
       key: 'operatorName',
-      width: 240,
+      width: compact ? undefined : 240,
       ellipsis: true,
     },
     {
       title: <span className={styles.cellNowrap}>编码</span>,
       dataIndex: 'operatorCode',
       key: 'operatorCode',
-      width: 160,
+      width: compact ? undefined : 160,
       ellipsis: true,
       render: (value: string | null) => value ?? '—',
     },
@@ -101,14 +103,14 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
       title: <span className={styles.cellNowrap}>会话用户数</span>,
       dataIndex: 'users',
       key: 'users',
-      width: 160,
+      width: compact ? undefined : 160,
       align: 'right',
     },
     {
       title: <span className={styles.cellNowrap}>会话次数</span>,
       dataIndex: 'sessions',
       key: 'sessions',
-      width: 160,
+      width: compact ? undefined : 160,
       align: 'right',
     },
   ]
@@ -122,7 +124,7 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
       error={error}
       onDismissError={() => setError(null)}
       extraToolbar={
-        <div data-testid="operator-dashboard-filter">
+        <div data-testid="operator-dashboard-filter" className={styles.filterSelectWrap}>
           <Select
             value={operatorFilter}
             aria-label="按运营商筛选看板数据"
@@ -150,10 +152,10 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
           <Table<OperatorBreakdown>
             rowKey={(item) => item.operatorId ?? 'unassigned'}
             size="medium"
-            columns={columns}
+            columns={compact ? columns.filter((col) => col.key !== 'operatorCode') : columns}
             dataSource={summary.breakdown}
             pagination={false}
-            scroll={{ x: 720 }}
+            scroll={compact ? undefined : { x: 720 }}
             onRow={() =>
               ({ 'data-testid': 'operator-breakdown-row' }) as React.HTMLAttributes<HTMLElement>
             }

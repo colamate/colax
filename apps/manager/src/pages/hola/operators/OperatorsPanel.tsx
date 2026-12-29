@@ -41,7 +41,7 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { OperatorItem } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
-import { useIsMobile } from '@widget/lib/use-media-query'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import {
   EMPTY_OPERATOR_FORM,
@@ -66,6 +66,7 @@ const PAGE_SIZE = 20
 export function OperatorsPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
   const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
   const [formInstance] = Form.useForm()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
@@ -414,9 +415,11 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact ? columns.filter((col) => col.key === 'name' || col.key === 'actions') : columns
+          }
           dataSource={operators}
-          scroll={{ x: 1010, y: 1 }}
+          scroll={{ x: compact ? 340 : 1010, y: 1 }}
           onRow={() => ({ 'data-testid': 'operator-row' }) as React.HTMLAttributes<HTMLElement>}
           locale={{
             emptyText: busy ? (

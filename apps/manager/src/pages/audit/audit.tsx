@@ -16,6 +16,7 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { AuditItem } from '@widget/api/interface/audit'
 import { formatDate } from '@widget/lib/format-date'
+import { useMediaQuery } from '@widget/lib/use-media-query'
 import {
   columnTitle,
   PageToolbar,
@@ -29,6 +30,7 @@ const PAGE_SIZE = 20
 
 /** 审计日志：按操作前缀筛选管理端写操作记录。 */
 export function Audit(props: { token: string }): ReactElement {
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const action = params.get('action')?.trim() ?? ''
@@ -189,9 +191,13 @@ export function Audit(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact
+              ? columns.filter((col) => col.key === 'createdAt' || col.key === 'action')
+              : columns
+          }
           dataSource={logs}
-          scroll={{ x: 1070, y: 1 }}
+          scroll={{ x: compact ? 340 : 1070, y: 1 }}
           locale={{
             emptyText: busy ? (
               '加载中…'

@@ -40,7 +40,7 @@ import type { OperatorItem } from '@widget/api/interface/hola'
 import type { RoleItem } from '@widget/api/interface/roles'
 import type { UserItem } from '@widget/api/interface/users'
 import { describe } from '@widget/lib/describe-error'
-import { useIsMobile } from '@widget/lib/use-media-query'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import { UserDetailDialog } from '@pages/users/UserDetailDialog'
 import {
@@ -58,6 +58,7 @@ const PAGE_SIZE = 20
 export function Users(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
   const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const search = params.get('query')?.trim() ?? ''
@@ -185,7 +186,13 @@ export function Users(props: { token: string }): ReactElement {
         </span>
       ),
     },
-    { title: columnTitle('名称'), dataIndex: 'displayName', key: 'displayName', width: 140 },
+    {
+      title: columnTitle('名称'),
+      dataIndex: 'displayName',
+      key: 'displayName',
+      width: 140,
+      ellipsis: true,
+    },
     {
       title: columnTitle('状态'),
       dataIndex: 'status',
@@ -378,9 +385,13 @@ export function Users(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact
+              ? columns.filter((col) => col.key === 'email' || col.key === 'actions')
+              : columns
+          }
           dataSource={users}
-          scroll={{ x: 1020, y: 1 }}
+          scroll={{ x: compact ? 320 : 1020, y: 1 }}
           locale={{
             emptyText: busy ? (
               '加载中…'

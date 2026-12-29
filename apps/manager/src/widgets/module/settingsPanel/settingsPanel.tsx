@@ -306,7 +306,7 @@ export function SettingsPanel(props: {
       onClose={close}
       title={view === 'theme' ? '主题设置' : '设置'}
       placement={props.mobile === true ? 'bottom' : 'right'}
-      size={props.mobile === true ? '60%' : 380}
+      size={props.mobile === true ? (view === 'theme' ? '85dvh' : 'auto') : 380}
       extra={
         view === 'theme' ? (
           <Button

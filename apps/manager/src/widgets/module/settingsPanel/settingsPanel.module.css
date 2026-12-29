@@ -109,7 +109,7 @@
 }
 
 .previewTag {
-  border-radius: var(--r-full);
+  border-radius: var(--r-xs);
   background: var(--c-accent-soft);
   padding: 0 var(--sp-2);
   font-size: var(--fs-xs);

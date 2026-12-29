@@ -23,7 +23,7 @@ import { updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { PermissionItem, RoleDraft, RoleItem } from '@widget/api/interface/roles'
 import { describe } from '@widget/lib/describe-error'
-import { useIsMobile } from '@widget/lib/use-media-query'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import type { RoleFormValues } from '@pages/permissions/interface/types'
 import { EMPTY_ROLE, toRoleDraft, validateRoleForm } from '@pages/permissions/lib/role-form'
 import { scopeLabel } from '@pages/permissions/lib/scope-label'
@@ -46,6 +46,7 @@ import styles from '@pages/permissions/components/RolesPanel.module.css'
 export function RolesPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
   const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const rawScope = params.get('scope')
@@ -310,9 +311,11 @@ export function RolesPanel(props: { token: string }): ReactElement {
           rowKey="code"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact ? columns.filter((col) => col.key === 'name' || col.key === 'actions') : columns
+          }
           dataSource={roles}
-          scroll={{ x: 820, y: 1 }}
+          scroll={{ x: compact ? 320 : 820, y: 1 }}
           locale={{
             emptyText: busy ? (
               '加载中…'

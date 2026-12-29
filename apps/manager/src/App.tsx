@@ -269,6 +269,7 @@ function ManagerApp(props: {
         setSettingsOpen(false)
         setConfirmLogout(true)
       }}
+      mobile={isMobile}
     />
   )
 
