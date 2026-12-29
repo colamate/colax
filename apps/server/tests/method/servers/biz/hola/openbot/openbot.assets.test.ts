@@ -213,10 +213,17 @@ describe('mcp servers', () => {
       method: 'PATCH',
       url: `/openbot/assets/mcp-servers/${server.id}`,
       headers: bearer(tokenA),
-      payload: { enabled: false, transport: 'http' },
+      payload: {
+        enabled: false,
+        transport: 'streamable-http',
+        config: { url: 'https://mcp.example.test/mcp' },
+      },
     })
     expect(patched.statusCode).toBe(200)
-    expect(patched.json().mcpServer).toMatchObject({ enabled: false, transport: 'http' })
+    expect(patched.json().mcpServer).toMatchObject({
+      enabled: false,
+      transport: 'streamable-http',
+    })
   })
 
   it('rejects an unsupported transport with 400', async () => {

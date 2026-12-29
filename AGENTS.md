@@ -168,6 +168,7 @@ pnpm build
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
   数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
+- v0.68.2：Manager v0.66.6–v0.66.11 视觉/交互修复与 v0.66.5 草稿切换模型合入 v0.68.1 主干，保留 Skills/MCP 市场能力，全仓统一版本 0.68.2；见 `docs/prd/v0.68.2_合入Manager视觉与权限优化.md`。
 - Manager v0.66.11 权限页签去重与页面视觉优化：`pageHead` 收紧为无底边单行标题（中性图标 + 标题 + 竖线副标题）；权限管理移除页内 Tabs（桌面走侧栏三级菜单、移动端走顶部二级导航）；新建角色/角色清单复选框与首行文字顶对齐、权限码弱化；会话详情改为标题摘要 + 四列统计条 + 固定标签宽度字段表（时间不折行），预览元信息支持整行换行；首页改为头像身份区 + 双列/单列元信息；主题设置改为「颜色/尺寸/风格」紧凑字段行与限高 JSON 区；见 `docs/prd/v0.66.11_修复Manager权限页签重复与页面视觉优化.md`。
 - Manager v0.66.10 全端视觉与多屏适配：关闭 Antd 表头竖向分隔线；6 个列表页在 `<=1023px` 使用紧凑列（手机/平板隐藏次要信息列，操作列为 36px 图标按钮固定右侧）；会话/运营商看板 `<=1023px` 取消固定列宽与横向滚动、手机指标卡双列并隐藏截断提示、筛选框 `<=900px` 全宽；移动端设置抽屉改为底部面板（菜单自适应高度、主题编辑 `85dvh` 滚动）；逐页完成 1440/820/390 三视口截图审计；见 `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`。
 - Manager v0.66.9 修复首页布局：恢复 `.panelBodyPadded` 20px 内边距并把 `h2/h3.sectionTitle` 锁定为 16px（避免 Antd 28px 覆盖）；个人中心 `max-width: 960px` 居中、页面头与卡片同轴，角色/权限分组展示计数与空态，账号 ID 单行省略；见 `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`。
@@ -695,6 +696,22 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`：修复首页分区标题字号、卡片内边距与 960px 居中布局，并 bump `0.66.9`。
 - `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`：关闭表头竖线、列表与看板平板/手机紧凑适配、移动端设置底部抽屉与全端截图审计，并 bump `0.66.10`。
 - `docs/prd/v0.66.11_修复Manager权限页签重复与页面视觉优化.md`：收紧 pageHead、移除权限页重复 Tabs、修正新建角色复选框对齐、优化会话详情/首页/主题设置排版，并 bump `0.66.11`。
+- `docs/prd/v0.67.0_Hola云端与桌面Skills_MCP安装管理.md`：云端与桌面 Skills / MCP 安装、同步、运行时生效与状态可见需求。
+  v0.67.0 起 `hola_skills` / `hola_mcp_servers` 增加 manifest、密钥密文、状态、版本与能力字段；`/openbot/assets/*`
+  新增 capabilities、skills/mcp-servers 的 import/probe/retry/sync 接口；桌面本地将启用的 Skill 物化到
+  `<DSH_HOME>/skills/`，MCP 生成 `<DSH_HOME>/assets.mcp.patch.yml` 并通过可重复 `--patch` 与进程环境变量注入密钥，
+  MCP 变更时空闲 SDK 运行时立即重建、忙碌运行时在回合结束后下一条消息前重建；扩展管理页支持粘贴/URL 导入、
+  状态徽标、轮询、探测/重试/同步与真实 Plugin 安装链路。云端 `edge-chat` 注入启用 Skills 目录并提供 `skill`
+  工具与 `/技能名` 展开，按资产版本缓存 Streamable HTTP MCP 工具目录，支持 OpenAI 兼容 / Anthropic 工具调用循环、
+  工具事件落库（`chat/tool-call` / `chat/tool-result`）、`needs_auth` 状态回写与 SSRF 私网拦截。
+  v0.68.0 起扩展管理新增「市场」页签，接入 skills.sh 搜索/一键导入与 Official MCP Registry 搜索/manifest 转换，
+  相关环境变量 `ASSET_MARKET_*` 见 `.env.example`。
+
+- `docs/prd/v0.68.0_Hola_Skills与MCP市场.md`：接入 skills.sh 与 Official MCP Registry 搜索及一键导入，扩展管理新增市场页签。
+  v0.68.0 起 `/openbot/assets/market/skills/search|import` 代理 skills.sh 公开搜索并通过 GitHub 目录树读取技能文件走统一导入管线；
+  `/openbot/assets/market/mcp/search` 代理 Official MCP Registry，转换 Streamable HTTP / npm stdio manifest 与配置提示，
+  前端市场页签支持一键导入与预填确认；上游请求限制大小/超时并带 30 秒缓存。
+- `docs/prd/v0.68.2_合入Manager视觉与权限优化.md`：将 v0.66.5–v0.66.11 的 Manager 修复与主干 v0.68.1 合并，统一版本 0.68.2。
 
 ## 不要做
 
