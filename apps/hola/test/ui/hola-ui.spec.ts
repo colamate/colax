@@ -1227,6 +1227,25 @@ test.describe('AC-06 消息完成用时', () => {
     await expect(page.getByLabel('消息输入框')).toBeVisible()
     await page.keyboard.press('Alt+Meta+K')
     await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toHaveCount(0)
+
+    // 输入框聚焦且 macOS Option 改写 event.key 时，仍需按物理按键 code 命中快捷键。
+    const composer = page.getByLabel('消息输入框')
+    await composer.focus()
+    await composer.evaluate((element) => {
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: '˚',
+          code: 'KeyK',
+          metaKey: true,
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    })
+    await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toBeVisible()
   })
 
   test('会话面板：展示环境与后台任务状态、耗时与可展开输出', async ({ page, request }) => {
