@@ -80,7 +80,7 @@ export function SectionCard(props: {
       <div className={styles.panelHead}>
         <div className={styles.titleGroup}>
           {props.icon !== undefined && <span className={styles.icon}>{props.icon}</span>}
-          <Typography.Title level={5} className={styles.sectionTitle}>
+          <Typography.Title level={2} className={styles.sectionTitle}>
             {props.title}
           </Typography.Title>
           {props.meta !== undefined && (

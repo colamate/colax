@@ -101,6 +101,8 @@
 /* antd Typography.Title 自带 margin，需归零以保持与面板内边距对齐。 */
 .sectionTitle {
   margin: 0 !important;
+  font-size: var(--fs-title);
+  font-weight: 600;
   line-height: var(--lh-snug);
   color: var(--c-fg);
   white-space: nowrap;
@@ -297,5 +299,14 @@
     width: var(--ctrl-h);
     min-width: var(--ctrl-h);
     height: var(--ctrl-h);
+  }
+}
+
+@media (max-width: 767px) {
+  .panelBodyFill :global(.ant-table-tbody .ant-btn) {
+    min-width: var(--ctrl-h);
+    height: var(--ctrl-h) !important;
+    padding-inline: var(--sp-1);
+    line-height: var(--lh-none);
   }
 }

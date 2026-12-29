@@ -113,7 +113,7 @@ export function SettingsPanel(props: {
 
       <Divider />
 
-      <Typography.Title level={5} className={styles.sectionTitle}>
+      <Typography.Title level={3} className={styles.sectionTitle}>
         尺寸
       </Typography.Title>
 
@@ -161,7 +161,7 @@ export function SettingsPanel(props: {
 
       <Divider />
 
-      <Typography.Title level={5} className={styles.sectionTitle}>
+      <Typography.Title level={3} className={styles.sectionTitle}>
         风格
       </Typography.Title>
 

@@ -22,6 +22,7 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { AdminSessionItem, OperatorItem, SessionSearchField } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import { SessionDetailDialog } from '@pages/hola/sessions/SessionDetailDialog'
 import { SessionPreviewDialog } from '@pages/hola/sessions/SessionPreviewDialog'
@@ -47,6 +48,7 @@ const STATUS_OPTIONS = [
 
 /** 会话日志页：按搜索类目检索跨用户会话，并打开详情与对话预览。 */
 export function SessionLogs(props: { token: string }): ReactElement {
+  const mobile = useIsMobile()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const query = params.get('query')?.trim() ?? ''
@@ -200,27 +202,32 @@ export function SessionLogs(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 120,
+      width: mobile ? 96 : 120,
+      fixed: 'right',
       align: 'right',
       render: (_, session) => (
-        <Space size={0}>
+        <Space size={mobile ? 2 : 0}>
           <Button
             type="link"
             size="small"
             icon={<EyeOutlined aria-hidden="true" />}
+            aria-label="详情"
+            title="详情"
             data-testid="session-log-detail"
             onClick={() => setDetailId(session.id)}
           >
-            详情
+            {!mobile && '详情'}
           </Button>
           <Button
             type="link"
             size="small"
             icon={<MessageOutlined aria-hidden="true" />}
+            aria-label="预览"
+            title="预览"
             data-testid="session-log-preview"
             onClick={() => setPreviewId(session.id)}
           >
-            预览
+            {!mobile && '预览'}
           </Button>
         </Space>
       ),
@@ -235,6 +242,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
             <div data-testid="session-search-field" className={styles.logSearchField}>
               <Select<SessionSearchField>
                 value={searchField}
+                aria-label="会话搜索类目"
                 className={styles.logSearchFieldSelect}
                 onChange={(value) => updateQuery({ searchField: value, page: undefined })}
                 options={SEARCH_FIELDS}
@@ -245,12 +253,14 @@ export function SessionLogs(props: { token: string }): ReactElement {
               allowClear
               prefix={<SearchOutlined aria-hidden="true" />}
               className={styles.logSearchInput}
+              aria-label="搜索会话关键词"
               placeholder="输入关键词搜索"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
             <Select
               value={status}
+              aria-label="按会话状态筛选"
               className={styles.logStatusSelect}
               onChange={(value) => updateQuery({ status: value, page: undefined })}
               options={STATUS_OPTIONS}
@@ -258,6 +268,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
             <div data-testid="session-operator-filter" className={styles.logOperatorField}>
               <Select
                 value={operatorId}
+                aria-label="按运营商筛选会话"
                 className={styles.logOperatorSelect}
                 onChange={(value) =>
                   updateQuery({

@@ -23,8 +23,8 @@
 
   /* 文字 */
   --c-fg: #1d1d1f;
-  --c-fg-2: #6e6e73;
-  --c-fg-3: #86868b;
+  --c-fg-2: #5f5f64;
+  --c-fg-3: #6e6e73;
 
   /* 边框与交互 */
   --c-border: rgba(0, 0, 0, 0.08);
@@ -33,18 +33,18 @@
   --c-active: rgba(0, 0, 0, 0.06);
 
   /* 语义色 */
-  --c-accent: #0071e3;
-  --c-accent-soft: rgba(0, 113, 227, 0.1);
+  --c-accent: #0c45ff;
+  --c-accent-soft: rgba(12, 69, 255, 0.1);
   --c-accent-fg: #ffffff;
   /* 强调色/危险色实底上的反白文字 */
   --c-invert-fg: #ffffff;
   /* 开关关闭态轨道（中性灰，不随强调色走） */
   --c-switch-off: #d4d4d8;
-  --c-danger: #ff3b30;
+  --c-danger: #d70015;
   --c-danger-soft: rgba(255, 59, 48, 0.1);
-  --c-success: #1a9f5b;
+  --c-success: #117a45;
   --c-success-soft: rgba(26, 159, 91, 0.12);
-  --c-warn: #c2740a;
+  --c-warn: #945600;
   --c-overlay: rgba(0, 0, 0, 0.35);
 
   --c-popover: #ffffff;

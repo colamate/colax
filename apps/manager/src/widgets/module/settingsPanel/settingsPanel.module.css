@@ -64,6 +64,7 @@
 
 .sectionTitle {
   margin: 0 !important;
+  font-size: var(--fs-title);
 }
 
 .group {

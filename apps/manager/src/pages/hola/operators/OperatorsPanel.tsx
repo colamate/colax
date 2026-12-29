@@ -41,6 +41,7 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { OperatorItem } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import {
   EMPTY_OPERATOR_FORM,
@@ -58,6 +59,7 @@ const PAGE_SIZE = 20
 /** 运营商管理页：列表检索、新建、编辑、启停与删除。 */
 export function OperatorsPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
+  const mobile = useIsMobile()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const query = params.get('query')?.trim() ?? ''
@@ -253,47 +255,62 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 200,
+      width: mobile ? 132 : 200,
+      fixed: 'right',
       align: 'right',
-      render: (_, item) => (
-        <Space size={0}>
-          <Button
-            type="link"
-            size="small"
-            icon={<EditOutlined aria-hidden="true" />}
-            onClick={() => openEdit(item)}
-          >
-            编辑
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            icon={
-              item.status === 'active' ? (
-                <StopOutlined aria-hidden="true" />
-              ) : (
-                <CheckCircleOutlined aria-hidden="true" />
-              )
-            }
-            onClick={() => void toggleStatus(item)}
-          >
-            {item.status === 'active' ? '停用' : '启用'}
-          </Button>
-          <Popconfirm
-            title="删除这个运营商？"
-            description="删除后，关联的 Hola 用户会保留但变为「未归属运营商」。"
-            okText="删除"
-            cancelText="取消"
-            okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
-            cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
-            onConfirm={() => void remove(item)}
-          >
-            <Button type="link" size="small" danger icon={<DeleteOutlined aria-hidden="true" />}>
-              删除
+      render: (_, item) => {
+        const toggleLabel = item.status === 'active' ? '停用' : '启用'
+        return (
+          <Space size={mobile ? 2 : 0}>
+            <Button
+              type="link"
+              size="small"
+              icon={<EditOutlined aria-hidden="true" />}
+              aria-label="编辑"
+              title="编辑"
+              onClick={() => openEdit(item)}
+            >
+              {!mobile && '编辑'}
             </Button>
-          </Popconfirm>
-        </Space>
-      ),
+            <Button
+              type="link"
+              size="small"
+              icon={
+                item.status === 'active' ? (
+                  <StopOutlined aria-hidden="true" />
+                ) : (
+                  <CheckCircleOutlined aria-hidden="true" />
+                )
+              }
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              onClick={() => void toggleStatus(item)}
+            >
+              {!mobile && toggleLabel}
+            </Button>
+            <Popconfirm
+              title="删除这个运营商？"
+              description="删除后，关联的 Hola 用户会保留但变为「未归属运营商」。"
+              okText="删除"
+              cancelText="取消"
+              okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
+              cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
+              onConfirm={() => void remove(item)}
+            >
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined aria-hidden="true" />}
+                aria-label="删除"
+                title="删除"
+              >
+                {!mobile && '删除'}
+              </Button>
+            </Popconfirm>
+          </Space>
+        )
+      },
     },
   ]
 
@@ -307,12 +324,14 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
               allowClear
               prefix={<SearchOutlined aria-hidden="true" />}
               style={{ width: 260 }}
+              aria-label="搜索运营商名称、编码或联系人"
               placeholder="搜索名称、编码或联系人"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
             <Select<'all' | 'active' | 'disabled'>
               value={status}
+              aria-label="按运营商状态筛选"
               style={{ width: 150 }}
               onChange={(value) => updateQuery({ status: value, page: undefined })}
               options={[

@@ -23,6 +23,7 @@ import { updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { PermissionItem, RoleDraft, RoleItem } from '@widget/api/interface/roles'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile } from '@widget/lib/use-media-query'
 import type { RoleFormValues } from '@pages/permissions/interface/types'
 import { EMPTY_ROLE, toRoleDraft, validateRoleForm } from '@pages/permissions/lib/role-form'
 import { scopeLabel } from '@pages/permissions/lib/scope-label'
@@ -38,6 +39,7 @@ import styles from '@pages/permissions/components/RolesPanel.module.css'
  */
 export function RolesPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
+  const mobile = useIsMobile()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const rawScope = params.get('scope')
@@ -202,40 +204,53 @@ export function RolesPanel(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 120,
+      width: mobile ? 96 : 120,
+      fixed: 'right',
       align: 'right',
-      render: (_, role) => (
-        <Space size={0}>
-          <Button
-            type="link"
-            size="small"
-            icon={
-              role.builtIn ? (
-                <EyeOutlined aria-hidden="true" />
-              ) : (
-                <EditOutlined aria-hidden="true" />
-              )
-            }
-            onClick={() => openEdit(role)}
-          >
-            {role.builtIn ? '查看' : '编辑'}
-          </Button>
-          {!role.builtIn && (
-            <Popconfirm
-              title={`删除角色「${role.name}」？`}
-              description="此操作不可撤销。"
-              okText="删除"
-              cancelText="取消"
-              okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
-              onConfirm={() => void remove(role)}
+      render: (_, role) => {
+        const editLabel = role.builtIn ? '查看' : '编辑'
+        return (
+          <Space size={mobile ? 2 : 0}>
+            <Button
+              type="link"
+              size="small"
+              icon={
+                role.builtIn ? (
+                  <EyeOutlined aria-hidden="true" />
+                ) : (
+                  <EditOutlined aria-hidden="true" />
+                )
+              }
+              aria-label={editLabel}
+              title={editLabel}
+              onClick={() => openEdit(role)}
             >
-              <Button type="link" size="small" danger icon={<DeleteOutlined aria-hidden="true" />}>
-                删除
-              </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
+              {!mobile && editLabel}
+            </Button>
+            {!role.builtIn && (
+              <Popconfirm
+                title={`删除角色「${role.name}」？`}
+                description="此操作不可撤销。"
+                okText="删除"
+                cancelText="取消"
+                okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
+                onConfirm={() => void remove(role)}
+              >
+                <Button
+                  type="link"
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined aria-hidden="true" />}
+                  aria-label="删除"
+                  title="删除"
+                >
+                  {!mobile && '删除'}
+                </Button>
+              </Popconfirm>
+            )}
+          </Space>
+        )
+      },
     },
   ]
 
@@ -245,6 +260,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
         filters={
           <Select<RoleItem['scope'] | 'all'>
             value={scope}
+            aria-label="按角色范围筛选"
             className={styles.scopeSelect}
             onChange={(value) => updateQuery({ scope: value === 'all' ? undefined : value })}
             options={[

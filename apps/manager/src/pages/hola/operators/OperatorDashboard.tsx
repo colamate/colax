@@ -125,6 +125,7 @@ export function OperatorDashboard(props: { token: string }): ReactElement {
         <div data-testid="operator-dashboard-filter">
           <Select
             value={operatorFilter}
+            aria-label="按运营商筛选看板数据"
             className={styles.filterSelect}
             onChange={(value) =>
               updateQuery({ operatorId: value === ALL_OPERATORS ? undefined : String(value) })

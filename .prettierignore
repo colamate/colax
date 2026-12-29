@@ -8,3 +8,7 @@ apps/server/drizzle/meta
 apps/hola/src-tauri/target
 apps/hola/src-tauri/resources/runtime
 packages/chrome-plugin
+
+# project-installed third-party skills
+.agents
+skills-lock.json

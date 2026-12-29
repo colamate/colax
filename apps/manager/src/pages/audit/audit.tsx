@@ -140,6 +140,7 @@ export function Audit(props: { token: string }): ReactElement {
             allowClear
             prefix={<SearchOutlined aria-hidden="true" />}
             className={styles.searchInput}
+            aria-label="按操作筛选审计日志"
             placeholder="按操作筛选，例如 user.status.update"
             value={input}
             onChange={(event) => setInput(event.target.value)}

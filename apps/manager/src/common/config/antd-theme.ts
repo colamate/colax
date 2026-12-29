@@ -32,6 +32,13 @@ export function buildAntdTheme(
       sizeUnit: settings.token.sizeUnit,
       borderRadius: settings.token.borderRadius,
       wireframe: settings.token.wireframe,
+      // 对比度兜底：辅助文字与语义色对白底 >= 4.5:1，Tag 使用 12px 字号。
+      colorTextSecondary: '#5f5f64',
+      colorTextTertiary: '#6e6e73',
+      colorSuccess: '#117a45',
+      colorError: '#d70015',
+      colorWarning: '#945600',
+      fontSizeSM: 12,
       // 与 CSS 令牌同源：入场/缩放用强 ease-out，面板移动用强 ease-in-out。
       motionEaseOut: 'cubic-bezier(0.23, 1, 0.32, 1)',
       motionEaseInOut: 'cubic-bezier(0.77, 0, 0.175, 1)',

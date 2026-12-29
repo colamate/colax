@@ -359,3 +359,21 @@
     gap: var(--sp-3) !important;
   }
 }
+
+.skipLink {
+  position: fixed;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: var(--z-tip);
+  transform: translateY(-200%);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-base);
+  color: var(--c-accent);
+}
+
+.skipLink:focus-visible {
+  transform: translateY(0);
+}

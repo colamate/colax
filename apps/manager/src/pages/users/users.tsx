@@ -40,6 +40,7 @@ import type { OperatorItem } from '@widget/api/interface/hola'
 import type { RoleItem } from '@widget/api/interface/roles'
 import type { UserItem } from '@widget/api/interface/users'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import { UserDetailDialog } from '@pages/users/UserDetailDialog'
 import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
@@ -50,6 +51,7 @@ const PAGE_SIZE = 20
 /** 用户查询（Ant Design Table/Modal）：检索、启停/黑名单、角色与运营商。 */
 export function Users(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
+  const mobile = useIsMobile()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const search = params.get('query')?.trim() ?? ''
@@ -218,43 +220,53 @@ export function Users(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 280,
+      width: mobile ? 128 : 280,
+      fixed: 'right',
       align: 'right',
-      render: (_, user) => (
-        <Space size={0}>
-          <Button
-            type="link"
-            size="small"
-            icon={<EyeOutlined aria-hidden="true" />}
-            onClick={() => setDetailId(user.id)}
-          >
-            详情
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            icon={<SafetyCertificateOutlined aria-hidden="true" />}
-            onClick={() => openRoles(user)}
-          >
-            角色
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            icon={
-              user.status === 'active' ? (
-                <StopOutlined aria-hidden="true" />
-              ) : (
-                <CheckCircleOutlined aria-hidden="true" />
-              )
-            }
-            danger={user.status === 'active'}
-            onClick={() => void toggleStatus(user)}
-          >
-            {user.status === 'active' ? '加入黑名单' : '移出黑名单'}
-          </Button>
-        </Space>
-      ),
+      render: (_, user) => {
+        const toggleLabel = user.status === 'active' ? '加入黑名单' : '移出黑名单'
+        return (
+          <Space size={mobile ? 2 : 0}>
+            <Button
+              type="link"
+              size="small"
+              icon={<EyeOutlined aria-hidden="true" />}
+              aria-label="详情"
+              title="详情"
+              onClick={() => setDetailId(user.id)}
+            >
+              {!mobile && '详情'}
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              icon={<SafetyCertificateOutlined aria-hidden="true" />}
+              aria-label="角色"
+              title="角色"
+              onClick={() => openRoles(user)}
+            >
+              {!mobile && '角色'}
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              icon={
+                user.status === 'active' ? (
+                  <StopOutlined aria-hidden="true" />
+                ) : (
+                  <CheckCircleOutlined aria-hidden="true" />
+                )
+              }
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              danger={user.status === 'active'}
+              onClick={() => void toggleStatus(user)}
+            >
+              {!mobile && toggleLabel}
+            </Button>
+          </Space>
+        )
+      },
     },
   ]
 
@@ -269,12 +281,14 @@ export function Users(props: { token: string }): ReactElement {
               allowClear
               prefix={<SearchOutlined aria-hidden="true" />}
               className={styles.searchInput}
+              aria-label="搜索用户邮箱或名称"
               placeholder="搜索邮箱或名称"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
             <Select<'active' | 'disabled' | 'all'>
               value={status}
+              aria-label="按用户状态筛选"
               className={styles.statusSelect}
               onChange={(value) => updateQuery({ status: value, page: undefined })}
               options={[
@@ -285,6 +299,7 @@ export function Users(props: { token: string }): ReactElement {
             />
             <Select
               value={operatorFilter}
+              aria-label="按运营商筛选用户"
               className={styles.statusSelect}
               onChange={(value) =>
                 updateQuery({

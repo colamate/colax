@@ -57,7 +57,7 @@ export function RoleFormDialog(props: {
     >
       <Form layout="vertical" onFinish={props.onSubmit}>
         <Flex gap={16} wrap>
-          <Form.Item label="标识" style={{ flex: 1, minWidth: 220 }}>
+          <Form.Item label="标识" htmlFor="role-code" style={{ flex: 1, minWidth: 220 }}>
             <Input
               id="role-code"
               value={form.code}
@@ -67,7 +67,7 @@ export function RoleFormDialog(props: {
               autoComplete="off"
             />
           </Form.Item>
-          <Form.Item label="名称" style={{ flex: 1, minWidth: 220 }}>
+          <Form.Item label="名称" htmlFor="role-name" style={{ flex: 1, minWidth: 220 }}>
             <Input
               id="role-name"
               value={form.name}
@@ -77,7 +77,7 @@ export function RoleFormDialog(props: {
             />
           </Form.Item>
         </Flex>
-        <Form.Item label="说明">
+        <Form.Item label="说明" htmlFor="role-description">
           <Input
             id="role-description"
             value={form.description}
@@ -86,8 +86,10 @@ export function RoleFormDialog(props: {
             autoComplete="off"
           />
         </Form.Item>
-        <Form.Item label="范围">
+        <Form.Item label="范围" htmlFor="role-scope">
           <Select<RoleItem['scope']>
+            id="role-scope"
+            aria-label="角色范围"
             value={form.scope}
             disabled={readOnly}
             onChange={(scope) => onFormChange({ ...form, scope })}
@@ -98,7 +100,7 @@ export function RoleFormDialog(props: {
             ]}
           />
         </Form.Item>
-        <Form.Item label="权限">
+        <Form.Item label="权限" htmlFor="role-permissions">
           <RolePermissionPicker
             permissions={props.permissions}
             selected={form.permissionCodes}

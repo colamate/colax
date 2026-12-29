@@ -25,6 +25,7 @@ import { api } from '@widget/api/api'
 import type { ManagerItem } from '@widget/api/interface/managers'
 import type { RoleItem } from '@widget/api/interface/roles'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import type { ManagerFormValues } from '@pages/permissions/interface/types'
 import {
@@ -47,6 +48,7 @@ const PAGE_SIZE = 20
  */
 export function ManagersPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
+  const mobile = useIsMobile()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const search = params.get('query')?.trim() ?? ''
@@ -222,35 +224,43 @@ export function ManagersPanel(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 140,
+      width: mobile ? 96 : 140,
+      fixed: 'right',
       align: 'right',
-      render: (_, manager) => (
-        <Space size={0}>
-          <Button
-            type="link"
-            size="small"
-            icon={<SafetyCertificateOutlined aria-hidden="true" />}
-            onClick={() => openRoles(manager)}
-          >
-            角色
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            icon={
-              manager.status === 'active' ? (
-                <StopOutlined aria-hidden="true" />
-              ) : (
-                <CheckCircleOutlined aria-hidden="true" />
-              )
-            }
-            danger={manager.status === 'active'}
-            onClick={() => void toggleStatus(manager)}
-          >
-            {manager.status === 'active' ? '禁用' : '启用'}
-          </Button>
-        </Space>
-      ),
+      render: (_, manager) => {
+        const toggleLabel = manager.status === 'active' ? '禁用' : '启用'
+        return (
+          <Space size={mobile ? 2 : 0}>
+            <Button
+              type="link"
+              size="small"
+              icon={<SafetyCertificateOutlined aria-hidden="true" />}
+              aria-label="角色"
+              title="角色"
+              onClick={() => openRoles(manager)}
+            >
+              {!mobile && '角色'}
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              icon={
+                manager.status === 'active' ? (
+                  <StopOutlined aria-hidden="true" />
+                ) : (
+                  <CheckCircleOutlined aria-hidden="true" />
+                )
+              }
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              danger={manager.status === 'active'}
+              onClick={() => void toggleStatus(manager)}
+            >
+              {!mobile && toggleLabel}
+            </Button>
+          </Space>
+        )
+      },
     },
   ]
 
@@ -265,12 +275,14 @@ export function ManagersPanel(props: { token: string }): ReactElement {
               allowClear
               prefix={<SearchOutlined aria-hidden="true" />}
               className={styles.searchInput}
+              aria-label="搜索管理员邮箱或名称"
               placeholder="搜索邮箱或名称"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
             <Select<'active' | 'disabled' | 'all'>
               value={status}
+              aria-label="按管理员状态筛选"
               className={styles.statusSelect}
               onChange={(value) => updateQuery({ status: value, page: undefined })}
               options={[

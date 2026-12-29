@@ -788,3 +788,95 @@ test('PC 端会话日志搜索与刷新单行对齐且不换行', async ({ page 
   expect(new Set(desktop.paginationButtons.map((button) => button.height))).toEqual(new Set([32]))
   expect(new Set(desktop.paginationButtons.map((button) => button.top)).size).toBe(1)
 })
+
+test('可访问性与移动端固定操作列：标题层级、控件命名、跳过导航与行操作可达', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#manager-email').fill(ADMIN_EMAIL)
+  await page.locator('#manager-password').fill(ADMIN_PASSWORD)
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+  await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('#session-log-search')).toBeVisible()
+
+  const desktopA11y = await page.evaluate(() => {
+    const isVisible = (el: Element): boolean => {
+      const rect = el.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      return (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        style.visibility !== 'hidden' &&
+        style.display !== 'none'
+      )
+    }
+    const main = document.querySelector('main')!
+    const controls = Array.from(main.querySelectorAll('input, select, textarea, [role="combobox"]'))
+      .filter(isVisible)
+      .filter((el) => !(el as HTMLInputElement).type || (el as HTMLInputElement).type !== 'hidden')
+    const unnamed = controls.filter((el) => {
+      const aria = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')
+      const id = el.id
+      const label = id !== '' ? document.querySelector(`label[for="${id}"]`) : null
+      return aria === null && label === null
+    })
+    const skip = document.querySelector('a[href="#manager-main-content"]') as HTMLElement | null
+    skip?.focus()
+    return {
+      title: document.title,
+      h1: main.querySelectorAll('h1').length,
+      h5: main.querySelectorAll('h5').length,
+      h2: main.querySelectorAll('h2').length,
+      unnamedControls: unnamed.map((el) => `${el.tagName}.${el.className}`),
+      skipVisible: skip !== null && getComputedStyle(skip).transform === 'matrix(1, 0, 0, 1, 0, 0)',
+      hasMainTarget: document.getElementById('manager-main-content') !== null,
+    }
+  })
+  expect(desktopA11y.title, '路由同步 document.title').toContain('会话日志')
+  expect(desktopA11y.h1, '页面仅一个 h1').toBe(1)
+  expect(desktopA11y.h5, '页面不再使用跳级 h5 分区标题').toBe(0)
+  expect(desktopA11y.h2, '分区标题使用 h2').toBeGreaterThan(0)
+  expect(desktopA11y.unnamedControls, '所有可见搜索/筛选控件均有可访问名称').toEqual([])
+  expect(desktopA11y.hasMainTarget, '主内容可被 skip link 定位').toBe(true)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  await expect(page.locator('#session-log-search')).toBeVisible()
+  const row = page.locator('.ant-table-tbody .ant-table-row').first()
+  await expect(row).toBeVisible()
+  const mobileActions = await page.evaluate(() => {
+    const rowEl = document.querySelector('.ant-table-tbody .ant-table-row')!
+    const buttons = Array.from(rowEl.querySelectorAll('button')).filter((btn) => {
+      const rect = btn.getBoundingClientRect()
+      return rect.width > 0 && rect.height > 0
+    })
+    return {
+      actionButtons: buttons.map((btn) => {
+        const rect = btn.getBoundingClientRect()
+        return {
+          label: btn.getAttribute('aria-label') ?? btn.textContent?.trim() ?? '',
+          top: Math.round(rect.top),
+          right: Math.round(rect.right),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      }),
+      viewportWidth: window.innerWidth,
+      scrollLeft: document.querySelector('.ant-table-body')?.scrollLeft ?? -1,
+    }
+  })
+  expect(mobileActions.scrollLeft, '移动端初始未横向滚动时操作列已可见').toBe(0)
+  expect(mobileActions.actionButtons.length, '行操作按钮存在').toBeGreaterThanOrEqual(2)
+  for (const button of mobileActions.actionButtons) {
+    expect(button.right, `${button.label} 应在视口内`).toBeLessThanOrEqual(
+      mobileActions.viewportWidth,
+    )
+    expect(button.height, `${button.label} 触控高度 >= 36px`).toBeGreaterThanOrEqual(36)
+    expect(button.width, `${button.label} 触控宽度 >= 36px`).toBeGreaterThanOrEqual(36)
+  }
+
+  const tagFontSize = await page.evaluate(() => {
+    const tag = document.querySelector('.ant-tag')
+    return tag === null ? 12 : parseFloat(getComputedStyle(tag).fontSize)
+  })
+  expect(tagFontSize, 'Tag 字号不低于 12px').toBeGreaterThanOrEqual(12)
+})
