@@ -465,6 +465,44 @@ function cipherInput(apiKey: string | null | undefined): string | null | undefin
  * @param input `apiKey` 只写，写入前会加密
  * @returns 不含密钥明文的供应商
  */
+
+/**
+ * 判断数据库错误是否属于可重试的锁冲突（MySQL 死锁/锁等待超时）。
+ *
+ * @param error 捕获到的错误（可能嵌套 cause）
+ * @returns 可重试返回 true
+ */
+export function isRetryableProviderLockError(error: unknown): boolean {
+  let current: unknown = error
+  for (let depth = 0; depth < 3 && current !== null && current !== undefined; depth += 1) {
+    const record = current as { code?: unknown; errno?: unknown; cause?: unknown }
+    if (
+      record.code === 'ER_LOCK_DEADLOCK' ||
+      record.code === 'ER_LOCK_WAIT_TIMEOUT' ||
+      record.errno === 1213 ||
+      record.errno === 1205
+    ) {
+      return true
+    }
+    current = record.cause
+  }
+  return false
+}
+
+async function withProviderLockRetry<T>(task: () => Promise<T>): Promise<T> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await task()
+    } catch (error) {
+      if (!isRetryableProviderLockError(error) || attempt >= 2) throw error
+      lastError = error
+      await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)))
+    }
+  }
+  throw lastError
+}
+
 export async function createProvider(ownerId: string, input: CreateInput): Promise<PublicProvider> {
   const id = randomUUID()
   const defaults = providerDefaults(input.kind)
@@ -483,33 +521,35 @@ export async function createProvider(ownerId: string, input: CreateInput): Promi
     })
   }
   const effectiveModel = defaultModel ?? directory[0]?.model ?? null
-  await db.transaction(async (tx) => {
-    if (input.isDefault === true) {
-      await tx
-        .update(aiProviders)
-        .set({ isDefault: false })
-        .where(and(eq(aiProviders.ownerId, ownerId), eq(aiProviders.isDefault, true)))
-    }
-    await tx.insert(aiProviders).values({
-      id,
-      ownerId,
-      kind: input.kind,
-      label: input.label,
-      baseUrl: input.baseUrl ?? defaults.baseUrl,
-      apiKeyCipher: cipherInput(input.apiKey) ?? null,
-      model: effectiveModel,
-      contextWindow: input.contextWindow ?? null,
-      maxOutput: input.maxOutput ?? null,
-      reasoning: input.reasoning ?? false,
-      apiKeyEnv: input.apiKeyEnv ?? null,
-      vendorId: input.vendorId === '' ? null : (input.vendorId ?? null),
-      compat: input.compat ?? null,
-      priority: input.priority ?? 0,
-      isDefault: input.isDefault ?? false,
-      enabled: input.enabled ?? true,
-    })
-    await saveModels(tx, id, directory)
-  })
+  await withProviderLockRetry(() =>
+    db.transaction(async (tx) => {
+      if (input.isDefault === true) {
+        await tx
+          .update(aiProviders)
+          .set({ isDefault: false })
+          .where(and(eq(aiProviders.ownerId, ownerId), eq(aiProviders.isDefault, true)))
+      }
+      await tx.insert(aiProviders).values({
+        id,
+        ownerId,
+        kind: input.kind,
+        label: input.label,
+        baseUrl: input.baseUrl ?? defaults.baseUrl,
+        apiKeyCipher: cipherInput(input.apiKey) ?? null,
+        model: effectiveModel,
+        contextWindow: input.contextWindow ?? null,
+        maxOutput: input.maxOutput ?? null,
+        reasoning: input.reasoning ?? false,
+        apiKeyEnv: input.apiKeyEnv ?? null,
+        vendorId: input.vendorId === '' ? null : (input.vendorId ?? null),
+        compat: input.compat ?? null,
+        priority: input.priority ?? 0,
+        isDefault: input.isDefault ?? false,
+        enabled: input.enabled ?? true,
+      })
+      await saveModels(tx, id, directory)
+    }),
+  )
   const row = await ownedProvider(ownerId, id)
   return toPublic(row, await loadModels(id))
 }
