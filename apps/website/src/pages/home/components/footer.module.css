@@ -9,7 +9,7 @@
 
 .footer {
   border-top: 1px solid var(--c-border);
-  background: var(--c-sider);
+  background: var(--c-bg);
   padding: var(--sp-10) var(--sp-6);
 }
 
@@ -29,9 +29,9 @@
 
 .brand {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: var(--sp-2);
-  align-self: flex-start;
 }
 
 .mark {
@@ -44,11 +44,13 @@
   color: var(--c-bg);
   font-size: var(--fs-sm);
   font-weight: 700;
+  line-height: var(--lh-none);
 }
 
 .brandName {
   font-size: var(--fs-lg);
   font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 .note {
@@ -59,7 +61,7 @@
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--sp-3) var(--sp-5);
+  gap: var(--sp-2) var(--sp-5);
 }
 
 .link {
@@ -90,8 +92,8 @@
 
   .inner {
     display: grid;
-    grid-template-columns: 1fr auto;
     align-items: center;
+    grid-template-columns: 1fr auto;
   }
 
   .meta {

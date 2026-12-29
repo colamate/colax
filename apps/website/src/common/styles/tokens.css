@@ -1,6 +1,6 @@
 /**
  * @name tokens.css
- * @description 官网设计令牌：颜色、字号、间距、圆角、动效与层级；组件只引用变量。
+ * @description 官网设计令牌：冷灰工作台色板、字号、间距、圆角、动效与层级，组件只引用变量。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,31 +8,40 @@
  */
 
 :root {
-  --c-bg: #ffffff;
+  /* 画布与表面：像一张干净的技术桌面，而非营销落地页模板 */
+  --c-bg: #eef1f4;
+  --c-bg-soft: #f5f7f8;
   --c-surface: #ffffff;
-  --c-sider: #f9fafb;
-  --c-elevated: #ffffff;
-  --c-sunken: #f4f5f7;
-  --c-fg: #0f1115;
-  --c-fg-2: #5f6670;
-  --c-fg-3: #858c95;
-  --c-border: rgba(15, 17, 21, 0.08);
-  --c-border-strong: rgba(15, 17, 21, 0.16);
-  --c-hover: rgba(38, 49, 72, 0.06);
-  --c-accent: #4176e6;
-  --c-accent-soft: rgba(65, 118, 230, 0.1);
+  --c-surface-2: #f7f9fa;
+  --c-sider: #e7ebef;
+  --c-sunken: #e9edf0;
+  --c-fg: #121619;
+  --c-fg-2: #4f5861;
+  --c-fg-3: #5e6871;
+  --c-border: rgba(18, 22, 25, 0.12);
+  --c-border-strong: rgba(18, 22, 25, 0.24);
+  --c-hover: rgba(18, 22, 25, 0.055);
+  --c-accent: #0c45ff;
+  --c-accent-strong: #0836d6;
+  --c-accent-soft: rgba(12, 69, 255, 0.09);
   --c-accent-fg: #ffffff;
-  --c-success: #0d9f6e;
-  --c-success-soft: rgba(13, 159, 110, 0.1);
-  --c-code-bg: #f6f7f9;
-  --c-code-fg: #0f1115;
-  --c-overlay: rgba(255, 255, 255, 0.78);
+  --c-on-accent-2: rgba(255, 255, 255, 0.86);
+  --c-success: #0b7a54;
+  --c-success-soft: rgba(11, 122, 84, 0.12);
+  --c-warn: #9a5600;
+  --c-warn-soft: rgba(154, 86, 0, 0.12);
+  --c-code-bg: #e9edf1;
+  --c-code-fg: #1a222a;
+  --c-overlay: rgba(238, 241, 244, 0.86);
+  --c-grid-line: rgba(18, 22, 25, 0.055);
+  --c-on-dark: #f2f5f7;
+  --c-on-dark-2: rgba(242, 245, 247, 0.68);
 
   --r-xs: 4px;
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
-  --r-xl: 20px;
+  --r-xl: 22px;
   --r-panel: 28px;
   --r-full: 999px;
 
@@ -51,40 +60,45 @@
   --sp-16: 64px;
   --sp-20: 80px;
   --sp-24: 96px;
+  --sp-28: 112px;
 
   --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
   --fs-xs: 11px;
-  --fs-sm: 12px;
-  --fs-md: 13px;
-  --fs-base: 15px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 16px;
   --fs-lead: 18px;
   --fs-lg: 20px;
   --fs-xl: 24px;
-  --fs-title: 17px;
-  --fs-2xl: 32px;
-  --fs-section: 44px;
-  --fs-hero: 64px;
+  --fs-title: 28px;
+  --fs-section: clamp(32px, 4vw, 48px);
+  --fs-hero: clamp(40px, 5.2vw, 72px);
 
   --lh-none: 1;
-  --lh-tight: 1.2;
-  --lh-snug: 1.4;
-  --lh-body: 1.65;
+  --lh-tight: 1.08;
+  --lh-snug: 1.35;
+  --lh-normal: 1.55;
+  --lh-body: 1.68;
 
   --icon-sm: 16px;
   --icon-md: 20px;
-  --icon-lg: 28px;
+  --icon-lg: 26px;
 
-  --shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.05);
-  --shadow-md: 0 12px 40px -20px rgba(15, 17, 21, 0.22);
-  --shadow-lg: 0 32px 80px -32px rgba(15, 17, 21, 0.28);
+  --shadow-xs: 0 1px 2px rgba(18, 22, 25, 0.06);
+  --shadow-panel: 0 28px 70px -34px rgba(18, 22, 25, 0.35);
+  --shadow-float: 0 18px 40px -22px rgba(18, 22, 25, 0.3);
 
-  --dur: 180ms;
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 520ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --max-w: 1120px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --max-w: 1180px;
   --nav-h: 64px;
 
   color-scheme: light;
@@ -92,28 +106,36 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --c-bg: #101113;
-    --c-surface: #17181b;
-    --c-sider: #141518;
-    --c-elevated: #1d1f23;
-    --c-sunken: #181a1d;
-    --c-fg: #f5f6f8;
-    --c-fg-2: #b3b8c0;
-    --c-fg-3: #878d96;
-    --c-border: rgba(255, 255, 255, 0.1);
-    --c-border-strong: rgba(255, 255, 255, 0.2);
-    --c-hover: rgba(255, 255, 255, 0.08);
-    --c-accent: #7ba0f0;
-    --c-accent-soft: rgba(123, 160, 240, 0.16);
-    --c-accent-fg: #0f1115;
-    --c-success: #3ddc97;
-    --c-success-soft: rgba(61, 220, 151, 0.12);
-    --c-code-bg: #1c1e22;
-    --c-code-fg: #e8eaed;
-    --c-overlay: rgba(16, 17, 19, 0.78);
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 12px 40px -20px rgba(0, 0, 0, 0.6);
-    --shadow-lg: 0 32px 80px -32px rgba(0, 0, 0, 0.7);
+    --c-bg: #0d1114;
+    --c-bg-soft: #11161a;
+    --c-surface: #161c21;
+    --c-surface-2: #1a2127;
+    --c-sider: #12181c;
+    --c-sunken: #1b2228;
+    --c-fg: #eff3f6;
+    --c-fg-2: #b2bcc5;
+    --c-fg-3: #8b97a1;
+    --c-border: rgba(255, 255, 255, 0.11);
+    --c-border-strong: rgba(255, 255, 255, 0.22);
+    --c-hover: rgba(255, 255, 255, 0.07);
+    --c-accent: #7b99ff;
+    --c-accent-strong: #9bb2ff;
+    --c-accent-soft: rgba(123, 153, 255, 0.14);
+    --c-accent-fg: #0c1322;
+    --c-on-accent-2: rgba(12, 19, 34, 0.86);
+    --c-success: #46d39a;
+    --c-success-soft: rgba(70, 211, 154, 0.13);
+    --c-warn: #f2b25d;
+    --c-warn-soft: rgba(242, 178, 93, 0.13);
+    --c-code-bg: #12181d;
+    --c-code-fg: #dfe7ed;
+    --c-overlay: rgba(13, 17, 20, 0.84);
+    --c-grid-line: rgba(255, 255, 255, 0.055);
+    --c-on-dark: #f2f5f7;
+    --c-on-dark-2: rgba(242, 245, 247, 0.68);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-panel: 0 28px 70px -34px rgba(0, 0, 0, 0.8);
+    --shadow-float: 0 18px 40px -22px rgba(0, 0, 0, 0.7);
     color-scheme: dark;
   }
 }

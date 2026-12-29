@@ -38,6 +38,7 @@ export function Header(): ReactElement {
             href={SITE.githubUrl}
             target="_blank"
             rel="noreferrer noopener"
+            aria-label="GitHub 仓库"
             data-testid="header-github-link"
           >
             <span>GitHub</span>

@@ -1,6 +1,6 @@
 /**
  * @name content.test.ts
- * @description 官网内容单元测试：能力、双模式、流程、FAQ 与版本号一致性。
+ * @description 官网内容单元测试：真实场景、能力、双模式、流程、FAQ 与版本号一致性。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -16,6 +16,8 @@ import {
   DOWNLOAD_OPTIONS,
   FAQS,
   HERO,
+  HERO_FACTS,
+  SCENARIOS,
   SITE,
   STORAGE_MODES,
   STORAGE_MODE_NOTE,
@@ -28,13 +30,27 @@ describe('Hola website content', () => {
     expect(CAPABILITIES.map((item) => item.tag)).toEqual(
       expect.arrayContaining(['对话', '工作区', '扩展', '安全']),
     )
-    expect(STORAGE_MODES.map((mode) => mode.id)).toEqual(['cloud', 'local'])
-    expect(STORAGE_MODES[0]?.title).toContain('云端 MySQL')
-    expect(STORAGE_MODES[1]?.title).toContain('本机 SQLite')
-    expect([STORAGE_MODES[1]?.summary, ...(STORAGE_MODES[1]?.points ?? [])].join(' ')).toContain(
+    expect(STORAGE_MODES.map((mode) => mode.id)).toEqual(['local', 'cloud'])
+    expect(STORAGE_MODES[0]?.title).toContain('本机 SQLite')
+    expect(STORAGE_MODES[1]?.title).toContain('云端 MySQL')
+    expect([STORAGE_MODES[0]?.summary, ...(STORAGE_MODES[0]?.points ?? [])].join(' ')).toContain(
       '云端认证',
     )
     expect(STORAGE_MODE_NOTE).toContain('不进行自动迁移')
+  })
+
+  it('provides three user scenarios with before/now contrast and real product steps', () => {
+    expect(SCENARIOS).toHaveLength(3)
+    expect(SCENARIOS.map((scenario) => scenario.id)).toEqual(['debug', 'research', 'routine'])
+    for (const scenario of SCENARIOS) {
+      expect(scenario.prompt.length).toBeGreaterThan(8)
+      expect(scenario.before.length).toBeGreaterThan(8)
+      expect(scenario.now.length).toBeGreaterThan(8)
+      expect(scenario.steps.length).toBeGreaterThanOrEqual(3)
+      expect(scenario.outcomes.length).toBeGreaterThanOrEqual(3)
+    }
+    expect(HERO.title).toContain('工作台')
+    expect(HERO_FACTS.length).toBe(3)
   })
 
   it('provides workflow, download and faq content with valid links', () => {
