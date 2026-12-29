@@ -19,7 +19,7 @@ import type {
   SessionDetail,
 } from '@widget/api/interface/sessions'
 import type { PermissionPresetId } from '@common/config/permissions'
-import type { AttachmentDraft } from '@pages/sessions/interface/types'
+import type { AttachmentDraft, ModelSelection } from '@pages/sessions/interface/types'
 import { stepNewer, stepOlder, userTextsOf } from '@pages/sessions/lib/draft-history'
 import type { ModelReadiness } from '@widget/lib/model-readiness'
 import { useChatDraft } from '@pages/sessions/module/chat/useChatDraft'
@@ -51,6 +51,8 @@ export function useSessionChat(options: {
   running: boolean
   /** 新建会话时写入的默认权限预设。 */
   defaultPermission: PermissionPresetId
+  /** 新建会话草稿态已选择的模型参数；首次发送创建会话时写入。 */
+  draftModel: ModelSelection
 }): {
   messages: ChatMessage[]
   live: ChatLiveSnapshot | null
@@ -97,6 +99,7 @@ export function useSessionChat(options: {
     readiness,
     running,
     defaultPermission,
+    draftModel,
   } = options
   const draft = useChatDraft({ selectedId })
   const stream = useChatStream({
@@ -110,6 +113,7 @@ export function useSessionChat(options: {
     readiness,
     running,
     defaultPermission,
+    draftModel,
     draft: {
       draft: draft.draft,
       setDraft: draft.setDraft,

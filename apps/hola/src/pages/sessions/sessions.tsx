@@ -40,6 +40,7 @@ import { TrajectoryPanel } from '@pages/sessions/components/trajectory/Trajector
 import { Composer, type ModelChoice } from '@pages/sessions/components/Composer'
 import type { ModelSelection } from '@pages/sessions/interface/types'
 import { expandModelChoices } from '@pages/sessions/lib/provider-models'
+import { hasModelSelection } from '@pages/sessions/lib/model-menu'
 import { MessageThread } from '@pages/sessions/components/MessageThread'
 import { ConversationMarks } from '@pages/sessions/components/ConversationMarks'
 import { buildConversationMarks } from '@pages/sessions/lib/conversation-marks'
@@ -116,6 +117,7 @@ export function Sessions(props: {
     readiness,
     running: sessionRunning,
     defaultPermission: props.preferences.defaultPermission,
+    draftModel: data.draftModel,
   })
   const subagents = useSessionSubagents(data.selectedId, chat.messages.length, sessionRunning)
   const jobs = useSessionJobs(data.selectedId, chat.messages.length, sessionRunning)
@@ -255,8 +257,11 @@ export function Sessions(props: {
     [data.providers],
   )
   const currentModelLabel = useMemo(
-    () => (data.selected === null ? '' : sessionModelView(data.selected, data.providers).combined),
-    [data.providers, data.selected],
+    () =>
+      data.selected === null
+        ? resolveModelLabel(data.providers, data.draftModel.providerKind, data.draftModel.model)
+        : sessionModelView(data.selected, data.providers).combined,
+    [data.providers, data.draftModel, data.selected],
   )
 
   /** 当前会话的模型参数，供 Composer 的模型选择器回填。 */
@@ -270,7 +275,8 @@ export function Sessions(props: {
   }, [chat.pendingChat?.projectId, data.projects, data.selectedProject])
 
   const reasoningLabel = useMemo(() => {
-    const effort = data.selected?.reasoningEffort
+    const effort =
+      data.selected === null ? data.draftModel.reasoningEffort : data.selected.reasoningEffort
     if (effort === null || effort === undefined) return null
     const labels: Record<string, string> = {
       off: '推理关闭',
@@ -280,18 +286,21 @@ export function Sessions(props: {
       max: '推理最高',
     }
     return labels[effort] ?? `推理 ${effort}`
-  }, [data.selected?.reasoningEffort])
+  }, [data.draftModel.reasoningEffort, data.selected])
 
   const modelSelection = useMemo<ModelSelection>(
-    () => ({
-      providerKind: (data.selected?.providerKind ?? null) as ModelSelection['providerKind'],
-      model: data.selected?.model ?? null,
-      reasoningEffort: (data.selected?.reasoningEffort ??
-        null) as ModelSelection['reasoningEffort'],
-      contextWindow: data.selected?.contextWindow ?? null,
-      maxOutput: data.selected?.maxOutput ?? null,
-    }),
-    [data.selected],
+    () =>
+      data.selected === null
+        ? data.draftModel
+        : {
+            providerKind: (data.selected.providerKind ?? null) as ModelSelection['providerKind'],
+            model: data.selected.model ?? null,
+            reasoningEffort: (data.selected.reasoningEffort ??
+              null) as ModelSelection['reasoningEffort'],
+            contextWindow: data.selected.contextWindow ?? null,
+            maxOutput: data.selected.maxOutput ?? null,
+          },
+    [data.draftModel, data.selected],
   )
 
   const inspector = (
@@ -336,7 +345,7 @@ export function Sessions(props: {
       onComposerKey={chat.onComposerKey}
       streaming={chat.streaming}
       running={sessionRunning}
-      hasSelection={data.selected !== null}
+      hasSelection={data.selected !== null || hasModelSelection(data.draftModel)}
       currentModelLabel={currentModelLabel}
       defaultModelLabel={defaultModelLabel}
       modelChoices={modelChoices}

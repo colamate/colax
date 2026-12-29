@@ -15,7 +15,7 @@ import {
   ReloadOutlined,
   SafetyCertificateOutlined,
 } from '@ant-design/icons'
-import { Alert, App as AntdApp, Button, Popconfirm, Select, Space, Table, Tag } from 'antd'
+import { App as AntdApp, Button, Popconfirm, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -23,11 +23,18 @@ import { updateQuery, useManagerLocation } from '@common/config/router'
 import { api } from '@widget/api/api'
 import type { PermissionItem, RoleDraft, RoleItem } from '@widget/api/interface/roles'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import type { RoleFormValues } from '@pages/permissions/interface/types'
 import { EMPTY_ROLE, toRoleDraft, validateRoleForm } from '@pages/permissions/lib/role-form'
 import { scopeLabel } from '@pages/permissions/lib/scope-label'
 import { RoleFormDialog } from '@pages/permissions/components/RoleFormDialog'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/permissions/components/RolesPanel.module.css'
 
 /**
@@ -38,6 +45,8 @@ import styles from '@pages/permissions/components/RolesPanel.module.css'
  */
 export function RolesPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
+  const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const rawScope = params.get('scope')
@@ -202,49 +211,70 @@ export function RolesPanel(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 120,
+      width: mobile ? 96 : 120,
+      fixed: 'right',
       align: 'right',
-      render: (_, role) => (
-        <Space size={0}>
-          <Button
-            type="link"
-            size="small"
-            icon={
-              role.builtIn ? (
-                <EyeOutlined aria-hidden="true" />
-              ) : (
-                <EditOutlined aria-hidden="true" />
-              )
-            }
-            onClick={() => openEdit(role)}
-          >
-            {role.builtIn ? '查看' : '编辑'}
-          </Button>
-          {!role.builtIn && (
-            <Popconfirm
-              title={`删除角色「${role.name}」？`}
-              description="此操作不可撤销。"
-              okText="删除"
-              cancelText="取消"
-              okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
-              onConfirm={() => void remove(role)}
+      render: (_, role) => {
+        const editLabel = role.builtIn ? '查看' : '编辑'
+        return (
+          <Space size={mobile ? 2 : 0}>
+            <Button
+              type="link"
+              size="small"
+              icon={
+                role.builtIn ? (
+                  <EyeOutlined aria-hidden="true" />
+                ) : (
+                  <EditOutlined aria-hidden="true" />
+                )
+              }
+              aria-label={editLabel}
+              title={editLabel}
+              onClick={() => openEdit(role)}
             >
-              <Button type="link" size="small" danger icon={<DeleteOutlined aria-hidden="true" />}>
-                删除
-              </Button>
-            </Popconfirm>
-          )}
-        </Space>
-      ),
+              {!mobile && editLabel}
+            </Button>
+            {!role.builtIn && (
+              <Popconfirm
+                title={`删除角色「${role.name}」？`}
+                description="此操作不可撤销。"
+                okText="删除"
+                cancelText="取消"
+                okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
+                onConfirm={() => void remove(role)}
+              >
+                <Button
+                  type="link"
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined aria-hidden="true" />}
+                  aria-label="删除"
+                  title="删除"
+                >
+                  {!mobile && '删除'}
+                </Button>
+              </Popconfirm>
+            )}
+          </Space>
+        )
+      },
     },
   ]
+
+  const activeFilterCount = scope === 'all' ? 0 : 1
+  const clearFilters = (): void => {
+    updateQuery({ scope: undefined })
+  }
 
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <Select<RoleItem['scope'] | 'all'>
             value={scope}
+            aria-label="按角色范围筛选"
             className={styles.scopeSelect}
             onChange={(value) => updateQuery({ scope: value === 'all' ? undefined : value })}
             options={[
@@ -268,7 +298,7 @@ export function RolesPanel(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert message={error} onRetry={refresh} onClose={() => setError(null)} />
       )}
 
       <SectionCard
@@ -281,10 +311,32 @@ export function RolesPanel(props: { token: string }): ReactElement {
           rowKey="code"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact ? columns.filter((col) => col.key === 'name' || col.key === 'actions') : columns
+          }
           dataSource={roles}
-          scroll={{ x: 820, y: 1 }}
-          locale={{ emptyText: busy ? '加载中…' : '还没有角色' }}
+          scroll={{ x: compact ? 320 : 820, y: 1 }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="还没有角色"
+                hint={activeFilterCount > 0 ? '尝试清空范围筛选' : '点击右上角「新建角色」创建'}
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : (
+                    <Button size="small" onClick={openCreate}>
+                      新建角色
+                    </Button>
+                  )
+                }
+              />
+            ),
+          }}
           pagination={false}
         />
       </SectionCard>

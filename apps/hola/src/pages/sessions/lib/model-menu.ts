@@ -8,6 +8,8 @@
  */
 
 import type { ModelChoice } from '@pages/sessions/components/Composer'
+import type { SessionDraft } from '@widget/api/interface/sessions'
+import type { ModelSelection } from '@pages/sessions/interface/types'
 import { formatContextWindow } from '@pages/sessions/lib/provider-models'
 
 /** 推理等级选项；空值表示跟随模型默认。 */
@@ -123,4 +125,33 @@ export function reasoningOptions(choice: ModelChoice | null): MenuOption[] {
   return REASONING_OPTIONS.filter(
     (option) => option.value === '' || allowed.has(option.value),
   )
+}
+
+/** 是否存在显式模型覆盖（新会话选择器据此决定显示具体模型还是默认模型）。 */
+export function hasModelSelection(selection: ModelSelection): boolean {
+  return (
+    selection.providerKind !== null ||
+    selection.model !== null ||
+    selection.reasoningEffort !== null ||
+    selection.contextWindow !== null ||
+    selection.maxOutput !== null
+  )
+}
+
+/**
+ * 将新会话草稿里的模型选择转换为创建会话请求字段；null 字段省略，让服务端跟随默认。
+ *
+ * @param selection 新会话草稿的模型选择
+ * @returns 可展开进 `POST /sessions` 的模型字段
+ */
+export function newSessionModelDraft(
+  selection: ModelSelection,
+): Pick<SessionDraft, 'providerKind' | 'model' | 'reasoningEffort' | 'contextWindow' | 'maxOutput'> {
+  return {
+    ...(selection.providerKind === null ? {} : { providerKind: selection.providerKind }),
+    ...(selection.model === null ? {} : { model: selection.model }),
+    ...(selection.reasoningEffort === null ? {} : { reasoningEffort: selection.reasoningEffort }),
+    ...(selection.contextWindow === null ? {} : { contextWindow: selection.contextWindow }),
+    ...(selection.maxOutput === null ? {} : { maxOutput: selection.maxOutput }),
+  }
 }

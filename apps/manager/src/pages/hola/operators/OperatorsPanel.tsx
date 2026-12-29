@@ -41,16 +41,23 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { OperatorItem } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import {
   EMPTY_OPERATOR_FORM,
   toOperatorDraft,
   toOperatorForm,
   toOperatorPatch,
-  validateOperatorForm,
+  validateOperatorFields,
   type OperatorFormValues,
 } from '@pages/hola/operators/operator-form'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/hola/hola.module.css'
 
 const PAGE_SIZE = 20
@@ -58,6 +65,9 @@ const PAGE_SIZE = 20
 /** 运营商管理页：列表检索、新建、编辑、启停与删除。 */
 export function OperatorsPanel(props: { token: string }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
+  const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
+  const [formInstance] = Form.useForm()
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const query = params.get('query')?.trim() ?? ''
@@ -76,6 +86,9 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
   const [form, setForm] = useState<OperatorFormValues>(EMPTY_OPERATOR_FORM)
   const [formError, setFormError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const fieldErrors = validateOperatorFields(form)
+  const [pendingId, setPendingId] = useState<string | null>(null)
+  const [attempted, setAttempted] = useState(false)
 
   useEffect(() => {
     setInput(query)
@@ -123,6 +136,7 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     setEditing(null)
     setForm(EMPTY_OPERATOR_FORM)
     setFormError(null)
+    setAttempted(false)
     setDialogOpen(true)
   }
 
@@ -130,13 +144,18 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     setEditing(item)
     setForm(toOperatorForm(item))
     setFormError(null)
+    setAttempted(false)
     setDialogOpen(true)
   }
 
   const submit = async (): Promise<void> => {
-    const validation = validateOperatorForm(form)
-    if (validation !== null) {
-      setFormError(validation)
+    if (
+      fieldErrors.code !== undefined ||
+      fieldErrors.name !== undefined ||
+      fieldErrors.contactEmail !== undefined
+    ) {
+      setAttempted(true)
+      setFormError(null)
       return
     }
     setSaving(true)
@@ -160,17 +179,21 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
 
   const toggleStatus = async (item: OperatorItem): Promise<void> => {
     const next = item.status === 'active' ? 'disabled' : 'active'
+    setPendingId(item.id)
     try {
       await api.updateOperator(props.token, item.id, { status: next })
       messageApi.success(`已${next === 'active' ? '启用' : '停用'} ${item.name}`)
       refresh()
     } catch (caught) {
       setError(describe(caught))
+    } finally {
+      setPendingId(null)
     }
   }
 
   const remove = async (item: OperatorItem): Promise<void> => {
     setBusy(true)
+    setPendingId(item.id)
     try {
       await api.deleteOperator(props.token, item.id)
       messageApi.success('运营商已删除，关联用户已解除归属')
@@ -179,6 +202,7 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
       setError(describe(caught))
     } finally {
       setBusy(false)
+      setPendingId(null)
     }
   }
 
@@ -253,53 +277,88 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 200,
+      width: mobile ? 132 : 200,
+      fixed: 'right',
       align: 'right',
-      render: (_, item) => (
-        <Space size={0}>
-          <Button
-            type="link"
-            size="small"
-            icon={<EditOutlined aria-hidden="true" />}
-            onClick={() => openEdit(item)}
-          >
-            编辑
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            icon={
-              item.status === 'active' ? (
-                <StopOutlined aria-hidden="true" />
-              ) : (
-                <CheckCircleOutlined aria-hidden="true" />
-              )
-            }
-            onClick={() => void toggleStatus(item)}
-          >
-            {item.status === 'active' ? '停用' : '启用'}
-          </Button>
-          <Popconfirm
-            title="删除这个运营商？"
-            description="删除后，关联的 Hola 用户会保留但变为「未归属运营商」。"
-            okText="删除"
-            cancelText="取消"
-            okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
-            cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
-            onConfirm={() => void remove(item)}
-          >
-            <Button type="link" size="small" danger icon={<DeleteOutlined aria-hidden="true" />}>
-              删除
+      render: (_, item) => {
+        const toggleLabel = item.status === 'active' ? '停用' : '启用'
+        return (
+          <Space size={mobile ? 2 : 0}>
+            <Button
+              type="link"
+              size="small"
+              icon={<EditOutlined aria-hidden="true" />}
+              aria-label="编辑"
+              title="编辑"
+              onClick={() => openEdit(item)}
+            >
+              {!mobile && '编辑'}
             </Button>
-          </Popconfirm>
-        </Space>
-      ),
+            <Popconfirm
+              title={`${toggleLabel}运营商「${item.name}」？`}
+              description={
+                item.status === 'active'
+                  ? '停用后该运营商下的用户无法继续使用归属能力。'
+                  : '启用后恢复该运营商的归属能力。'
+              }
+              okText={toggleLabel}
+              cancelText="取消"
+              onConfirm={() => void toggleStatus(item)}
+            >
+              <Button
+                type="link"
+                size="small"
+                icon={
+                  item.status === 'active' ? (
+                    <StopOutlined aria-hidden="true" />
+                  ) : (
+                    <CheckCircleOutlined aria-hidden="true" />
+                  )
+                }
+                aria-label={toggleLabel}
+                title={toggleLabel}
+                loading={pendingId === item.id}
+              >
+                {!mobile && toggleLabel}
+              </Button>
+            </Popconfirm>
+            <Popconfirm
+              title="删除这个运营商？"
+              description="删除后，关联的 Hola 用户会保留但变为「未归属运营商」。"
+              okText="删除"
+              cancelText="取消"
+              okButtonProps={{ danger: true, icon: <DeleteOutlined aria-hidden="true" /> }}
+              cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
+              onConfirm={() => void remove(item)}
+            >
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined aria-hidden="true" />}
+                aria-label="删除"
+                title="删除"
+                loading={pendingId === item.id}
+              >
+                {!mobile && '删除'}
+              </Button>
+            </Popconfirm>
+          </Space>
+        )
+      },
     },
   ]
+
+  const activeFilterCount = (query === '' ? 0 : 1) + (status === 'all' ? 0 : 1)
+  const clearFilters = (): void => {
+    updateQuery({ query: undefined, status: undefined, page: undefined })
+  }
 
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <>
             <Input
@@ -307,12 +366,14 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
               allowClear
               prefix={<SearchOutlined aria-hidden="true" />}
               style={{ width: 260 }}
+              aria-label="搜索运营商名称、编码或联系人"
               placeholder="搜索名称、编码或联系人"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
             <Select<'all' | 'active' | 'disabled'>
               value={status}
+              aria-label="按运营商状态筛选"
               style={{ width: 150 }}
               onChange={(value) => updateQuery({ status: value, page: undefined })}
               options={[
@@ -341,7 +402,7 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert message={error} onRetry={refresh} onClose={() => setError(null)} />
       )}
 
       <SectionCard
@@ -354,11 +415,37 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact ? columns.filter((col) => col.key === 'name' || col.key === 'actions') : columns
+          }
           dataSource={operators}
-          scroll={{ x: 1010, y: 1 }}
+          scroll={{ x: compact ? 340 : 1010, y: 1 }}
           onRow={() => ({ 'data-testid': 'operator-row' }) as React.HTMLAttributes<HTMLElement>}
-          locale={{ emptyText: busy ? '加载中…' : '暂无运营商，点击「新建运营商」创建' }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="暂无运营商"
+                hint={
+                  activeFilterCount > 0
+                    ? '尝试调整或清空筛选条件'
+                    : '点击右上角「新建运营商」开始配置'
+                }
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : (
+                    <Button size="small" onClick={openCreate}>
+                      新建运营商
+                    </Button>
+                  )
+                }
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,
@@ -373,16 +460,50 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
       <Modal
         open={dialogOpen}
         title={editing === null ? '新建运营商' : '编辑运营商'}
-        onCancel={() => setDialogOpen(false)}
+        onCancel={() => {
+          setAttempted(false)
+          setDialogOpen(false)
+        }}
         cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
-        footer={null}
         destroyOnHidden
         width={672}
+        footer={
+          <Flex justify="flex-end" gap={8}>
+            <Button
+              icon={<CloseOutlined aria-hidden="true" />}
+              onClick={() => setDialogOpen(false)}
+            >
+              取消
+            </Button>
+            <Button
+              type="primary"
+              icon={<SaveOutlined aria-hidden="true" />}
+              loading={saving}
+              data-testid="operator-save"
+              onClick={() => formInstance.submit()}
+            >
+              保存
+            </Button>
+          </Flex>
+        }
       >
         <div data-testid="operator-dialog">
-          <Form layout="vertical" onFinish={() => void submit()}>
+          <Form
+            form={formInstance}
+            layout="vertical"
+            onFinish={() => {
+              setAttempted(true)
+              void submit()
+            }}
+          >
             <Flex gap={16} wrap>
-              <Form.Item label="编码" htmlFor="operator-code" style={{ flex: 1, minWidth: 200 }}>
+              <Form.Item
+                label="编码"
+                htmlFor="operator-code"
+                validateStatus={attempted && fieldErrors.code !== undefined ? 'error' : undefined}
+                help={attempted ? fieldErrors.code : undefined}
+                style={{ flex: 1, minWidth: 200 }}
+              >
                 <Input
                   id="operator-code"
                   value={form.code}
@@ -390,7 +511,13 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
                   onChange={(event) => setForm({ ...form, code: event.target.value })}
                 />
               </Form.Item>
-              <Form.Item label="名称" htmlFor="operator-name" style={{ flex: 1, minWidth: 200 }}>
+              <Form.Item
+                label="名称"
+                htmlFor="operator-name"
+                validateStatus={attempted && fieldErrors.name !== undefined ? 'error' : undefined}
+                help={attempted ? fieldErrors.name : undefined}
+                style={{ flex: 1, minWidth: 200 }}
+              >
                 <Input
                   id="operator-name"
                   value={form.name}
@@ -414,6 +541,10 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
               <Form.Item
                 label="联系邮箱"
                 htmlFor="operator-contact-email"
+                validateStatus={
+                  attempted && fieldErrors.contactEmail !== undefined ? 'error' : undefined
+                }
+                help={attempted ? fieldErrors.contactEmail : undefined}
                 style={{ flex: 1, minWidth: 180 }}
               >
                 <Input
@@ -457,23 +588,6 @@ export function OperatorsPanel(props: { token: string }): ReactElement {
                 <Alert type="error" showIcon title={formError} />
               </Form.Item>
             )}
-            <Flex justify="flex-end" gap={8}>
-              <Button
-                icon={<CloseOutlined aria-hidden="true" />}
-                onClick={() => setDialogOpen(false)}
-              >
-                取消
-              </Button>
-              <Button
-                type="primary"
-                icon={<SaveOutlined aria-hidden="true" />}
-                htmlType="submit"
-                loading={saving}
-                data-testid="operator-save"
-              >
-                保存
-              </Button>
-            </Flex>
           </Form>
         </div>
       </Modal>

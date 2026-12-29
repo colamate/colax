@@ -14,7 +14,7 @@ import {
   ReloadOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { Alert, Button, Input, Select, Space, Table, Tag } from 'antd'
+import { Button, Input, Select, Space, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -22,10 +22,17 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { AdminSessionItem, OperatorItem, SessionSearchField } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
+import { useIsMobile, useMediaQuery } from '@widget/lib/use-media-query'
 import { formatDate } from '@widget/lib/format-date'
 import { SessionDetailDialog } from '@pages/hola/sessions/SessionDetailDialog'
 import { SessionPreviewDialog } from '@pages/hola/sessions/SessionPreviewDialog'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/hola/hola.module.css'
 
 const PAGE_SIZE = 20
@@ -47,6 +54,8 @@ const STATUS_OPTIONS = [
 
 /** 会话日志页：按搜索类目检索跨用户会话，并打开详情与对话预览。 */
 export function SessionLogs(props: { token: string }): ReactElement {
+  const mobile = useIsMobile()
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const query = params.get('query')?.trim() ?? ''
@@ -200,41 +209,64 @@ export function SessionLogs(props: { token: string }): ReactElement {
     {
       title: columnTitle('操作'),
       key: 'actions',
-      width: 120,
+      width: mobile ? 96 : 120,
+      fixed: 'right',
       align: 'right',
       render: (_, session) => (
-        <Space size={0}>
+        <Space size={mobile ? 2 : 0}>
           <Button
             type="link"
             size="small"
             icon={<EyeOutlined aria-hidden="true" />}
+            aria-label="详情"
+            title="详情"
             data-testid="session-log-detail"
             onClick={() => setDetailId(session.id)}
           >
-            详情
+            {!mobile && '详情'}
           </Button>
           <Button
             type="link"
             size="small"
             icon={<MessageOutlined aria-hidden="true" />}
+            aria-label="预览"
+            title="预览"
             data-testid="session-log-preview"
             onClick={() => setPreviewId(session.id)}
           >
-            预览
+            {!mobile && '预览'}
           </Button>
         </Space>
       ),
     },
   ]
 
+  const activeFilterCount =
+    (searchField === 'all' ? 0 : 1) +
+    (query === '' ? 0 : 1) +
+    (status === 'all' ? 0 : 1) +
+    (operatorId === ALL ? 0 : 1)
+  const clearFilters = (): void => {
+    updateQuery({
+      query: undefined,
+      searchField: undefined,
+      status: undefined,
+      operatorId: undefined,
+      page: undefined,
+    })
+  }
+
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <>
             <div data-testid="session-search-field" className={styles.logSearchField}>
               <Select<SessionSearchField>
                 value={searchField}
+                aria-label="会话搜索类目"
                 className={styles.logSearchFieldSelect}
                 onChange={(value) => updateQuery({ searchField: value, page: undefined })}
                 options={SEARCH_FIELDS}
@@ -245,12 +277,14 @@ export function SessionLogs(props: { token: string }): ReactElement {
               allowClear
               prefix={<SearchOutlined aria-hidden="true" />}
               className={styles.logSearchInput}
+              aria-label="搜索会话关键词"
               placeholder="输入关键词搜索"
               value={input}
               onChange={(event) => setInput(event.target.value)}
             />
             <Select
               value={status}
+              aria-label="按会话状态筛选"
               className={styles.logStatusSelect}
               onChange={(value) => updateQuery({ status: value, page: undefined })}
               options={STATUS_OPTIONS}
@@ -258,6 +292,7 @@ export function SessionLogs(props: { token: string }): ReactElement {
             <div data-testid="session-operator-filter" className={styles.logOperatorField}>
               <Select
                 value={operatorId}
+                aria-label="按运营商筛选会话"
                 className={styles.logOperatorSelect}
                 onChange={(value) =>
                   updateQuery({
@@ -289,7 +324,11 @@ export function SessionLogs(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert
+          message={error}
+          onRetry={() => setReloadKey((value) => value + 1)}
+          onClose={() => setError(null)}
+        />
       )}
 
       <SectionCard
@@ -302,13 +341,33 @@ export function SessionLogs(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact
+              ? columns.filter((col) => col.key === 'session' || col.key === 'actions')
+              : columns
+          }
           dataSource={sessions}
-          scroll={{ x: 1060, y: 1 }}
+          scroll={{ x: compact ? 340 : 1060, y: 1 }}
           onRow={() =>
             ({ 'data-testid': 'manager-session-row' }) as React.HTMLAttributes<HTMLElement>
           }
-          locale={{ emptyText: busy ? '加载中…' : '没有匹配的会话' }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="没有匹配的会话"
+                hint={activeFilterCount > 0 ? '尝试调整或清空筛选条件' : '暂无会话记录'}
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,

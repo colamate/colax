@@ -32,6 +32,15 @@ export interface ModelSelection {
   maxOutput: number | null
 }
 
+/** 未做任何模型覆盖的默认选择：新会话创建后跟随默认供应商。 */
+export const EMPTY_MODEL_SELECTION: ModelSelection = {
+  providerKind: null,
+  model: null,
+  reasoningEffort: null,
+  contextWindow: null,
+  maxOutput: null,
+}
+
 export interface ProjectValues {
   name: string
   path: string

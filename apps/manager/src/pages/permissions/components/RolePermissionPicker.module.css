@@ -1,6 +1,6 @@
 /**
  * @name RolePermissionPicker.module.css
- * @description 权限勾选网格布局样式。
+ * @description 权限勾选网格布局样式：复选框与首行文字顶对齐，权限码弱化展示。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -10,7 +10,8 @@
 .grid {
   display: grid;
   max-height: 260px;
-  gap: var(--sp-2);
+  align-items: start;
+  gap: var(--sp-2) var(--sp-4);
   overflow-y: auto;
   padding: var(--sp-1) 0;
   grid-template-columns: 1fr;
@@ -23,5 +24,21 @@
 }
 
 .row {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
   margin-inline-start: 0;
+  line-height: var(--lh-body);
+}
+
+/* 16px 复选框相对 21px 正文首行垂直居中，避免多行文案把复选框拉到中间。 */
+.row :global(.ant-checkbox) {
+  align-self: flex-start;
+  margin-top: var(--sp-0);
+}
+
+.permissionCode {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
 }

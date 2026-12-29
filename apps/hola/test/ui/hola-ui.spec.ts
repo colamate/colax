@@ -1875,6 +1875,58 @@ test.describe('AC-06 消息完成用时', () => {
     await expect(preview).toContainText(reply)
   })
 
+  test('新建会话可在发送前切换模型，创建会话时持久化所选模型', async ({ page, request }) => {
+    test.setTimeout(120_000)
+    providerId = await createMockProvider(request, account!, MOCK_BASE)
+    await page.reload()
+    const input = page.getByLabel('消息输入框')
+    await input.waitFor({ state: 'visible' })
+
+    // 新会话草稿态直接打开模型选择器选择具体模型（修复前 selectedId 为空时选择被忽略）。
+    const trigger = page.getByRole('button', { name: '模型与参数' })
+    await expect(trigger).toBeVisible()
+    await trigger.click()
+    const modelOption = page
+      .getByRole('option')
+      .filter({ hasText: /^mock-chat/ })
+      .first()
+    await expect(modelOption).toBeVisible()
+    await modelOption.click()
+    await page.getByRole('button', { name: '应用' }).click()
+    await expect(page.getByText('已切换为 OpenAI 兼容 · mock-chat')).toBeVisible()
+
+    // 再次打开时该模型应保持选中，说明草稿模型状态已写入。
+    await trigger.click()
+    await expect(
+      page
+        .getByRole('option')
+        .filter({ hasText: /^mock-chat/ })
+        .first(),
+    ).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('button', { name: '取消' }).click()
+
+    await input.fill('新会话切换模型回归')
+    await page.getByRole('button', { name: '发送' }).click()
+    await expect(
+      page.getByText('这是本地体验模型的自动回复，用于验证完成用时与消息状态。', {
+        exact: true,
+      }),
+    ).toBeVisible({ timeout: 90_000 })
+
+    const sessionId = new URL(page.url()).searchParams.get('session_id')
+    expect(sessionId, '发送后应创建并选中新会话').toBeTruthy()
+    if (sessionId !== null) createdSessionIds.push(sessionId)
+    const response = await request.get(`${API_URL}/sessions/${sessionId ?? ''}`, {
+      headers: { authorization: `Bearer ${account!.accessToken}` },
+    })
+    expect(response.ok(), '读取新建会话详情').toBe(true)
+    const body = (await response.json()) as {
+      session: { providerKind: string | null; model: string | null }
+    }
+    expect(body.session.providerKind, '创建请求应提交所选供应商').toBe('custom')
+    expect(body.session.model, '创建请求应提交所选模型').toBe('mock-chat')
+  })
+
   test.afterEach(async ({ request }) => {
     if (providerId !== '' && account !== undefined) {
       await deleteProvider(request, account, providerId)

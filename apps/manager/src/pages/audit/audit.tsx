@@ -8,7 +8,7 @@
  */
 
 import { AuditOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
-import { Alert, Button, Input, Table, Tag } from 'antd'
+import { Button, Input, Table, Tag } from 'antd'
 import type { TableProps } from 'antd'
 import { useEffect, useState, type ReactElement } from 'react'
 
@@ -16,13 +16,21 @@ import { pageParam, updateQuery, useManagerLocation } from '@common/config/route
 import { api } from '@widget/api/api'
 import type { AuditItem } from '@widget/api/interface/audit'
 import { formatDate } from '@widget/lib/format-date'
-import { columnTitle, PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import { useMediaQuery } from '@widget/lib/use-media-query'
+import {
+  columnTitle,
+  PageToolbar,
+  RetryAlert,
+  SectionCard,
+  TableEmpty,
+} from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/audit/audit.module.css'
 
 const PAGE_SIZE = 20
 
 /** 审计日志：按操作前缀筛选管理端写操作记录。 */
 export function Audit(props: { token: string }): ReactElement {
+  const compact = useMediaQuery('(max-width: 1023px)')
   const location = useManagerLocation()
   const params = new URLSearchParams(location.search)
   const action = params.get('action')?.trim() ?? ''
@@ -130,9 +138,16 @@ export function Audit(props: { token: string }): ReactElement {
     },
   ]
 
+  const activeFilterCount = action === '' ? 0 : 1
+  const clearFilters = (): void => {
+    updateQuery({ action: undefined, page: undefined })
+  }
+
   return (
     <div className={styles.page} data-table-page>
       <PageToolbar
+        collapsible
+        activeFilterCount={activeFilterCount}
         filters={
           <Input
             id="audit-action"
@@ -140,6 +155,7 @@ export function Audit(props: { token: string }): ReactElement {
             allowClear
             prefix={<SearchOutlined aria-hidden="true" />}
             className={styles.searchInput}
+            aria-label="按操作筛选审计日志"
             placeholder="按操作筛选，例如 user.status.update"
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -158,7 +174,11 @@ export function Audit(props: { token: string }): ReactElement {
       />
 
       {error !== null && (
-        <Alert type="error" showIcon title={error} closable={{ onClose: () => setError(null) }} />
+        <RetryAlert
+          message={error}
+          onRetry={() => setReloadKey((value) => value + 1)}
+          onClose={() => setError(null)}
+        />
       )}
 
       <SectionCard
@@ -171,10 +191,30 @@ export function Audit(props: { token: string }): ReactElement {
           rowKey="id"
           size="medium"
           loading={busy}
-          columns={columns}
+          columns={
+            compact
+              ? columns.filter((col) => col.key === 'createdAt' || col.key === 'action')
+              : columns
+          }
           dataSource={logs}
-          scroll={{ x: 1070, y: 1 }}
-          locale={{ emptyText: busy ? '加载中…' : '没有匹配的审计日志' }}
+          scroll={{ x: compact ? 340 : 1070, y: 1 }}
+          locale={{
+            emptyText: busy ? (
+              '加载中…'
+            ) : (
+              <TableEmpty
+                title="没有匹配的审计日志"
+                hint={activeFilterCount > 0 ? '尝试调整或清空操作筛选' : '暂无审计日志'}
+                action={
+                  activeFilterCount > 0 ? (
+                    <Button size="small" onClick={clearFilters}>
+                      清空筛选
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ),
+          }}
           pagination={{
             current: page,
             pageSize: PAGE_SIZE,

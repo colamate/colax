@@ -18,6 +18,22 @@ export const EMPTY_MANAGER: ManagerFormValues = {
   roleCodes: [],
 }
 
+/** 管理员表单字段级错误。 */
+export interface ManagerFieldErrors {
+  email?: string
+  displayName?: string
+  password?: string
+}
+
+/** 返回管理员表单逐字段错误。 */
+export function validateManagerFields(form: ManagerFormValues): ManagerFieldErrors {
+  const errors: ManagerFieldErrors = {}
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) errors.email = '请输入有效邮箱'
+  if (form.displayName.trim() === '') errors.displayName = '请输入名称'
+  if (form.password.length < 8) errors.password = '初始密码至少 8 位'
+  return errors
+}
+
 /**
  * 校验管理员表单。
  *
@@ -25,16 +41,8 @@ export const EMPTY_MANAGER: ManagerFormValues = {
  * @returns 首条错误文案；通过返回 null
  */
 export function validateManagerForm(form: ManagerFormValues): string | null {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-    return '请输入有效邮箱'
-  }
-  if (form.displayName.trim() === '') {
-    return '请输入名称'
-  }
-  if (form.password.length < 8) {
-    return '初始密码至少 8 位'
-  }
-  return null
+  const errors = validateManagerFields(form)
+  return errors.email ?? errors.displayName ?? errors.password ?? null
 }
 
 /**

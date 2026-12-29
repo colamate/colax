@@ -87,13 +87,15 @@ export function SessionPreviewDialog(props: {
                 data-testid="preview-message"
               >
                 <div className={styles.previewMeta}>
-                  <Typography.Text type="secondary">
+                  <Typography.Text type="secondary" className={styles.previewRole}>
                     {message.role === 'user' ? '用户' : '助手'}
                   </Typography.Text>
                   {message.model !== null && (
-                    <Typography.Text type="secondary">{message.model}</Typography.Text>
+                    <Typography.Text type="secondary" className={styles.previewModel}>
+                      {message.model}
+                    </Typography.Text>
                   )}
-                  <Typography.Text type="secondary">
+                  <Typography.Text type="secondary" className={styles.previewTime}>
                     {formatDate(message.createdAt)}
                   </Typography.Text>
                 </div>

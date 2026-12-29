@@ -10,13 +10,112 @@
 .page {
   display: flex;
   width: 100%;
+  max-width: 960px;
   flex-direction: column;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
+  margin: 0 auto;
+}
+
+.identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.avatar {
+  flex-shrink: 0;
+  background: var(--c-sunken);
+  color: var(--c-fg-2);
+}
+
+.identityText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.displayName {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
+}
+
+.email {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.meta {
+  margin-top: var(--sp-4);
+}
+
+.meta :global(.ant-descriptions-item-label) {
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.meta :global(.ant-descriptions-item-content) {
+  min-width: 0;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.groupLabel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.groupMeta {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--c-fg-3);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
 }
 
 .idButton {
   height: auto;
+  max-width: 100%;
+  overflow: hidden;
   padding: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

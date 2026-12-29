@@ -20,9 +20,11 @@ import type {
 import {
   CARD_BODY_STYLE,
   CARD_ROOT_STYLE,
+  COMPACT_CARD_BODY_STYLE,
   PRIMARY_CARD_ROOT_STYLE,
 } from '@pages/hola/components/dashboard-style'
 import { PageToolbar, SectionCard } from '@widget/module/page-frame/pageFrame'
+import { useMediaQuery } from '@widget/lib/use-media-query'
 import styles from '@pages/hola/hola.module.css'
 
 const GRANULARITY_OPTIONS: Array<{ value: DashboardGranularity; label: ReactElement }> = [
@@ -86,25 +88,26 @@ export function MetricDashboard(props: {
   extraToolbar?: ReactNode
   children?: ReactNode
 }): ReactElement {
+  const compact = useMediaQuery('(max-width: 1023px)')
   const columns: TableProps<DashboardPoint>['columns'] = [
     {
       title: <span className={styles.cellNowrap}>时间</span>,
       dataIndex: 'label',
       key: 'label',
-      width: 260,
+      width: compact ? undefined : 260,
     },
     {
       title: <span className={styles.cellNowrap}>会话用户数</span>,
       dataIndex: 'users',
       key: 'users',
-      width: 160,
+      width: compact ? undefined : 160,
       align: 'right',
     },
     {
       title: <span className={styles.cellNowrap}>会话次数</span>,
       dataIndex: 'sessions',
       key: 'sessions',
-      width: 160,
+      width: compact ? undefined : 160,
       align: 'right',
     },
   ]
@@ -137,7 +140,10 @@ export function MetricDashboard(props: {
         <Card
           data-testid="metric-session-users"
           className={styles.metricCard}
-          styles={{ root: CARD_ROOT_STYLE, body: CARD_BODY_STYLE }}
+          styles={{
+            root: CARD_ROOT_STYLE,
+            body: compact ? COMPACT_CARD_BODY_STYLE : CARD_BODY_STYLE,
+          }}
         >
           <div className={styles.metricBody}>
             <Statistic
@@ -162,7 +168,10 @@ export function MetricDashboard(props: {
         <Card
           data-testid="metric-session-count"
           className={styles.metricCard}
-          styles={{ root: PRIMARY_CARD_ROOT_STYLE, body: CARD_BODY_STYLE }}
+          styles={{
+            root: PRIMARY_CARD_ROOT_STYLE,
+            body: compact ? COMPACT_CARD_BODY_STYLE : CARD_BODY_STYLE,
+          }}
         >
           <div className={styles.metricBody}>
             <Statistic
@@ -197,7 +206,7 @@ export function MetricDashboard(props: {
           columns={columns}
           dataSource={points}
           pagination={false}
-          scroll={{ x: 580 }}
+          scroll={compact ? undefined : { x: 580 }}
           onRow={() => ({ 'data-testid': 'dashboard-point' }) as React.HTMLAttributes<HTMLElement>}
           locale={{ emptyText: props.loading ? '加载中…' : '暂无数据' }}
         />
