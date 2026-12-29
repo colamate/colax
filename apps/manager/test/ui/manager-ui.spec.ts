@@ -821,6 +821,35 @@ test('可访问性与移动端固定操作列：标题层级、控件命名、�
   await page.locator('#manager-password').fill(ADMIN_PASSWORD)
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByTestId('primary-nav-home')).toBeVisible()
+  const homeLayout = await page.evaluate(() => {
+    const head = document.querySelector('[class*="pageHead"]') as HTMLElement
+    const page = document.querySelector('[data-profile-page]') as HTMLElement
+    const card = document.querySelector('[data-profile-page] .ant-card') as HTMLElement
+    const title = card.querySelector('h2') as HTMLElement
+    const body = card.querySelector('[class*="panelBody"]') as HTMLElement
+    const desc = card.querySelector('.ant-descriptions') as HTMLElement
+    const headRect = head.getBoundingClientRect()
+    const pageRect = page.getBoundingClientRect()
+    const cardRect = card.getBoundingClientRect()
+    const descRect = desc.getBoundingClientRect()
+    return {
+      headLeft: Math.round(headRect.left),
+      pageLeft: Math.round(pageRect.left),
+      pageWidth: Math.round(pageRect.width),
+      sectionTitleSize: parseFloat(getComputedStyle(title).fontSize),
+      bodyPaddingLeft: parseFloat(getComputedStyle(body).paddingLeft),
+      descOffset: Math.round(descRect.left - cardRect.left),
+      overflowX: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }
+  })
+  expect(homeLayout.overflowX, '首页无横向溢出').toBeLessThanOrEqual(homeLayout.innerWidth)
+  expect(homeLayout.pageWidth, '首页阅读宽度收敛到 960px').toBeLessThanOrEqual(960)
+  expect(homeLayout.headLeft, '页面头与首页卡片同轴对齐').toBe(homeLayout.pageLeft)
+  expect(homeLayout.sectionTitleSize, '分区标题保持 16px 紧凑字号').toBe(16)
+  expect(homeLayout.bodyPaddingLeft, '卡片内容保留 20px 内边距').toBe(20)
+  expect(homeLayout.descOffset, '描述内容相对卡片有内边距，不贴边').toBeGreaterThanOrEqual(20)
+
   await page.goto('/hola/sessions/logs?searchField=all')
   await expect(page.locator('#session-log-search')).toBeVisible()
 

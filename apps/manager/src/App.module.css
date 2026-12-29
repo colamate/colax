@@ -339,6 +339,13 @@
   flex-shrink: 0;
 }
 
+/* 个人中心采用 960px 阅读宽度，页面头与卡片保持同一居中轴线。 */
+.pageView:has([data-profile-page]) .pageHead {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+}
+
 @media (max-width: 767px) {
   .pageHead {
     gap: 0;
@@ -357,6 +364,11 @@
   .main [data-table-page],
   .mobileBody [data-table-page] {
     gap: var(--sp-3) !important;
+  }
+
+  .pageView:has([data-profile-page]) .pageHead {
+    max-width: none;
+    margin-inline: 0;
   }
 }
 

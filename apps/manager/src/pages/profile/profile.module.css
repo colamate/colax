@@ -10,13 +10,53 @@
 .page {
   display: flex;
   width: 100%;
+  max-width: 960px;
   flex-direction: column;
-  gap: var(--sp-5);
+  gap: var(--sp-4);
+  margin: 0 auto;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.groupLabel {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.groupMeta {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--c-fg-3);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
 }
 
 .idButton {
   height: auto;
+  max-width: 100%;
+  overflow: hidden;
   padding: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

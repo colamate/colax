@@ -90,3 +90,18 @@ describe('Alpha Admin 设计系统与弹层一致性（阶段 2）', () => {
     expect(themes).toContain('root.style.setProperty(name, value)')
   })
 })
+
+describe('Manager 首页布局规范', () => {
+  it('分区内容区恢复内边距，分区标题覆盖 Antd 大标题样式，个人中心收敛为 960px 并居中', () => {
+    const frameCss = read('widgets/module/page-frame/pageFrame.module.css')
+    expect(frameCss).toContain('.panelBodyPadded')
+    expect(frameCss).toMatch(/\.panelBodyPadded\s*\{[^}]*padding:\s*var\(--sp-5\)/s)
+    expect(frameCss).toMatch(/\.sectionTitle\s*\{[^}]*font-size:\s*var\(--fs-title\)\s*!important/s)
+    const profileCss = read('pages/profile/profile.module.css')
+    expect(profileCss).toMatch(/\.page\s*\{[^}]*max-width:\s*960px/s)
+    expect(profileCss).toContain('margin: 0 auto')
+    const appCss = read('App.module.css')
+    expect(appCss).toContain('.pageView:has([data-profile-page]) .pageHead')
+    expect(read('pages/profile/profile.tsx')).toContain('data-profile-page')
+  })
+})

@@ -8,7 +8,7 @@
  */
 
 import { CopyOutlined, IdcardOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
-import { App as AntdApp, Button, Card, Descriptions, Flex, Skeleton, Tag, Typography } from 'antd'
+import { App as AntdApp, Button, Card, Descriptions, Skeleton, Tag, Typography } from 'antd'
 import type { ReactElement } from 'react'
 
 import type { MeResponse } from '@widget/api/interface/auth'
@@ -22,20 +22,22 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
 
   if (props.me === null) {
     return (
-      <Card>
-        {props.loading ? (
-          <Skeleton active title={false} paragraph={{ rows: 4 }} />
-        ) : (
-          <Typography.Text type="secondary">暂无数据</Typography.Text>
-        )}
-      </Card>
+      <div className={styles.page} data-profile-page>
+        <Card>
+          {props.loading ? (
+            <Skeleton active title={false} paragraph={{ rows: 4 }} />
+          ) : (
+            <Typography.Text type="secondary">暂无数据</Typography.Text>
+          )}
+        </Card>
+      </div>
     )
   }
 
   const { manager, roles, permissions } = props.me
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-profile-page>
       <SectionCard icon={<IdcardOutlined aria-hidden="true" />} title="账号信息" padded>
         <Descriptions
           size="medium"
@@ -61,6 +63,7 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
                   size="small"
                   icon={<CopyOutlined aria-hidden="true" />}
                   className={styles.idButton}
+                  title={manager.id}
                   onClick={() => {
                     void navigator.clipboard.writeText(manager.id).then(
                       () => messageApi.success('账号 ID 已复制'),
@@ -82,12 +85,15 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
         title="角色与权限"
         padded
       >
-        <Flex vertical gap={16}>
-          <Flex vertical gap={8}>
-            <Typography.Text type="secondary">角色</Typography.Text>
-            <Flex wrap gap={8}>
+        <div className={styles.section}>
+          <div className={styles.group}>
+            <div className={styles.groupLabel}>
+              角色
+              <span className={styles.groupMeta}>共 {roles.length} 个</span>
+            </div>
+            <div className={styles.tags}>
               {roles.length === 0 ? (
-                <Typography.Text type="secondary">无</Typography.Text>
+                <Typography.Text type="secondary">未分配角色</Typography.Text>
               ) : (
                 roles.map((role) => (
                   <Tag key={role} color="blue">
@@ -95,19 +101,22 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
                   </Tag>
                 ))
               )}
-            </Flex>
-          </Flex>
-          <Flex vertical gap={8}>
-            <Typography.Text type="secondary">权限</Typography.Text>
-            <Flex wrap gap={8}>
+            </div>
+          </div>
+          <div className={styles.group}>
+            <div className={styles.groupLabel}>
+              权限
+              <span className={styles.groupMeta}>共 {permissions.length} 项</span>
+            </div>
+            <div className={styles.tags}>
               {permissions.length === 0 ? (
-                <Typography.Text type="secondary">无</Typography.Text>
+                <Typography.Text type="secondary">未授予权限</Typography.Text>
               ) : (
                 permissions.map((permission) => <Tag key={permission}>{permission}</Tag>)
               )}
-            </Flex>
-          </Flex>
-        </Flex>
+            </div>
+          </div>
+        </div>
       </SectionCard>
     </div>
   )

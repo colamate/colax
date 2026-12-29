@@ -168,6 +168,7 @@ pnpm build
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
   数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
+- Manager v0.66.9 修复首页布局：恢复 `.panelBodyPadded` 20px 内边距并把 `h2/h3.sectionTitle` 锁定为 16px（避免 Antd 28px 覆盖）；个人中心 `max-width: 960px` 居中、页面头与卡片同轴，角色/权限分组展示计数与空态，账号 ID 单行省略；见 `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`。
 - Manager v0.66.8（阶段 3 交互反馈与移动端信息密度）：`PageToolbar` 移动端折叠筛选（筛选 N 计数/清空筛选），用户黑名单、管理员启停、运营商启停统一 Popconfirm + 行级 pending；运营商/角色/管理员弹窗字段级 `validateStatus/help`；`TableEmpty`/`RetryAlert` 空态与重试、资料页 Skeleton、表格 `tabular-nums`；见 `docs/prd/v0.66.8_修复Manager交互反馈与移动端信息密度.md`。
 - Manager v0.66.7（阶段 2 设计系统与弹层一致性）：间距恢复 4px 网格并删除重复 `--fs-md`；Antd** 映射表面/边框/文字/字体/阴影令牌**；运营商/角色/管理员弹窗统一 `Modal footer`，会话预览移除双层滚动；主题编辑器增加实时预览、对比度警示、重置确认，`applyDocumentTheme` 按 `fontSize` 同步 `--fs-*`；见 `docs/prd/v0.66.7_修复Manager设计系统与弹层主题一致性.md`。
 - Manager v0.66.6（阶段 1 可读性与移动端操作列）：对比度令牌与 Antd 对比度/`fontSizeSM` 令牌达标；分区标题 `h2`/设置面板 `h3`；路由同步 `document.title` 并提供 skip link；全量搜索/筛选控件补齐可访问名称；用户/会话日志/运营商/管理员/角色操作列移动端 `fixed: 'right'` 图标按钮 36px 触控热区；见 `docs/prd/v0.66.6_修复Manager可读性与移动端操作列.md`。
@@ -689,6 +690,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.6_修复Manager可读性与移动端操作列.md`：阶段 1——对比度/字号、标题语义、路由标题、skip link、控件可访问名称与移动端固定 36px 操作列，并 bump `0.66.6`。
 - `docs/prd/v0.66.7_修复Manager设计系统与弹层主题一致性.md`：阶段 2——间距/字号令牌治理、Antd 弹层令牌映射、统一 Modal footer、主题预览/对比度警示/重置确认与字号联动，并 bump `0.66.7`。
 - `docs/prd/v0.66.8_修复Manager交互反馈与移动端信息密度.md`：阶段 3——移动端折叠筛选与计数、Popconfirm/行级 pending、字段级校验、空态/重试/Skeleton/等宽数字，并 bump `0.66.8`。
+- `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`：修复首页分区标题字号、卡片内边距与 960px 居中布局，并 bump `0.66.9`。
 
 ## 不要做
 
