@@ -13,6 +13,8 @@ import type {
   AgentPatch,
   AssetCapabilities,
   AssetImportSource,
+  MarketMcpItem,
+  MarketSkillItem,
   McpImportSource,
   McpServerDraft,
   McpServerItem,
@@ -29,6 +31,33 @@ export const assetsApi = {
     return request<{ capabilities: AssetCapabilities }>('/openbot/assets/capabilities', {
       method: 'GET',
     })
+  },
+
+  searchMarketSkills(
+    query: string,
+    limit = 12,
+  ): Promise<{ items: MarketSkillItem[]; query: string }> {
+    const params = new URLSearchParams({ q: query, limit: String(limit) })
+    return request<{ items: MarketSkillItem[]; query: string }>(
+      `/openbot/assets/market/skills/search?${params.toString()}`,
+      { method: 'GET' },
+    )
+  },
+
+  importMarketSkill(id: string, enabled = true): Promise<{ skill: SkillItem }> {
+    return request<{ skill: SkillItem }>('/openbot/assets/market/skills/import', {
+      method: 'POST',
+      body: JSON.stringify({ id, enabled }),
+    })
+  },
+
+  searchMarketMcp(query: string, limit = 12): Promise<{ items: MarketMcpItem[]; query: string }> {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (query.trim() !== '') params.set('q', query.trim())
+    return request<{ items: MarketMcpItem[]; query: string }>(
+      `/openbot/assets/market/mcp/search?${params.toString()}`,
+      { method: 'GET' },
+    )
   },
 
   listSkills(): Promise<{ skills: SkillItem[] }> {

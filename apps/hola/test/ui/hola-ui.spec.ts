@@ -555,6 +555,192 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     await dialog.getByRole('button', { name: '取消' }).click()
   })
 
+  test('资产市场：Skills 搜索校验、搜索结果与一键导入', async ({ page }) => {
+    let importCalled = false
+    let importPayload: unknown
+    await page.route('**/openbot/assets/market/skills/search*', async (route) => {
+      const url = new URL(route.request().url())
+      expect(url.searchParams.get('q')).toBe('pdf')
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          query: 'pdf',
+          items: [
+            {
+              id: 'anthropics/skills/pdf',
+              source: 'anthropics/skills',
+              skillId: 'pdf',
+              name: 'pdf',
+              installs: 259516,
+              url: 'https://skills.sh/anthropics/skills/pdf',
+            },
+          ],
+        }),
+      })
+    })
+    await page.route('**/openbot/assets/market/skills/import', async (route) => {
+      importCalled = true
+      importPayload = route.request().postDataJSON()
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          skill: {
+            id: '00000000-0000-4000-8000-000000000001',
+            name: 'pdf',
+            source: 'registry',
+            config: null,
+            enabled: true,
+            description: 'PDF',
+            version: '1.0.0',
+            sourceUrl: 'https://skills.sh/anthropics/skills/pdf',
+            checksum: null,
+            manifest: null,
+            status: 'installed',
+            statusMessage: null,
+            runtimeCapabilities: ['instructions'],
+            installedAt: null,
+            syncedAt: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }),
+      })
+    })
+    await page.getByRole('button', { name: '扩展管理' }).click()
+    await page.getByRole('tab', { name: '市场' }).click()
+    await expect(page.getByTestId('asset-market')).toBeVisible()
+    await page.getByTestId('asset-market-search-submit').click()
+    await expect(page.getByRole('alert')).toContainText('请输入至少 2 个字符')
+    await page.getByTestId('asset-market-search-input').fill('pdf')
+    await page.getByTestId('asset-market-search-submit').click()
+    const item = page.getByTestId('asset-market-item').filter({ hasText: 'pdf' }).first()
+    await expect(item).toContainText('anthropics/skills')
+    await item.getByRole('button', { name: '一键导入' }).click()
+    await expect.poll(() => importCalled).toBe(true)
+    expect(importPayload).toEqual({ id: 'anthropics/skills/pdf', enabled: true })
+  })
+
+  test('资产市场：MCP 搜索需配置条目打开预填导入弹窗，可安装条目一键导入', async ({ page }) => {
+    let mcpImportCalled = false
+    await page.route('**/openbot/assets/market/mcp/search*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          query: 'notion',
+          items: [
+            {
+              id: 'ai.smithery/notion',
+              name: 'Notion MCP',
+              description: 'Notion 服务',
+              version: '2.0.0',
+              serverName: 'notion',
+              transports: ['streamable-http'],
+              installable: true,
+              unsupportedReason: null,
+              requiresConfig: true,
+              requiredConfigKeys: ['headers.Authorization'],
+              configHints: ['Authorization: Smithery token'],
+              manifest: {
+                format: 'hola-mcp/v1',
+                serverName: 'notion',
+                name: 'Notion MCP',
+                description: 'Notion 服务',
+                version: '2.0.0',
+                transport: 'streamable-http',
+                url: 'https://mcp.example.test/notion',
+                headers: { Authorization: '' },
+                toolCallTimeoutMs: 60000,
+              },
+              repositoryUrl: null,
+              websiteUrl: null,
+              url: 'https://registry.modelcontextprotocol.io/?q=ai.smithery/notion',
+            },
+            {
+              id: 'com.example/echo',
+              name: 'Echo MCP',
+              description: 'Echo 服务',
+              version: '1.0.0',
+              serverName: 'echo',
+              transports: ['streamable-http'],
+              installable: true,
+              unsupportedReason: null,
+              requiresConfig: false,
+              requiredConfigKeys: [],
+              configHints: [],
+              manifest: {
+                format: 'hola-mcp/v1',
+                serverName: 'echo',
+                name: 'Echo MCP',
+                description: 'Echo 服务',
+                version: '1.0.0',
+                transport: 'streamable-http',
+                url: 'https://mcp.example.test/echo',
+                toolCallTimeoutMs: 60000,
+              },
+              repositoryUrl: null,
+              websiteUrl: null,
+              url: 'https://registry.modelcontextprotocol.io/?q=com.example/echo',
+            },
+          ],
+        }),
+      })
+    })
+    await page.route('**/openbot/assets/mcp-servers/import', async (route) => {
+      mcpImportCalled = true
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          mcpServer: {
+            id: '00000000-0000-4000-8000-000000000002',
+            name: 'Echo MCP',
+            serverName: 'echo',
+            transport: 'streamable-http',
+            config: null,
+            enabled: true,
+            description: 'Echo 服务',
+            version: '1.0.0',
+            sourceUrl: null,
+            checksum: null,
+            manifest: null,
+            hasSecrets: false,
+            secretKeys: [],
+            status: 'connected',
+            statusMessage: null,
+            toolCount: 0,
+            toolsCache: null,
+            lastProbeAt: null,
+            runtimeCapabilities: ['streamable-http'],
+            installedAt: null,
+            syncedAt: null,
+            updatedAt: new Date().toISOString(),
+          },
+        }),
+      })
+    })
+    await page.getByRole('button', { name: '扩展管理' }).click()
+    await page.getByRole('tab', { name: '市场' }).click()
+    await page.getByTestId('asset-market-source-mcp').click()
+    await page.getByTestId('asset-market-search-input').fill('notion')
+    await page.getByTestId('asset-market-search-submit').click()
+    const configured = page
+      .getByTestId('asset-market-item')
+      .filter({ hasText: 'Notion MCP' })
+      .first()
+    await expect(configured).toContainText('headers.Authorization')
+    await configured.getByRole('button', { name: '配置并导入' }).click()
+    const dialog = page.getByTestId('asset-import-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('MCP manifest JSON')).toHaveValue(/"serverName": "notion"/)
+    await dialog.getByRole('button', { name: '取消' }).click()
+
+    const direct = page.getByTestId('asset-market-item').filter({ hasText: 'Echo MCP' }).first()
+    await direct.getByRole('button', { name: '一键导入' }).click()
+    await expect.poll(() => mcpImportCalled).toBe(true)
+  })
+
   test('会话搜索：按消息内容搜索可找到会话', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '不可见标题会话')
     createdSessionIds.push(sessionId)

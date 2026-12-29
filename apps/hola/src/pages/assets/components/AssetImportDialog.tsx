@@ -71,6 +71,7 @@ function buildPreview(kind: ImportKind, mode: ImportMode, text: string): Preview
  */
 export function AssetImportDialog(props: {
   readonly kind: ImportKind
+  readonly initialText?: string
   readonly capabilities: AssetCapabilities | null
   readonly onClose: () => void
   readonly onSubmit: (input: {
@@ -80,7 +81,7 @@ export function AssetImportDialog(props: {
 }): ReactElement {
   const { kind, capabilities } = props
   const [mode, setMode] = useState<ImportMode>('inline')
-  const [text, setText] = useState('')
+  const [text, setText] = useState(props.initialText ?? '')
   const [url, setUrl] = useState('')
   const [enabled, setEnabled] = useState(true)
   const [error, setError] = useState<string | null>(null)

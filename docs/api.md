@@ -218,6 +218,9 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | 方法   | 路径                                    | 说明                                                                                                                                                                                                                    |
 | ------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET    | `/openbot/assets/capabilities`          | 当前运行端能力矩阵（surface、transports、Skill 文件/脚本支持、限制）                                                                                                                                                    |
+| GET    | `/openbot/assets/market/skills/search`  | 搜索 skills.sh 公开目录 `?q=&limit=` → `{ items: [{ id, source, skillId, name, installs, url }], query }`                                                                                                               |
+| POST   | `/openbot/assets/market/skills/import`  | 一键导入 skills.sh 技能 `{ id: "owner/repo/skillId", enabled? }`（读取 GitHub SKILL.md 与附属文本文件并走统一 Skill 管线）                                                                                              |
+| GET    | `/openbot/assets/market/mcp/search`     | 搜索 Official MCP Registry `?q=&limit=` → `{ items: MarketMcpItem[], query }`（含转换后的 manifest、requiresConfig 与不支持原因）                                                                                       |
 | GET    | `/openbot/assets/skills`                | Skill 列表（含 manifest、status、statusMessage、runtimeCapabilities、版本等）                                                                                                                                           |
 | POST   | `/openbot/assets/skills`                | 新建 `{ name, source?, config?, enabled? }`（兼容旧表单）                                                                                                                                                               |
 | POST   | `/openbot/assets/skills/import`         | 导入 `{ source:{kind:'inline',content?                                                                                                                                                                                  | manifest?}\|{kind:'url',url}, enabled? }`：校验 manifest/URL 安全并同步运行时，返回状态 |
@@ -273,7 +276,9 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
   `SKILL_FRONTMATTER_INVALID`、`SKILL_FILE_PATH_INVALID`、`SKILL_TOO_LARGE`、`MCP_MANIFEST_INVALID`、
   `MCP_TRANSPORT_INVALID`、`MCP_SERVER_NAME_INVALID`、`TRANSPORT_UNSUPPORTED_ON_SURFACE`、
   `ASSET_URL_INVALID`、`ASSET_URL_FORBIDDEN`、`ASSET_URL_FETCH_FAILED`、`ASSET_URL_TIMEOUT`、
-  `ASSET_IMPORT_TOO_LARGE`（400）；`MCP_CLEANUP_FAILED`（500）。
+  `ASSET_IMPORT_TOO_LARGE`（400）；`MCP_CLEANUP_FAILED`（500）；市场错误 `MARKET_QUERY_TOO_SHORT`、
+  `MARKET_QUERY_TOO_LONG`、`MARKET_SKILL_ID_INVALID`（400）、`MARKET_SKILL_NOT_FOUND`（404）、
+  `MARKET_RATE_LIMITED`（429）、`MARKET_UPSTREAM_FAILED`、`MARKET_UPSTREAM_TIMEOUT`（502/504）。
 - WebCLI 桥接相关环境变量：`WEBCLI_ENABLED`（默认仅 development / SQLite / 带 `COLAX_RUNTIME_ROOT`
   的桌面本地运行时开启）、`WEBCLI_DAEMON_PORT`（默认 19825，扩展端硬编码）、`WEBCLI_PRO_ROOT`、
   `WEBCLI_INSTALL_DIR`。桌面端 `pnpm build:desktop` 会把 `packages/chrome-plugin/webcli` 复制到

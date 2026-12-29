@@ -18,6 +18,9 @@ import {
   CreateSkillSchema,
   ImportMcpServerSchema,
   ImportSkillSchema,
+  MarketMcpSearchQuerySchema,
+  MarketSkillImportSchema,
+  MarketSkillSearchQuerySchema,
   UpdateAgentSchema,
   UpdateMcpServerSchema,
   UpdateSkillSchema,
@@ -29,6 +32,8 @@ import {
   updateAgent,
 } from '@widget/openbot/assets/agent.service.js'
 import { assetCapabilities } from '@widget/openbot/assets/asset.runtime.js'
+import { searchMarketMcp } from '@widget/openbot/assets/market.mcp.js'
+import { importMarketSkill, searchMarketSkills } from '@widget/openbot/assets/market.skills.js'
 import {
   createMcpServer,
   deleteMcpServer,
@@ -56,6 +61,22 @@ export async function assetRoutes(app: FastifyInstance): Promise<void> {
   app.get(API_ROUTES.assets.path.capabilities, async () => ({
     capabilities: assetCapabilities(),
   }))
+
+  app.get(API_ROUTES.assets.path.marketSkillsSearch, async (request) => {
+    const query = parseInput(MarketSkillSearchQuerySchema, request.query)
+    return { items: await searchMarketSkills(query.q, query.limit), query: query.q }
+  })
+
+  app.post(API_ROUTES.assets.path.marketSkillImport, async (request, reply) => {
+    const input = parseInput(MarketSkillImportSchema, request.body)
+    return reply.code(201).send({ skill: await importMarketSkill(ownerIdOf(request), input) })
+  })
+
+  app.get(API_ROUTES.assets.path.marketMcpSearch, async (request) => {
+    const query = parseInput(MarketMcpSearchQuerySchema, request.query)
+    const term = query.q ?? ''
+    return { items: await searchMarketMcp(term, query.limit), query: term }
+  })
 
   app.get(API_ROUTES.assets.path.skills, async (request) => ({
     skills: await listSkills(ownerIdOf(request)),

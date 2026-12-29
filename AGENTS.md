@@ -689,6 +689,13 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
   状态徽标、轮询、探测/重试/同步与真实 Plugin 安装链路。云端 `edge-chat` 注入启用 Skills 目录并提供 `skill`
   工具与 `/技能名` 展开，按资产版本缓存 Streamable HTTP MCP 工具目录，支持 OpenAI 兼容 / Anthropic 工具调用循环、
   工具事件落库（`chat/tool-call` / `chat/tool-result`）、`needs_auth` 状态回写与 SSRF 私网拦截。
+  v0.68.0 起扩展管理新增「市场」页签，接入 skills.sh 搜索/一键导入与 Official MCP Registry 搜索/manifest 转换，
+  相关环境变量 `ASSET_MARKET_*` 见 `.env.example`。
+
+- `docs/prd/v0.68.0_Hola_Skills与MCP市场.md`：接入 skills.sh 与 Official MCP Registry 搜索及一键导入，扩展管理新增市场页签。
+  v0.68.0 起 `/openbot/assets/market/skills/search|import` 代理 skills.sh 公开搜索并通过 GitHub 目录树读取技能文件走统一导入管线；
+  `/openbot/assets/market/mcp/search` 代理 Official MCP Registry，转换 Streamable HTTP / npm stdio manifest 与配置提示，
+  前端市场页签支持一键导入与预填确认；上游请求限制大小/超时并带 30 秒缓存。
 
 ## 不要做
 

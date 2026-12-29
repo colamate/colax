@@ -107,3 +107,17 @@ export const UpdateAgentSchema = z
     enabled: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one field is required' })
+export const MarketSkillSearchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(100),
+  limit: z.coerce.number().int().min(1).max(50).optional(),
+})
+
+export const MarketMcpSearchQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(30).optional(),
+})
+
+export const MarketSkillImportSchema = z.object({
+  id: z.string().trim().min(3).max(300),
+  enabled: z.boolean().optional(),
+})
