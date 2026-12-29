@@ -47,6 +47,7 @@ import {
 import { AssetFormDialog } from '@pages/assets/components/AssetFormDialog'
 import { AssetGrid, type AssetGridItem } from '@pages/assets/components/AssetGrid'
 import { AssetImportDialog } from '@pages/assets/components/AssetImportDialog'
+import { AssetMarket } from '@pages/assets/components/AssetMarket'
 import { PluginMarket } from '@pages/assets/components/PluginMarket'
 import styles from '@pages/assets/assets.module.css'
 
@@ -411,7 +412,9 @@ export function Assets(): ReactElement {
   return (
     <div className={`compt-Assets ${styles.page}`}>
       <div className={styles.toolbar}>
-        <div className={styles.total}>共 {total} 项</div>
+        <div className={styles.total}>
+          {tab === 'market' ? 'Skills / MCP 市场' : `共 ${total} 项`}
+        </div>
         <div className={styles.actions}>
           <Tabs value={tab} onValueChange={(value) => setTab(value as AssetTab)}>
             <TabsList>
@@ -419,6 +422,7 @@ export function Assets(): ReactElement {
               <TabsTrigger value="skills">Skills</TabsTrigger>
               <TabsTrigger value="mcps">MCPs</TabsTrigger>
               <TabsTrigger value="plugins">Plugin</TabsTrigger>
+              <TabsTrigger value="market">市场</TabsTrigger>
             </TabsList>
           </Tabs>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
@@ -436,7 +440,7 @@ export function Assets(): ReactElement {
               导入
             </Button>
           )}
-          {tab !== 'plugins' && (
+          {tab !== 'plugins' && tab !== 'market' && (
             <Button
               size="sm"
               onClick={() =>
@@ -516,6 +520,14 @@ export function Assets(): ReactElement {
             onConfigure={configurePlugin}
             onToggle={togglePlugin}
             onUninstall={uninstallPlugin}
+          />
+        </TabsContent>
+        <TabsContent value="market" className={styles.tabContent}>
+          <AssetMarket
+            skills={skills}
+            mcps={mcps}
+            capabilities={capabilities}
+            onImported={() => load(true)}
           />
         </TabsContent>
       </Tabs>

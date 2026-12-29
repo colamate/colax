@@ -167,3 +167,30 @@ export interface AssetCapabilities {
   readonly maxSkillFiles: number
   readonly maxImportBytes: number
 }
+
+export interface MarketSkillItem {
+  readonly id: string
+  readonly source: string
+  readonly skillId: string
+  readonly name: string
+  readonly installs: number
+  readonly url: string
+}
+
+export interface MarketMcpItem {
+  readonly id: string
+  readonly name: string
+  readonly description: string
+  readonly version: string
+  readonly serverName: string
+  readonly transports: readonly string[]
+  readonly installable: boolean
+  readonly unsupportedReason: string | null
+  readonly requiresConfig: boolean
+  readonly requiredConfigKeys: readonly string[]
+  readonly configHints: readonly string[]
+  readonly manifest: Record<string, unknown> | null
+  readonly repositoryUrl: string | null
+  readonly websiteUrl: string | null
+  readonly url: string
+}

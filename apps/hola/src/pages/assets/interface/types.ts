@@ -11,7 +11,7 @@ import type { McpServerItem, SkillItem } from '@widget/api/interface/assets'
 
 /** 资产页私有类型：页签、资产种别、市场插件与表单值约束。 */
 
-export type AssetTab = 'agents' | 'skills' | 'mcps' | 'plugins'
+export type AssetTab = 'agents' | 'skills' | 'mcps' | 'plugins' | 'market'
 
 export type AssetKind = 'skill' | 'mcp' | 'agent'
 

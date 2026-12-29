@@ -131,10 +131,14 @@ export async function createSkill(ownerId: string, input: CreateInput) {
 }
 
 /** 解析导入来源并创建真实 Skill：校验 manifest、落库并同步到当前运行端。 */
-export async function importSkill(ownerId: string, input: ImportInput) {
+export async function importSkill(
+  ownerId: string,
+  input: ImportInput,
+  overrides: { source?: 'local' | 'registry'; sourceUrl?: string | null } = {},
+) {
   const surface = assetRuntimeSurface()
   let manifest: SkillManifest
-  let sourceUrl: string | null = null
+  let sourceUrl: string | null = overrides.sourceUrl ?? null
   if (input.source.kind === 'url') {
     const fetched = await fetchAssetSource(input.source.url, surface)
     sourceUrl = fetched.finalUrl
@@ -163,7 +167,7 @@ export async function importSkill(ownerId: string, input: ImportInput) {
     id,
     ownerId,
     name: manifest.name,
-    source: 'local',
+    source: overrides.source ?? 'local',
     config: null,
     enabled,
     description: manifest.description,

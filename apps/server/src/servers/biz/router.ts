@@ -147,6 +147,9 @@ export const API_ROUTES = {
   }),
   assets: defineRouteGroup('/openbot/assets', {
     capabilities: '/capabilities',
+    marketSkillsSearch: '/market/skills/search',
+    marketSkillImport: '/market/skills/import',
+    marketMcpSearch: '/market/mcp/search',
     skills: '/skills',
     skillImport: '/skills/import',
     skill: '/skills/:id',

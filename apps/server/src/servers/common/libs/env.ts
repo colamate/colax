@@ -106,6 +106,17 @@ const EnvSchema = z.object({
   /** 供应商 API Key 加密的附加密钥；为空时复用 `JWT_SECRET`。 */
   PROVIDER_SECRET_KEY: z.string().default(''),
 
+  // Skill / MCP 市场：skills.sh（搜索）与 Official MCP Registry（搜索/一键导入）。
+  ASSET_MARKET_SKILLS_BASE_URL: z.string().min(1).default('https://skills.sh'),
+  ASSET_MARKET_GITHUB_API_BASE_URL: z.string().min(1).default('https://api.github.com'),
+  ASSET_MARKET_GITHUB_RAW_BASE_URL: z.string().min(1).default('https://raw.githubusercontent.com'),
+  ASSET_MARKET_MCP_REGISTRY_BASE_URL: z
+    .string()
+    .min(1)
+    .default('https://registry.modelcontextprotocol.io'),
+  /** 可选 GitHub token，仅用于提高技能源码树读取的速率限制。 */
+  ASSET_MARKET_GITHUB_TOKEN: z.string().default(''),
+
   // WebCli_PRO Chrome 扩展桥接：仅本机可访问的 daemon（127.0.0.1:19825）。
   // 云端部署默认关闭，避免在服务器主机上拉起无意义的本地 daemon。
   WEBCLI_ENABLED: z
