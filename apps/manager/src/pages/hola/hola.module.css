@@ -149,19 +149,21 @@
 .previewList {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--sp-2);
+  gap: var(--sp-4);
 }
 
 .previewMessage {
   display: flex;
+  min-width: 0;
+  max-width: 86%;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--sp-1);
-  max-width: 85%;
 }
 
 .previewUser {
   align-self: flex-end;
+  align-items: flex-end;
 }
 
 .previewAssistant {
@@ -170,19 +172,40 @@
 
 .previewMeta {
   display: flex;
-  gap: var(--sp-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-2);
   font-size: var(--fs-xs);
+  line-height: var(--lh-snug);
   color: var(--c-fg-2);
 }
 
+.previewMeta > * {
+  white-space: nowrap;
+}
+
+.previewRole {
+  font-weight: 500;
+}
+
+.previewModel {
+  font-family: var(--font-mono);
+}
+
+.previewTime {
+  font-variant-numeric: tabular-nums;
+}
+
 .previewBubble {
+  max-width: 100%;
   border: 1px solid var(--c-border);
   border-radius: var(--r-md);
-  padding: var(--sp-3);
+  padding: var(--sp-2-5) var(--sp-3);
   font-size: var(--fs-base);
   line-height: var(--lh-body);
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .previewUser .previewBubble {
@@ -197,5 +220,9 @@
 
   .metricBody {
     gap: var(--sp-2);
+  }
+
+  .previewMessage {
+    max-width: 92%;
   }
 }

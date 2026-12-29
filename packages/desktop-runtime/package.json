@@ -1,6 +1,6 @@
 {
   "name": "@colax/desktop-runtime",
-  "version": "0.66.10",
+  "version": "0.66.11",
   "private": true,
   "type": "module",
   "license": "MIT",

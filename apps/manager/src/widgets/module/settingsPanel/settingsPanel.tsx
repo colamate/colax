@@ -86,11 +86,17 @@ export function SettingsPanel(props: {
 
   const editor = (
     <div className={styles.page}>
-      <div className={styles.group}>
-        <Typography.Text strong>品牌色</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          colorPrimary
-        </Typography.Text>
+      <Typography.Title level={3} className={styles.sectionTitle}>
+        颜色
+      </Typography.Title>
+
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>品牌色</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            colorPrimary
+          </Typography.Text>
+        </div>
         <ColorPicker
           data-testid="theme-color-primary"
           value={token.colorPrimary}
@@ -100,11 +106,13 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.group}>
-        <Typography.Text strong>信息色</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          colorInfo
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>信息色</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            colorInfo
+          </Typography.Text>
+        </div>
         <ColorPicker
           data-testid="theme-color-info"
           value={token.colorInfo}
@@ -151,21 +159,24 @@ export function SettingsPanel(props: {
         </div>
       </div>
 
-      <Divider />
+      <Divider className={styles.divider} />
 
       <Typography.Title level={3} className={styles.sectionTitle}>
         尺寸
       </Typography.Title>
 
-      <div className={styles.group}>
-        <Typography.Text strong>基础字号</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          fontSize
-        </Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldHint}>
-          同步缩放 Ant Design 组件与自定义界面字号
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>基础字号</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            fontSize
+          </Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldHint}>
+            同步缩放 Ant Design 组件与自定义界面字号
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-font-size"
           min={10}
           max={24}
@@ -174,15 +185,18 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.group}>
-        <Typography.Text strong>尺寸步长</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          sizeStep
-        </Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldHint}>
-          仅作用于 Ant Design 组件尺寸阶梯
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>尺寸步长</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            sizeStep
+          </Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldHint}>
+            仅作用于 Ant Design 组件尺寸阶梯
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-size-step"
           min={0}
           max={8}
@@ -191,15 +205,18 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.group}>
-        <Typography.Text strong>尺寸变化单位</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          sizeUnit
-        </Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldHint}>
-          仅作用于 Ant Design 组件尺寸
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>尺寸变化单位</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            sizeUnit
+          </Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldHint}>
+            仅作用于 Ant Design 组件尺寸
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-size-unit"
           min={1}
           max={6}
@@ -208,18 +225,21 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <Divider />
+      <Divider className={styles.divider} />
 
       <Typography.Title level={3} className={styles.sectionTitle}>
         风格
       </Typography.Title>
 
-      <div className={styles.group}>
-        <Typography.Text strong>圆角</Typography.Text>
-        <Typography.Text type="secondary" className={styles.fieldKey}>
-          borderRadius
-        </Typography.Text>
+      <div className={styles.fieldRow}>
+        <div className={styles.fieldLabels}>
+          <Typography.Text strong>圆角</Typography.Text>
+          <Typography.Text type="secondary" className={styles.fieldKey}>
+            borderRadius
+          </Typography.Text>
+        </div>
         <InputNumber
+          className={styles.numberInput}
           data-testid="theme-border-radius"
           min={0}
           max={24}
@@ -228,7 +248,7 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <div className={styles.row}>
+      <div className={styles.fieldRow}>
         <div className={styles.fieldLabels}>
           <Typography.Text strong>线框化</Typography.Text>
           <Typography.Text type="secondary" className={styles.fieldKey}>
@@ -243,7 +263,7 @@ export function SettingsPanel(props: {
         />
       </div>
 
-      <Divider />
+      <Divider className={styles.divider} />
 
       <Flex align="center" justify="space-between" gap={8}>
         <Typography.Text strong>主题配置</Typography.Text>

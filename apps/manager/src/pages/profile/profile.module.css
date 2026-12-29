@@ -16,6 +16,65 @@
   margin: 0 auto;
 }
 
+.identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.avatar {
+  flex-shrink: 0;
+  background: var(--c-sunken);
+  color: var(--c-fg-2);
+}
+
+.identityText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-0);
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.displayName {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
+}
+
+.email {
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.meta {
+  margin-top: var(--sp-4);
+}
+
+.meta :global(.ant-descriptions-item-label) {
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.meta :global(.ant-descriptions-item-content) {
+  min-width: 0;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .section {
   display: flex;
   flex-direction: column;

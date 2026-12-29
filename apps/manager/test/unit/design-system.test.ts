@@ -102,7 +102,57 @@ describe('Manager 首页布局规范', () => {
     expect(profileCss).toContain('margin: 0 auto')
     const appCss = read('App.module.css')
     expect(appCss).toContain('.pageView:has([data-profile-page]) .pageHead')
-    expect(read('pages/profile/profile.tsx')).toContain('data-profile-page')
+    const profile = read('pages/profile/profile.tsx')
+    expect(profile).toContain('data-profile-page')
+    expect(profile).toContain('styles.identity')
+    expect(profile).toContain("useMediaQuery('(min-width: 1024px)')")
+    expect(profile).toContain('column={wide ? 2 : 1}')
+  })
+
+  it('页面头收紧为单行标题 + 副标题，图标不再使用彩色底块', () => {
+    const appCss = read('App.module.css')
+    const headRule = /(?:^|\n)\.pageHead\s*\{([^}]*)\}/s.exec(appCss)?.[1] ?? ''
+    expect(headRule).toContain('align-items: center')
+    expect(headRule).not.toContain('border-bottom')
+    expect(headRule).not.toContain('flex-direction: column')
+    const iconRule = /(?:^|\n)\.pageTitleIcon\s*\{([^}]*)\}/s.exec(appCss)?.[1] ?? ''
+    expect(iconRule).not.toContain('background')
+    expect(iconRule).not.toContain('width')
+    const subtitleRule = /(?:^|\n)\.pageSubtitle\s*\{([^}]*)\}/s.exec(appCss)?.[1] ?? ''
+    expect(subtitleRule).toContain('border-left')
+  })
+
+  it('会话详情、主题设置与新建角色弹窗排版对齐', () => {
+    const detail = read('pages/hola/sessions/SessionDetailDialog.tsx')
+    expect(detail).toContain('styles.stats')
+    expect(detail).toContain('消息数')
+    expect(detail).toContain('事件总数')
+    expect(detail).toContain('lastMessage')
+    const detailCss = read('pages/hola/sessions/SessionDetailDialog.module.css')
+    expect(detailCss).toMatch(/\.time\s*\{[^}]*white-space:\s*nowrap/s)
+    expect(detailCss).toMatch(/\.stats\s*\{[^}]*grid-template-columns:\s*repeat\(4/s)
+    expect(detailCss).toContain('@media (max-width: 767px)')
+
+    const previewCss = read('pages/hola/hola.module.css')
+    expect(previewCss).toMatch(/\.previewMeta\s*\{[^}]*flex-wrap:\s*wrap/s)
+    expect(previewCss).toMatch(/\.previewMeta\s*>\s*\*\s*\{[^}]*white-space:\s*nowrap/s)
+
+    const settings = read('widgets/module/settingsPanel/settingsPanel.tsx')
+    expect(settings).toContain('styles.fieldRow')
+    expect(settings).toContain('颜色')
+    expect(settings).not.toContain('styles.group')
+    const settingsCss = read('widgets/module/settingsPanel/settingsPanel.module.css')
+    expect(settingsCss).toMatch(/\.fieldRow\s*\{[^}]*justify-content:\s*space-between/s)
+    expect(settingsCss).toMatch(/\.json\s*\{[^}]*max-height:/s)
+
+    for (const file of [
+      'pages/permissions/components/RolePermissionPicker.module.css',
+      'pages/permissions/components/RoleChecklist.module.css',
+    ]) {
+      const css = read(file)
+      expect(css, file).toMatch(/\.row\s*\{[^}]*align-items:\s*flex-start/s)
+      expect(css, file).toContain('margin-top: var(--sp-0)')
+    }
   })
 })
 

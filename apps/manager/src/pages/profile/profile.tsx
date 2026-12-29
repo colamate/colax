@@ -7,29 +7,36 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { CopyOutlined, IdcardOutlined, SafetyCertificateOutlined } from '@ant-design/icons'
-import { App as AntdApp, Button, Card, Descriptions, Skeleton, Tag, Typography } from 'antd'
+import {
+  CopyOutlined,
+  IdcardOutlined,
+  SafetyCertificateOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
+import { App as AntdApp, Avatar, Button, Descriptions, Skeleton, Tag, Typography } from 'antd'
 import type { ReactElement } from 'react'
 
 import type { MeResponse } from '@widget/api/interface/auth'
 import { formatDate } from '@widget/lib/format-date'
+import { useMediaQuery } from '@widget/lib/use-media-query'
 import { SectionCard } from '@widget/module/page-frame/pageFrame'
 import styles from '@pages/profile/profile.module.css'
 
 /** 个人中心（Ant Design Card/Descriptions/Tag）：账号信息、角色与权限。 */
 export function Profile(props: { me: MeResponse | null; loading: boolean }): ReactElement {
   const { message: messageApi } = AntdApp.useApp()
+  const wide = useMediaQuery('(min-width: 1024px)')
 
   if (props.me === null) {
     return (
       <div className={styles.page} data-profile-page>
-        <Card>
+        <SectionCard icon={<IdcardOutlined aria-hidden="true" />} title="账号信息" padded>
           {props.loading ? (
             <Skeleton active title={false} paragraph={{ rows: 4 }} />
           ) : (
             <Typography.Text type="secondary">暂无数据</Typography.Text>
           )}
-        </Card>
+        </SectionCard>
       </div>
     )
   }
@@ -39,21 +46,23 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
   return (
     <div className={styles.page} data-profile-page>
       <SectionCard icon={<IdcardOutlined aria-hidden="true" />} title="账号信息" padded>
+        <div className={styles.identity}>
+          <Avatar size={44} icon={<UserOutlined aria-hidden="true" />} className={styles.avatar} />
+          <div className={styles.identityText}>
+            <div className={styles.nameRow}>
+              <span className={styles.displayName}>{manager.displayName}</span>
+              <Tag color={manager.status === 'active' ? 'success' : 'error'}>
+                {manager.status === 'active' ? '启用' : '禁用'}
+              </Tag>
+            </div>
+            <span className={styles.email}>{manager.email}</span>
+          </div>
+        </div>
         <Descriptions
+          className={styles.meta}
           size="medium"
-          column={{ xs: 1, sm: 2, lg: 3 }}
+          column={wide ? 2 : 1}
           items={[
-            { key: 'name', label: '显示名称', children: manager.displayName },
-            { key: 'email', label: '邮箱', children: manager.email },
-            {
-              key: 'status',
-              label: '状态',
-              children: (
-                <Tag color={manager.status === 'active' ? 'success' : 'error'}>
-                  {manager.status === 'active' ? '启用' : '禁用'}
-                </Tag>
-              ),
-            },
             {
               key: 'id',
               label: '账号 ID',
@@ -75,7 +84,11 @@ export function Profile(props: { me: MeResponse | null; loading: boolean }): Rea
                 </Button>
               ),
             },
-            { key: 'created', label: '创建时间', children: formatDate(manager.createdAt) },
+            {
+              key: 'created',
+              label: '创建时间',
+              children: <span className={styles.time}>{formatDate(manager.createdAt)}</span>,
+            },
           ]}
         />
       </SectionCard>

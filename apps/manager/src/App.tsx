@@ -20,6 +20,7 @@ import { Brand } from '@widget/module/brand/brand'
 import {
   HOLA_GROUP_ICONS,
   HOLA_LEAF_ICONS,
+  PERMISSIONS_ICONS,
   PRIMARY_NAV_ICONS,
 } from '@widget/module/nav-icons/navIcons'
 
@@ -42,6 +43,7 @@ import {
   canonicalRedirect,
   holaPageHref,
   matchManagerRoute,
+  PERMISSIONS_TABS,
   parsePermissionsTab,
   permissionsHref,
   ROUTE_PATHS,
@@ -326,13 +328,7 @@ function ManagerApp(props: {
         />
       )}
       {primary === 'home' && <Profile me={me} loading={loading} />}
-      {primary === 'permissions' && (
-        <Permissions
-          token={token}
-          tab={permissionsTab}
-          onTabChange={(tab: PermissionsTab) => navigate(permissionsHref(tab))}
-        />
-      )}
+      {primary === 'permissions' && <Permissions token={token} tab={permissionsTab} />}
       {primary === 'hola' && holaPage === 'session-dashboard' && <SessionDashboard token={token} />}
       {primary === 'hola' && holaPage === 'session-logs' && <SessionLogs token={token} />}
       {primary === 'hola' && holaPage === 'operator-dashboard' && (
@@ -403,6 +399,25 @@ function ManagerApp(props: {
                   )
                   if (page !== undefined) navigate(holaPageHref(page.key))
                 }}
+                style={{
+                  borderBottom: 0,
+                  lineHeight: 'var(--topbar-h)',
+                  fontSize: 'calc(var(--ant-font-size) + 2px)',
+                }}
+              />
+            </div>
+          )}
+          {primary === 'permissions' && (
+            <div className={styles.mobileSubNav}>
+              <Menu
+                mode="horizontal"
+                selectedKeys={[permissionsTab]}
+                items={PERMISSIONS_TABS.map((tab) => ({
+                  key: tab.value,
+                  icon: PERMISSIONS_ICONS[tab.value],
+                  label: tab.label,
+                }))}
+                onClick={({ key }) => navigate(permissionsHref(key as PermissionsTab))}
                 style={{
                   borderBottom: 0,
                   lineHeight: 'var(--topbar-h)',

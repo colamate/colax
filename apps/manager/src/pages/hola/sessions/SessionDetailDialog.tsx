@@ -15,6 +15,7 @@ import { api } from '@widget/api/api'
 import type { AdminSessionDetail } from '@widget/api/interface/hola'
 import { describe } from '@widget/lib/describe-error'
 import { formatDate } from '@widget/lib/format-date'
+import styles from '@pages/hola/sessions/SessionDetailDialog.module.css'
 
 /** 会话详情弹窗：展示会话归属、模型、目录与事件/消息计数。 */
 export function SessionDetailDialog(props: {
@@ -69,46 +70,91 @@ export function SessionDetailDialog(props: {
       }
       cancelButtonProps={{ icon: <CloseOutlined aria-hidden="true" /> }}
     >
-      <div data-testid="manager-session-detail">
+      <div data-testid="manager-session-detail" className={styles.content}>
         {error !== null && <Alert type="error" showIcon title={error} />}
         {detail !== null && (
-          <Descriptions
-            size="medium"
-            column={{ xs: 1, sm: 2 }}
-            items={[
-              { key: 'title', label: '标题', children: detail.title },
-              { key: 'id', label: '会话 ID', children: detail.id },
-              {
-                key: 'status',
-                label: '状态',
-                children: (
-                  <Tag color={detail.status === 'active' ? 'success' : 'default'}>
-                    {detail.status === 'active' ? '进行中' : '已归档'}
-                  </Tag>
-                ),
-              },
-              {
-                key: 'owner',
-                label: '用户',
-                children: `${detail.ownerName} · ${detail.ownerEmail}`,
-              },
-              { key: 'operator', label: '运营商', children: detail.operatorName ?? '未归属运营商' },
-              { key: 'model', label: '模型', children: detail.model ?? '跟随默认模型' },
-              { key: 'provider', label: '供应商类型', children: detail.providerKind ?? '—' },
-              { key: 'workspace', label: '工作目录', children: detail.workspaceDir ?? '—' },
-              { key: 'messages', label: '消息数', children: detail.messageCount },
-              { key: 'events', label: '事件总数', children: detail.eventCount },
-              { key: 'attachments', label: '附件索引', children: detail.attachmentCount },
-              { key: 'files', label: '上传文件', children: detail.fileCount },
-              { key: 'created', label: '创建时间', children: formatDate(detail.createdAt) },
-              { key: 'updated', label: '更新时间', children: formatDate(detail.updatedAt) },
-              {
-                key: 'lastMessage',
-                label: '最后消息时间',
-                children: detail.lastMessageAt === null ? '—' : formatDate(detail.lastMessageAt),
-              },
-            ]}
-          />
+          <>
+            <div className={styles.summary}>
+              <div className={styles.titleRow}>
+                <span className={styles.sessionTitle}>{detail.title}</span>
+                <Tag color={detail.status === 'active' ? 'success' : 'default'}>
+                  {detail.status === 'active' ? '进行中' : '已归档'}
+                </Tag>
+              </div>
+              <span className={styles.sessionId} title={detail.id}>
+                {detail.id}
+              </span>
+            </div>
+
+            <div className={styles.stats}>
+              {[
+                { label: '消息数', value: detail.messageCount },
+                { label: '事件总数', value: detail.eventCount },
+                { label: '附件索引', value: detail.attachmentCount },
+                { label: '上传文件', value: detail.fileCount },
+              ].map((stat) => (
+                <div key={stat.label} className={styles.stat}>
+                  <span className={styles.statValue}>{stat.value}</span>
+                  <span className={styles.statLabel}>{stat.label}</span>
+                </div>
+              ))}
+            </div>
+
+            <Descriptions
+              className={styles.descriptions}
+              size="small"
+              column={{ xs: 1, sm: 2 }}
+              items={[
+                {
+                  key: 'owner',
+                  label: '用户',
+                  children: (
+                    <div className={styles.owner}>
+                      <span>{detail.ownerName}</span>
+                      <span className={styles.muted}>{detail.ownerEmail}</span>
+                    </div>
+                  ),
+                },
+                {
+                  key: 'operator',
+                  label: '运营商',
+                  children: detail.operatorName ?? '未归属运营商',
+                },
+                {
+                  key: 'model',
+                  label: '模型',
+                  children: <span className={styles.mono}>{detail.model ?? '跟随默认模型'}</span>,
+                },
+                { key: 'provider', label: '供应商类型', children: detail.providerKind ?? '—' },
+                {
+                  key: 'created',
+                  label: '创建时间',
+                  children: <span className={styles.time}>{formatDate(detail.createdAt)}</span>,
+                },
+                {
+                  key: 'updated',
+                  label: '更新时间',
+                  children: <span className={styles.time}>{formatDate(detail.updatedAt)}</span>,
+                },
+                {
+                  key: 'lastMessage',
+                  label: '最后消息时间',
+                  children: (
+                    <span className={styles.time}>
+                      {detail.lastMessageAt === null ? '—' : formatDate(detail.lastMessageAt)}
+                    </span>
+                  ),
+                },
+              ]}
+            />
+
+            <div className={styles.workspace}>
+              <span className={styles.workspaceLabel}>工作目录</span>
+              <span className={styles.path} title={detail.workspaceDir ?? undefined}>
+                {detail.workspaceDir ?? '—'}
+              </span>
+            </div>
+          </>
         )}
       </div>
     </Modal>

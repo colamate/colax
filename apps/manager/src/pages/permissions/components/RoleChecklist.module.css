@@ -17,5 +17,13 @@
 }
 
 .row {
+  display: flex;
+  align-items: flex-start;
   margin-inline-start: 0;
+  line-height: var(--lh-body);
+}
+
+.row :global(.ant-checkbox) {
+  align-self: flex-start;
+  margin-top: var(--sp-0);
 }

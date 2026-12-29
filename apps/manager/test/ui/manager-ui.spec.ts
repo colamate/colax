@@ -117,8 +117,10 @@ test('Alpha Admin 登录后可按一级/二级/三级菜单进入 Hola 页面并
 
   await page.getByTestId('primary-nav-permissions').click()
   await expect(page).toHaveURL(/\/permissions\?tab=roles$/)
-  await page.getByRole('tab', { name: '审计日志' }).click()
+  await expect(page.locator('.ant-tabs'), '权限管理不再展示重复页签').toHaveCount(0)
+  await page.getByTestId('sidebar-nav-permissions-audit').click()
   await expect(page).toHaveURL(/\/permissions\?tab=audit$/)
+  await expect(page.locator('.ant-tabs'), '切换侧栏分区仍不出现页签').toHaveCount(0)
   await expect(
     page.getByTestId('sidebar-nav-permissions-audit').locator('xpath=ancestor::li[1]'),
   ).toHaveClass(/ant-menu-item-selected/)
@@ -345,6 +347,21 @@ test('各级菜单与按钮均有图标，主题选项可实时调整并恢复�
   await expect(page.getByTestId('theme-json')).toContainText('"wireframe": false')
 
   await expect(page.getByTestId('theme-preview')).toBeVisible()
+  const themeLayout = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll('[class*="fieldRow"]'))
+    const rightEdges = rows.map((row) =>
+      Math.round(row.lastElementChild!.getBoundingClientRect().right),
+    )
+    const body = document.querySelector('.ant-drawer-body') as HTMLElement
+    return {
+      rowCount: rows.length,
+      uniqueRightEdges: new Set(rightEdges).size,
+      overflow: body.scrollWidth - body.clientWidth,
+    }
+  })
+  expect(themeLayout.rowCount, '主题编辑器使用紧凑字段行').toBeGreaterThanOrEqual(7)
+  expect(themeLayout.uniqueRightEdges, '主题设置控件右边缘对齐').toBe(1)
+  expect(themeLayout.overflow, '主题设置无横向溢出').toBeLessThanOrEqual(1)
   await page.getByTestId('theme-font-size').fill('15')
   await expect(page.getByTestId('theme-json')).toContainText('"fontSize": 15')
   await expect
@@ -759,6 +776,14 @@ test('移动端会话日志筛选紧凑等宽且顶部 Tab 无滚动条', async 
   expect(mobile.subNav.overflowY).toBe('hidden')
   expect(mobile.subNav.scrollWidth).toBeLessThanOrEqual(mobile.subNav.clientWidth)
   expect(new Set(mobile.subNav.tabs.map((tab) => tab.width)).size, '顶部 Tab 均分宽度').toBe(1)
+
+  await page.goto('/permissions?tab=roles')
+  await expect(page.locator('.ant-tabs')).toHaveCount(0)
+  const permissionSubNav = page.locator('[class*="mobileSubNav"]')
+  await expect(permissionSubNav).toBeVisible()
+  await permissionSubNav.getByRole('menuitem', { name: /管理员账号/ }).click()
+  await expect(page).toHaveURL(/\/permissions\?tab=managers$/)
+  await expect(permissionSubNav.locator('.ant-menu-item-selected')).toContainText('管理员账号')
 })
 
 test('PC 端会话日志搜索与刷新单行对齐且不换行', async ({ page }) => {
@@ -1023,4 +1048,82 @@ test('可访问性与移动端固定操作列：标题层级、控件命名、�
   expect(mobileDashboard.docWidth, '手机看板无横向溢出').toBeLessThanOrEqual(
     mobileDashboard.innerWidth,
   )
+
+  // 新建角色弹窗：复选框与首行文字对齐，即使文案换行也不被拉到中间。
+  await page.goto('/permissions?tab=roles')
+  await page.getByRole('button', { name: /新建角色/ }).click()
+  const roleDialog = page.getByRole('dialog')
+  await expect(roleDialog).toContainText('新建角色')
+  const checkboxAlign = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('.ant-checkbox-wrapper')).map((wrapper) => {
+      const box = wrapper.querySelector('.ant-checkbox')!.getBoundingClientRect()
+      const text = wrapper.querySelector('span:last-child')!.getBoundingClientRect()
+      return { delta: Math.round(box.top - text.top), height: Math.round(text.height) }
+    }),
+  )
+  expect(checkboxAlign.length, '共渲染 16 个权限复选框').toBeGreaterThanOrEqual(16)
+  for (const entry of checkboxAlign) {
+    expect(Math.abs(entry.delta), '复选框与首行文字居中对齐').toBeLessThanOrEqual(3)
+  }
+  expect(
+    checkboxAlign.some((entry) => entry.height > 30),
+    '多行权限文案仍保持首行对齐',
+  ).toBe(true)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+
+  // 会话详情：核心数字条与时间字段不折行，弹窗不超出手机视口。
+  await page.goto('/hola/sessions/logs?searchField=all')
+  await expect(page.locator('.ant-table-tbody .ant-table-row').first()).toBeVisible()
+  await page.getByTestId('session-log-detail').first().click()
+  const detail = page.getByTestId('manager-session-detail')
+  await expect(detail).toContainText('事件总数')
+  await expect(detail).toContainText('上传文件')
+  const detailLayout = await page.evaluate(() => {
+    const modal = document.querySelector('.ant-modal-container') as HTMLElement
+    const rect = modal.getBoundingClientRect()
+    const timeSpans = Array.from(
+      document.querySelectorAll('[data-testid="manager-session-detail"] [class*="time"]'),
+    )
+    const timeLines = timeSpans.map((span) => {
+      const range = document.createRange()
+      range.selectNodeContents(span)
+      return range.getClientRects().length
+    })
+    return {
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      innerWidth: window.innerWidth,
+      docWidth: document.documentElement.scrollWidth,
+      timeLines,
+    }
+  })
+  expect(detailLayout.left, '详情弹窗不超出视口左侧').toBeGreaterThanOrEqual(0)
+  expect(detailLayout.right, '详情弹窗不超出视口右侧').toBeLessThanOrEqual(detailLayout.innerWidth)
+  expect(detailLayout.docWidth, '详情弹窗不引起页面横向滚动').toBeLessThanOrEqual(
+    detailLayout.innerWidth,
+  )
+  expect(detailLayout.timeLines.length, '时间字段均已渲染').toBeGreaterThanOrEqual(3)
+  expect(new Set(detailLayout.timeLines), '时间字段保持单行不折行').toEqual(new Set([1]))
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+
+  // 会话预览：元信息可换行但不拆词、不溢出气泡宽度。
+  await page.getByTestId('session-log-preview').first().click()
+  await expect(page.getByTestId('preview-message').first()).toBeVisible()
+  const previewMeta = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('[class*="previewMeta"]')).map((meta) => ({
+      wrap: getComputedStyle(meta).flexWrap,
+      innerOverflow: meta.scrollWidth - meta.clientWidth,
+      childOverflow: Array.from(meta.children)
+        .map((child) => child.scrollWidth - child.clientWidth)
+        .filter((delta) => delta > 1).length,
+    })),
+  )
+  expect(previewMeta.length, '会话预览渲染消息元信息').toBeGreaterThan(0)
+  for (const meta of previewMeta) {
+    expect(meta.wrap, '元信息允许整项换行').toBe('wrap')
+    expect(meta.innerOverflow, '元信息不横向溢出').toBeLessThanOrEqual(1)
+    expect(meta.childOverflow, '角色/模型/时间不拆词').toBe(0)
+  }
 })

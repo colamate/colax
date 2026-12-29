@@ -44,7 +44,8 @@ export function RolePermissionPicker(props: {
             )
           }
         >
-          {permission.name}（{permission.code}）
+          {permission.name}
+          <span className={styles.permissionCode}>（{permission.code}）</span>
         </Checkbox>
       ))}
     </div>

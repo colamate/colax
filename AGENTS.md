@@ -132,7 +132,7 @@ pnpm build
   明暗/字号/密度/强调色，`App.useApp()` 提供 message 上下文），仅壳层布局保留少量 CSS Modules。
   顶栏一级菜单为「首页｜Hola｜权限管理」，Hola 下按左侧 Ant Design Menu 二级/三级菜单组织：
   会话管理（会话看板、会话日志）、运营商管理（运营商看板、运营商 CRUD）、用户管理（用户查询、
-  详情、运营商归属与黑名单）。权限管理保留角色/权限目录/管理员账号，并纳入审计日志页签。
+  详情、运营商归属与黑名单）。权限管理保留角色/权限目录/管理员账号与审计日志分区（由侧栏三级菜单或移动端顶部二级导航切换，不再叠加页内 Tabs）。
   UI 全部用 `src/widgets/ui` 下的 shadcn 组件，入口 `src/App.tsx`；主题在 `src/common/config/themes.ts`
   （CSS 变量，品牌色由主题编辑器同步）。Web 目录已按规范 §3.3 落地：`common/`、
   `pages/<page>/`、`widgets/{api,ui,lib,module}`，`index.html` 在 `src/`
@@ -168,6 +168,7 @@ pnpm build
   `src/servers/widgets/manager/{users,managers,roles,audit,operators,hola-metrics,hola-sessions}.service.ts`，
   数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
+- Manager v0.66.11 权限页签去重与页面视觉优化：`pageHead` 收紧为无底边单行标题（中性图标 + 标题 + 竖线副标题）；权限管理移除页内 Tabs（桌面走侧栏三级菜单、移动端走顶部二级导航）；新建角色/角色清单复选框与首行文字顶对齐、权限码弱化；会话详情改为标题摘要 + 四列统计条 + 固定标签宽度字段表（时间不折行），预览元信息支持整行换行；首页改为头像身份区 + 双列/单列元信息；主题设置改为「颜色/尺寸/风格」紧凑字段行与限高 JSON 区；见 `docs/prd/v0.66.11_修复Manager权限页签重复与页面视觉优化.md`。
 - Manager v0.66.10 全端视觉与多屏适配：关闭 Antd 表头竖向分隔线；6 个列表页在 `<=1023px` 使用紧凑列（手机/平板隐藏次要信息列，操作列为 36px 图标按钮固定右侧）；会话/运营商看板 `<=1023px` 取消固定列宽与横向滚动、手机指标卡双列并隐藏截断提示、筛选框 `<=900px` 全宽；移动端设置抽屉改为底部面板（菜单自适应高度、主题编辑 `85dvh` 滚动）；逐页完成 1440/820/390 三视口截图审计；见 `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`。
 - Manager v0.66.9 修复首页布局：恢复 `.panelBodyPadded` 20px 内边距并把 `h2/h3.sectionTitle` 锁定为 16px（避免 Antd 28px 覆盖）；个人中心 `max-width: 960px` 居中、页面头与卡片同轴，角色/权限分组展示计数与空态，账号 ID 单行省略；见 `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`。
 - Manager v0.66.8（阶段 3 交互反馈与移动端信息密度）：`PageToolbar` 移动端折叠筛选（筛选 N 计数/清空筛选），用户黑名单、管理员启停、运营商启停统一 Popconfirm + 行级 pending；运营商/角色/管理员弹窗字段级 `validateStatus/help`；`TableEmpty`/`RetryAlert` 空态与重试、资料页 Skeleton、表格 `tabular-nums`；见 `docs/prd/v0.66.8_修复Manager交互反馈与移动端信息密度.md`。
@@ -693,6 +694,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.66.8_修复Manager交互反馈与移动端信息密度.md`：阶段 3——移动端折叠筛选与计数、Popconfirm/行级 pending、字段级校验、空态/重试/Skeleton/等宽数字，并 bump `0.66.8`。
 - `docs/prd/v0.66.9_修复Manager首页布局与内边距.md`：修复首页分区标题字号、卡片内边距与 960px 居中布局，并 bump `0.66.9`。
 - `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`：关闭表头竖线、列表与看板平板/手机紧凑适配、移动端设置底部抽屉与全端截图审计，并 bump `0.66.10`。
+- `docs/prd/v0.66.11_修复Manager权限页签重复与页面视觉优化.md`：收紧 pageHead、移除权限页重复 Tabs、修正新建角色复选框对齐、优化会话详情/首页/主题设置排版，并 bump `0.66.11`。
 
 ## 不要做
 
