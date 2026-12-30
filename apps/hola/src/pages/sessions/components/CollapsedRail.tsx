@@ -27,6 +27,7 @@ export function CollapsedRail(props: {
   onCreateProject: () => void
   onOpenSearch: () => void
   onOpenSettings: () => void
+  onOpenShortcuts: () => void
   onSignOut: () => void
 }): ReactElement {
   return (
@@ -127,6 +128,7 @@ export function CollapsedRail(props: {
           email={props.email}
           collapsed
           onOpenSettings={props.onOpenSettings}
+          onOpenShortcuts={props.onOpenShortcuts}
           onSignOut={props.onSignOut}
         />
       </div>

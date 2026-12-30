@@ -1,6 +1,6 @@
 /**
  * @name Inspector.tsx
- * @description 会话属性抽屉内容：状态、工作区目录、模型、成员、附件与底部操作。
+ * @description 会话属性抽屉：状态、工作区与权限、模型、成员、子代理、后台任务与附件（只读）。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -10,19 +10,15 @@
 import type { ReactElement, ReactNode } from 'react'
 
 import {
-  Archive,
-  Copy,
+  Bot,
   FileText,
   Folder,
   Image as ImageIcon,
   Link as LinkIcon,
+  ListChecks,
   Plus,
-  RotateCcw,
-  Settings,
   SlidersHorizontal,
-  Trash2,
   User,
-  Bot,
 } from 'lucide-react'
 
 import { Badge } from '@widget/ui/badge'
@@ -31,24 +27,43 @@ import { Separator } from '@widget/ui/separator'
 import { cx } from '@widget/lib/cx'
 import type { AgentItem } from '@widget/api/interface/assets'
 import type { ProjectItem } from '@widget/api/interface/projects'
-import type { SessionDetail, SessionItem, SubagentSummary } from '@widget/api/interface/sessions'
+import type {
+  BackgroundJob,
+  SessionDetail,
+  SessionItem,
+  SubagentSummary,
+} from '@widget/api/interface/sessions'
+import { permissionPresetLabel, type PermissionPresetId } from '@common/config/permissions'
 import { useProviders } from '@pages/sessions/module/data/provider-store'
 import { sessionModelView, sessionStatusView } from '@pages/sessions/lib/session-content'
 import { KIND_LABELS } from '@pages/sessions/lib/ui-text'
 import { isManagedWorkspace } from '@pages/sessions/lib/workspace'
 import styles from '@pages/sessions/components/Inspector.module.css'
 
-/** 会话属性抽屉内容：状态、工作区目录、模型、成员、附件与底部操作。 */
+const JOB_STATUS_LABELS: Record<BackgroundJob['status'], string> = {
+  running: '运行中',
+  done: '已完成',
+  error: '失败',
+}
+
+function durationLabel(job: BackgroundJob): string {
+  if (job.durationMs === undefined) return '计时中'
+  if (job.durationMs < 1000) return `${String(job.durationMs)}ms`
+  return `${(job.durationMs / 1000).toFixed(1)}s`
+}
+
+/**
+ * 会话属性只读抽屉：合并原「会话面板」的环境/子代理/后台任务视图。
+ * 会话管理动作统一归属会话列表行「更多」，配置归属顶栏「会话配置」。
+ */
 export function Inspector(props: {
   session: SessionItem | null
   detail: SessionDetail | null
   projects: ProjectItem[]
   agents: AgentItem[]
+  permission: PermissionPresetId
   subagents?: readonly SubagentSummary[]
-  onConfig: () => void
-  onArchive: () => void
-  onDelete: () => void
-  onCopy: () => void
+  jobs?: readonly BackgroundJob[]
   onNewChat: () => void
 }): ReactElement {
   if (props.session === null) {
@@ -72,9 +87,11 @@ export function Inspector(props: {
   const members = (props.detail?.agentIds ?? [])
     .map((id) => props.agents.find((agent) => agent.id === id))
     .filter((agent): agent is AgentItem => agent !== undefined)
+  const jobs = props.jobs ?? []
+  const subagents = props.subagents ?? []
 
   return (
-    <div className={`wgt-Inspector ${styles.panel}`}>
+    <div className={`wgt-Inspector ${styles.panel}`} data-testid="session-inspector">
       <div className={styles.top}>
         <span className={styles.label}>会话属性</span>
         <Badge variant={status.variant}>{status.label}</Badge>
@@ -82,14 +99,10 @@ export function Inspector(props: {
 
       <div>
         <div className={styles.title}>{session.title}</div>
-        <button type="button" className={styles.copyButton} onClick={props.onCopy}>
-          <Copy />
-          <span>复制会话 ID</span>
-        </button>
       </div>
 
       <Separator />
-      <InspectorSection title="工作区与目录" icon={<Folder />}>
+      <InspectorSection title="环境" icon={<Folder />} testId="session-panel-environment">
         <InfoRow label="工作区" value={project?.name ?? '默认工作区'} />
         <InfoRow label="工作区目录" value={project?.path ?? '—'} mono />
         <InfoRow
@@ -101,6 +114,7 @@ export function Inspector(props: {
           }
           mono
         />
+        <InfoRow label="权限" value={permissionPresetLabel(props.permission)} />
       </InspectorSection>
 
       <InspectorSection title="模型" icon={<SlidersHorizontal />}>
@@ -125,10 +139,10 @@ export function Inspector(props: {
         )}
       </InspectorSection>
 
-      {(props.subagents ?? []).length > 0 && (
-        <InspectorSection title="子代理" icon={<Bot />}>
+      {subagents.length > 0 && (
+        <InspectorSection title={`子代理 · ${subagents.length}`} icon={<Bot />}>
           <ul className={styles.subagents} data-testid="subagent-list">
-            {(props.subagents ?? []).map((item) => (
+            {subagents.map((item) => (
               <li key={item.id} className={styles.subagentRow} data-testid="subagent-item">
                 <div className={styles.subagentText}>
                   <span className={styles.subagentTitle}>{item.title}</span>
@@ -158,7 +172,51 @@ export function Inspector(props: {
         </InspectorSection>
       )}
 
-      <InspectorSection title="附件" icon={<Folder />}>
+      <InspectorSection
+        title={`后台任务 · ${jobs.length}`}
+        icon={<ListChecks />}
+        testId="session-panel-jobs"
+      >
+        {jobs.length === 0 ? (
+          <span className={styles.mutedText}>暂无后台任务</span>
+        ) : (
+          <div className={styles.jobs}>
+            {jobs.map((job) => (
+              <div key={job.id} className={styles.job} data-testid="job-item">
+                <div className={styles.jobRow}>
+                  <span className={styles.jobLabel} title={job.label ?? job.name}>
+                    {job.label ?? job.name}
+                  </span>
+                  <Badge
+                    variant={
+                      job.status === 'running'
+                        ? 'secondary'
+                        : job.status === 'error'
+                          ? 'destructive'
+                          : 'outline'
+                    }
+                    data-testid="job-status"
+                  >
+                    {JOB_STATUS_LABELS[job.status]}
+                  </Badge>
+                </div>
+                <div className={styles.jobMeta}>
+                  <span>{job.name}</span>
+                  <span data-testid="job-duration">{durationLabel(job)}</span>
+                </div>
+                {job.output !== undefined && (
+                  <details className={styles.output} data-testid="job-output">
+                    <summary>查看输出</summary>
+                    <pre>{job.output}</pre>
+                  </details>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </InspectorSection>
+
+      <InspectorSection title="附件" icon={<FileText />}>
         {props.detail === null || props.detail.attachments.length === 0 ? (
           <span className={styles.mutedText}>暂无附件</span>
         ) : (
@@ -188,25 +246,6 @@ export function Inspector(props: {
         )}
       </InspectorSection>
 
-      <div className={styles.footer}>
-        <Button variant="outline" className={styles.footerButton} onClick={props.onConfig}>
-          <Settings />
-          会话配置
-        </Button>
-        <Button variant="outline" className={styles.footerButton} onClick={props.onArchive}>
-          {session.status === 'active' ? <Archive /> : <RotateCcw />}
-          {session.status === 'active' ? '归档会话' : '恢复会话'}
-        </Button>
-        <Button
-          variant="outline"
-          className={cx(styles.footerButton, styles.dangerButton)}
-          onClick={props.onDelete}
-        >
-          <Trash2 />
-          删除会话
-        </Button>
-      </div>
-
       <div className={styles.meta}>
         创建于 {new Date(session.createdAt).toLocaleString('zh-CN')}
         <br />
@@ -219,10 +258,11 @@ export function Inspector(props: {
 function InspectorSection(props: {
   title: string
   icon: ReactElement
+  testId?: string
   children: ReactNode
 }): ReactElement {
   return (
-    <section className={styles.section}>
+    <section className={styles.section} data-testid={props.testId}>
       <div className={styles.sectionTitle}>
         {props.icon}
         {props.title}

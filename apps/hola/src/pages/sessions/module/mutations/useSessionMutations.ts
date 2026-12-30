@@ -68,6 +68,7 @@ export function useSessionMutations(options: {
   confirmDeleteActive: () => void
   confirmDeleteProject: (project: ProjectItem) => void
   copySessionId: (id: string) => void
+  copySessionLink: (id: string) => void
   pinSession: (id: string, pinned: boolean) => Promise<void>
   forkSession: (id: string) => Promise<void>
   archiveSession: (id: string) => Promise<void>
@@ -297,6 +298,11 @@ export function useSessionMutations(options: {
     copyText(id)
   }, [])
 
+  /** 行菜单复制会话链接（关闭菜单后直接复制，不打开对话框）。 */
+  const copySessionLink = useCallback((id: string): void => {
+    copyText(sessionUrl(window.location.href, id))
+  }, [])
+
   const confirmDeleteProject = (project: ProjectItem): void => {
     setConfirm({
       title: `删除工作区「${project.name}」？`,
@@ -393,6 +399,7 @@ export function useSessionMutations(options: {
     confirmDeleteActive,
     confirmDeleteProject,
     copySessionId,
+    copySessionLink,
     pinSession,
     forkSession,
     archiveSession,

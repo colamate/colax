@@ -9,7 +9,7 @@
 
 .panel {
   display: flex;
-  width: 420px;
+  width: var(--rightbar-w);
   min-width: 320px;
   flex-shrink: 0;
   flex-direction: column;
@@ -325,7 +325,7 @@
     top: 0;
     right: 0;
     bottom: 0;
-    width: min(100vw, 420px);
+    width: min(100vw, var(--rightbar-w));
     min-width: 0;
     box-shadow: var(--shadow-lg);
   }

@@ -53,6 +53,7 @@ export interface LeftSiderProps {
   onDeleteSession: (id: string) => void
   onRenameSession: (id: string) => void
   onCopySession: (id: string) => void
+  onCopyLinkSession: (id: string) => void
   onPinSession: (id: string) => void
   onUnpinSession: (id: string) => void
   onForkSession: (id: string) => void
@@ -69,6 +70,7 @@ export interface LeftSiderProps {
   onCreateProject: () => void
   onOpenAssets: () => void
   onOpenSettings: () => void
+  onOpenShortcuts: () => void
   onSignOut: () => void
   onRefresh: () => void
 }
@@ -93,6 +95,7 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
           props.onSearchOpenChange(true)
         }}
         onOpenSettings={props.onOpenSettings}
+        onOpenShortcuts={props.onOpenShortcuts}
         onSignOut={props.onSignOut}
       />
     )
@@ -105,6 +108,7 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
       onToggleCollapse={props.onToggleCollapse}
       onNewChat={props.onNewChat}
       onOpenSettings={props.onOpenSettings}
+      onOpenShortcuts={props.onOpenShortcuts}
       onSignOut={props.onSignOut}
     >
       <AssetNav
@@ -144,6 +148,7 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         onDeleteSession={props.onDeleteSession}
         onRenameSession={props.onRenameSession}
         onCopySession={props.onCopySession}
+        onCopyLinkSession={props.onCopyLinkSession}
         onPinSession={props.onPinSession}
         onUnpinSession={props.onUnpinSession}
         onForkSession={props.onForkSession}

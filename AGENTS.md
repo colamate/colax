@@ -170,6 +170,7 @@ pnpm build
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
 - v0.69.0 官网首页重设计：以「正在运行的技术工作台」为视觉概念，重写 `apps/website` 首页为真实场景（开发排障/资料研究/例程自动化）+ 非对称能力面板 + 本地 SQLite/云端 MySQL 可切换数据流向图 + 下载/FAQ；首屏工作台循环演示、场景切换、SVG 流线与减少动效降级；见 `docs/prd/v0.69.0_Hola官网首页重设计.md`。
 - v0.70.0 桌面运行时瘦身（P0～P3）：`apps/hola/scripts/prune-desktop-runtime.mjs` 清理开发产物、跨平台残留、未使用的上游 Web/Office/语音包并去重 Server 依赖，随包 Node 去符号并重签；同时补齐 `@colax/chat-stream-bridge` 与 `@colax/hola-webcli` 部署。runtime 1.0G → 280M，`Hola.app` 1.1G → 255.96 MiB、DMG 280M → 78.93 MiB；`HOLA_DESKTOP_RUNTIME_KEEP_FULL=1` 可跳过精简。见 `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`。
+- v0.71.0 Hola 入口收敛、长标题遮挡修复与 Codex 风格优化：`entry-ownership.ts` 声明唯一入口归属；删除会话/归档等会话管理动作仅留在会话列表「更多」，应用设置与快捷键仅留在个人菜单，移除会话顶栏「更多操作」与冗余 `SessionPanel`（环境/子代理/后台任务并入会话属性）；修复长标题 hover 覆盖尾部按钮；按 Codex 指南更新设计令牌（三区宽度、46/36/40/30/28 行高、13/14px 字体与爬升圆角、3 层浮层阴影与菜单毛玻璃）。见 `docs/prd/v0.71.0_Hola入口收敛与Codex风格优化.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
 - v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
   工作目录与会话默认目录，`/openbot/fs/directories` 支持列举与新建，云端项目/会话路径按个人目录隔离校验，
@@ -726,6 +727,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
   `.app` 签名，工作流增加 `codesign --verify --deep --strict` 校验，修复下载 DMG 打开提示“已损坏”，并 bump `0.68.3`。
 - `docs/prd/v0.69.0_Hola官网首页重设计.md`：官网首页改为真实场景驱动的工作台视觉，含首屏动画、场景切换、双存储流向图与三端响应式，并 bump `0.69.0`。
 - `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`：P0～P3 精简桌面本地运行时（开发产物/跨平台/未用上游包/Server 去重/Node 瘦身）并补齐流式桥部署，并 bump `0.70.0`。
+- `docs/prd/v0.71.0_Hola入口收敛与Codex风格优化.md`：入口唯一性归属、长标题 hover 遮挡修复与 Codex 设计令牌落地，并 bump `0.71.0`。
 - `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`：通过物理按键 `code` 匹配与录制快捷键，修复 macOS Option 组合失配及输入框聚焦拦截，并 bump `0.69.1`。
 - `docs/prd/v0.69.2_修复Hola云端工作目录与注册失败.md`：云端每用户个人目录与工作目录、注册/登录 503 修复（PBKDF2 + Argon2id 兼容重哈希）、错误文案按错误码映射，并 bump `0.69.2`。
 

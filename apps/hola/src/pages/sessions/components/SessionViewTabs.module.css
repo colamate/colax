@@ -10,7 +10,7 @@
 /* 视图标签：与 Harness conversation.session 头部同一行，选中态用强调色下划线。 */
 .root {
   display: flex;
-  height: 32px;
+  height: var(--menu-toolbar-h);
   align-items: stretch;
   gap: var(--sp-6);
   padding: 0 var(--sp-4);

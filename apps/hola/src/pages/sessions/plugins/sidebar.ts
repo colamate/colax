@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   GitBranch,
+  Link2,
   Pencil,
   Pin,
   PinOff,
@@ -85,6 +86,14 @@ export const SESSION_ROW_ACTIONS: readonly SessionRowActionContribution[] = [
     action: 'onCopyId',
     separatorBefore: true,
     order: 200,
+  },
+  {
+    point: 'session.row.action',
+    id: 'copy-link',
+    icon: Link2,
+    label: '复制会话链接',
+    action: 'onCopyLink',
+    order: 210,
   },
   {
     point: 'session.row.action',
