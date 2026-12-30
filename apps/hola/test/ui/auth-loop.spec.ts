@@ -201,6 +201,10 @@ test.describe('Hola 新认证闭环', () => {
     expect(github).not.toBeNull()
     expect(github!.x + github!.width).toBeLessThanOrEqual(card!.x + card!.width)
 
+    const tablist = await page.getByRole('tablist').boundingBox()
+    const registerTab = await page.getByRole('tab', { name: '注册' }).boundingBox()
+    expect(tablist!.x + tablist!.width - (registerTab!.x + registerTab!.width)).toBeLessThan(4)
+
     await page.getByRole('tab', { name: '注册' }).click()
     const registerCard = await page.getByTestId('login-card').boundingBox()
     const registerButton = await page
