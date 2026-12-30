@@ -43,7 +43,7 @@ Content-Type: application/json
 { "email": "user@example.com" }
 ```
 
-`200`：`{ "verification": { "email": "user@example.com", "expiresIn": 600, "channel": "code" } }`。
+`200`：`{ "verification": { "email": "user@example.com", "expiresIn": 600, "channel": "code", "delivery": "smtp" } }`。`delivery` 为实际投递渠道：`console`（开发日志）、`smtp`（Node SMTP）、`resend` / `webhook`（HTTP，Workers 兼容）。
 
 第二步：用户从邮箱复制验证码，随用户名、邮箱、密码一并提交；后端**只校验同一邮箱最新一条未消费验证码**，通过后才创建 `email_verified_at` 非空的账号并返回登录态。
 

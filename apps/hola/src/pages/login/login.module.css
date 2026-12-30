@@ -27,7 +27,6 @@
 .cardStage {
   position: relative;
   width: 100%;
-  transition: height calc(var(--dur-slow) * 1.25) var(--ease);
 }
 
 .cardFlip {
@@ -43,15 +42,15 @@
 }
 
 .face {
-  position: absolute;
-  top: 0;
-  left: 0;
+  position: relative;
   width: 100%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
 
 .faceBack {
+  position: absolute;
+  inset: 0;
   transform: rotateY(180deg);
 }
 

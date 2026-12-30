@@ -142,6 +142,11 @@ pnpm deploy:ucenter    # = pnpm --filter @colax/ucenter deploy:cloudflare
 pnpm exec wrangler d1 execute colax-cloud --remote --file=apps/server/d1/migrations/0003_auth_profile.sql
 ```
 
+本地 Node Server 如需真实投递验证码到邮箱，可在根 `.env` 配置 `MAIL_DRIVER=smtp`、
+`SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS`（Gmail 应用专用密码或 QQ 邮箱授权码）；
+未配置时默认 `console`，验证码仅输出到 Server 日志，前端会明确提示。Cloudflare Workers 不支持 SMTP，
+必须使用 `resend` 或 `webhook`。
+
 `apps/server/wrangler.jsonc` 已配置 `APP_PUBLIC_URL=https://ucenter.colamuse.com`、
 `OAUTH_PUBLIC_BASE_URL=https://api.colamuse.com`、`MAIL_DRIVER=resend` 与 ucenter CORS。需在 `colax-api` Worker 设置密钥：
 

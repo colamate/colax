@@ -23,6 +23,7 @@ vi.mock('@widget/auth/mail.service.js', async (importOriginal) => {
     ...actual,
     sendVerificationMail: async (mail: CapturedMail) => {
       mailOutbox.push(mail)
+      return 'console' as const
     },
   }
 })

@@ -8,14 +8,7 @@
  */
 
 import { Settings } from 'lucide-react'
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactElement,
-} from 'react'
+import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
 
 import { Alert } from '@widget/ui/alert'
 import { Button } from '@widget/ui/button'
@@ -62,6 +55,7 @@ export function Login(props: {
   const [displayName, setDisplayName] = useState('')
   const [code, setCode] = useState('')
   const [codeSent, setCodeSent] = useState(false)
+  const [codeDelivery, setCodeDelivery] = useState<string | undefined>()
   const [cooldown, setCooldown] = useState(0)
   const [sendingCode, setSendingCode] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
@@ -70,38 +64,21 @@ export function Login(props: {
   const [serverDraft, setServerDraft] = useState(() => readDesktopRuntimeConfig().cloudApiBase)
   const [serverError, setServerError] = useState<string | null>(null)
   const [serverSaving, setServerSaving] = useState(false)
-  const frontRef = useRef<HTMLDivElement>(null)
-  const backRef = useRef<HTMLDivElement>(null)
-  const [frontHeight, setFrontHeight] = useState<number | undefined>(undefined)
-  const [backHeight, setBackHeight] = useState<number | undefined>(undefined)
 
   const message = localError ?? props.error
-  const activeHeight = serverOpen && isDesktop ? backHeight : frontHeight
   const emailValid = EMAIL_PATTERN.test(email.trim())
+  const canSendCode =
+    emailValid &&
+    password.length >= 8 &&
+    displayName.trim() !== '' &&
+    !sendingCode &&
+    cooldown === 0
 
   useEffect(() => {
     if (cooldown <= 0) return
     const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000)
     return () => window.clearTimeout(timer)
   }, [cooldown])
-
-  useLayoutEffect(() => {
-    const front = frontRef.current
-    const back = backRef.current
-    const measure = (): void => {
-      if (front !== null) setFrontHeight(front.offsetHeight)
-      if (back !== null) setBackHeight(back.offsetHeight)
-    }
-    measure()
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
-    if (front !== null) observer?.observe(front)
-    if (back !== null) observer?.observe(back)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [isDesktop])
 
   const changeServerOpen = (open: boolean): void => {
     setServerOpen(open)
@@ -116,10 +93,20 @@ export function Login(props: {
       setLocalError('请输入有效邮箱')
       return
     }
+    if (displayName.trim() === '') {
+      setLocalError('请填写用户名')
+      return
+    }
+    if (password.length < 8) {
+      setLocalError('密码至少 8 位')
+      return
+    }
     setLocalError(null)
     setSendingCode(true)
     try {
-      await props.onSendRegisterCode(email.trim())
+      const result = (await props.onSendRegisterCode(email.trim())) as
+        { verification?: { delivery?: string } } | undefined
+      setCodeDelivery(result?.verification?.delivery)
       setCodeSent(true)
       setCooldown(CODE_COOLDOWN_SECONDS)
     } catch (caught: unknown) {
@@ -188,18 +175,13 @@ export function Login(props: {
   return (
     <div className={`compt-Login ${styles.page}`}>
       <div className={styles.cardViewport} data-testid="login-card" data-flipped={serverOpen}>
-        <div
-          className={styles.cardStage}
-          data-testid="login-card-stage"
-          style={activeHeight === undefined ? undefined : { height: activeHeight }}
-        >
+        <div className={styles.cardStage} data-testid="login-card-stage">
           <div
             className={styles.cardFlip}
             data-testid="login-card-flip"
             data-flipped={serverOpen ? 'true' : 'false'}
           >
             <div
-              ref={frontRef}
               className={cx(styles.face, styles.faceFront)}
               aria-hidden={serverOpen}
               inert={serverOpen}
@@ -302,7 +284,7 @@ export function Login(props: {
                             type="button"
                             variant="outline"
                             className={styles.codeButton}
-                            disabled={!emailValid || sendingCode || cooldown > 0}
+                            disabled={!canSendCode}
                             data-testid="send-register-code"
                             onClick={() => void sendRegisterCode()}
                           >
@@ -317,7 +299,9 @@ export function Login(props: {
                         </div>
                         {codeSent && (
                           <p className={styles.serverHint}>
-                            验证码已发送至邮箱，10 分钟内有效；仅最新一条验证码可用。
+                            {codeDelivery === 'console'
+                              ? '开发模式：验证码已输出到服务端日志，配置 SMTP/Resend 后可投递到邮箱。'
+                              : '验证码已发送至邮箱，10 分钟内有效。'}
                           </p>
                         )}
                       </div>
@@ -345,7 +329,6 @@ export function Login(props: {
 
             {isDesktop && (
               <div
-                ref={backRef}
                 className={cx(styles.face, styles.faceBack)}
                 data-testid="login-server-back"
                 aria-hidden={!serverOpen}

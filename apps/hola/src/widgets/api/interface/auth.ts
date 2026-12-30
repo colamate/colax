@@ -44,6 +44,8 @@ export interface RegisterCodeResponse {
     readonly email: string
     readonly expiresIn: number
     readonly channel: 'code'
+    /** console 表示开发日志投递，其余为真实邮件渠道。 */
+    readonly delivery?: 'console' | 'smtp' | 'resend' | 'webhook'
   }
 }
 

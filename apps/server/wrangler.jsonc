@@ -9,6 +9,7 @@
     "@common/database/client.js": "./worker/d1-client.ts",
     "@node-rs/argon2": "./worker/shims/argon2.ts",
     "ioredis": "./worker/shims/ioredis.ts",
+    "nodemailer": "./worker/shims/nodemailer.ts",
   },
   "vars": {
     "NODE_ENV": "production",

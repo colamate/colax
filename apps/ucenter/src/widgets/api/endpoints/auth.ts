@@ -34,7 +34,12 @@ export interface AuthResult {
 }
 
 export interface RegisterCodeResult {
-  verification: { email: string; expiresIn: number; channel: string }
+  verification: {
+    email: string
+    expiresIn: number
+    channel: string
+    delivery?: 'console' | 'smtp' | 'resend' | 'webhook'
+  }
 }
 
 export type RegisterResult = AuthResult

@@ -49,7 +49,12 @@ describe('注册验证码闭环（缺陷回归）', () => {
     const sent = await sendCode(email)
 
     expect(sent.statusCode).toBe(200)
-    expect(sent.json().verification).toMatchObject({ email, channel: 'code', expiresIn: 600 })
+    expect(sent.json().verification).toMatchObject({
+      email,
+      channel: 'code',
+      expiresIn: 600,
+      delivery: 'console',
+    })
     expect(mailOutbox).toHaveLength(1)
     expect(mailOutbox[0]?.code).toMatch(/^\d{6}$/)
     const [user] = await db

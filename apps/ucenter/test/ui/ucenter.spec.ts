@@ -239,8 +239,12 @@ test.describe('用户中心认证', () => {
     await expect(page.getByRole('button', { name: '使用 GitHub 继续' })).toHaveCount(0)
 
     await page.getByLabel('邮箱', { exact: true }).fill('new@example.com')
+    await expect(page.getByTestId('send-register-code')).toBeDisabled()
     await page.getByLabel('用户名').fill('新用户')
+    await expect(page.getByTestId('send-register-code')).toBeDisabled()
     await page.getByLabel('密码').fill('password123')
+    await expect(page.getByTestId('send-register-code')).toBeEnabled()
+    await expect(page.getByText('仅最新一条验证码可用')).toHaveCount(0)
     await page.getByTestId('send-register-code').click()
     await expect(page.getByTestId('send-register-code')).toContainText('重新发送（')
     await expect(page.getByTestId('send-register-code')).toBeDisabled()

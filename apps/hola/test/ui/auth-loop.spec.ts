@@ -182,7 +182,37 @@ test.describe('Hola 新认证闭环', () => {
     await expect(page.getByTestId('oauth-github')).toHaveCount(0)
 
     await page.locator('#email').fill('new@example.com')
+    await expect(page.getByTestId('send-register-code')).toBeDisabled()
+    await page.locator('#displayName').fill('新用户')
+    await expect(page.getByTestId('send-register-code')).toBeDisabled()
+    await page.locator('#password').fill('password-123')
     await expect(page.getByTestId('send-register-code')).toBeEnabled()
+    await expect(page.getByText('仅最新一条验证码可用')).toHaveCount(0)
+  })
+
+  test('移动端登录页第三方按钮在卡片内，注册页按钮后无多余空白', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const page = await context.newPage()
+    await mockAuthApi(page)
+    await page.goto('/')
+    const card = await page.getByTestId('login-card').boundingBox()
+    const github = await page.getByTestId('oauth-github').boundingBox()
+    expect(card).not.toBeNull()
+    expect(github).not.toBeNull()
+    expect(github!.x + github!.width).toBeLessThanOrEqual(card!.x + card!.width)
+
+    await page.getByRole('tab', { name: '注册' }).click()
+    const registerCard = await page.getByTestId('login-card').boundingBox()
+    const registerButton = await page
+      .getByRole('button', { name: '注册', exact: true })
+      .boundingBox()
+    expect(registerButton!.y + registerButton!.height).toBeLessThanOrEqual(
+      registerCard!.y + registerCard!.height,
+    )
+    expect(
+      registerCard!.y + registerCard!.height - (registerButton!.y + registerButton!.height),
+    ).toBeLessThan(36)
+    await context.close()
   })
 
   test('发送验证码后倒计时 1 分钟，携带用户名/邮箱/密码/验证码注册成功', async ({ page }) => {

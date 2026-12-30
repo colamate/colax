@@ -67,6 +67,12 @@ export function AuthPage({ onAuthenticated, redirect }: AuthPageProps) {
   const [cooldown, setCooldown] = useState(0)
   const [error, setError] = useState<string | undefined>()
   const [notice, setNotice] = useState<string | undefined>()
+  const canSendCode =
+    isValidEmail(email) &&
+    isValidPassword(password) &&
+    displayName.trim() !== '' &&
+    !sendingCode &&
+    cooldown === 0
 
   useEffect(() => {
     let active = true
@@ -111,12 +117,24 @@ export function AuthPage({ onAuthenticated, redirect }: AuthPageProps) {
       setError('请输入有效的邮箱地址')
       return
     }
+    if (!isValidPassword(password)) {
+      setError('密码长度需为 8–128 位')
+      return
+    }
+    if (displayName.trim() === '') {
+      setError('请填写用户名')
+      return
+    }
     setSendingCode(true)
     try {
       const result = await sendRegisterCode(normalizeEmail(email))
       setCodeSent(true)
       setCooldown(CODE_COOLDOWN_SECONDS)
-      setNotice(`验证码已发送至 ${result.verification.email}，10 分钟内有效；仅最新一条验证码可用`)
+      setNotice(
+        result.verification.delivery === 'console'
+          ? '开发模式：验证码已输出到服务端日志，配置 SMTP/Resend 后可投递到邮箱'
+          : `验证码已发送至 ${result.verification.email}，10 分钟内有效`,
+      )
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.displayMessage : errorMessage(undefined))
     } finally {
@@ -278,7 +296,7 @@ export function AuthPage({ onAuthenticated, redirect }: AuthPageProps) {
                   variant="secondary"
                   className={styles.codeButton}
                   loading={sendingCode}
-                  disabled={!isValidEmail(email) || sendingCode || cooldown > 0}
+                  disabled={!canSendCode}
                   data-testid="send-register-code"
                   onClick={() => void handleSendCode()}
                 >

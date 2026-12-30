@@ -146,8 +146,14 @@ const EnvSchema = z.object({
   /** OAuth redirect_uri 基地址；为空时回退 APP_PUBLIC_URL。 */
   OAUTH_PUBLIC_BASE_URL: z.string().default(''),
   /** 邮件投递驱动：console 仅写日志（开发），resend/webhook 走 HTTP 接口。 */
-  MAIL_DRIVER: z.enum(['console', 'resend', 'webhook']).default('console'),
+  MAIL_DRIVER: z.enum(['console', 'smtp', 'resend', 'webhook']).default('console'),
   MAIL_FROM: z.string().default('Hola <no-reply@colamuse.com>'),
+  /** SMTP 投递（仅 Node Server 支持；Cloudflare Worker 请使用 resend/webhook）。 */
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: booleanFromEnv.default(false),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
   RESEND_API_KEY: z.string().default(''),
   MAIL_WEBHOOK_URL: z.string().default(''),
   MAIL_WEBHOOK_SECRET: z.string().default(''),

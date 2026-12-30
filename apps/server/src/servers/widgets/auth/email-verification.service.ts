@@ -22,7 +22,11 @@ import {
   randomToken,
   sha256Hex,
 } from '@common/libs/secret.js'
-import { isMailConfigured, sendVerificationMail } from '@widget/auth/mail.service.js'
+import {
+  isMailConfigured,
+  sendVerificationMail,
+  type MailDelivery,
+} from '@widget/auth/mail.service.js'
 
 /** 验证码与链接有效期（秒）。 */
 export const VERIFICATION_TTL_SECONDS = 600
@@ -48,7 +52,7 @@ export async function issueEmailVerification(
   email: string,
   userId: string | null,
   purpose: VerificationPurpose,
-): Promise<void> {
+): Promise<MailDelivery> {
   if (!isMailConfigured()) {
     throw badRequest('Email delivery is not configured', 'MAIL_NOT_CONFIGURED')
   }
@@ -72,7 +76,7 @@ export async function issueEmailVerification(
   })
 
   const link = `${appPublicUrl()}/verify-email?token=${token}&email=${encodeURIComponent(email)}&mode=${purpose}`
-  await sendVerificationMail({ to: email, code, link })
+  return sendVerificationMail({ to: email, code, link })
 }
 
 interface VerificationRow {
@@ -95,7 +99,7 @@ interface VerificationRow {
  * @throws 邮箱已注册、邮件渠道未配置或触发限流时抛出 AppError
  */
 export async function issueRegistrationCode(email: string): Promise<{
-  verification: { email: string; expiresIn: number; channel: 'code' }
+  verification: { email: string; expiresIn: number; channel: 'code'; delivery: MailDelivery }
 }> {
   if (!isMailConfigured()) {
     throw badRequest('Email delivery is not configured', 'MAIL_NOT_CONFIGURED')
@@ -127,8 +131,8 @@ export async function issueRegistrationCode(email: string): Promise<{
   if (Date.now() - latest < RESEND_COOLDOWN_SECONDS * 1000) {
     throw tooManyRequests('Please wait before resending', 'VERIFICATION_RATE_LIMITED')
   }
-  await issueEmailVerification(email, null, 'register')
-  return { verification: { email, expiresIn: VERIFICATION_TTL_SECONDS, channel: 'code' } }
+  const delivery = await issueEmailVerification(email, null, 'register')
+  return { verification: { email, expiresIn: VERIFICATION_TTL_SECONDS, channel: 'code', delivery } }
 }
 
 /** 消费同一邮箱最新一条未过期的验证码；只匹配最新一条，防止旧验证码通过。 */
