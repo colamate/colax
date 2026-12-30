@@ -9,7 +9,7 @@
 
 .header {
   display: flex;
-  min-height: 48px;
+  min-height: var(--toolbar-h);
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);

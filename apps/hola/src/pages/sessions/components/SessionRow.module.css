@@ -13,7 +13,7 @@
   height: var(--row-h);
   align-items: center;
   gap: var(--sp-1);
-  border-radius: var(--r-md);
+  border-radius: var(--r-nav);
   transition: background-color var(--dur) var(--ease);
 }
 
@@ -51,6 +51,27 @@
   text-align: left;
 }
 
+/* 尾部操作出现时只收缩标题可用宽度，不改动行/侧栏宽度；12px 边缘渐隐避免长标题压到按钮。 */
+@media (hover: hover) {
+  .row:hover .main,
+  .row:has(button:focus-visible) .main,
+  .menuOpen .main {
+    padding-right: var(--actions-w);
+  }
+
+  .row:hover .titleWrap,
+  .row:has(button:focus-visible) .titleWrap,
+  .menuOpen .titleWrap {
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--sp-3)), transparent);
+  }
+}
+
+@media (hover: none) {
+  .main {
+    padding-right: var(--actions-w);
+  }
+}
+
 .mainSelecting {
   padding-left: var(--sp-2-5);
 }
@@ -58,6 +79,7 @@
 .titleWrap {
   display: flex;
   min-width: 0;
+  flex: 1;
   align-items: center;
   gap: var(--sp-1-5);
 }
@@ -114,8 +136,9 @@
 
 .actions {
   position: absolute;
-  right: 4px;
+  right: var(--sp-1);
   top: 50%;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--sp-0);
@@ -123,6 +146,16 @@
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur) var(--ease);
+}
+
+.actionsFade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--sp-3));
+  width: var(--sp-3);
+  background: linear-gradient(to right, transparent, var(--c-hover));
+  pointer-events: none;
 }
 
 .row:hover .actions,
@@ -140,10 +173,11 @@
 }
 
 .actionButton {
+  position: relative;
   width: var(--icon-btn);
   height: var(--icon-btn);
   flex-shrink: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-menu);
   color: var(--c-fg-2);
 }
 

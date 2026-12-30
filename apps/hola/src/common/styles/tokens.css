@@ -1,6 +1,6 @@
 /**
  * @name tokens.css
- * @description 设计令牌：全站唯一的颜色、圆角、间距、字体与动效来源。
+ * @description 设计令牌：全站唯一的颜色、圆角、间距、字体与动效来源（Codex 风格规范）。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -10,75 +10,92 @@
 /**
  * 设计令牌：全站唯一的颜色、圆角、间距、字体与动效来源。
  * 组件只引用变量，不写死色值与尺寸；明暗与密度在 <html data-hola-*> 上切换。
+ * 几何/字阶/色彩对齐 Codex 设计指南：三区布局、4px 网格、爬升圆角与 3 层浮层阴影。
  */
 
 :root {
-  /* 画布与表面 */
+  /* 画布与表面（Codex 浅色：#FFFFFF / #F9F9F9 / #F3F3F3 / #EDEDED） */
   --c-bg: #ffffff;
   --c-surface: #ffffff;
-  --c-sider: #f9fafb;
+  --c-sider: #f9f9f9;
   --c-elevated: #ffffff;
-  --c-sunken: #f4f5f7;
-  --c-control-selected: #ffffff;
+  --c-sunken: #f3f3f3;
+  --c-control-selected: #ededed;
 
-  /* 文字 */
-  --c-fg: #0f1115;
-  --c-fg-2: #81858c;
-  --c-fg-3: #9aa0a6;
+  /* 文字：柔炭黑，非纯黑 */
+  --c-fg: #1a1c1f;
+  --c-fg-2: #5d5d5d;
+  --c-fg-3: #afafaf;
 
-  /* 边框与交互底色（hover 对齐 Harness 实测 0.06 / 暗色 0.08） */
-  --c-border: rgba(15, 17, 21, 0.08);
-  --c-border-strong: rgba(15, 17, 21, 0.16);
-  --c-hover: rgba(38, 49, 72, 0.06);
-  --c-active: rgba(38, 49, 72, 0.06);
-  --c-selected: rgba(38, 49, 72, 0.06);
+  /* 边框与交互底色 */
+  --c-border: rgba(26, 28, 31, 0.08);
+  --c-border-strong: rgba(26, 28, 31, 0.16);
+  --c-hover: rgba(26, 28, 31, 0.05);
+  --c-active: rgba(26, 28, 31, 0.08);
+  --c-selected: #ededed;
 
-  /* 语义色 */
-  --c-accent: #4176e6;
-  --c-accent-soft: rgba(65, 118, 230, 0.1);
+  /* 强调色系统：默认柔蓝 + 7 预设（浅色 hex 由前景自适应处理） */
+  --c-accent: #3a83f7;
+  --c-accent-soft: rgba(58, 131, 247, 0.1);
   --c-accent-fg: #ffffff;
-  /* 强调色/危险色实底上的反白文字 */
+  --accent-blue: #3a83f7;
+  --accent-green: #2fa66a;
+  --accent-yellow: #eab308;
+  --accent-pink: #e1689d;
+  --accent-orange: #ea822a;
+  --accent-purple: #8b6cf0;
+  --accent-black: #1a1c1f;
   --c-invert-fg: #ffffff;
-  /* 开关关闭态轨道（中性灰，不随强调色走） */
   --c-switch-off: #d4d4d8;
   --c-danger: #e5484d;
   --c-danger-soft: rgba(229, 72, 77, 0.08);
-  --c-success: #0d9f6e;
-  --c-success-soft: rgba(13, 159, 110, 0.1);
+  --c-success: #2fa66a;
+  --c-success-soft: rgba(47, 166, 106, 0.1);
   --c-warn: #d97706;
-  --c-overlay: rgba(0, 0, 0, 0.4);
+  --c-overlay: #00000022;
 
   /* 浮层与代码 */
   --c-popover: #ffffff;
-  --c-tooltip-bg: #0f1115;
+  --c-tooltip-bg: #1a1c1f;
   --c-tooltip-fg: #ffffff;
-  --c-code-bg: #f6f7f9;
-  --c-code-fg: #0f1115;
+  --c-code-bg: #f3f3f3;
+  --c-code-fg: #1a1c1f;
+  /* 菜单毛玻璃：prefers-reduced-transparency 时回退实底 */
+  --c-menu-glass: rgba(255, 255, 255, 0.84);
+  --c-menu-group: rgba(255, 255, 255, 0.88);
+  --menu-blur: blur(24px) saturate(165%);
 
-  /* 圆角阶梯（对齐 Harness：4/8/12/16/20/28） */
-  --r-xs: 4px;
-  --r-sm: 8px;
+  /* 圆角爬升（2 / 8 / 10 / 12 / 20 / 22 / Full） */
+  --r-xxs: 2px;
+  --r-xs: 2px;
+  --r-menu: 8px;
+  --r-nav: 10px;
+  --r-sm: 10px;
   --r-md: 12px;
-  --r-lg: 16px;
+  --r-lg: 20px;
   --r-xl: 20px;
-  --r-panel: 28px;
+  --r-panel: 22px;
   --r-full: 999px;
 
-  /* 尺寸 */
-  --row-h: 32px;
+  /* 尺寸：三区布局与行高阶梯 */
+  --row-h: 30px;
+  --tab-h: 28px;
+  --toolbar-h: 46px;
+  --menu-toolbar-h: 36px;
+  --panel-toolbar-h: 40px;
   --ctrl-h: 36px;
   --ctrl-h-sm: 32px;
   --ctrl-h-lg: 40px;
   --icon-btn: 28px;
-  /* 图标尺寸：与文本/头像对齐时作为几何基准 */
+  --actions-w: 40px;
   --icon-xs: 13px;
   --icon-md: 18px;
-  --sidebar-w: 280px;
+  --sidebar-w: clamp(240px, 300px, min(520px, calc(100vw - 320px)));
   --sidebar-w-collapsed: 56px;
-  /* 对话列与 Harness 默认 748px 对齐；Composer 在此基础上左右各外扩 16px。 */
-  --content-w: 748px;
+  --content-w: 768px;
+  --rightbar-w: 360px;
 
-  /* 间距 */
+  /* 间距：4px 基础单位与 Codex 允许阶梯 */
   --sp-0: 2px;
   --sp-1: 4px;
   --sp-1-5: 6px;
@@ -93,37 +110,47 @@
   --sp-12: 48px;
   --sp-16: 64px;
 
-  /* 字体 */
+  /* 字体族：系统 UI 字体 + 自托管代码字体回退，不引入 Inter */
   --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI Variable', 'Segoe UI',
+    'Microsoft YaHei UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono:
+    'JetBrains Mono', 'Cascadia Mono', Consolas, ui-monospace, SFMono-Regular, 'SF Mono', Menlo,
+    monospace;
   /* 字阶（唯一合法来源，组件禁止写死 px 字号） */
   --fs-xs: 11px;
   --fs-sm: 12px;
   --fs-md: 13px;
   --fs-base: 14px;
-  /* 对话正文与 Harness 14px / 24px 行高对齐。 */
   --fs-chat: 14px;
-  --fs-title: 17px;
-  --fs-lg: 18px;
-  --fs-xl: 22px;
-  --fs-2xl: 30px;
-  /* 行高阶梯（唯一合法来源，正文禁止写死小数行高） */
+  --fs-dialog: 16px;
+  --fs-title: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 24px;
+  --fs-2xl: 24px;
+  /* 行高阶梯（含 Codex 13px/18–19px、14px/21–23px、24px/29px） */
   --lh-none: 1;
-  --lh-tight: 1.3;
+  --lh-tight: 1.2;
   --lh-snug: 1.45;
+  --lh-ui: 1.4;
   --lh-normal: 1.55;
-  --lh-body: 1.62;
+  --lh-body: 1.57;
+  --lh-chat: 1.64;
   --lh-loose: 1.72;
 
-  /* 阴影 */
-  --shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.06);
-  --shadow-md: 0 4px 16px rgba(15, 17, 21, 0.08);
-  --shadow-lg: 0 12px 32px rgba(15, 17, 21, 0.12);
-  --shadow-composer: 0 1px 2px rgba(15, 17, 21, 0.03), 0 16px 40px -24px rgba(15, 17, 21, 0.18);
-  --shadow-composer-focus:
-    0 1px 2px rgba(15, 17, 21, 0.04), 0 20px 48px -24px rgba(15, 17, 21, 0.24);
+  /* 浮层阴影：接触 + 中抬升 + 环境三层组合 */
+  --dsw-elevation-prominent-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 16px -4px rgba(0, 0, 0, 0.08),
+    0 20px 44px -20px rgba(0, 0, 0, 0.16);
+  --dsw-elevation-panel-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 20px -6px rgba(0, 0, 0, 0.08),
+    0 24px 48px -24px rgba(0, 0, 0, 0.12);
+  --dsw-shadow-lv3: var(--dsw-elevation-prominent-shadow);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: var(--dsw-elevation-panel-shadow);
+  --shadow-lg: var(--dsw-elevation-prominent-shadow);
+  --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.03), 0 16px 40px -24px rgba(0, 0, 0, 0.14);
+  --shadow-composer-focus: 0 1px 2px rgba(0, 0, 0, 0.04), 0 20px 48px -24px rgba(0, 0, 0, 0.2);
 
   /* 动效 */
   --dur-fast: 100ms;
@@ -134,54 +161,64 @@
   /* 层级 */
   --z-overlay: 50;
   --z-toast: 60;
-  /* 提示层级高于遮罩与弹层，避免弹窗打开时提示被蒙层压暗遮挡。 */
   --z-tip: 100;
 
   color-scheme: light;
 }
 
 html[data-hola-theme='dark'] {
-  --c-bg: #151517;
-  --c-surface: #1b1b1c;
-  --c-sider: #1b1b1c;
-  --c-elevated: #43454a;
-  --c-sunken: #212124;
-  --c-control-selected: #303034;
+  /* Codex 深色：#181818 / #202020 / #262626 / #323232 */
+  --c-bg: #181818;
+  --c-surface: #212121;
+  --c-sider: #202020;
+  --c-elevated: #282828;
+  --c-sunken: #262626;
+  --c-control-selected: #323232;
 
-  --c-fg: #f9fafb;
-  --c-fg-2: #adb2b8;
-  --c-fg-3: #8b9097;
+  --c-fg: #ffffff;
+  --c-fg-2: #afafaf;
+  --c-fg-3: #8a8a8a;
 
   --c-border: rgba(255, 255, 255, 0.12);
   --c-border-strong: rgba(255, 255, 255, 0.2);
   --c-hover: rgba(255, 255, 255, 0.08);
-  --c-active: rgba(255, 255, 255, 0.08);
-  --c-selected: rgba(255, 255, 255, 0.08);
+  --c-active: rgba(255, 255, 255, 0.12);
+  --c-selected: #323232;
 
-  --c-accent: #6b96ea;
-  --c-accent-soft: rgba(107, 150, 234, 0.16);
-  --c-accent-fg: #0f1115;
+  --c-accent: #3a83f7;
+  --c-accent-soft: rgba(58, 131, 247, 0.18);
+  --c-accent-fg: #ffffff;
   --c-danger: #ff6369;
   --c-danger-soft: rgba(255, 99, 105, 0.14);
   --c-success: #3ddc97;
   --c-success-soft: rgba(61, 220, 151, 0.14);
   --c-warn: #fbbf24;
-  --c-overlay: rgba(0, 0, 0, 0.6);
+  --c-overlay: #00000055;
 
-  --c-popover: #1b1b1c;
-  --c-tooltip-bg: #f4f5f7;
-  --c-tooltip-fg: #151517;
-  /* 开关关闭态轨道（中性灰，不随强调色走） */
+  --c-popover: #282828;
+  --c-tooltip-bg: #f3f3f3;
+  --c-tooltip-fg: #181818;
+  --c-code-bg: #262626;
+  --c-code-fg: #ffffff;
+  --c-menu-glass: rgba(33, 33, 33, 0.96);
+  --c-menu-group: rgba(40, 40, 40, 0.96);
   --c-switch-off: #52525b;
-  --c-code-bg: #212124;
-  --c-code-fg: #f4f5f7;
 
   --shadow-sm: none;
-  --shadow-md: none;
+  --shadow-md: var(--dsw-elevation-panel-shadow);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-composer: 0 1px 0 rgba(255, 255, 255, 0.03);
 
   color-scheme: dark;
+}
+
+/* 减少透明偏好：毛玻璃回退实底 */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --c-menu-glass: var(--c-popover);
+    --c-menu-group: var(--c-popover);
+    --menu-blur: none;
+  }
 }
 
 /* 密度：只缩放行高、控件与间距，不改变字号层级。 */
@@ -190,6 +227,7 @@ html[data-hola-density='compact'] {
   --ctrl-h: 32px;
   --ctrl-h-sm: 28px;
   --icon-btn: 26px;
+  --actions-w: 38px;
   --sp-2: 6px;
   --sp-3: 10px;
   --sp-4: 13px;
@@ -202,6 +240,7 @@ html[data-hola-density='relaxed'] {
   --ctrl-h: 40px;
   --ctrl-h-sm: 36px;
   --icon-btn: 32px;
+  --actions-w: 44px;
   --sp-2: 10px;
   --sp-3: 14px;
   --sp-4: 18px;
@@ -216,10 +255,11 @@ html[data-hola-font='small'] {
   --fs-md: 12px;
   --fs-base: 13px;
   --fs-chat: 13px;
-  --fs-title: 16px;
-  --fs-lg: 17px;
-  --fs-xl: 20px;
-  --fs-2xl: 27px;
+  --fs-dialog: 15px;
+  --fs-title: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 21px;
+  --fs-2xl: 21px;
 }
 
 html[data-hola-font='large'] {
@@ -228,27 +268,34 @@ html[data-hola-font='large'] {
   --fs-md: 14px;
   --fs-base: 15px;
   --fs-chat: 15px;
-  --fs-title: 18px;
-  --fs-lg: 20px;
-  --fs-xl: 24px;
-  --fs-2xl: 33px;
+  --fs-dialog: 17px;
+  --fs-title: 17px;
+  --fs-lg: 22px;
+  --fs-xl: 26px;
+  --fs-2xl: 26px;
 }
 
 /* 圆角档位：只覆盖阶梯令牌，保证组件仍只引用 --r-*。 */
 html[data-hola-radius='small'] {
+  --r-xxs: 2px;
   --r-xs: 2px;
-  --r-sm: 4px;
-  --r-md: 8px;
-  --r-lg: 10px;
-  --r-xl: 12px;
-  --r-panel: 16px;
+  --r-menu: 6px;
+  --r-nav: 8px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 16px;
+  --r-panel: 18px;
 }
 
 html[data-hola-radius='large'] {
-  --r-xs: 6px;
+  --r-xxs: 4px;
+  --r-xs: 4px;
+  --r-menu: 10px;
+  --r-nav: 12px;
   --r-sm: 12px;
   --r-md: 16px;
-  --r-lg: 20px;
+  --r-lg: 24px;
   --r-xl: 24px;
-  --r-panel: 32px;
+  --r-panel: 28px;
 }

@@ -18,6 +18,7 @@ function handlers() {
     onPin: vi.fn(),
     onUnpin: vi.fn(),
     onCopyId: vi.fn(),
+    onCopyLink: vi.fn(),
     onFork: vi.fn(),
     onExport: vi.fn(),
     onArchive: vi.fn(),
@@ -46,6 +47,7 @@ describe('sessionRowActions', () => {
       'rename',
       'pin',
       'copy-id',
+      'copy-link',
       'fork',
       'export',
       'archive',
@@ -61,6 +63,7 @@ describe('sessionRowActions', () => {
       'rename',
       'pin',
       'copy-id',
+      'copy-link',
       'fork',
       'export',
       'unarchive',
@@ -78,6 +81,7 @@ describe('sessionRowActions', () => {
       'rename',
       'unpin',
       'copy-id',
+      'copy-link',
       'fork',
       'export',
       'archive',
@@ -91,8 +95,10 @@ describe('sessionRowActions', () => {
     actions.find((item) => item.id === 'rename')?.run('s1')
     actions.find((item) => item.id === 'delete')?.run('s2')
     actions.find((item) => item.id === 'pin')?.run('s3')
+    actions.find((item) => item.id === 'copy-link')?.run('s4')
     expect(stubs.onRename).toHaveBeenCalledWith('s1')
     expect(stubs.onDelete).toHaveBeenCalledWith('s2')
     expect(stubs.onPin).toHaveBeenCalledWith('s3')
+    expect(stubs.onCopyLink).toHaveBeenCalledWith('s4')
   })
 })

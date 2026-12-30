@@ -65,12 +65,11 @@
 
 .userBubble {
   max-width: min(calc(var(--content-w) * 0.702), 82%);
-  border-radius: var(--r-lg);
-  border-bottom-right-radius: var(--r-sm);
+  border-radius: var(--r-panel);
   background: var(--c-sunken);
   padding: var(--sp-2-5) var(--sp-4);
   font-size: var(--fs-chat);
-  line-height: var(--lh-loose);
+  line-height: var(--lh-chat);
   letter-spacing: -0.006em;
   white-space: pre-wrap;
   overflow-wrap: break-word;

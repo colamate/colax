@@ -1,6 +1,6 @@
 /**
  * @name SessionRow.tsx
- * @description 会话行：标题与时间；悬停时以「归档 + 更多」替代时间。
+ * @description 会话行：标题与时间；悬停时以「更多」替代时间，会话管理动作仅在此菜单。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -9,7 +9,7 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactElement } from 'react'
 
-import { Archive, CircleAlert, MoreHorizontal, Pin, RotateCcw } from 'lucide-react'
+import { CircleAlert, MoreHorizontal, Pin } from 'lucide-react'
 
 import { Badge } from '@widget/ui/badge'
 import { Button } from '@widget/ui/button'
@@ -21,7 +21,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@widget/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
 import { cx } from '@widget/lib/cx'
 import type { GroupableSession } from '@widget/lib/session-groups'
 import { useProviders } from '@pages/sessions/module/data/provider-store'
@@ -38,7 +37,7 @@ import { sessionRowActions } from '@pages/sessions/lib/sidebar-registry'
 import styles from '@pages/sessions/components/SessionRow.module.css'
 
 /**
- * 会话行：标题与时间；悬停时以「归档 + 更多」替代时间。
+ * 会话行：标题与时间；悬停时以「更多」替代时间。
  * 已归档行置灰；选中行滚动到可见区域；双击标题重命名。
  */
 export function SessionRow(props: {
@@ -52,6 +51,7 @@ export function SessionRow(props: {
   onPin(id: string): void
   onUnpin(id: string): void
   onCopyId(id: string): void
+  onCopyLink(id: string): void
   onFork(id: string): void
   onExport(id: string): void
   onArchive(id: string): void
@@ -80,6 +80,7 @@ export function SessionRow(props: {
       onPin: props.onPin,
       onUnpin: props.onUnpin,
       onCopyId: props.onCopyId,
+      onCopyLink: props.onCopyLink,
       onFork: props.onFork,
       onExport: props.onExport,
       onArchive: props.onArchive,
@@ -169,22 +170,7 @@ export function SessionRow(props: {
       </button>
       {!props.selectMode && (
         <div className={styles.actions}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className={styles.actionButton}
-                aria-label={archived ? '取消归档' : '归档会话'}
-                onClick={() =>
-                  archived ? props.onUnarchive(props.item.id) : props.onArchive(props.item.id)
-                }
-              >
-                {archived ? <RotateCcw /> : <Archive />}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{archived ? '取消归档' : '归档会话'}</TooltipContent>
-          </Tooltip>
+          <span className={styles.actionsFade} aria-hidden="true" />
           <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
             <DropdownMenuTrigger asChild>
               <Button

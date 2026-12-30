@@ -9,7 +9,7 @@
 
 import type { ReactElement } from 'react'
 
-import { LogOut, Settings } from 'lucide-react'
+import { Keyboard, LogOut, Settings } from 'lucide-react'
 
 import {
   DropdownMenu,
@@ -26,11 +26,12 @@ export interface SidebarAccountMenuProps {
   email: string
   collapsed?: boolean
   onOpenSettings: () => void
+  onOpenShortcuts: () => void
   onSignOut: () => void
 }
 
 /**
- * 侧栏账户入口：单击邮箱向上打开菜单，提供设置与退出登录。
+ * 侧栏账户入口：单击邮箱向上打开菜单，提供设置、快捷键与退出登录。
  * 与 Harness 宿主内的 Hola 账户触发器保持同一几何（32px 高、12px 字号）。
  */
 export function SidebarAccountMenu(props: SidebarAccountMenuProps): ReactElement {
@@ -54,6 +55,10 @@ export function SidebarAccountMenu(props: SidebarAccountMenuProps): ReactElement
         <DropdownMenuItem onSelect={props.onOpenSettings}>
           <Settings />
           设置
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={props.onOpenShortcuts}>
+          <Keyboard />
+          快捷键
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={props.onSignOut}>

@@ -1,6 +1,6 @@
 /**
  * @name session-ui-alignment.test.ts
- * @description 自动化测试：会话主区对齐 Harness conversation.session
+ * @description 自动化测试：会话主区对齐 Codex 设计指南与 Harness 结构基线
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -55,17 +55,20 @@ function collectModuleCss(root: string): string[] {
   return files
 }
 
-describe('会话主区对齐 Harness conversation.session', () => {
-  it('对话列与字号采用 Harness 基准', () => {
-    expect(tokens).toContain('--content-w: 748px')
+describe('会话主区对齐 Codex 设计指南', () => {
+  it('三区宽度与字号采用 Codex 基准', () => {
+    expect(tokens).toContain('--content-w: 768px')
+    expect(tokens).toContain('--sidebar-w: clamp(240px, 300px, min(520px, calc(100vw - 320px)))')
+    expect(tokens).toContain('--rightbar-w: 360px')
     expect(tokens).toContain('--fs-chat: 14px')
+    expect(tokens).toContain('--fs-md: 13px')
   })
 
-  it('用户气泡限制在内容列 70% 内，操作行使用 28px 命中区', () => {
+  it('用户气泡限制在内容列 70% 内，采用 22px 圆角与 28px 命中区', () => {
     expect(threadCss).toMatch(
       /\.userBubble\s*\{[^}]*max-width:\s*min\(calc\(var\(--content-w\) \* 0\.702\), 82%\)/s,
     )
-    expect(threadCss).toMatch(/\.userBubble\s*\{[^}]*border-radius:\s*var\(--r-lg\)/s)
+    expect(threadCss).toMatch(/\.userBubble\s*\{[^}]*border-radius:\s*var\(--r-panel\)/s)
     expect(threadCss).toMatch(/\.userMeta\s*\{[^}]*min-height:\s*var\(--icon-btn\)/s)
     expect(threadCss).toMatch(/\.metaIcon\s*\{[^}]*width:\s*var\(--icon-btn\)/s)
     // 最新一轮的用户操作行常驻可见，旧轮次才依赖悬停。
@@ -85,8 +88,9 @@ describe('会话主区对齐 Harness conversation.session', () => {
     expect(sessionsTsx).toContain('data-testid="session-chrome"')
     expect(tabsCss).toMatch(/\.tabActive\s*\{[^}]*color:\s*var\(--c-accent\)/s)
     expect(tabsCss).toMatch(/\.tabActive::after\s*\{[^}]*background:\s*var\(--c-accent\)/s)
-    // 头部操作按钮收敛到 28px，与 Harness 图标按钮同高。
-    expect(headerCss).toMatch(/\.header\s*\{[^}]*min-height:\s*48px/s)
+    // Codex 主工具栏高度 46px，头部操作按钮收敛到 28px。
+    expect(headerCss).toMatch(/\.header\s*\{[^}]*min-height:\s*var\(--toolbar-h\)/s)
+    expect(tokens).toContain('--toolbar-h: 46px')
     expect(
       readFileSync(join(COMPONENTS, 'SessionHeader.tsx'), 'utf8').match(/size="iconSm"/g)?.length,
     ).toBeGreaterThanOrEqual(4)

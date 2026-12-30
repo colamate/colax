@@ -20,6 +20,7 @@ export function SessionSidebar(props: {
   mutations: ReturnType<typeof useSessionMutations>
   mobile: boolean
   onSignOut: () => void
+  onOpenShortcuts: () => void
   onExportSession: (id: string) => void
 }): ReactElement {
   const { data, mutations } = props
@@ -71,6 +72,7 @@ export function SessionSidebar(props: {
       onDeleteSession={(id) => mutations.confirmDelete([id])}
       onRenameSession={(id) => mutations.openRename(id)}
       onCopySession={(id) => mutations.copySessionId(id)}
+      onCopyLinkSession={(id) => mutations.copySessionLink(id)}
       onPinSession={(id) => void mutations.pinSession(id, true)}
       onUnpinSession={(id) => void mutations.pinSession(id, false)}
       onForkSession={(id) => void mutations.forkSession(id)}
@@ -96,6 +98,7 @@ export function SessionSidebar(props: {
         data.setSidebarOpen(false)
       }}
       onOpenSettings={() => mutations.openSettings('account')}
+      onOpenShortcuts={props.onOpenShortcuts}
       onSignOut={props.onSignOut}
       onRefresh={() => void data.load()}
     />

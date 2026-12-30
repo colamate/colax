@@ -62,6 +62,7 @@ export function ProjectGroup(props: {
   onCheck(id: string, on?: boolean): void
   onRenameSession(id: string): void
   onCopySession(id: string): void
+  onCopyLinkSession(id: string): void
   onPinSession(id: string): void
   onUnpinSession(id: string): void
   onForkSession(id: string): void
@@ -172,6 +173,7 @@ export function ProjectGroup(props: {
               onCheck={props.onCheck}
               onRename={props.onRenameSession}
               onCopyId={props.onCopySession}
+              onCopyLink={props.onCopyLinkSession}
               onPin={(id) => props.onPinSession(id)}
               onUnpin={(id) => props.onUnpinSession(id)}
               onFork={props.onForkSession}

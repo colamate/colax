@@ -59,28 +59,6 @@
   line-height: var(--lh-snug);
 }
 
-.copyButton {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: var(--sp-1-5);
-  margin-top: var(--sp-1);
-  text-align: left;
-  font-size: var(--fs-xs);
-  color: var(--c-fg-2);
-  transition: color var(--dur) var(--ease);
-}
-
-.copyButton:hover {
-  color: var(--c-fg);
-}
-
-.copyButton svg {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
-}
-
 .section {
   display: flex;
   flex-direction: column;
@@ -187,26 +165,62 @@
   color: var(--c-fg-2);
 }
 
-.footer {
-  margin-top: auto;
+.jobs {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1-5);
-  border-top: 1px solid var(--c-border);
-  padding-top: var(--sp-3);
+  gap: var(--sp-2);
 }
 
-.footerButton {
-  justify-content: flex-start;
+.job {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0);
+  padding: var(--sp-2);
+  border-radius: var(--r-nav);
+  background: var(--c-sunken);
 }
 
-.dangerButton {
-  justify-content: flex-start;
-  color: var(--c-danger);
+.jobRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
 }
 
-.dangerButton:hover {
-  color: var(--c-danger);
+.jobLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+}
+
+.jobMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-fg-2);
+}
+
+.output {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+}
+
+.output summary {
+  cursor: pointer;
+}
+
+.output pre {
+  overflow-x: auto;
+  margin-top: var(--sp-1);
+  padding: var(--sp-2);
+  border-radius: var(--r-menu);
+  background: var(--c-code-bg);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
 }
 
 .meta {

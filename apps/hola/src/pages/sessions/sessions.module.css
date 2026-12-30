@@ -76,7 +76,7 @@
 
 @media (min-width: 640px) {
   .scroll {
-    padding: var(--sp-4) var(--sp-6) var(--sp-12);
+    padding: var(--sp-4) var(--sp-5) var(--sp-12);
   }
 }
 
@@ -132,8 +132,8 @@
 }
 
 .inspectorSheet {
-  width: 340px;
-  max-width: 340px;
+  width: var(--rightbar-w);
+  max-width: var(--rightbar-w);
 }
 
 .assetsSheet {

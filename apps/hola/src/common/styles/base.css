@@ -32,8 +32,8 @@ body {
   background: var(--c-bg);
   color: var(--c-fg);
   font-family: var(--font-sans);
-  font-size: var(--fs-base);
-  line-height: 1.5;
+  font-size: var(--fs-md);
+  line-height: var(--lh-ui);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -44,6 +44,18 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+}
+
+button {
+  font-size: var(--fs-md);
+  line-height: var(--lh-ui);
+}
+
+input,
+textarea,
+select {
+  font-size: var(--fs-base);
+  line-height: var(--lh-body);
 }
 
 button {
@@ -90,18 +102,36 @@ svg {
   outline-offset: 2px;
 }
 
+/* 滚动条不改变内容宽度；滑块内缩 3px，移动端与 Windows 收紧为 6px。 */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
   border-radius: var(--r-full);
   background: var(--c-border-strong);
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-width: 2px;
+  }
 }
 
 /* 屏幕阅读器专用文本 */

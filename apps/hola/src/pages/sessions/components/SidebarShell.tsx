@@ -24,6 +24,7 @@ export interface SidebarShellProps {
   onToggleCollapse: () => void
   onNewChat: () => void
   onOpenSettings: () => void
+  onOpenShortcuts: () => void
   onSignOut: () => void
   children: ReactNode
 }
@@ -92,6 +93,7 @@ export function SidebarShell(props: SidebarShellProps): ReactElement {
         <SidebarAccountMenu
           email={props.email}
           onOpenSettings={props.onOpenSettings}
+          onOpenShortcuts={props.onOpenShortcuts}
           onSignOut={props.onSignOut}
         />
       </div>

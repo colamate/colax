@@ -89,22 +89,75 @@ test.describe('Hola UI 冒烟（v0.22.0）', () => {
     ).toContainText(/配置模型|·/)
   })
 
-  test('AC-04 会话头只有一个会话配置入口', async ({ page, request }) => {
+  test('AC-04 会话头只保留会话属性、工作区文件与会话配置三个专属入口', async ({
+    page,
+    request,
+  }) => {
     const sessionId = await createSession(request, account!, '头部收敛用例会话')
     createdSessionIds.push(sessionId)
     await page.goto(`/?session_id=${sessionId}`)
 
-    const configEntries = page.getByRole('button', { name: /^(配置|会话属性)$/ })
-    const count = await configEntries.count()
-    expect(
-      count,
-      `AC-04：会话头只允许一个会话配置入口，当前有 ${count} 个（配置 / 会话属性）`,
-    ).toBe(1)
+    const header = page.getByTestId('session-header')
+    await expect(header.getByRole('button', { name: '会话属性' })).toHaveCount(1)
+    await expect(header.getByRole('button', { name: '工作区文件' })).toHaveCount(1)
+    await expect(header.getByTestId('session-config')).toHaveCount(1)
+    await expect(header.getByRole('button', { name: '更多操作' })).toHaveCount(0)
+  })
 
+  test('入口唯一性：删除与归档仅在会话列表更多，应用设置与快捷键仅在个人菜单', async ({
+    page,
+    request,
+  }) => {
+    const title = '入口收敛回归会话'
+    const sessionId = await createSession(request, account!, title)
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+
+    const row = page.locator('.wgt-SessionRow', { hasText: title })
+    await row.hover()
+    await row.getByRole('button', { name: `更多操作 ${title}` }).click()
+    const rowMenu = page.getByRole('menu')
+    await expect(rowMenu.getByRole('menuitem', { name: '删除', exact: true })).toBeVisible()
+    await expect(rowMenu.getByRole('menuitem', { name: '归档会话' })).toBeVisible()
+    await expect(rowMenu.getByRole('menuitem', { name: '复制会话链接' })).toBeVisible()
+    await expect(rowMenu.getByRole('menuitem', { name: '应用设置' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await page.getByTestId('session-inspector-toggle').click()
+    await expect(page.getByTestId('session-inspector')).toBeVisible()
     await expect(
-      page.getByTestId('session-config'),
-      '会话头配置入口需要稳定 testid: session-config',
-    ).toHaveCount(1)
+      page.getByTestId('session-inspector').getByRole('button', { name: '删除会话' }),
+    ).toHaveCount(0)
+    await expect(
+      page.getByTestId('session-inspector').getByRole('button', { name: /归档会话/ }),
+    ).toHaveCount(0)
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: account!.email }).click()
+    await expect(page.getByRole('menuitem', { name: '设置' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: '快捷键' })).toBeVisible()
+  })
+
+  test('长标题会话行悬停操作时标题不覆盖操作按钮', async ({ page, request }) => {
+    const title = `${'超长会话标题用于验证悬停尾部操作不被文字覆盖-'.repeat(6)}结尾`
+    const sessionId = await createSession(request, account!, title)
+    createdSessionIds.push(sessionId)
+    await page.goto(`/?session_id=${sessionId}`)
+
+    const row = page.locator('.wgt-SessionRow', { hasText: title.slice(0, 12) })
+    const action = row.getByRole('button', { name: `更多操作 ${title}` })
+    await row.hover()
+    await expect(action).toBeVisible()
+    const actionBox = await action.boundingBox()
+    const titleBox = await row.locator('[class*="title"]').first().boundingBox()
+    expect(actionBox, '更多按钮必须有可点击几何').not.toBeNull()
+    expect(titleBox, '标题节点必须存在').not.toBeNull()
+    expect(
+      (titleBox?.x ?? 0) + (titleBox?.width ?? 0),
+      '标题右缘不得越过更多按钮左缘',
+    ).toBeLessThanOrEqual((actionBox?.x ?? 0) + 1)
+    await action.click()
+    await expect(page.getByRole('menuitem', { name: '删除', exact: true })).toBeVisible()
   })
 
   test('AC-05 侧栏不再显示「探索 AI 产品 即将上线」', async ({ page }) => {
@@ -1025,7 +1078,7 @@ test.describe('AC-06 消息完成用时', () => {
     const sessionId = await createSession(request, account!, '内嵌浏览器回归')
     createdSessionIds.push(sessionId)
     await page.goto(`/?session_id=${sessionId}`)
-    await page.getByRole('button', { name: '打开右侧边栏' }).click()
+    await page.getByTestId('rightbar-toggle').click()
     await page.getByRole('button', { name: '打开浏览器' }).click()
     const browser = page.getByTestId('workspace-browser')
     await expect(browser).toBeVisible()
@@ -1067,7 +1120,7 @@ test.describe('AC-06 消息完成用时', () => {
     createdSessionIds.push(sessionId)
 
     await page.goto(`/?session_id=${sessionId}`)
-    await page.getByRole('button', { name: '打开右侧边栏' }).click()
+    await page.getByTestId('rightbar-toggle').click()
     await page.getByRole('button', { name: 'README.md', exact: true }).click()
     const markdown = page.getByTestId('workspace-markdown-preview')
     await expect(markdown).toBeVisible()
@@ -1094,7 +1147,7 @@ test.describe('AC-06 消息完成用时', () => {
     const sessionId = await createSession(request, account!, '终端面板回归')
     createdSessionIds.push(sessionId)
     await page.goto(`/?session_id=${sessionId}`)
-    await page.getByRole('button', { name: '打开右侧边栏' }).click()
+    await page.getByTestId('rightbar-toggle').click()
     await page.getByRole('button', { name: '打开终端' }).click()
     const terminal = page.getByTestId('workspace-terminal')
     await expect(terminal).toBeVisible()
@@ -1248,7 +1301,7 @@ test.describe('AC-06 消息完成用时', () => {
     await expect(page.getByRole('textbox', { name: '搜索会话名称' })).toBeVisible()
   })
 
-  test('会话面板：展示环境与后台任务状态、耗时与可展开输出', async ({ page, request }) => {
+  test('会话属性：展示环境与后台任务状态、耗时与可展开输出', async ({ page, request }) => {
     const sessionId = await createSession(request, account!, '会话面板回归')
     createdSessionIds.push(sessionId)
     const headers = { authorization: `Bearer ${account!.accessToken}` }
@@ -1271,8 +1324,8 @@ test.describe('AC-06 消息完成用时', () => {
     })
 
     await page.goto(`/?session_id=${sessionId}`)
-    await page.getByTestId('session-panel-toggle').click()
-    const panel = page.getByTestId('session-panel')
+    await page.getByTestId('session-inspector-toggle').click()
+    const panel = page.getByTestId('session-inspector')
     await expect(panel).toBeVisible()
     await expect(page.getByTestId('session-panel-environment')).toContainText('工作区')
     const job = page.getByTestId('job-item')
@@ -1311,8 +1364,7 @@ test.describe('AC-06 消息完成用时', () => {
     })
 
     await page.goto(`/?session_id=${sessionId}`)
-    await page.getByRole('button', { name: '更多操作' }).click()
-    await page.getByRole('menuitem', { name: '会话属性' }).click()
+    await page.getByTestId('session-inspector-toggle').click()
     const panel = page.getByTestId('subagent-list')
     await expect(panel).toBeVisible()
     const item = page.getByTestId('subagent-item')

@@ -16,7 +16,7 @@
   border: 1px solid var(--c-border);
   border-radius: var(--r-panel);
   background: var(--c-surface);
-  padding: var(--sp-2) var(--sp-3);
+  padding: var(--sp-3);
   box-shadow: var(--shadow-composer);
   transition:
     border-color var(--dur) var(--ease),

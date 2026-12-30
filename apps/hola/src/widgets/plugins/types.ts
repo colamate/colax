@@ -37,6 +37,7 @@ export type SessionRowActionHandlerKey =
   | 'onPin'
   | 'onUnpin'
   | 'onCopyId'
+  | 'onCopyLink'
   | 'onFork'
   | 'onExport'
   | 'onArchive'

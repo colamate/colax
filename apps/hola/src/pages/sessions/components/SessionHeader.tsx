@@ -1,6 +1,6 @@
 /**
  * @name SessionHeader.tsx
- * @description 会话页顶栏：标题（双击重命名）、副标题与操作入口。
+ * @description 会话页顶栏：标题（双击重命名）、副标题与当前会话的三个专属入口。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -9,38 +9,17 @@
 
 import type { ReactElement } from 'react'
 
-import {
-  Archive,
-  Copy,
-  Download,
-  Keyboard,
-  LayoutList,
-  Link2,
-  Menu,
-  MoreHorizontal,
-  PanelRight,
-  Pencil,
-  RotateCcw,
-  Settings,
-  SlidersHorizontal,
-  Trash2,
-} from 'lucide-react'
+import { Folder, Menu, PanelRight, Pencil, SlidersHorizontal } from 'lucide-react'
 
 import { Badge } from '@widget/ui/badge'
 import { Button } from '@widget/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@widget/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
 import styles from '@pages/sessions/components/SessionHeader.module.css'
 
 /**
- * 会话页顶栏：标题（双击重命名）、副标题与操作入口。
- * 移动端额外展示打开会话列表按钮；无选中会话时只保留标题。
+ * 会话顶栏只保留与当前会话直接相关的三个入口：会话属性、工作区文件、会话配置。
+ * 会话管理动作（删除/归档/重命名/导出等）唯一归属会话列表行「更多」；
+ * 应用设置与快捷键唯一归属个人菜单。
  */
 export function SessionHeader(props: {
   mobile: boolean
@@ -54,18 +33,10 @@ export function SessionHeader(props: {
   onRename: () => void
   onOpenConfig: () => void
   onConfigureModel: () => void
-  sessionPanelOpen: boolean
-  onToggleSessionPanel: () => void
+  inspectorOpen: boolean
+  onToggleInspector: () => void
   rightbarOpen: boolean
   onToggleRightbar: () => void
-  onOpenInspector: () => void
-  onOpenShortcuts: () => void
-  onOpenSettings: () => void
-  onArchive: () => void
-  onCopyId: () => void
-  onCopyLink: () => void
-  onExport: () => void
-  onDelete: () => void
 }): ReactElement {
   return (
     <header className={`wgt-SessionHeader ${styles.header}`} data-testid="session-header">
@@ -127,15 +98,15 @@ export function SessionHeader(props: {
               <Button
                 variant="ghost"
                 size="iconSm"
-                aria-label="会话面板"
-                aria-expanded={props.sessionPanelOpen}
-                data-testid="session-panel-toggle"
-                onClick={props.onToggleSessionPanel}
+                aria-label="会话属性"
+                aria-expanded={props.inspectorOpen}
+                data-testid="session-inspector-toggle"
+                onClick={props.onToggleInspector}
               >
-                <LayoutList />
+                <PanelRight />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>会话面板</TooltipContent>
+            <TooltipContent>会话属性</TooltipContent>
           </Tooltip>
         )}
         {props.selectable && (
@@ -144,11 +115,12 @@ export function SessionHeader(props: {
               <Button
                 variant="ghost"
                 size="iconSm"
-                aria-label={props.rightbarOpen ? '收起右侧边栏' : '打开右侧边栏'}
+                aria-label="工作区文件"
                 aria-expanded={props.rightbarOpen}
+                data-testid="rightbar-toggle"
                 onClick={props.onToggleRightbar}
               >
-                <PanelRight />
+                <Folder />
               </Button>
             </TooltipTrigger>
             <TooltipContent>工作区文件</TooltipContent>
@@ -160,7 +132,8 @@ export function SessionHeader(props: {
               <Button
                 variant="ghost"
                 size="iconSm"
-                aria-label="配置"
+                className={styles.iconButton}
+                aria-label="会话配置"
                 data-testid="session-config"
                 onClick={props.onOpenConfig}
               >
@@ -170,65 +143,6 @@ export function SessionHeader(props: {
             <TooltipContent>会话配置</TooltipContent>
           </Tooltip>
         )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              className={styles.iconButton}
-              aria-label="更多操作"
-            >
-              <MoreHorizontal />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {props.selectable && (
-              <DropdownMenuItem onSelect={props.onRename}>
-                <Pencil />
-                重命名
-              </DropdownMenuItem>
-            )}
-            {props.selectable && (
-              <DropdownMenuItem onSelect={props.onOpenInspector}>
-                <PanelRight />
-                会话属性
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onSelect={props.onOpenShortcuts}>
-              <Keyboard />
-              快捷键
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={props.onOpenSettings}>
-              <Settings />
-              应用设置
-            </DropdownMenuItem>
-            {props.selectable && (
-              <>
-                <DropdownMenuItem onSelect={props.onArchive}>
-                  {props.archived ? <RotateCcw /> : <Archive />}
-                  {props.archived ? '恢复会话' : '归档会话'}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={props.onCopyId}>
-                  <Copy />
-                  复制会话 ID
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={props.onCopyLink}>
-                  <Link2 />
-                  复制会话链接
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={props.onExport}>
-                  <Download />
-                  导出会话
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="danger" onSelect={props.onDelete}>
-                  <Trash2 />
-                  删除会话
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </header>
   )

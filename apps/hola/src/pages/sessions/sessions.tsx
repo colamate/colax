@@ -61,7 +61,6 @@ import { ExportDialog } from '@pages/sessions/components/ExportDialog'
 import { useSessionFeedback } from '@pages/sessions/module/chat/useSessionFeedback'
 import { useSessionSubagents } from '@pages/sessions/module/chat/useSessionSubagents'
 import { useSessionJobs } from '@pages/sessions/module/chat/useSessionJobs'
-import { SessionPanel } from '@pages/sessions/components/SessionPanel'
 import { ShortcutsDialog } from '@pages/sessions/components/ShortcutsDialog'
 import type { FeedbackRating } from '@pages/sessions/lib/feedback'
 import type { ChatMessage, SessionExportFormat } from '@widget/api/interface/sessions'
@@ -95,7 +94,6 @@ export function Sessions(props: {
     title: string
     format?: SessionExportFormat
   } | null>(null)
-  const [sessionPanelOpen, setSessionPanelOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [editing, setEditing] = useState<{
     readonly messageId: number
@@ -303,22 +301,20 @@ export function Sessions(props: {
     [data.draftModel, data.selected],
   )
 
+  const currentPermission = data.selected?.permissionPreset ?? props.preferences.defaultPermission
   const inspector = (
     <Inspector
       session={data.selected}
       detail={data.detail}
       projects={data.projects}
       agents={data.agents}
+      permission={currentPermission}
       subagents={subagents}
-      onConfig={() => mutations.setConfigOpen(true)}
-      onArchive={() => void mutations.toggleArchive()}
-      onDelete={() => data.selected !== null && mutations.confirmDelete([data.selected.id])}
-      onCopy={() => void mutations.copyId()}
+      jobs={jobs}
       onNewChat={() => mutations.newChat()}
     />
   )
 
-  const currentPermission = data.selected?.permissionPreset ?? props.preferences.defaultPermission
   const applyPermission = (preset: PermissionPresetId): void => {
     if (data.selectedId === null) {
       props.onPreferencesChange({ ...props.preferences, defaultPermission: preset })
@@ -430,6 +426,7 @@ export function Sessions(props: {
               mutations={mutations}
               mobile={shell.mobile}
               onSignOut={props.onSignOut}
+              onOpenShortcuts={() => setShortcutsOpen(true)}
               onExportSession={(id) => openExport(id)}
             />
           </SheetContent>
@@ -444,6 +441,7 @@ export function Sessions(props: {
             mutations={mutations}
             mobile={shell.mobile}
             onSignOut={props.onSignOut}
+            onOpenShortcuts={() => setShortcutsOpen(true)}
             onExportSession={(id) => openExport(id)}
           />
         </aside>
@@ -478,20 +476,10 @@ export function Sessions(props: {
             onRename={() => mutations.openRename()}
             onOpenConfig={() => mutations.setConfigOpen(true)}
             onConfigureModel={() => mutations.openSettings('providers')}
-            sessionPanelOpen={sessionPanelOpen}
-            onToggleSessionPanel={() => setSessionPanelOpen((open) => !open)}
+            inspectorOpen={mutations.inspectorOpen}
+            onToggleInspector={() => mutations.setInspectorOpen(!mutations.inspectorOpen)}
             rightbarOpen={shell.rightbarOpen}
             onToggleRightbar={() => shell.setRightbarOpen((open) => !open)}
-            onOpenInspector={() => mutations.setInspectorOpen(true)}
-            onOpenShortcuts={() => setShortcutsOpen(true)}
-            onOpenSettings={() => mutations.openSettings('account')}
-            onArchive={() => void mutations.toggleArchive()}
-            onCopyId={() => void mutations.copyId()}
-            onCopyLink={() => void mutations.copyLink()}
-            onExport={() => {
-              if (data.selected !== null) openExport(data.selected.id)
-            }}
-            onDelete={() => mutations.confirmDeleteActive()}
           />
           {data.selected !== null && (
             <SessionViewTabs value={shell.view} onChange={shell.setView} />
@@ -626,16 +614,6 @@ export function Sessions(props: {
       </main>
 
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
-
-      <SessionPanel
-        open={sessionPanelOpen}
-        session={data.selected}
-        project={data.selectedProject}
-        permission={currentPermission}
-        subagents={subagents}
-        jobs={jobs}
-        onClose={() => setSessionPanelOpen(false)}
-      />
 
       <RightSidebar
         open={shell.rightbarOpen}
