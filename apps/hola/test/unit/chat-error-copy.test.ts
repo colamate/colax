@@ -85,4 +85,39 @@ describe('describe 错误文案', () => {
     const original = '会话目录不存在：/tmp/not-here'
     expect(describeError(new Error(original))).toBe(original)
   })
+
+  it('按错误码优先映射注册/登录业务错误，不被 401/403 状态码覆盖', () => {
+    expect(
+      describeError(new ApiError('EMAIL_TAKEN', 'Email is already registered', 409)),
+    ).toContain('已注册')
+    expect(
+      describeError(new ApiError('INVALID_CREDENTIALS', 'Invalid email or password', 401)),
+    ).toMatch(/密码|邮箱/)
+    expect(describeError(new ApiError('ACCOUNT_DISABLED', 'Account is disabled', 403))).toContain(
+      '禁用',
+    )
+    expect(
+      describeError(new ApiError('INVALID_REFRESH_TOKEN', 'Invalid or expired refresh token', 401)),
+    ).toMatch(/登录/)
+  })
+
+  it('非 JSON 的 HTTP 503 给出可读的服务不可用文案', () => {
+    const text = describeError(new ApiError('HTTP_ERROR', '请求失败（HTTP 503）', 503))
+    assertFriendly(text)
+    expect(text).toMatch(/服务暂时不可用|稍后重试/)
+  })
+
+  it('云端目录越界与能力降级错误给出中文指引', () => {
+    const outside = describeError(
+      new ApiError('WORKSPACE_PATH_OUTSIDE_PERSONAL', '只能访问个人目录内的目录', 403),
+    )
+    assertFriendly(outside)
+    expect(outside).toContain('个人目录')
+
+    const unsupported = describeError(
+      new ApiError('WORKSPACE_CLOUD_UNSUPPORTED', '云端不可用', 400),
+    )
+    assertFriendly(unsupported)
+    expect(unsupported).toMatch(/云端|桌面端|本地模式/)
+  })
 })

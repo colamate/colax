@@ -55,6 +55,67 @@ describe('快捷键体系', () => {
     ).toBeNull()
   })
 
+  it('macOS Option 改变 event.key 时通过物理按键 code 仍可匹配与录制', () => {
+    const bindings = resolveShortcutBindings({})
+    expect(
+      matchShortcutAction(
+        {
+          key: '˚',
+          code: 'KeyK',
+          metaKey: true,
+          ctrlKey: false,
+          altKey: true,
+          shiftKey: false,
+        },
+        bindings,
+      ),
+    ).toBe('search')
+    expect(
+      matchShortcutAction(
+        {
+          key: 'Dead',
+          code: 'KeyN',
+          metaKey: true,
+          ctrlKey: false,
+          altKey: true,
+          shiftKey: false,
+        },
+        bindings,
+      ),
+    ).toBe('new-session')
+    expect(
+      matchShortcutAction(
+        {
+          key: '÷',
+          code: 'Slash',
+          metaKey: true,
+          ctrlKey: false,
+          altKey: false,
+          shiftKey: false,
+        },
+        bindings,
+      ),
+    ).toBe('shortcuts-reference')
+    const captured = captureShortcut({
+      key: '∆',
+      code: 'KeyJ',
+      metaKey: true,
+      ctrlKey: false,
+      altKey: true,
+      shiftKey: false,
+    })
+    expect(captured).toEqual({ key: 'j', mod: true, alt: true, shift: false })
+    expect(
+      captureShortcut({
+        key: 'Dead',
+        metaKey: true,
+        ctrlKey: false,
+        altKey: true,
+        shiftKey: false,
+      }),
+    ).toBeNull()
+  })
+
   it('录制新键位要求修饰键并检测冲突，覆盖可持久化与恢复默认', () => {
     const storage = memoryStorage()
     expect(

@@ -33,6 +33,10 @@ import {
   ensureSessionWorkspace,
   removeSessionWorkspace,
 } from '@widget/session/session.workspace.js'
+import {
+  assertCloudWorkspaceDirectory,
+  isCloudWorkspace,
+} from '@widget/workspace/cloud-workspace.service.js'
 
 type CreateInput = z.infer<typeof CreateSessionSchema>
 type UpdateInput = z.infer<typeof UpdateSessionSchema>
@@ -355,14 +359,26 @@ async function defaultWorkspaceDir(
 }
 
 export async function createSession(ownerId: string, input: CreateInput) {
-  const projectPath = await projectWorkspacePath(ownerId, input.projectId)
+  const rawProjectPath = await projectWorkspacePath(ownerId, input.projectId)
   if (input.agentIds !== undefined) {
     await assertAgentRefs(ownerId, input.agentIds)
   }
 
   const id = randomUUID()
+  const cloud = isCloudWorkspace()
+  const projectPath =
+    cloud && rawProjectPath !== null
+      ? await assertCloudWorkspaceDirectory(ownerId, rawProjectPath)
+      : rawProjectPath
+  // 云端显式指定的目录必须落在个人目录内且已存在；本地保持原有行为以兼容测试路径。
+  const explicitWorkspaceDir =
+    input.workspaceDir === undefined || input.workspaceDir === null
+      ? undefined
+      : cloud
+        ? await assertCloudWorkspaceDirectory(ownerId, input.workspaceDir)
+        : input.workspaceDir
   // 未指定目录的会话跟随工作区目录；没有工作区则使用独立托管目录。
-  const workspaceDir = input.workspaceDir ?? (await defaultWorkspaceDir(ownerId, id, projectPath))
+  const workspaceDir = explicitWorkspaceDir ?? (await defaultWorkspaceDir(ownerId, id, projectPath))
   await db.transaction(async (tx) => {
     await tx.insert(holaSessions).values({
       id,
@@ -502,14 +518,21 @@ export async function updateSession(ownerId: string, sessionId: string, input: U
   }
 
   const projectChanged = input.projectId !== undefined && input.projectId !== current.projectId
-  let nextWorkspaceDir = input.workspaceDir
+  const cloud = isCloudWorkspace()
+  let nextWorkspaceDir =
+    cloud && typeof input.workspaceDir === 'string' && input.workspaceDir !== current.workspaceDir
+      ? await assertCloudWorkspaceDirectory(ownerId, input.workspaceDir)
+      : input.workspaceDir
   // 切换工作区或显式清空目录时，目录跟随生效工作区；因此不能保留旧工作区目录。
   if (nextWorkspaceDir === null || (nextWorkspaceDir === undefined && projectChanged)) {
     const effectiveProjectId = input.projectId !== undefined ? input.projectId : current.projectId
+    const projectPath = await projectWorkspacePath(ownerId, effectiveProjectId)
     nextWorkspaceDir = await defaultWorkspaceDir(
       ownerId,
       sessionId,
-      await projectWorkspacePath(ownerId, effectiveProjectId),
+      cloud && projectPath !== null
+        ? await assertCloudWorkspaceDirectory(ownerId, projectPath)
+        : projectPath,
     )
   }
 

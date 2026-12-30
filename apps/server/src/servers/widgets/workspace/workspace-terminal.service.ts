@@ -12,6 +12,17 @@ import { realpath, stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve } from 'node:path'
 
 import { badRequest, forbidden, notFound } from '@common/libs/app-error.js'
+import { env } from '@common/libs/env.js'
+
+/** 云端 D1 没有持久磁盘，工作区文件与终端能力明确降级为 400。 */
+function assertLocalWorkspaceFs(): void {
+  if (env.STORAGE_DRIVER === 'd1') {
+    throw badRequest(
+      '云端会话暂不支持浏览或修改工作区文件、执行终端命令，请使用桌面端或本地模式',
+      'WORKSPACE_CLOUD_UNSUPPORTED',
+    )
+  }
+}
 
 /** 终端命令执行结果，输出总量超过上限时 truncated 为 true。 */
 export interface WorkspaceTerminalResult {
@@ -80,6 +91,7 @@ export async function runWorkspaceTerminal(
   session: { workspaceDir: string | null },
   input: WorkspaceTerminalInput,
 ): Promise<WorkspaceTerminalResult> {
+  assertLocalWorkspaceFs()
   if (session.workspaceDir === null || session.workspaceDir === '') {
     throw badRequest('当前会话没有可用的工作目录', 'SESSION_WORKSPACE_MISSING')
   }

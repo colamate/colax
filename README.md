@@ -4,12 +4,12 @@ CodeX 项目：打造综合 AI 场景，将虚拟 AI 与真实物理世界交叉
 
 ## 组成
 
-| 端     | 名称                   | 技术栈                                                 | 域名                 |
-| ------ | ---------------------- | ------------------------------------------------------ | -------------------- |
-| 产品端 | **Hola**（Web / 桌面） | React + Vite + DeepSeek Harness；桌面为 Tauri 2 + Rust | `hola.colajs.com`    |
-| 管理端 | **Manager**            | React + Vite                                           | `manager.colajs.com` |
-| 服务端 | **Server**（API）      | Fastify + Drizzle + MySQL 8 / SQLite + Redis 7         | 内部服务             |
-| 官网   | **website**            | React + Vite（静态站点）                               | `hola.colajs.com`    |
+| 端     | 名称                   | 技术栈                                                 | 域名                   |
+| ------ | ---------------------- | ------------------------------------------------------ | ---------------------- |
+| 产品端 | **hola**（Web / 桌面） | React + Vite + DeepSeek Harness；桌面为 Tauri 2 + Rust | `hola.colamuse.com`    |
+| 管理端 | **manager**            | React + Vite                                           | `manager.colamuse.com` |
+| 服务端 | **server**（API）      | Fastify + Drizzle + MySQL 8 / SQLite + Redis 7         | 内部服务               |
+| 官网   | **website**            | React + Vite（静态站点）                               | `www.colamuse.com`     |
 
 ## 目录结构
 

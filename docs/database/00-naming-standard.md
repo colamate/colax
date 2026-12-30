@@ -138,6 +138,8 @@
 
 统计：27 张表 → 9 张保持不变（7 张 `hola_*` + 2 张 `dsh_*`），18 张进入候选重命名（其中 15 张无前缀 + 3 张 `openbot_*`）。
 
+后续新增表示例：`hola_workspaces`（v0.69.2，Hola 云端个人/工作目录，scope `hola`，非公共）。
+
 ### 5.1 跨 Scope 依赖说明
 
 - `core_users.operator_id → core_operators.id`：共用 `core`，无跨 scope 依赖。

@@ -16,6 +16,10 @@ import { db } from '@common/database/client.js'
 import { openbotProjects } from '@common/database/schema.js'
 import { conflict } from '@common/libs/app-error.js'
 import { ownedProject } from '@widget/openbot/shared.js'
+import {
+  assertCloudWorkspaceDirectory,
+  isCloudWorkspace,
+} from '@widget/workspace/cloud-workspace.service.js'
 import type {
   CreateProjectSchema,
   UpdateProjectSchema,
@@ -33,10 +37,14 @@ export async function listProjects(ownerId: string) {
 }
 
 export async function createProject(ownerId: string, input: CreateInput) {
+  // 云端没有持久磁盘：项目路径必须位于当前用户个人目录内且由目录表记录。
+  const path = isCloudWorkspace()
+    ? await assertCloudWorkspaceDirectory(ownerId, input.path)
+    : input.path
   const existing = await db
     .select({ id: openbotProjects.id })
     .from(openbotProjects)
-    .where(and(eq(openbotProjects.ownerId, ownerId), eq(openbotProjects.path, input.path)))
+    .where(and(eq(openbotProjects.ownerId, ownerId), eq(openbotProjects.path, path)))
     .limit(1)
   if (existing.length > 0) {
     throw conflict('该目录已是项目', 'PROJECT_PATH_TAKEN')
@@ -47,7 +55,7 @@ export async function createProject(ownerId: string, input: CreateInput) {
     id,
     ownerId,
     name: input.name,
-    path: input.path,
+    path,
     description: input.description,
     status: input.status ?? 'active',
   })
@@ -57,11 +65,18 @@ export async function createProject(ownerId: string, input: CreateInput) {
 export async function updateProject(ownerId: string, id: string, input: UpdateInput) {
   await ownedProject(ownerId, id)
 
-  if (input.path !== undefined) {
+  const nextPath =
+    input.path === undefined
+      ? undefined
+      : isCloudWorkspace()
+        ? await assertCloudWorkspaceDirectory(ownerId, input.path)
+        : input.path
+
+  if (nextPath !== undefined) {
     const existing = await db
       .select({ id: openbotProjects.id })
       .from(openbotProjects)
-      .where(and(eq(openbotProjects.ownerId, ownerId), eq(openbotProjects.path, input.path)))
+      .where(and(eq(openbotProjects.ownerId, ownerId), eq(openbotProjects.path, nextPath)))
       .limit(1)
     if (existing.length > 0 && existing[0]?.id !== id) {
       throw conflict('该目录已是项目', 'PROJECT_PATH_TAKEN')
@@ -72,7 +87,7 @@ export async function updateProject(ownerId: string, id: string, input: UpdateIn
     .update(openbotProjects)
     .set({
       ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.path !== undefined ? { path: input.path } : {}),
+      ...(nextPath !== undefined ? { path: nextPath } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
     })

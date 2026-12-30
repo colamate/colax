@@ -155,6 +155,19 @@ CREATE TABLE IF NOT EXISTS `admin_managers` (
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );;
 CREATE UNIQUE INDEX IF NOT EXISTS `admin_managers_email_uq` ON `admin_managers` (`email`);;
+CREATE TABLE IF NOT EXISTS `hola_workspaces` (
+	`id` text PRIMARY KEY NOT NULL,
+	`owner_id` text NOT NULL,
+	`name` text NOT NULL,
+	`path` text NOT NULL,
+	`parent_path` text,
+	`kind` text DEFAULT 'directory' NOT NULL,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	FOREIGN KEY (`owner_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
+);;
+CREATE UNIQUE INDEX IF NOT EXISTS `hola_workspaces_owner_path_uq` ON `hola_workspaces` (`owner_id`,`path`);;
+CREATE INDEX IF NOT EXISTS `hola_workspaces_owner_parent_idx` ON `hola_workspaces` (`owner_id`,`parent_path`);;
 CREATE TABLE IF NOT EXISTS `hola_mcp_servers` (
 	`id` text PRIMARY KEY NOT NULL,
 	`owner_id` text NOT NULL,
@@ -345,6 +358,7 @@ CREATE TRIGGER IF NOT EXISTS trg_hola_automations_updated_at AFTER UPDATE ON `ho
 CREATE TRIGGER IF NOT EXISTS trg_hola_sessions_updated_at AFTER UPDATE ON `hola_sessions` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_sessions` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS trg_admin_managers_updated_at AFTER UPDATE ON `admin_managers` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `admin_managers` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS trg_hola_mcp_servers_updated_at AFTER UPDATE ON `hola_mcp_servers` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_mcp_servers` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
+CREATE TRIGGER IF NOT EXISTS trg_hola_workspaces_updated_at AFTER UPDATE ON `hola_workspaces` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_workspaces` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS trg_hola_projects_updated_at AFTER UPDATE ON `hola_projects` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_projects` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS trg_hola_resources_updated_at AFTER UPDATE ON `hola_resources` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_resources` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS trg_hola_tasks_updated_at AFTER UPDATE ON `hola_tasks` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_tasks` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;

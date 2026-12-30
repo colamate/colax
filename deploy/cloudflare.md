@@ -43,14 +43,17 @@ pnpm deploy:website        # = pnpm --filter @colax/website deploy:cloudflare
 
 与 Node 进程的差异：
 
-- 密码校验/哈希：`worker/shims/argon2.ts` 用 `@noble/hashes/argon2.js` 实现 Argon2id（兼容既有 PHC 哈希）。
+- 密码校验/哈希：新密码使用 WebCrypto `PBKDF2-SHA256`（`$pbkdf2-sha256$i=100000$...`），避免纯 JS Argon2 触发 Worker 资源超限；
+  存量 Argon2id 哈希由 `worker/shims/argon2.ts` 使用 `hash-wasm`（WASM）兼容校验，并在登录成功后自动重哈希为 PBKDF2。
 - Redis：`worker/shims/ioredis.ts` 为内存 stub，限流自动回退进程内计数。
 - 对话：`worker/edge-chat.ts` 替代 `dsh` 子进程，直连供应商 OpenAI 兼容 `/chat/completions` 或
   Anthropic `/v1/messages` 流式接口，沿用 `chat/user`、`chat/assistant`、`chat/reasoning`、
   `chat/error`、`chat/stop`、`chat/notice` 事件和 SSE 帧协议；支持 `/plan`、`/goal`、`/permission`
   本地命令、会话历史与标题回填、停止生成与反馈。
 - 不可用能力：本机工作区文件 / 终端（`node:fs`）、每用户 `dsh` Host、Harness 插件工具调用、
-  审批/提问队列（接口保留但无活动队列）。前端工作区面板等能力在边缘返回错误，不影响对话主链路。
+  审批/提问队列（接口保留但无活动队列）。工作区文件/终端在边缘返回 `400 WORKSPACE_CLOUD_UNSUPPORTED`，不影响对话主链路。
+- 云端目录：`hola_workspaces` 持久化每用户个人目录 `/workspaces/<ownerId>`、新建工作目录与会话默认目录；
+  `/openbot/fs/directories` 支持列举与新建目录，项目/会话路径限制在个人目录内且按 `owner_id` 隔离。
 
 ### 初始化 D1 schema 与 RBAC 种子
 
@@ -70,15 +73,16 @@ pnpm exec wrangler d1 execute colax-cloud --remote --file=/private/tmp/colax-d1-
 
 `scripts/export-d1-data.ts` 按外键顺序导出以下表并做类型转换（`DATETIME → epoch ms`、JSON 文本化）：
 
-`roles`、`permissions`、`operators`、`users`、`managers`、`role_permissions`、`user_roles`、
-`manager_roles`、`skills`、`mcp_servers`、`agents`、`ai_providers`、`provider_models`、
-`openbot_projects`、`openbot_tasks`、`openbot_resources`、`hola_sessions`、`hola_session_events`、
-`hola_session_files`、`hola_session_attachments`、`hola_session_agents`、`hola_automations`、
-`hola_automation_runs`、`audit_logs`。
+`core_roles`、`core_permissions`、`core_operators`、`core_users`、`admin_managers`、
+`core_role_permissions`、`core_user_roles`、`admin_manager_roles`、`hola_skills`、`hola_mcp_servers`、
+`hola_agents`、`hola_ai_providers`、`hola_ai_provider_models`、`hola_workspaces`、`hola_projects`、
+`hola_tasks`、`hola_resources`、`hola_sessions`、`hola_session_events`、`hola_session_files`、
+`hola_session_attachments`、`hola_session_agents`、`hola_automations`、`hola_automation_runs`、
+`core_audit_logs`。
 
 不迁移：`__drizzle_migrations`、`dsh_sessions` / `dsh_session_events`（边缘无 DSH 运行时）、
-`refresh_tokens`（旧登录会话失效，用户重新登录即可）。若先执行 `seed.sql` 后导入全量 SQL，
-需要跳过 `roles` / `permissions` / `role_permissions` 三个冲突表（或先导数据再执行幂等 seed）。
+`core_refresh_tokens`（旧登录会话失效，用户重新登录即可）。若先执行 `seed.sql` 后导入全量 SQL，
+需要跳过 `core_roles` / `core_permissions` / `core_role_permissions` 三个冲突表（或先导数据再执行幂等 seed）。
 
 ### 配置密钥并部署
 

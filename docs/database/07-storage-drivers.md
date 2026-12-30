@@ -2,21 +2,21 @@
 
 ## 1. 三种存储对比
 
-| 维度         | MySQL                                          | 本地 SQLite                                               | Cloudflare D1                                                         |
-| ------------ | ---------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| 使用场景     | 云端 Server、测试环境                          | Hola 桌面本地模式                                         | Cloudflare API Worker                                                 |
-| 选择开关     | `STORAGE_DRIVER=mysql`（默认）                 | `STORAGE_DRIVER=sqlite`                                   | `STORAGE_DRIVER=d1`                                                   |
-| 连接实现     | `mysql2/promise` 连接池 + `drizzle-orm/mysql2` | `node:sqlite` `DatabaseSync` + `drizzle-orm/sqlite-proxy` | D1 binding `DB` + `drizzle-orm/sqlite-proxy`（`worker/d1-client.ts`） |
-| Schema 文件  | `schema.mysql.ts`                              | `schema.sqlite.ts` + `sqlite-schema.ts`                   | `sqlite-schema.ts` → `d1/schema.sql`                                  |
-| 时间类型     | `timestamp` / `timestamp(3)` / `datetime(3)`   | `integer` epoch 毫秒                                      | `integer` epoch 毫秒                                                  |
-| 布尔类型     | `boolean`（`tinyint(1)`）                      | `integer` `0/1`                                           | `integer` `0/1`                                                       |
-| JSON         | 原生 `json`                                    | `text`（Drizzle `mode: 'json'`）                          | `text`（Drizzle `mode: 'json'`）                                      |
-| 枚举         | 数据库 `enum`                                  | `text` + union 类型                                       | `text` + union 类型                                                   |
-| `updated_at` | `ON UPDATE CURRENT_TIMESTAMP`                  | 触发器 `trg_*_updated_at`                                 | 触发器 `trg_*_updated_at`                                             |
-| DSH 表       | 有（MySQL 插件创建）                           | 有（SQLite 插件创建）                                     | **无**                                                                |
-| RBAC seed    | `seed.ts`：role/permission upsert + 默认管理员 | 启动时 `seedDatabase()`                                   | `d1/seed.sql`（幂等 `INSERT OR IGNORE`）                              |
-| 文件/终端    | 本机文件系统与子进程                           | 本机文件系统与子进程                                      | 不可用（无持久文件系统/子进程）                                       |
-| 对话运行时   | `dsh --profile sdk` 子进程                     | 桌面随包 `dsh` sidecar                                    | `worker/edge-chat.ts` 直连模型 API                                    |
+| 维度         | MySQL                                          | 本地 SQLite                                               | Cloudflare D1                                                                       |
+| ------------ | ---------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 使用场景     | 云端 Server、测试环境                          | Hola 桌面本地模式                                         | Cloudflare API Worker                                                               |
+| 选择开关     | `STORAGE_DRIVER=mysql`（默认）                 | `STORAGE_DRIVER=sqlite`                                   | `STORAGE_DRIVER=d1`                                                                 |
+| 连接实现     | `mysql2/promise` 连接池 + `drizzle-orm/mysql2` | `node:sqlite` `DatabaseSync` + `drizzle-orm/sqlite-proxy` | D1 binding `DB` + `drizzle-orm/sqlite-proxy`（`worker/d1-client.ts`）               |
+| Schema 文件  | `schema.mysql.ts`                              | `schema.sqlite.ts` + `sqlite-schema.ts`                   | `sqlite-schema.ts` → `d1/schema.sql`                                                |
+| 时间类型     | `timestamp` / `timestamp(3)` / `datetime(3)`   | `integer` epoch 毫秒                                      | `integer` epoch 毫秒                                                                |
+| 布尔类型     | `boolean`（`tinyint(1)`）                      | `integer` `0/1`                                           | `integer` `0/1`                                                                     |
+| JSON         | 原生 `json`                                    | `text`（Drizzle `mode: 'json'`）                          | `text`（Drizzle `mode: 'json'`）                                                    |
+| 枚举         | 数据库 `enum`                                  | `text` + union 类型                                       | `text` + union 类型                                                                 |
+| `updated_at` | `ON UPDATE CURRENT_TIMESTAMP`                  | 触发器 `trg_*_updated_at`                                 | 触发器 `trg_*_updated_at`                                                           |
+| DSH 表       | 有（MySQL 插件创建）                           | 有（SQLite 插件创建）                                     | **无**                                                                              |
+| RBAC seed    | `seed.ts`：role/permission upsert + 默认管理员 | 启动时 `seedDatabase()`                                   | `d1/seed.sql`（幂等 `INSERT OR IGNORE`）                                            |
+| 文件/终端    | 本机文件系统与子进程                           | 本机文件系统与子进程                                      | 目录元数据存 `hola_workspaces`；文件浏览/终端返回 400 `WORKSPACE_CLOUD_UNSUPPORTED` |
+| 对话运行时   | `dsh --profile sdk` 子进程                     | 桌面随包 `dsh` sidecar                                    | `worker/edge-chat.ts` 直连模型 API                                                  |
 
 ## 2. 初始化与 Seed
 
@@ -24,7 +24,7 @@
 
 ```sh
 pnpm infra:up                              # MySQL 8.4 + Redis 7
-pnpm --filter @colax/server db:seed        # 执行 drizzle 迁移 0000–0014 + seed
+pnpm --filter @colax/server db:seed        # 执行 drizzle 迁移 0000–0017 + seed
 ```
 
 - 迁移文件：`apps/server/drizzle/0000_*.sql` – `0014_*.sql`，由 `pnpm db:generate` 生成。
@@ -37,7 +37,7 @@ pnpm --filter @colax/server db:seed        # 执行 drizzle 迁移 0000–0014 +
 
 ### 2.2 桌面本地 SQLite
 
-- `client.ts` 启动时创建 `DatabaseSync(path)`，设置 `WAL`、`foreign_keys=ON`、`busy_timeout=5000`，执行 `SQLITE_SCHEMA_STATEMENTS`（内嵌的 25 张表 + 索引 + 触发器）。
+- `client.ts` 启动时创建 `DatabaseSync(path)`，设置 `WAL`、`foreign_keys=ON`、`busy_timeout=5000`，执行 `SQLITE_SCHEMA_STATEMENTS`（内嵌的 26 张表 + 索引 + 触发器）。
 - `index.ts` 在 SQLite 模式下启动前自动调用 `seedDatabase()`（SQLite 分支使用 `sqliteRun` 执行 `INSERT OR IGNORE`/upsert）。
 - 本地库不保存云端账号密码（`core_users.password_hash=''`），不保存管理端活动数据；认证时向 `${CLOUD_API_BASE}/me` 校验云端 token 并把云端账号映射为本地 `core_users` + `core_user_roles`。
 - `dsh_sessions` / `dsh_session_events` 由 `@colax/session-persistence-sqlite` 在挂载时在同一 SQLite 文件内创建。
@@ -52,13 +52,13 @@ pnpm exec wrangler d1 execute colax-cloud --remote --file=apps/server/d1/schema.
 pnpm exec wrangler d1 execute colax-cloud --remote --file=apps/server/d1/seed.sql
 ```
 
-- `d1/schema.sql` 由 `apps/server/scripts/dump-d1-schema.ts` 从 `SQLITE_SCHEMA_STATEMENTS` 导出，共 **67 条语句**：25 张表、29 个索引/唯一索引、13 个 `updated_at` 触发器。
+- `d1/schema.sql` 由 `apps/server/scripts/dump-d1-schema.ts` 从 `SQLITE_SCHEMA_STATEMENTS` 导出，共 **72 条语句**：26 张表、32 个索引/唯一索引、14 个 `updated_at` 触发器。
 - `d1/seed.sql` 与 `seed.ts` 的 RBAC 角色/权限/映射保持一致，使用 `INSERT OR IGNORE` 保证幂等。
 - 数据迁移脚本：`apps/server/scripts/export-d1-data.ts`，按外键顺序将 MySQL 表转换为 D1/SQLite 兼容 INSERT SQL：
   - `DATETIME/TIMESTAMP → epoch 毫秒`
   - `JSON → SQLite TEXT`
   - `Buffer/Uint8Array → X'hex'`
-  - 导出表：除 `core_refresh_tokens` 外的 24 张产品表（`__drizzle_migrations`、`dsh_sessions`、`dsh_session_events`、`core_refresh_tokens` 均不导出）。
+  - 导出表：除 `core_refresh_tokens` 外的 25 张产品表（`__drizzle_migrations`、`dsh_sessions`、`dsh_session_events`、`core_refresh_tokens` 均不导出）。
   - 迁移注意：`seed.sql` 已写入 `core_roles` / `core_permissions` / `core_role_permissions`，全量导入前需先导入数据或过滤这三张冲突表；`core_refresh_tokens` 不迁移，用户重新登录即可。
 
 ## 3. 驱动实现差异
@@ -76,13 +76,14 @@ pnpm exec wrangler d1 execute colax-cloud --remote --file=apps/server/d1/seed.sq
 - 显式事务控制语句（`begin/commit/rollback/savepoint/release`）在回调中被忽略，Drizzle `transaction()` 回调按顺序执行（D1 单条语句自动提交，无跨 await 事务）。
 - 原始查询 `queryRows` 使用 `prepare(text).bind(...).all()` 返回对象行。
 - 不支持 `sqliteRun`（同步写入）；该函数在 D1 下调用会抛错。
-- 密码哈希校验使用 `worker/shims/argon2.ts`（`@noble/hashes/argon2.js` 纯 JS 解析/生成 PHC 哈希）；Redis 使用 `worker/shims/ioredis.ts` 内存 stub，限流回退进程内计数。
+- 密码新哈希使用 WebCrypto `PBKDF2-SHA256`（`$pbkdf2-sha256$i=100000$...`，避免 Worker 资源超限）；存量 Argon2id 校验由 `worker/shims/argon2.ts` 用 `hash-wasm`（WASM）完成，登录成功后自动重哈希；Redis 使用 `worker/shims/ioredis.ts` 内存 stub，限流回退进程内计数。
+- 云端目录能力由 `hola_workspaces` 持久化个人目录、工作目录与会话默认目录；路径限制在 `/workspaces/<ownerId>` 内以保证用户隔离。
 
 ## 4. 敏感字段与数据保护
 
 | 字段                                                        | 保护方式                                                                                                 |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `core_users.password_hash` / `admin_managers.password_hash` | Argon2id PHC 哈希；验证使用 `verifyPassword`（Node 用 `@node-rs/argon2`，Worker 用 noble 纯 JS）         |
+| `core_users.password_hash` / `admin_managers.password_hash` | 新哈希为 PBKDF2-SHA256（WebCrypto / Node 通用）；存量 Argon2id 仍可校验并在登录后自动重哈希              |
 | `core_refresh_tokens.token_hash`                            | SHA-256(token)，不存明文 token                                                                           |
 | `hola_ai_providers.api_key_cipher`                          | AES-256-GCM 加密（`v1:<iv>:<tag>:<data>`），密钥由 `JWT_SECRET` 或 `PROVIDER_SECRET_KEY` 经 SHA-256 派生 |
 | `hola_session_files.content`                                | base64 存库，按会话归属鉴权后返回二进制                                                                  |

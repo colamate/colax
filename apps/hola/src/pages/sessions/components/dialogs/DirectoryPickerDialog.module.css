@@ -109,3 +109,14 @@
   font-size: var(--fs-sm);
   color: var(--c-fg-3);
 }
+
+.createForm {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.createForm > :first-child {
+  min-width: 0;
+  flex: 1;
+}

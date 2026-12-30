@@ -11,6 +11,8 @@ import { like, eq } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { hash as argon2Hash } from '@node-rs/argon2'
+
 import { env } from '@common/libs/env.js'
 import { db } from '@common/database/client.js'
 import { users } from '@common/database/schema.js'
@@ -120,6 +122,39 @@ describe('POST /auth/login', () => {
     expect(me.json().user.email).toBe(email)
     expect(me.json().roles).toContain('user')
     expect(me.json().permissions).toContain('session:create')
+  })
+
+  it('rehashes legacy Argon2id hashes to PBKDF2 after a successful login', async () => {
+    const email = uniqueEmail('legacy')
+    const registration = await register(email)
+    const userId = (registration.json() as { user: { id: string } }).user.id
+    const legacyHash = await argon2Hash('password-123', {
+      memoryCost: 19_456,
+      timeCost: 2,
+      parallelism: 1,
+    })
+    await db.update(users).set({ passwordHash: legacyHash }).where(eq(users.id, userId))
+
+    const login = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email, password: 'password-123' },
+    })
+    expect(login.statusCode).toBe(200)
+
+    const [row] = await db
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+    expect(row?.passwordHash.startsWith('$pbkdf2-sha256$')).toBe(true)
+
+    const second = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email, password: 'password-123' },
+    })
+    expect(second.statusCode).toBe(200)
   })
 
   it('blocks disabled accounts', async () => {

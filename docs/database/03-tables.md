@@ -1,4 +1,4 @@
-# 表字典（25 张 Drizzle 产品表）
+# 表字典（26 张 Drizzle 产品表）
 
 字段类型以 MySQL schema 为准；SQLite / D1 类型映射见 [07-storage-drivers.md](./07-storage-drivers.md)。
 所有表均不包含真实密钥或密码明文。
@@ -31,18 +31,18 @@
 
 Hola 产品端注册用户。
 
-| 字段                        | MySQL 类型                  | 约束 / 默认                             | 说明                                        |
-| --------------------------- | --------------------------- | --------------------------------------- | ------------------------------------------- |
-| `id`                        | `varchar(36)`               | PK                                      | UUID；本地/云端认证映射的稳定用户 id        |
-| `email`                     | `varchar(254)`              | NOT NULL, UNIQUE                        | 登录邮箱（唯一索引 `core_users_email_uq`）  |
-| `password_hash`             | `varchar(255)`              | NOT NULL                                | Argon2id PHC 哈希；本地 SQLite 模式为空占位 |
-| `display_name`              | `varchar(64)`               | NOT NULL                                | 显示名                                      |
-| `avatar_url`                | `varchar(512)`              | NULL                                    | 头像地址                                    |
-| `status`                    | `enum('active','disabled')` | NOT NULL DEFAULT `active`               | 账号状态                                    |
-| `operator_id`               | `varchar(36)`               | NULL, FK → `core_operators.id` SET NULL | 所属运营商                                  |
-| `email_verified_at`         | `timestamp`                 | NULL                                    | 邮箱验证时间（预留）                        |
-| `last_login_at`             | `timestamp`                 | NULL                                    | 最近登录时间                                |
-| `created_at` / `updated_at` | `timestamp`                 | NOT NULL DEFAULT now()                  | 时间戳                                      |
+| 字段                        | MySQL 类型                  | 约束 / 默认                             | 说明                                                                           |
+| --------------------------- | --------------------------- | --------------------------------------- | ------------------------------------------------------------------------------ |
+| `id`                        | `varchar(36)`               | PK                                      | UUID；本地/云端认证映射的稳定用户 id                                           |
+| `email`                     | `varchar(254)`              | NOT NULL, UNIQUE                        | 登录邮箱（唯一索引 `core_users_email_uq`）                                     |
+| `password_hash`             | `varchar(255)`              | NOT NULL                                | PBKDF2-SHA256 哈希（兼容校验存量 Argon2id 并重哈希）；本地 SQLite 模式为空占位 |
+| `display_name`              | `varchar(64)`               | NOT NULL                                | 显示名                                                                         |
+| `avatar_url`                | `varchar(512)`              | NULL                                    | 头像地址                                                                       |
+| `status`                    | `enum('active','disabled')` | NOT NULL DEFAULT `active`               | 账号状态                                                                       |
+| `operator_id`               | `varchar(36)`               | NULL, FK → `core_operators.id` SET NULL | 所属运营商                                                                     |
+| `email_verified_at`         | `timestamp`                 | NULL                                    | 邮箱验证时间（预留）                                                           |
+| `last_login_at`             | `timestamp`                 | NULL                                    | 最近登录时间                                                                   |
+| `created_at` / `updated_at` | `timestamp`                 | NOT NULL DEFAULT now()                  | 时间戳                                                                         |
 
 - 索引：`core_users_email_uq`、`core_users_operator_idx`。
 - 归属：`auth.service.ts`、`access.service.ts`、`biz/auth-guard.ts`、`manager/core_users.service.ts`、`manager/hola-metrics.service.ts`、`manager/hola-sessions.service.ts`、`manager/core_operators.service.ts`。
@@ -190,6 +190,24 @@ RBAC 角色目录。
 
 - 索引：`hola_projects_owner_path_uq`（UNIQUE `(owner_id, path)`）、`hola_projects_owner_idx`（`owner_id, updated_at`）。
 - 归属：`widgets/openbot/projects/projects.service.ts`、`widgets/openbot/shared.ts`、`widgets/session/session.service.ts`（项目工作目录）；路由 `/openbot/projects*`。
+
+### `hola_workspaces`
+
+云端（Cloudflare D1）用户工作目录表：每个用户一条个人根目录，工作目录与会话默认目录挂在个人根下；本地文件系统模式仍直接使用磁盘目录。
+
+| 字段                        | MySQL 类型                               | 约束 / 默认                            | 说明                                     |
+| --------------------------- | ---------------------------------------- | -------------------------------------- | ---------------------------------------- |
+| `id`                        | `varchar(36)`                            | PK                                     | UUID                                     |
+| `owner_id`                  | `varchar(36)`                            | NOT NULL, FK → `core_users.id` CASCADE | 所属用户                                 |
+| `name`                      | `varchar(128)`                           | NOT NULL                               | 目录名（个人根为「个人目录」）           |
+| `path`                      | `varchar(700)`                           | NOT NULL                               | 绝对路径（`/workspaces/<ownerId>/...`）  |
+| `parent_path`               | `varchar(700)`                           | NULL                                   | 父目录路径；个人根为 NULL                |
+| `kind`                      | `enum('personal','directory','session')` | NOT NULL DEFAULT `directory`           | 个人根 / 用户新建工作目录 / 会话默认目录 |
+| `created_at` / `updated_at` | `timestamp`                              | NOT NULL DEFAULT now()                 | 时间戳                                   |
+
+- 唯一索引：`hola_workspaces_owner_path_uq`（`(owner_id, path)`）；索引：`hola_workspaces_owner_parent_idx`（`owner_id, parent_path`）。
+- 归属：`widgets/workspace/cloud-workspace.service.ts`、`cloud-workspace.path.ts`、`widgets/openbot/fs/fs.service.ts`；路由 `/openbot/fs/directories`、`/openbot/projects*`、`/sessions*`。
+- 隔离：路径必须位于 `/workspaces/<ownerId>` 内，拒绝 `..`、反斜杠、空字节与跨用户目录；目录选择器只展示 `kind=directory` 的条目。
 
 ### `hola_tasks`
 
@@ -497,17 +515,17 @@ Hola 对话会话元数据。
 
 ## 附：表关系速查
 
-| 父表                | 子表                                                                                                                                                                | 外键列              | 删除行为 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------- |
-| `core_operators`    | `core_users`                                                                                                                                                        | `operator_id`       | SET NULL |
-| `core_users`        | `core_user_roles`                                                                                                                                                   | `user_id`           | CASCADE  |
-| `core_roles`        | `core_user_roles` / `admin_manager_roles` / `core_role_permissions`                                                                                                 | `role_code`         | CASCADE  |
-| `core_permissions`  | `core_role_permissions`                                                                                                                                             | `permission_code`   | CASCADE  |
-| `admin_managers`    | `admin_manager_roles`                                                                                                                                               | `manager_id`        | CASCADE  |
-| `core_users`        | `hola_projects` / `hola_sessions` / `hola_ai_providers` / `hola_skills` / `hola_mcp_servers` / `hola_agents` / `hola_tasks` / `hola_resources` / `hola_automations` | `owner_id`          | CASCADE  |
-| `hola_projects`     | `hola_sessions` / `hola_tasks` / `hola_resources`                                                                                                                   | `project_id`        | SET NULL |
-| `hola_agents`       | `hola_tasks`                                                                                                                                                        | `assignee_agent_id` | SET NULL |
-| `hola_agents`       | `hola_session_agents`                                                                                                                                               | `agent_id`          | CASCADE  |
-| `hola_sessions`     | `hola_session_events` / `hola_session_files` / `hola_session_attachments` / `hola_session_agents`                                                                   | `session_id`        | CASCADE  |
-| `hola_ai_providers` | `hola_ai_provider_models`                                                                                                                                           | `provider_id`       | CASCADE  |
-| `hola_automations`  | `hola_automation_runs`                                                                                                                                              | `automation_id`     | CASCADE  |
+| 父表                | 子表                                                                                                                                                                                    | 外键列              | 删除行为 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------- |
+| `core_operators`    | `core_users`                                                                                                                                                                            | `operator_id`       | SET NULL |
+| `core_users`        | `core_user_roles`                                                                                                                                                                       | `user_id`           | CASCADE  |
+| `core_roles`        | `core_user_roles` / `admin_manager_roles` / `core_role_permissions`                                                                                                                     | `role_code`         | CASCADE  |
+| `core_permissions`  | `core_role_permissions`                                                                                                                                                                 | `permission_code`   | CASCADE  |
+| `admin_managers`    | `admin_manager_roles`                                                                                                                                                                   | `manager_id`        | CASCADE  |
+| `core_users`        | `hola_workspaces` / `hola_projects` / `hola_sessions` / `hola_ai_providers` / `hola_skills` / `hola_mcp_servers` / `hola_agents` / `hola_tasks` / `hola_resources` / `hola_automations` | `owner_id`          | CASCADE  |
+| `hola_projects`     | `hola_sessions` / `hola_tasks` / `hola_resources`                                                                                                                                       | `project_id`        | SET NULL |
+| `hola_agents`       | `hola_tasks`                                                                                                                                                                            | `assignee_agent_id` | SET NULL |
+| `hola_agents`       | `hola_session_agents`                                                                                                                                                                   | `agent_id`          | CASCADE  |
+| `hola_sessions`     | `hola_session_events` / `hola_session_files` / `hola_session_attachments` / `hola_session_agents`                                                                                       | `session_id`        | CASCADE  |
+| `hola_ai_providers` | `hola_ai_provider_models`                                                                                                                                                               | `provider_id`       | CASCADE  |
+| `hola_automations`  | `hola_automation_runs`                                                                                                                                                                  | `automation_id`     | CASCADE  |

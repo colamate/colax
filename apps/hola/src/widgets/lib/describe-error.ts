@@ -20,6 +20,33 @@ const INTERNAL_TOKENS = [
   'Invalid or expired access token',
 ]
 
+/** 服务端稳定错误码到用户文案的优先映射；必须先于状态码兜底，避免 401/403 误伤业务错误。 */
+const CODE_MESSAGES: Record<string, string> = {
+  EMAIL_TAKEN: '该邮箱已注册，请直接登录或更换邮箱',
+  INVALID_CREDENTIALS: '邮箱或密码不正确',
+  ACCOUNT_DISABLED: '该账号已被禁用，请联系管理员',
+  ACCOUNT_MISSING: '账号不存在或已被删除，请重新注册',
+  INVALID_REFRESH_TOKEN: '登录状态已失效，请重新登录',
+  VALIDATION_ERROR: '输入内容不符合要求，请检查后重试',
+  RATE_LIMITED: '操作过于频繁，请稍后再试',
+  CLOUD_AUTH_ONLY: '本地模式仅支持云端账号登录，请检查服务器设置或前往云端登录',
+  HTTP_ERROR: '服务暂时不可用，请稍后重试',
+  WORKSPACE_CLOUD_UNSUPPORTED: '云端会话暂不支持浏览工作区文件或执行终端命令，请使用桌面端或本地模式',
+  WORKSPACE_PATH_OUTSIDE_PERSONAL: '只能选择个人目录内的文件夹',
+  WORKSPACE_DIRECTORY_NOT_FOUND: '目录不存在，请重新选择或新建目录',
+  WORKSPACE_NAME_INVALID: '目录名称不合法，请使用不含斜杠的普通名称',
+  WORKSPACE_PATH_TAKEN: '该目录已存在，请更换名称',
+  FS_PATH_NOT_ABSOLUTE: '目录必须为绝对路径',
+  FS_DIRECTORY_NOT_FOUND: '目录不存在，请重新选择',
+  PROJECT_PATH_TAKEN: '该目录已是工作区，请直接选择已有工作区',
+  PROJECT_NOT_FOUND: '工作区不存在或已被删除',
+  SESSION_NOT_FOUND: '会话不存在或已被删除',
+  CHAT_MODEL_UNCONFIGURED: '尚未配置可用的模型，请先到设置中配置供应商与密钥',
+  CHAT_MODEL_UNROUTABLE: '模型路由不可用，请检查供应商与模型配置',
+  CHAT_AUTH_FAILED: '模型密钥无效或已过期，请到设置中更新供应商密钥',
+  CHAT_RATE_LIMITED: '请求过于频繁，请稍后再试',
+}
+
 /** 服务端 SSE error 帧或结构化错误。 */
 interface StructuredError {
   readonly type?: string
@@ -60,14 +87,22 @@ function inspect(error: unknown): { code: string; status: number; message: strin
 /**
  * 把任意错误归一化为中文可行动文案。
  *
- * 已是中文且不含内部词的业务错误原样返回；底层英文/协议错误只给用户
- * 配置或重试指引，原始详情留在服务端日志。
+ * 优先按服务端错误码映射业务提示，再处理 HTTP 状态与底层英文错误；
+ * 已是中文且不含内部词的业务错误原样返回，原始详情留在服务端日志。
  *
  * @param error 捕获到的错误、SSE error 帧或字符串
  * @returns 用户可读的中文文案
  */
 export function describe(error: unknown): string {
   const { code, status, message } = inspect(error)
+
+  if (code !== '' && CODE_MESSAGES[code] !== undefined) {
+    return CODE_MESSAGES[code]
+  }
+
+  if (status >= 500) {
+    return CODE_MESSAGES.HTTP_ERROR ?? '服务暂时不可用，请稍后重试'
+  }
 
   if (isChinese(message) && !hasInternalToken(message)) {
     return message
@@ -77,25 +112,19 @@ export function describe(error: unknown): string {
     return '登录已过期，请重新登录'
   }
   if (status === 403 || /forbidden|permission denied/i.test(message)) {
-    return '当前账号无权使用该模型，请检查密钥或权限配置'
+    return '当前账号无权执行该操作，请检查账号角色或权限配置'
   }
-  if (code === 'CHAT_MODEL_UNCONFIGURED' || /no api key|api key.*missing|未配置.*模型/i.test(message)) {
-    return '尚未配置可用的模型，请先到设置中配置供应商与密钥'
+  if (/no api key|api key.*missing|未配置.*模型/i.test(message)) {
+    return CODE_MESSAGES.CHAT_MODEL_UNCONFIGURED ?? '尚未配置可用的模型，请先到设置中配置供应商与密钥'
   }
-  if (
-    code === 'CHAT_MODEL_UNROUTABLE' ||
-    /provider route|profile.*not found|model.*not found|no such model/i.test(message)
-  ) {
-    return '模型路由不可用，请检查供应商与模型配置'
+  if (/provider route|profile.*not found|model.*not found|no such model/i.test(message)) {
+    return CODE_MESSAGES.CHAT_MODEL_UNROUTABLE ?? '模型路由不可用，请检查供应商与模型配置'
   }
-  if (code === 'CHAT_AUTH_FAILED' || /401|invalid.*key|authentication failed/i.test(message)) {
-    return '模型密钥无效或已过期，请到设置中更新供应商密钥'
+  if (/401|invalid.*key|authentication failed/i.test(message)) {
+    return CODE_MESSAGES.CHAT_AUTH_FAILED ?? '模型密钥无效或已过期，请到设置中更新供应商密钥'
   }
-  if (
-    code === 'CHAT_RATE_LIMITED' ||
-    /rate limit|too many requests|\b429\b/i.test(message)
-  ) {
-    return '请求过于频繁，请稍后再试'
+  if (/rate limit|too many requests|\b429\b/i.test(message)) {
+    return CODE_MESSAGES.CHAT_RATE_LIMITED ?? '请求过于频繁，请稍后再试'
   }
   if (
     status === 0 ||

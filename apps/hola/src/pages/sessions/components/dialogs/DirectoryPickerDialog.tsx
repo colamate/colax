@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { ArrowUp, Folder, Home } from 'lucide-react'
+import { ArrowUp, Folder, Home, Plus } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 
 import { Alert } from '@widget/ui/alert'
@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@widget/ui/dialog'
+import { Input } from '@widget/ui/input'
 import { Spinner } from '@widget/ui/spinner'
 import { api } from '@widget/api/api'
 import type { DirectoryListing } from '@widget/api/interface/fs'
@@ -44,9 +45,13 @@ export function DirectoryPickerDialog(props: {
   const [listing, setListing] = useState<DirectoryListing | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [creatingBusy, setCreatingBusy] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const seqRef = useRef(0)
 
-  const load = useCallback(async (target?: string): Promise<void> => {
+  const load = useCallback(async (target?: string, fallbackToHome = false): Promise<void> => {
     const seq = ++seqRef.current
     setLoading(true)
     setError(null)
@@ -54,7 +59,13 @@ export function DirectoryPickerDialog(props: {
       const result = await api.listDirectories(target)
       if (seq === seqRef.current) setListing(result)
     } catch (caught) {
-      if (seq === seqRef.current) setError(describe(caught))
+      if (seq !== seqRef.current) return
+      // 历史会话可能残留本机路径等无效目录，目录选择器自动回退到个人/主目录。
+      if (fallbackToHome && target !== undefined) {
+        void load(undefined, false)
+        return
+      }
+      setError(describe(caught))
     } finally {
       if (seq === seqRef.current) setLoading(false)
     }
@@ -63,8 +74,32 @@ export function DirectoryPickerDialog(props: {
   useEffect(() => {
     if (!open) return
     setListing(null)
-    void load(initialPath)
+    setCreating(false)
+    setNewName('')
+    setCreateError(null)
+    void load(initialPath, initialPath !== undefined)
   }, [open, initialPath, load])
+
+  const submitCreate = async (): Promise<void> => {
+    if (listing === null) return
+    const name = newName.trim()
+    if (name === '') {
+      setCreateError('请输入目录名称')
+      return
+    }
+    setCreatingBusy(true)
+    setCreateError(null)
+    try {
+      await api.createDirectory({ parentPath: listing.path, name })
+      setCreating(false)
+      setNewName('')
+      await load(listing.path)
+    } catch (caught) {
+      setCreateError(describe(caught))
+    } finally {
+      setCreatingBusy(false)
+    }
+  }
 
   const choose = (path: string): void => {
     props.onSelect(path)
@@ -79,7 +114,7 @@ export function DirectoryPickerDialog(props: {
       >
         <DialogHeader>
           <DialogTitle>选择目录</DialogTitle>
-          <DialogDescription>选择工作区将使用的本机目录。</DialogDescription>
+          <DialogDescription>选择工作区将使用的目录；可在当前目录下新建文件夹。</DialogDescription>
         </DialogHeader>
 
         <div className={styles.toolbar}>
@@ -111,9 +146,62 @@ export function DirectoryPickerDialog(props: {
               <Spinner />
             </span>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="directory-picker-new"
+            disabled={listing === null || loading || creating}
+            onClick={() => {
+              setCreating(true)
+              setNewName('')
+              setCreateError(null)
+            }}
+          >
+            <Plus />
+            新建目录
+          </Button>
         </div>
 
-        {error !== null && <Alert variant="destructive">{error}</Alert>}
+        {creating && (
+          <form
+            className={styles.createForm}
+            onSubmit={(event) => {
+              event.preventDefault()
+              void submitCreate()
+            }}
+          >
+            <Input
+              autoFocus
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="输入新目录名称"
+              aria-label="新目录名称"
+              maxLength={128}
+              disabled={creatingBusy}
+            />
+            <Button type="submit" size="sm" disabled={creatingBusy || newName.trim() === ''}>
+              {creatingBusy ? '创建中…' : '创建'}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={creatingBusy}
+              onClick={() => {
+                setCreating(false)
+                setNewName('')
+                setCreateError(null)
+              }}
+            >
+              取消
+            </Button>
+          </form>
+        )}
+
+        {(error ?? createError) !== null && (
+          <Alert variant="destructive">{error ?? createError}</Alert>
+        )}
 
         <div className={styles.list} role="listbox" aria-label="子目录">
           {listing === null && loading && (

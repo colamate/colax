@@ -52,6 +52,7 @@ const EXPECTED_TABLES = [
   'hola_sessions',
   'hola_skills',
   'hola_tasks',
+  'hola_workspaces',
 ] as const
 
 const LEGACY_TABLES = [
@@ -94,7 +95,7 @@ const DOC_FILES = [
 ] as const
 
 describe('database docs consistency', () => {
-  it('keeps MySQL and SQLite schemas aligned on all 25 product tables', () => {
+  it('keeps MySQL and SQLite schemas aligned on all 26 product tables', () => {
     const mysqlTables = tableNames(
       resolve(repoRoot, 'apps/server/src/servers/common/database/schema.mysql.ts'),
     )

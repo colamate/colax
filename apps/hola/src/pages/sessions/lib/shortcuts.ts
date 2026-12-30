@@ -154,6 +154,7 @@ export function formatShortcut(binding: ShortcutBinding): string {
 
 export interface ShortcutKeyboardLike {
   readonly key: string
+  readonly code?: string
   readonly metaKey: boolean
   readonly ctrlKey: boolean
   readonly altKey: boolean
@@ -161,20 +162,58 @@ export interface ShortcutKeyboardLike {
   readonly isComposing?: boolean
 }
 
+// macOS 按住 Option 时 event.key 会变成布局生成字符（如 ⌥K → ˚、⌥N → Dead），
+// 需要用物理按键 code 还原真实键名，否则所有含 Alt 的默认快捷键都无法命中。
+const CODE_KEYS: Readonly<Record<string, string>> = {
+  Slash: '/',
+  Backslash: '\\',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Minus: '-',
+  Equal: '=',
+  Backquote: '`',
+}
+
+function keyFromCode(code: string | undefined): string | null {
+  if (code === undefined || code === '') return null
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase()
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5)
+  return CODE_KEYS[code] ?? null
+}
+
+function eventKeyName(event: ShortcutKeyboardLike): string {
+  return event.key.length === 1 ? event.key.toLowerCase() : event.key
+}
+
+/** 从事件提取可用于匹配/录制的键名，优先取物理按键 code。 */
+function resolveShortcutKey(event: ShortcutKeyboardLike): string {
+  const fromCode = keyFromCode(event.code)
+  if (fromCode !== null) return fromCode
+  return eventKeyName(event)
+}
+
 /**
  * 把键盘事件匹配到动作；Meta 与 Ctrl 视为同一种 mod 修饰键。
+ * 同时兼容 `event.key` 与 `event.code`，确保 macOS Option 组合仍可命中。
  */
 export function matchShortcutAction(
   event: ShortcutKeyboardLike,
   bindings: Record<ShortcutActionId, ShortcutBinding>,
 ): ShortcutActionId | null {
   if (event.isComposing === true) return null
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+  const codeKey = keyFromCode(event.code)
+  const rawKey = eventKeyName(event)
+  const candidates = new Set([rawKey.toLowerCase()])
+  if (codeKey !== null) candidates.add(codeKey.toLowerCase())
   const modPressed = event.metaKey || event.ctrlKey
   for (const action of SHORTCUT_ACTIONS) {
     const binding = bindings[action.id]
     if (
-      binding.key.toLowerCase() === key.toLowerCase() &&
+      candidates.has(binding.key.toLowerCase()) &&
       binding.mod === modPressed &&
       binding.alt === event.altKey &&
       binding.shift === event.shiftKey
@@ -193,7 +232,8 @@ export function captureShortcut(event: ShortcutKeyboardLike): ShortcutBinding | 
   if (['Alt', 'Meta', 'Control', 'Shift'].includes(event.key)) return null
   const mod = event.metaKey || event.ctrlKey
   if (!mod && !event.altKey) return null
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+  const key = resolveShortcutKey(event)
+  if (key === '' || key === 'Dead' || key === 'Process' || key === 'Unidentified') return null
   return { key, mod, alt: event.altKey, shift: event.shiftKey }
 }
 

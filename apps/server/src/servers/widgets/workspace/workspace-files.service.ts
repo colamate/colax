@@ -11,6 +11,17 @@ import { readdir, readFile, realpath, stat } from 'node:fs/promises'
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
 import { badRequest, forbidden, notFound } from '@common/libs/app-error.js'
+import { env } from '@common/libs/env.js'
+
+/** 云端 D1 没有持久磁盘，工作区文件与终端能力明确降级为 400。 */
+function assertLocalWorkspaceFs(): void {
+  if (env.STORAGE_DRIVER === 'd1') {
+    throw badRequest(
+      '云端会话暂不支持浏览或修改工作区文件、执行终端命令，请使用桌面端或本地模式',
+      'WORKSPACE_CLOUD_UNSUPPORTED',
+    )
+  }
+}
 
 /** 右侧栏文件树的一行。 */
 export interface WorkspaceEntry {
@@ -78,6 +89,7 @@ export async function listWorkspace(
   session: { workspaceDir: string | null },
   requested?: string,
 ): Promise<WorkspaceListing> {
+  assertLocalWorkspaceFs()
   const root = await realpath(workspaceRoot(session))
   const target = await resolveInside(root, requested)
   const info = await stat(target)
@@ -122,6 +134,7 @@ export async function readWorkspaceFile(
   session: { workspaceDir: string | null },
   requested: string,
 ): Promise<WorkspaceFile> {
+  assertLocalWorkspaceFs()
   const root = await realpath(workspaceRoot(session))
   const target = await resolveInside(root, requested)
   const info = await stat(target)
@@ -203,6 +216,7 @@ export async function searchWorkspace(
   session: { workspaceDir: string | null },
   query: string,
 ): Promise<WorkspaceSearchResult> {
+  assertLocalWorkspaceFs()
   const term = query.trim()
   if (term === '') return { query: '', matches: [] }
   const root = await realpath(workspaceRoot(session))
@@ -270,6 +284,7 @@ export async function readWorkspaceRaw(
   session: { workspaceDir: string | null },
   requested: string,
 ): Promise<WorkspaceRawFile> {
+  assertLocalWorkspaceFs()
   const root = await realpath(workspaceRoot(session))
   const target = await resolveInside(root, requested)
   const info = await stat(target)

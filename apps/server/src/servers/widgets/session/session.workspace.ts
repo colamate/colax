@@ -12,6 +12,11 @@ import { join, resolve } from 'node:path'
 
 import { env } from '@common/libs/env.js'
 import { repoRoot } from '@widget/host/host.service.js'
+import {
+  ensureSessionCloudWorkspace,
+  removeSessionCloudWorkspace,
+} from '@widget/workspace/cloud-workspace.service.js'
+import { normalizeCloudWorkspaceRoot } from '@widget/workspace/cloud-workspace.path.js'
 
 /**
  * 托管工作区位于仓库树之外，删除时只允许清理本模块创建的这一层目录。
@@ -19,8 +24,8 @@ import { repoRoot } from '@widget/host/host.service.js'
  */
 export function sessionWorkspaceRoot(): string {
   if (env.STORAGE_DRIVER === 'd1') {
-    // Workers 没有持久磁盘：使用虚拟路径占位，工作区文件能力在边缘不可用。
-    return env.HOLA_SESSION_WORKSPACE_ROOT !== '' ? env.HOLA_SESSION_WORKSPACE_ROOT : '/workspaces'
+    // Workers 没有持久磁盘：工作区目录记录在 hola_workspaces 表中，文件能力在边缘不可用。
+    return normalizeCloudWorkspaceRoot(env.HOLA_SESSION_WORKSPACE_ROOT)
   }
   return env.HOLA_SESSION_WORKSPACE_ROOT !== ''
     ? env.HOLA_SESSION_WORKSPACE_ROOT
@@ -33,10 +38,10 @@ export function sessionWorkspaceDir(ownerId: string, sessionId: string): string 
 
 /** 为新会话创建并返回托管目录；调用方负责处理磁盘只读等异常。 */
 export async function ensureSessionWorkspace(ownerId: string, sessionId: string): Promise<string> {
-  const dir = sessionWorkspaceDir(ownerId, sessionId)
   if (env.STORAGE_DRIVER === 'd1') {
-    return dir
+    return ensureSessionCloudWorkspace(ownerId, sessionId)
   }
+  const dir = sessionWorkspaceDir(ownerId, sessionId)
   await mkdir(dir, { recursive: true })
   return dir
 }
@@ -54,7 +59,7 @@ export async function removeSessionWorkspace(
   workspaceDir: string | null,
 ): Promise<boolean> {
   if (env.STORAGE_DRIVER === 'd1') {
-    return false
+    return removeSessionCloudWorkspace(ownerId, sessionId, workspaceDir)
   }
   if (workspaceDir === null || workspaceDir === '') {
     return false

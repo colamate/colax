@@ -188,6 +188,25 @@ export const openbotProjects = sqliteTable(
   ],
 )
 
+export const holaWorkspaces = sqliteTable(
+  'hola_workspaces',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    path: text('path').notNull(),
+    parentPath: text('parent_path'),
+    kind: text('kind').$type<'personal' | 'directory' | 'session'>().notNull().default('directory'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hola_workspaces_owner_path_uq').on(table.ownerId, table.path),
+    index('hola_workspaces_owner_parent_idx').on(table.ownerId, table.parentPath),
+  ],
+)
+
 export const holaSessions = sqliteTable(
   'hola_sessions',
   {

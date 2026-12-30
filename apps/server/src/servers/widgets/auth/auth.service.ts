@@ -16,7 +16,7 @@ import { db } from '@common/database/client.js'
 import { managers, refreshTokens, userRoles, users } from '@common/database/schema.js'
 import { conflict, forbidden, unauthorized } from '@common/libs/app-error.js'
 import { signAccessToken } from '@common/libs/jwt.js'
-import { hashPassword, verifyPassword } from '@common/libs/password.js'
+import { hashPassword, needsPasswordRehash, verifyPassword } from '@common/libs/password.js'
 import { createRefreshToken, hashRefreshToken } from '@common/libs/refresh-token.js'
 import type { RequestContext } from '@common/libs/request-context.js'
 import { loadSubjectAccess, type SubjectKind } from '@widget/access/access.service.js'
@@ -157,7 +157,14 @@ export async function loginUser(
     throw forbidden('Account is disabled', 'ACCOUNT_DISABLED')
   }
 
-  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, row.id))
+  const rehashed = needsPasswordRehash(row.passwordHash)
+  await db
+    .update(users)
+    .set({
+      lastLoginAt: new Date(),
+      ...(rehashed ? { passwordHash: await hashPassword(password) } : {}),
+    })
+    .where(eq(users.id, row.id))
   const subject = await accessOrThrow('user', row.id)
 
   return {
@@ -181,7 +188,14 @@ export async function loginManager(
     throw forbidden('Account is disabled', 'ACCOUNT_DISABLED')
   }
 
-  await db.update(managers).set({ lastLoginAt: new Date() }).where(eq(managers.id, row.id))
+  const rehashed = needsPasswordRehash(row.passwordHash)
+  await db
+    .update(managers)
+    .set({
+      lastLoginAt: new Date(),
+      ...(rehashed ? { passwordHash: await hashPassword(password) } : {}),
+    })
+    .where(eq(managers.id, row.id))
   const subject = await accessOrThrow('manager', row.id)
 
   return {
