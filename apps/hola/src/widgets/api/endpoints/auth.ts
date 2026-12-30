@@ -16,7 +16,7 @@ import type {
   OAuthProviderId,
   OAuthProviderInfo,
   OAuthProvidersResponse,
-  RegisterResponse,
+  RegisterCodeResponse,
 } from '@widget/api/interface/auth'
 import { clearAuth, readAuth, writeAuth } from '@widget/api/lib/auth-session'
 import { request } from '@widget/api/lib/client'
@@ -80,16 +80,31 @@ export const authApi = {
     return toAuthState(body.user, body.tokens)
   },
 
-  /** 注册成功仅返回待验证邮箱，不写登录态。 */
-  register(email: string, password: string, displayName?: string): Promise<RegisterResponse> {
-    return rawCloud<RegisterResponse>('/auth/register', {
+  /** 向邮箱发送 6 位注册验证码；此时不创建账号。 */
+  sendRegisterCode(email: string): Promise<RegisterCodeResponse> {
+    return rawCloud<RegisterCodeResponse>('/auth/email/code', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    })
+  },
+
+  /** 携带用户名、邮箱、密码与最新 6 位验证码注册；成功后直接写入登录态。 */
+  async register(
+    email: string,
+    password: string,
+    displayName?: string,
+    code?: string,
+  ): Promise<AuthState> {
+    const body = await rawCloud<AuthResponse>('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         email,
         password,
         ...(displayName === undefined || displayName === '' ? {} : { displayName }),
+        ...(code === undefined || code === '' ? {} : { code }),
       }),
     })
+    return toAuthState(body.user, body.tokens)
   },
 
   /** 提交 6 位验证码或验证链接 token，成功后自动登录。 */

@@ -38,13 +38,12 @@ export interface AuthResponse {
   readonly tokens: AuthTokens
 }
 
-/** 注册成功只返回待验证信息，不再直接下发 token。 */
-export interface RegisterResponse {
-  readonly user: AuthUser
+/** 发送注册验证码的响应。 */
+export interface RegisterCodeResponse {
   readonly verification: {
     readonly email: string
     readonly expiresIn: number
-    readonly channel: 'code-and-link'
+    readonly channel: 'code'
   }
 }
 

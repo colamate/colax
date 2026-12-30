@@ -102,6 +102,7 @@ export const API_ROUTES = {
     login: '/login',
     refresh: '/refresh',
     logout: '/logout',
+    emailCode: '/email/code',
     emailVerify: '/email/verify',
     emailResend: '/email/resend',
     emailChangeRequest: '/email/change-request',

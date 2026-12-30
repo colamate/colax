@@ -76,6 +76,22 @@
   text-align: center;
 }
 
+.codeRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+
+.codeRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.codeButton {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .actions {
   display: flex;
   flex-direction: column;

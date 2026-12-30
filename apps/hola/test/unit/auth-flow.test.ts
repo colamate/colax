@@ -76,36 +76,57 @@ beforeEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('注册 → 邮箱验证 → 登录闭环', () => {
-  it('register 仅返回待验证信息，不写入登录态', async () => {
+describe('发送验证码 → 注册闭环', () => {
+  it('sendRegisterCode 仅发送验证码，不写入登录态', async () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       json(
         {
-          user: { id: 'u-1', email: 'new@colamuse.com' },
-          verification: { email: 'new@colamuse.com', expiresIn: 600, channel: 'code-and-link' },
+          verification: { email: 'new@colamuse.com', expiresIn: 600, channel: 'code' },
+        },
+        200,
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await api.sendRegisterCode('new@colamuse.com')
+    expect(result.verification).toEqual({
+      email: 'new@colamuse.com',
+      expiresIn: 600,
+      channel: 'code',
+    })
+    expect(readAuth()).toBeUndefined()
+    expect(state.cookie).toBe('')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.colamuse.com/auth/email/code')
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+      email: 'new@colamuse.com',
+    })
+  })
+
+  it('register 携带用户名、邮箱、密码与 6 位验证码注册并写入登录态', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
+      json(
+        {
+          user: { id: 'u-1', email: 'new@colamuse.com', emailVerifiedAt: '2026-01-01T00:00:00Z' },
+          tokens: TOKENS,
         },
         201,
       ),
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    const result = await api.register('new@colamuse.com', 'password-123', '新用户')
-    expect(result.verification).toEqual({
-      email: 'new@colamuse.com',
-      expiresIn: 600,
-      channel: 'code-and-link',
-    })
-    expect(readAuth()).toBeUndefined()
-    expect(state.cookie).toBe('')
+    const auth = await api.register('new@colamuse.com', 'password-123', '新用户', '123456')
+    expect(auth.emailVerifiedAt).toBe('2026-01-01T00:00:00Z')
+    expect(readAuth()?.accessToken).toBe('access-1')
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.colamuse.com/auth/register')
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       email: 'new@colamuse.com',
       password: 'password-123',
       displayName: '新用户',
+      code: '123456',
     })
   })
 
-  it('未验证登录 403 返回稳定错误码，可转入待验证态并给出中文提示', () => {
+  it('未验证登录 403 返回稳定错误码并给出中文提示', () => {
     const error = new ApiError('EMAIL_NOT_VERIFIED', 'Email is not verified', 403)
     expect(isEmailNotVerified(error)).toBe(true)
     expect(isEmailNotVerified(new Error('other'))).toBe(false)

@@ -17,20 +17,27 @@ import { API_ROUTES } from '@biz/router.js'
 import {
   EmailChangeConfirmSchema,
   EmailChangeRequestSchema,
+  EmailCodeSchema,
   EmailResendSchema,
   EmailVerifySchema,
 } from '@biz/hola/auth/auth.schemas.js'
 import { rejectLocalAuth } from '@biz/hola/auth/local-guard.js'
-import { accessOrThrow, issueTokens } from '@widget/auth/auth.service.js'
+import { accessOrThrow, getUserAccount, issueTokens } from '@widget/auth/auth.service.js'
 import {
   confirmEmailChange,
+  issueRegistrationCode,
   requestEmailChange,
   resendRegistrationVerification,
   verifyRegistration,
 } from '@widget/auth/email-verification.service.js'
-import { getUserAccount } from '@widget/auth/auth.service.js'
 
 export async function authEmailRoutes(app: FastifyInstance): Promise<void> {
+  app.post(API_ROUTES.auth.path.emailCode, async (request) => {
+    if (isSqliteStorage) rejectLocalAuth()
+    const input = parseInput(EmailCodeSchema, request.body)
+    await enforceRateLimit(`rl:register-code:${request.ip}:${input.email}`, 5, 60)
+    return issueRegistrationCode(input.email)
+  })
   app.post(API_ROUTES.auth.path.emailVerify, async (request) => {
     if (isSqliteStorage) rejectLocalAuth()
     const input = parseInput(EmailVerifySchema, request.body)

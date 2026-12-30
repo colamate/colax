@@ -59,36 +59,32 @@ function authHeaders(account: Account): Record<string, string> {
 /**
  * 通过注册接口创建唯一测试账号并完成邮箱校验；UI 登录仍走真实表单。
  *
- * v0.72.0 起 `/auth/register` 只返回 `{ user, verification }`，既不给 token 也不允许
- * 未验证登录；因此这里读取开发态邮件验证码并调用 `/auth/email/verify` 换取访问令牌，
- * 供后续 API 建会话/清理使用。
+ * v0.72.1 起注册分两步：先 `/auth/email/code` 发送验证码，再携带用户名、邮箱、密码与
+ * 最新 6 位验证码调用 `/auth/register`；这里读取开发态邮件验证码完成真实注册闭环。
  * 账号邮箱带时间戳与随机串，避免与人工/其他测试账号冲突。
  */
 export async function registerAccount(request: APIRequestContext, tag: string): Promise<Account> {
   const email = `ui-${tag}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@colax.ui.test`
+  const sent = await request.post(`${API_URL}/auth/email/code`, { data: { email } })
+  if (!sent.ok()) {
+    throw new Error(`发送验证码失败（${sent.status()}）：${await sent.text()}`)
+  }
+  const code = await readVerificationCode(email)
   const response = await request.post(`${API_URL}/auth/register`, {
-    data: { email, password: TEST_PASSWORD, displayName: `UI 冒烟 ${tag}` },
+    data: { email, password: TEST_PASSWORD, username: `UI 冒烟 ${tag}`, code },
   })
   if (!response.ok()) {
     throw new Error(`注册测试账号失败（${response.status()}）：${await response.text()}`)
   }
   const body = (await response.json()) as {
     user: { id: string }
-    verification: { email: string }
+    tokens: { accessToken: string }
   }
-  const code = await readVerificationCode(email)
-  const verified = await request.post(`${API_URL}/auth/email/verify`, {
-    data: { email: body.verification.email, code },
-  })
-  if (!verified.ok()) {
-    throw new Error(`验证测试账号失败（${verified.status()}）：${await verified.text()}`)
-  }
-  const tokens = (await verified.json()) as { tokens: { accessToken: string } }
   return {
     email,
     password: TEST_PASSWORD,
     userId: body.user.id,
-    accessToken: tokens.tokens.accessToken,
+    accessToken: body.tokens.accessToken,
   }
 }
 

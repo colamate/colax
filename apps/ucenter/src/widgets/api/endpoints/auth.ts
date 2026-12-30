@@ -33,10 +33,11 @@ export interface AuthResult {
   tokens: AuthTokens
 }
 
-export interface RegisterResult {
-  user: PublicAccount
+export interface RegisterCodeResult {
   verification: { email: string; expiresIn: number; channel: string }
 }
+
+export type RegisterResult = AuthResult
 
 export interface OAuthProviderStatus {
   provider: OAuthProvider
@@ -53,11 +54,22 @@ export function login(email: string, password: string): Promise<AuthResult> {
   })
 }
 
-/** 注册账号；成功不签发 token，需完成邮箱验证。 */
+/** 发送 6 位注册验证码；此时不创建账号。 */
+export function sendRegisterCode(email: string): Promise<RegisterCodeResult> {
+  return apiFetch<RegisterCodeResult>('/auth/email/code', {
+    method: 'POST',
+    body: { email },
+    auth: false,
+  })
+}
+
+/** 携带用户名、邮箱、密码与最新 6 位验证码注册；成功即签发登录态。 */
 export function register(input: {
   email: string
   password: string
   displayName?: string
+  username?: string
+  code: string
 }): Promise<RegisterResult> {
   return apiFetch<RegisterResult>('/auth/register', {
     method: 'POST',

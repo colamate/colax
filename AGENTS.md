@@ -172,6 +172,7 @@ pnpm build
 - v0.70.0 桌面运行时瘦身（P0～P3）：`apps/hola/scripts/prune-desktop-runtime.mjs` 清理开发产物、跨平台残留、未使用的上游 Web/Office/语音包并去重 Server 依赖，随包 Node 去符号并重签；同时补齐 `@colax/chat-stream-bridge` 与 `@colax/hola-webcli` 部署。runtime 1.0G → 280M，`Hola.app` 1.1G → 255.96 MiB、DMG 280M → 78.93 MiB；`HOLA_DESKTOP_RUNTIME_KEEP_FULL=1` 可跳过精简。见 `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`。
 - v0.71.0 Hola 入口收敛、长标题遮挡修复与 Codex 风格优化：`entry-ownership.ts` 声明唯一入口归属；删除会话/归档等会话管理动作仅留在会话列表「更多」，应用设置与快捷键仅留在个人菜单，移除会话顶栏「更多操作」与冗余 `SessionPanel`（环境/子代理/后台任务并入会话属性）；修复长标题 hover 覆盖尾部按钮；按 Codex 指南更新设计令牌（三区宽度、46/36/40/30/28 行高、13/14px 字体与爬升圆角、3 层浮层阴影与菜单毛玻璃）。见 `docs/prd/v0.71.0_Hola入口收敛与Codex风格优化.md`。
 - v0.72.0 第三方登录、邮箱校验与用户中心：`core_users` 启用 `email_verified_at` 并扩展个人资料字段，新增 `core_email_verifications` / `core_oauth_identities` / `core_oauth_tickets`（MySQL/SQLite/D1 三端同步）；注册不再签发 token，须经 6 位验证码或验证链接校验后登录，换邮箱同样需校验；Google/GitHub OAuth 登录注册、身份归并与绑定解绑，回调经一次性 ticket 换取登录态；新增 `apps/ucenter`（`ucenter.colamuse.com`，端口 5177）个人中心网站，管理用户名、邮箱、GitHub 地址、所在国家、工作/教育经历、个人详情与第三方绑定；Hola 登录/设置入口同步接入。见 `docs/prd/v0.72.0_第三方登录邮箱校验与用户中心.md`。
+- v0.72.1 修复注册邮箱验证码流程：注册改为「先 `/auth/email/code` 发 6 位码（不建号、60 秒冷却）→ 提交用户名/邮箱/密码/验证码到 `/auth/register`」，后端仅校验同一邮箱最新验证码，通过后才创建已验证账号；移除注册页「验证邮箱」Tab 与第三方登录按钮。见 `docs/prd/v0.72.1_修复注册邮箱验证码流程.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
 - v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
   工作目录与会话默认目录，`/openbot/fs/directories` 支持列举与新建，云端项目/会话路径按个人目录隔离校验，
@@ -730,6 +731,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`：P0～P3 精简桌面本地运行时（开发产物/跨平台/未用上游包/Server 去重/Node 瘦身）并补齐流式桥部署，并 bump `0.70.0`。
 - `docs/prd/v0.71.0_Hola入口收敛与Codex风格优化.md`：入口唯一性归属、长标题 hover 遮挡修复与 Codex 设计令牌落地，并 bump `0.71.0`。
 - `docs/prd/v0.72.0_第三方登录邮箱校验与用户中心.md`：Google/GitHub 登录注册、邮箱校验门与 ucenter 个人中心站，并 bump `0.72.0`。
+- `docs/prd/v0.72.1_修复注册邮箱验证码流程.md`：注册页发码与最新验证码校验闭环、移除注册页第三方入口，并 bump `0.72.1`。
 - `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`：通过物理按键 `code` 匹配与录制快捷键，修复 macOS Option 组合失配及输入框聚焦拦截，并 bump `0.69.1`。
 - `docs/prd/v0.69.2_修复Hola云端工作目录与注册失败.md`：云端每用户个人目录与工作目录、注册/登录 503 修复（PBKDF2 + Argon2id 兼容重哈希）、错误文案按错误码映射，并 bump `0.69.2`。
 

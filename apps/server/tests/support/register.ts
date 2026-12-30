@@ -1,6 +1,6 @@
 /**
  * @name register.ts
- * @description 测试辅助：走完「注册 → 6 位码校验」闭环后返回用户与登录 tokens。
+ * @description 测试辅助：走完「发送验证码 → 携带验证码注册」闭环后返回用户与登录 tokens。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -19,12 +19,12 @@ export interface VerifiedRegistration {
 }
 
 /**
- * 注册并校验邮箱，返回可直接访问受保护接口的 tokens。
+ * 请求验证码并一次性完成注册，返回可直接访问受保护接口的 tokens。
  *
  * @param app 测试 Fastify 实例
  * @param email 注册邮箱
  * @param password 密码，默认 `password-123`
- * @param displayName 显示名
+ * @param displayName 用户名
  * @returns 用户 ID、邮箱与登录 tokens
  */
 export async function registerVerifiedUser(
@@ -33,24 +33,24 @@ export async function registerVerifiedUser(
   password = 'password-123',
   displayName = 'Test User',
 ): Promise<VerifiedRegistration> {
+  const sent = await app.inject({
+    method: 'POST',
+    url: '/auth/email/code',
+    payload: { email },
+  })
+  if (sent.statusCode !== 200) {
+    throw new Error(`Send code failed (${sent.statusCode}): ${sent.body}`)
+  }
+  const code = lastVerificationMail(email).code
   const registered = await app.inject({
     method: 'POST',
     url: '/auth/register',
-    payload: { email, password, displayName },
+    payload: { email, password, username: displayName, code },
   })
   if (registered.statusCode !== 201) {
     throw new Error(`Register failed (${registered.statusCode}): ${registered.body}`)
   }
-  const code = lastVerificationMail(email).code
-  const verified = await app.inject({
-    method: 'POST',
-    url: '/auth/email/verify',
-    payload: { email, code },
-  })
-  if (verified.statusCode !== 200) {
-    throw new Error(`Email verify failed (${verified.statusCode}): ${verified.body}`)
-  }
-  const body = verified.json() as {
+  const body = registered.json() as {
     user: { id: string; email: string }
     tokens: { accessToken: string; refreshToken: string }
   }

@@ -12,11 +12,23 @@ import { z } from 'zod'
 export const EmailSchema = z.string().trim().toLowerCase().pipe(z.email().max(254))
 export const PasswordSchema = z.string().min(8).max(128)
 
-export const RegisterSchema = z.object({
-  email: EmailSchema,
-  password: PasswordSchema,
-  displayName: z.string().trim().min(1).max(64).optional(),
-})
+export const RegisterSchema = z
+  .object({
+    email: EmailSchema,
+    password: PasswordSchema,
+    displayName: z.string().trim().min(1).max(64).optional(),
+    /** 用户名与 displayName 等价，供注册表单提交。 */
+    username: z.string().trim().min(1).max(64).optional(),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/)
+      .optional(),
+    token: z.string().min(16).max(512).optional(),
+  })
+  .refine((value) => value.code !== undefined || value.token !== undefined, {
+    message: 'Provide a 6-digit verification code',
+  })
 
 export const LoginSchema = z.object({
   email: EmailSchema,
@@ -43,6 +55,7 @@ export const EmailVerifySchema = z
     message: 'Provide code or token',
   })
 
+export const EmailCodeSchema = z.object({ email: EmailSchema })
 export const EmailResendSchema = z.object({ email: EmailSchema })
 
 export const EmailChangeRequestSchema = z.object({ newEmail: EmailSchema })

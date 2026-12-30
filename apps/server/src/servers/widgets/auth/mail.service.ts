@@ -25,9 +25,9 @@ export function isMailConfigured(): boolean {
 }
 
 function mailContent(mail: VerificationMail): { subject: string; text: string; html: string } {
-  const subject = '验证你的 Hola 邮箱'
-  const text = `你的 Hola 邮箱验证码为 ${mail.code}，10 分钟内有效。\n\n也可直接打开验证链接：\n${mail.link}\n\n若非本人操作请忽略此邮件。`
-  const html = `<div style="font-family:sans-serif;line-height:1.6"><h2>验证你的 Hola 邮箱</h2><p>验证码：<strong style="font-size:24px;letter-spacing:4px">${mail.code}</strong></p><p>10 分钟内有效，也可直接 <a href="${mail.link}">点击验证邮箱</a>。</p><p>若非本人操作请忽略此邮件。</p></div>`
+  const subject = '你的 Hola 注册验证码'
+  const text = `你的 Hola 注册验证码为 ${mail.code}，10 分钟内有效。\n\n请在注册页面输入该验证码完成注册；若非本人操作请忽略此邮件。\n\n备用校验链接：${mail.link}`
+  const html = `<div style="font-family:sans-serif;line-height:1.6"><h2>你的 Hola 注册验证码</h2><p>验证码：<strong style="font-size:24px;letter-spacing:4px">${mail.code}</strong></p><p>请在注册页面输入该验证码完成注册，10 分钟内有效。若非本人操作请忽略此邮件。</p></div>`
   return { subject, text, html }
 }
 

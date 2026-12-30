@@ -7,6 +7,8 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { randomUUID } from 'node:crypto'
+
 import { like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,6 +16,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { env } from '@common/libs/env.js'
 import { db } from '@common/database/client.js'
 import { users } from '@common/database/schema.js'
+import { hashPassword } from '@common/libs/password.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 const DOMAIN = '@colax.oauth.test'
@@ -162,10 +165,12 @@ describe('OAuth login / registration', () => {
 
   it('refuses to claim an existing unverified email via OAuth', async () => {
     const email = uniqueEmail('oauth-unverified')
-    await app.inject({
-      method: 'POST',
-      url: '/auth/register',
-      payload: { email, password: 'password-123' },
+    await db.insert(users).values({
+      id: randomUUID(),
+      email,
+      passwordHash: await hashPassword('password-123'),
+      displayName: 'Pending',
+      emailVerifiedAt: null,
     })
     googleUser = { ...googleUser, email, sub: `google-unverified-${Date.now()}` }
 

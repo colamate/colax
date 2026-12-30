@@ -10,13 +10,14 @@ Base URL：本地 `http://localhost:3000`；生产由网关统一代理。
 { "error": { "code": "SOME_CODE", "message": "human readable", "details": {} } }
 ```
 
-## 认证（产品端 users，v0.72.0 邮箱校验与第三方登录）
+## 认证（产品端 users，v0.72.1 邮箱验证码注册与第三方登录）
 
 | 方法   | 路径                             | 说明                                      | 鉴权   | 限流                   |
 | ------ | -------------------------------- | ----------------------------------------- | ------ | ---------------------- |
-| POST   | `/auth/register`                 | 创建未验证用户并发送 6 位码+验证链接      | 无     | 5 次 / 分钟 / IP+邮箱  |
-| POST   | `/auth/email/verify`             | 校验 6 位码或链接 token 并自动登录        | 无     | 20 次 / 分钟 / IP+邮箱 |
-| POST   | `/auth/email/resend`             | 重发验证邮件（60 秒冷却，每小时 5 次）    | 无     | 5 次 / 分钟 / IP+邮箱  |
+| POST   | `/auth/email/code`               | 发送 6 位注册验证码，不创建账号           | 无     | 5 次 / 分钟 / IP+邮箱  |
+| POST   | `/auth/register`                 | 校验同一邮箱最新验证码后创建已验证账号    | 无     | 10 次 / 分钟 / IP+邮箱 |
+| POST   | `/auth/email/verify`             | 存量未验证账号激活（6 位码或链接 token）  | 无     | 20 次 / 分钟 / IP+邮箱 |
+| POST   | `/auth/email/resend`             | 存量未验证账号重发邮件（60 秒冷却）       | 无     | 5 次 / 分钟 / IP+邮箱  |
 | POST   | `/auth/login`                    | 邮箱密码登录；未验证邮箱返回 403          | 无     | 10 次 / 分钟 / IP+邮箱 |
 | POST   | `/auth/refresh`                  | 刷新令牌轮换（旧令牌立即失效）            | 无     | 30 次 / 分钟 / IP      |
 | POST   | `/auth/logout`                   | 撤销 refresh token，返回 204              | 无     | —                      |
@@ -31,33 +32,29 @@ Base URL：本地 `http://localhost:3000`；生产由网关统一代理。
 | GET    | `/me/profile`                    | 个人中心资料与第三方绑定状态              | Bearer | —                      |
 | PATCH  | `/me/profile`                    | 更新用户名、GitHub 地址、国家、经历与详情 | Bearer | —                      |
 
-### 注册与邮箱校验
+### 注册与邮箱校验（两步闭环）
+
+第一步：请求发送 6 位验证码，此时**不创建账号**；60 秒冷却、每小时 5 次。
+
+```http
+POST /auth/email/code
+Content-Type: application/json
+
+{ "email": "user@example.com" }
+```
+
+`200`：`{ "verification": { "email": "user@example.com", "expiresIn": 600, "channel": "code" } }`。
+
+第二步：用户从邮箱复制验证码，随用户名、邮箱、密码一并提交；后端**只校验同一邮箱最新一条未消费验证码**，通过后才创建 `email_verified_at` 非空的账号并返回登录态。
 
 ```http
 POST /auth/register
 Content-Type: application/json
 
-{ "email": "user@example.com", "password": "password-123", "displayName": "Hola" }
+{ "email": "user@example.com", "password": "password-123", "displayName": "Hola", "code": "123456" }
 ```
 
-`201`（**不返回 tokens**，未完成邮箱校验前无法登录）：
-
-```json
-{
-  "user": {
-    "id": "uuid",
-    "email": "user@example.com",
-    "displayName": "Hola",
-    "status": "active",
-    "avatarUrl": null,
-    "emailVerifiedAt": null,
-    "createdAt": "2026-11-20T09:00:00.000Z"
-  },
-  "verification": { "email": "user@example.com", "expiresIn": 600, "channel": "code-and-link" }
-}
-```
-
-邮件同时包含 6 位验证码与一次性验证链接 `${APP_PUBLIC_URL}/verify-email?token=...`。校验成功：`POST /auth/email/verify` 传 `{ "email": "...", "code": "123456" }` 或 `{ "email": "...", "token": "..." }`，写入 `email_verified_at` 并返回 `{ user, tokens }`。验证码 10 分钟有效、最多 5 次错误、一次性消费。
+`201`：`{ "user": { "...": "..." }, "tokens": { "...": "..." } }`。验证码错误或过期返回 `400 INVALID_VERIFICATION_CODE` / `VERIFICATION_EXPIRED` 且**不创建用户**；验证码 10 分钟有效、最多 5 次错误、一次性消费。`/auth/email/verify` 与 `/auth/email/resend` 仅用于存量未验证账号兼容。
 
 ### Google / GitHub 登录与绑定
 

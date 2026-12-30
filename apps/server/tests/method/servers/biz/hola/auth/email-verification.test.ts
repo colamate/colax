@@ -1,18 +1,21 @@
 /**
  * @name email-verification.test.ts
- * @description 邮箱 6 位码/验证链接、重发限流与换邮箱闭环自动化测试。
+ * @description 存量未验证账号激活、重发冷却与换邮箱校验闭环自动化测试。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { randomUUID } from 'node:crypto'
+
 import { eq, like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { db } from '@common/database/client.js'
-import { emailVerifications, users } from '@common/database/schema.js'
+import { emailVerifications, userRoles, users } from '@common/database/schema.js'
+import { hashPassword } from '@common/libs/password.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 import { mailOutbox } from '@support/mail-capture.js'
 
@@ -24,14 +27,46 @@ function uniqueEmail(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}${DOMAIN}`
 }
 
-async function register(email: string): Promise<void> {
+/** 构造存量未验证账号并重发校验码，保持旧账号兼容链路可测。 */
+async function createUnverifiedAccount(email: string): Promise<void> {
+  const id = randomUUID()
+  await db.insert(users).values({
+    id,
+    email,
+    passwordHash: await hashPassword('password-123'),
+    displayName: 'Pending User',
+    emailVerifiedAt: null,
+  })
+  await db.insert(userRoles).values({ userId: id, roleCode: 'user' })
   mailOutbox.length = 0
-  const response = await app.inject({
+  const resent = await app.inject({
+    method: 'POST',
+    url: '/auth/email/resend',
+    payload: { email },
+  })
+  expect(resent.statusCode).toBe(204)
+}
+
+async function registerVerified(email: string): Promise<{ accessToken: string }> {
+  mailOutbox.length = 0
+  const sent = await app.inject({
+    method: 'POST',
+    url: '/auth/email/code',
+    payload: { email },
+  })
+  expect(sent.statusCode).toBe(200)
+  const registered = await app.inject({
     method: 'POST',
     url: '/auth/register',
-    payload: { email, password: 'password-123' },
+    payload: {
+      email,
+      password: 'password-123',
+      username: '已验证用户',
+      code: mailOutbox.at(-1)!.code,
+    },
   })
-  expect(response.statusCode).toBe(201)
+  expect(registered.statusCode).toBe(201)
+  return registered.json().tokens as { accessToken: string }
 }
 
 function bearer(accessToken: string): Record<string, string> {
@@ -49,10 +84,10 @@ afterAll(async () => {
   await closeTestDatabase()
 })
 
-describe('POST /auth/email/verify', () => {
-  it('activates the account with a 6-digit code and issues tokens once', async () => {
+describe('POST /auth/email/verify（存量未验证账号）', () => {
+  it('activates with a 6-digit code and rejects reuse', async () => {
     const email = uniqueEmail('code')
-    await register(email)
+    await createUnverifiedAccount(email)
     const code = mailOutbox.at(-1)?.code
     expect(code).toMatch(/^\d{6}$/)
 
@@ -74,11 +109,10 @@ describe('POST /auth/email/verify', () => {
     expect(replay.json().error.code).toBe('VERIFICATION_EXPIRED')
   })
 
-  it('activates the account with the link token and rejects reuse', async () => {
+  it('activates with the link token and rejects reuse', async () => {
     const email = uniqueEmail('link')
-    await register(email)
-    const link = new URL(mailOutbox.at(-1)!.link)
-    const token = link.searchParams.get('token')
+    await createUnverifiedAccount(email)
+    const token = new URL(mailOutbox.at(-1)!.link).searchParams.get('token')
     expect(token).toBeTruthy()
 
     const first = await app.inject({
@@ -106,7 +140,7 @@ describe('POST /auth/email/verify', () => {
 
   it('rejects invalid codes and locks after repeated failures', async () => {
     const email = uniqueEmail('attempts')
-    await register(email)
+    await createUnverifiedAccount(email)
     const wrong = mailOutbox.at(-1)!.code === '000000' ? '111111' : '000000'
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -133,9 +167,8 @@ describe('POST /auth/email/verify', () => {
 describe('POST /auth/email/resend', () => {
   it('enforces cooldown between resends', async () => {
     const email = uniqueEmail('resend')
-    await register(email)
+    await createUnverifiedAccount(email)
 
-    // 将注册时的验证记录前移超过冷却窗口，模拟用户未收到邮件后申请重发。
     await db
       .update(emailVerifications)
       .set({ createdAt: new Date(Date.now() - 61_000) })
@@ -163,14 +196,7 @@ describe('email change flow', () => {
   it('requires verification of the new email before applying it', async () => {
     const email = uniqueEmail('change-old')
     const newEmail = uniqueEmail('change-new')
-    await register(email)
-    const code = mailOutbox.at(-1)!.code
-    const verified = await app.inject({
-      method: 'POST',
-      url: '/auth/email/verify',
-      payload: { email, code },
-    })
-    const tokens = verified.json().tokens as { accessToken: string }
+    const tokens = await registerVerified(email)
 
     const requested = await app.inject({
       method: 'POST',

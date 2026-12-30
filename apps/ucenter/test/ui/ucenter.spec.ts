@@ -135,13 +135,20 @@ async function installApiMock(page: Page, state: MockState = defaultState()) {
       }
       return fulfill(route, 401, { error: { code: 'INVALID_CREDENTIALS' } })
     }
-    if (path === '/auth/register' && method === 'POST') {
-      state.email = String(body?.email ?? state.email)
-      state.verified = false
-      return fulfill(route, 201, {
-        user: { ...USER, email: state.email, emailVerifiedAt: null },
-        verification: { email: state.email, expiresIn: 600, channel: 'console' },
+    if (path === '/auth/email/code' && method === 'POST') {
+      const email = String(body?.email ?? state.email)
+      return fulfill(route, 200, {
+        verification: { email, expiresIn: 600, channel: 'code' },
       })
+    }
+    if (path === '/auth/register' && method === 'POST') {
+      if (body?.code !== '123456') {
+        return fulfill(route, 400, { error: { code: 'INVALID_VERIFICATION_CODE' } })
+      }
+      state.email = String(body?.email ?? state.email)
+      state.displayName = String(body?.displayName ?? body?.username ?? state.displayName)
+      state.verified = true
+      return fulfill(route, 201, { user: userBody(state), tokens: TOKENS })
     }
     if (path === '/auth/email/verify' && method === 'POST') {
       if (body?.code === '123456' || typeof body?.token === 'string') {
@@ -201,7 +208,7 @@ async function installApiMock(page: Page, state: MockState = defaultState()) {
 
 async function login(page: Page) {
   await page.goto('/')
-  await page.getByLabel('邮箱').fill('demo@example.com')
+  await page.getByLabel('邮箱', { exact: true }).fill('demo@example.com')
   await page.getByLabel('密码').fill('password123')
   await page
     .getByRole('region', { name: '账号认证' })
@@ -221,36 +228,57 @@ test.describe('用户中心认证', () => {
     expect(auth?.value).toContain('access-demo')
   })
 
-  test('注册后进入邮箱验证，6 位码验证成功自动登录', async ({ page }) => {
+  test('注册页发送验证码后倒计时 1 分钟，携带用户名与最新验证码注册并登录', async ({ page }) => {
     const state = defaultState()
     state.verified = false
     state.email = 'new@example.com'
     await installApiMock(page, state)
     await page.goto('/')
     await page.getByRole('tab', { name: '注册' }).click()
-    await page.getByLabel('邮箱').fill('new@example.com')
+    await expect(page.getByRole('button', { name: '使用 Google 继续' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '使用 GitHub 继续' })).toHaveCount(0)
+
+    await page.getByLabel('邮箱', { exact: true }).fill('new@example.com')
+    await page.getByLabel('用户名').fill('新用户')
     await page.getByLabel('密码').fill('password123')
-    await page.getByRole('button', { name: '注册并验证邮箱' }).click()
-    await expect(page.getByRole('heading', { name: '验证你的邮箱' })).toBeVisible()
-    await expect(page.getByText(/验证邮件已发送至/)).toBeVisible()
-    await page.getByLabel('6 位验证码').fill('123456')
-    await page.getByRole('button', { name: '验证邮箱并登录' }).click()
+    await page.getByTestId('send-register-code').click()
+    await expect(page.getByTestId('send-register-code')).toContainText('重新发送（')
+    await expect(page.getByTestId('send-register-code')).toBeDisabled()
+
+    await page.getByTestId('register-code').fill('123456')
+    await page.getByRole('button', { name: '注册', exact: true }).click()
     await expect(page).toHaveURL(/\/profile$/)
     await expect(page.getByRole('heading', { name: '个人中心' })).toBeVisible()
+    await expect(page.getByLabel('用户名')).toHaveValue('新用户')
   })
 
-  test('未验证邮箱登录被拦截并引导验证', async ({ page }) => {
+  test('注册验证码错误时注册失败且不登录', async ({ page }) => {
     const state = defaultState()
     state.verified = false
     await installApiMock(page, state)
     await page.goto('/')
-    await page.getByLabel('邮箱').fill('demo@example.com')
+    await page.getByRole('tab', { name: '注册' }).click()
+    await page.getByLabel('邮箱', { exact: true }).fill('wrong@example.com')
+    await page.getByLabel('用户名').fill('新用户')
+    await page.getByLabel('密码').fill('password123')
+    await page.getByTestId('send-register-code').click()
+    await page.getByTestId('register-code').fill('000000')
+    await page.getByRole('button', { name: '注册', exact: true }).click()
+    await expect(page.getByRole('alert')).toContainText('验证码')
+    await expect(page).toHaveURL(/\/$/)
+  })
+
+  test('未验证邮箱登录被拦截并给出中文错误', async ({ page }) => {
+    const state = defaultState()
+    state.verified = false
+    await installApiMock(page, state)
+    await page.goto('/')
+    await page.getByLabel('邮箱', { exact: true }).fill('demo@example.com')
     await page.getByLabel('密码').fill('password123')
     await page
       .getByRole('region', { name: '账号认证' })
       .getByRole('button', { name: '登录', exact: true })
       .click()
-    await expect(page.getByRole('heading', { name: '验证你的邮箱' })).toBeVisible()
     await expect(page.getByText(/邮箱尚未验证/)).toBeVisible()
   })
 

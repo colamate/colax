@@ -46,6 +46,7 @@ export {
   logout,
   oauthStartUrl,
   register,
+  sendRegisterCode,
   requestEmailChange,
   resendVerification,
   unbindOAuth,
@@ -55,6 +56,7 @@ export {
   type OAuthProvider,
   type OAuthProviderStatus,
   type PublicAccount,
+  type RegisterCodeResult,
   type RegisterResult,
 } from './endpoints/auth'
 export {

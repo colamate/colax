@@ -87,7 +87,52 @@ interface VerificationRow {
   consumedAt: Date | null
 }
 
-async function consumeVerification(
+/**
+ * 发送注册验证码：只发码、不创建用户，并限制 60 秒冷却与每小时次数。
+ *
+ * @param email 待注册邮箱
+ * @returns 验证码有效期与投递渠道
+ * @throws 邮箱已注册、邮件渠道未配置或触发限流时抛出 AppError
+ */
+export async function issueRegistrationCode(email: string): Promise<{
+  verification: { email: string; expiresIn: number; channel: 'code' }
+}> {
+  if (!isMailConfigured()) {
+    throw badRequest('Email delivery is not configured', 'MAIL_NOT_CONFIGURED')
+  }
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1)
+  if (existing) throw conflict('Email is already registered', 'EMAIL_TAKEN')
+
+  const since = new Date(Date.now() - 3600 * 1000)
+  const recent = await db
+    .select({ createdAt: emailVerifications.createdAt })
+    .from(emailVerifications)
+    .where(
+      and(
+        eq(emailVerifications.email, email),
+        eq(emailVerifications.purpose, 'register'),
+        gt(emailVerifications.createdAt, since),
+      ),
+    )
+    .orderBy(desc(emailVerifications.createdAt))
+
+  if (recent.length >= RESEND_HOURLY_LIMIT) {
+    throw tooManyRequests('Too many verification emails', 'VERIFICATION_RATE_LIMITED')
+  }
+  const latest = recent[0]?.createdAt ? new Date(recent[0].createdAt).getTime() : 0
+  if (Date.now() - latest < RESEND_COOLDOWN_SECONDS * 1000) {
+    throw tooManyRequests('Please wait before resending', 'VERIFICATION_RATE_LIMITED')
+  }
+  await issueEmailVerification(email, null, 'register')
+  return { verification: { email, expiresIn: VERIFICATION_TTL_SECONDS, channel: 'code' } }
+}
+
+/** 消费同一邮箱最新一条未过期的验证码；只匹配最新一条，防止旧验证码通过。 */
+export async function consumeVerification(
   email: string,
   purpose: VerificationPurpose,
   code?: string,

@@ -20,7 +20,7 @@ import { hashPassword, needsPasswordRehash, verifyPassword } from '@common/libs/
 import { createRefreshToken, hashRefreshToken } from '@common/libs/refresh-token.js'
 import type { RequestContext } from '@common/libs/request-context.js'
 import { loadSubjectAccess, type SubjectKind } from '@widget/access/access.service.js'
-import { VERIFICATION_TTL_SECONDS } from '@widget/auth/email-verification.service.js'
+import { consumeVerification } from '@widget/auth/email-verification.service.js'
 
 export interface AuthTokens {
   accessToken: string
@@ -100,14 +100,23 @@ export interface RegisterUserInput {
   email: string
   password: string
   displayName?: string
+  username?: string
+  code?: string
+  token?: string
 }
 
-export interface RegisterResult {
-  user: PublicAccount
-  verification: { email: string; expiresIn: number; channel: 'code-and-link' }
-}
-
-export async function registerUser(input: RegisterUserInput): Promise<RegisterResult> {
+/**
+ * 校验同一邮箱最新验证码后创建已验证账号并签发登录态；验证码错误时不创建用户。
+ *
+ * @param input 用户名、邮箱、密码与 6 位验证码（或一次性链接 token）
+ * @param context 请求上下文，用于落库 refresh token
+ * @returns 已验证用户与登录 tokens
+ * @throws 邮箱已存在、验证码错误/过期/超限时抛出 AppError
+ */
+export async function registerUser(
+  input: RegisterUserInput,
+  context: RequestContext,
+): Promise<{ user: PublicAccount; tokens: AuthTokens }> {
   const [existing] = await db
     .select({ id: users.id })
     .from(users)
@@ -118,9 +127,12 @@ export async function registerUser(input: RegisterUserInput): Promise<RegisterRe
     throw conflict('Email is already registered', 'EMAIL_TAKEN')
   }
 
+  await consumeVerification(input.email, 'register', input.code, input.token)
+
   const id = randomUUID()
   const passwordHash = await hashPassword(input.password)
-  const displayName = input.displayName ?? input.email.split('@')[0] ?? 'Hola user'
+  const displayName =
+    input.displayName ?? input.username ?? input.email.split('@')[0] ?? 'Hola user'
 
   await db.transaction(async (tx) => {
     await tx.insert(users).values({
@@ -128,7 +140,7 @@ export async function registerUser(input: RegisterUserInput): Promise<RegisterRe
       email: input.email,
       passwordHash,
       displayName,
-      emailVerifiedAt: null,
+      emailVerifiedAt: new Date(),
     })
 
     await tx.insert(userRoles).values({ userId: id, roleCode: DEFAULT_USER_ROLE })
@@ -140,13 +152,10 @@ export async function registerUser(input: RegisterUserInput): Promise<RegisterRe
     throw unauthorized('Account no longer exists', 'ACCOUNT_MISSING')
   }
 
+  const subject = await accessOrThrow('user', id)
   return {
     user: toPublicAccount(row),
-    verification: {
-      email: row.email,
-      expiresIn: VERIFICATION_TTL_SECONDS,
-      channel: 'code-and-link',
-    },
+    tokens: await issueTokens(subject, context),
   }
 }
 

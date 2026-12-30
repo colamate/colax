@@ -1,6 +1,6 @@
 /**
  * @name AuthPage.tsx
- * @description 登录/注册/邮箱验证一体化入口：表单校验、错误码中文提示与第三方登录。
+ * @description 登录/注册入口：注册需先获取 6 位邮箱验证码并随表单一并提交，登录页提供第三方账号入口。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -21,9 +21,8 @@ import {
   normalizeEmail,
   oauthStartUrl,
   register,
-  resendVerification,
+  sendRegisterCode,
   sessionFromAuthResult,
-  verifyEmail,
   writeAuth,
   type AuthSession,
   type OAuthProvider,
@@ -36,37 +35,35 @@ import { Notice } from '@widget/ui/Notice'
 
 import styles from './AuthPage.module.css'
 
-type Tab = 'login' | 'register' | 'verify'
+type Tab = 'login' | 'register'
 
 export interface AuthPageProps {
-  /** 登录或验证成功后由根组件同步登录态。 */
+  /** 登录或注册成功后由根组件同步登录态。 */
   onAuthenticated: (session: AuthSession) => void
-  /** 可选的初始验证邮箱（从登录 403 或 URL 带入）。 */
-  initialVerifyEmail?: string
   /** 登录成功后的站内返回目标。 */
   redirect?: string
 }
 
-/** 邮箱验证倒计时秒数，与后端 60 秒冷却一致。 */
-const RESEND_COOLDOWN_SECONDS = 60
+/** 验证码重发冷却秒数，与后端 60 秒限制一致。 */
+const CODE_COOLDOWN_SECONDS = 60
 
 /**
- * 渲染登录、注册与邮箱验证视图。
+ * 渲染登录与注册视图；注册表单自带发送验证码与验证码输入。
  *
- * @param props 认证回调与初始状态
+ * @param props 认证回调与返回目标
  * @returns 认证页面
  */
-export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: AuthPageProps) {
+export function AuthPage({ onAuthenticated, redirect }: AuthPageProps) {
   const target = safeRedirectTarget(redirect, '/profile')
-  const [tab, setTab] = useState<Tab>(initialVerifyEmail ? 'verify' : 'login')
+  const [tab, setTab] = useState<Tab>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
-  const [verifyEmailValue, setVerifyEmailValue] = useState(initialVerifyEmail ?? '')
   const [code, setCode] = useState('')
+  const [codeSent, setCodeSent] = useState(false)
   const [providers, setProviders] = useState<OAuthProviderStatus[]>([])
   const [loading, setLoading] = useState(false)
-  const [resendLoading, setResendLoading] = useState(false)
+  const [sendingCode, setSendingCode] = useState(false)
   const [cooldown, setCooldown] = useState(0)
   const [error, setError] = useState<string | undefined>()
   const [notice, setNotice] = useState<string | undefined>()
@@ -107,6 +104,26 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
     navigate(target, true)
   }
 
+  const handleSendCode = async () => {
+    setError(undefined)
+    setNotice(undefined)
+    if (!isValidEmail(email)) {
+      setError('请输入有效的邮箱地址')
+      return
+    }
+    setSendingCode(true)
+    try {
+      const result = await sendRegisterCode(normalizeEmail(email))
+      setCodeSent(true)
+      setCooldown(CODE_COOLDOWN_SECONDS)
+      setNotice(`验证码已发送至 ${result.verification.email}，10 分钟内有效；仅最新一条验证码可用`)
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.displayMessage : errorMessage(undefined))
+    } finally {
+      setSendingCode(false)
+    }
+  }
+
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault()
     setError(undefined)
@@ -124,14 +141,7 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
       const result = await login(normalizeEmail(email), password)
       completeLogin(result)
     } catch (cause) {
-      if (cause instanceof ApiError && cause.code === 'EMAIL_NOT_VERIFIED') {
-        setVerifyEmailValue(normalizeEmail(email))
-        setTab('verify')
-        setNotice(cause.displayMessage)
-        setCooldown(0)
-      } else {
-        setError(cause instanceof ApiError ? cause.displayMessage : errorMessage(undefined))
-      }
+      setError(cause instanceof ApiError ? cause.displayMessage : errorMessage(undefined))
     } finally {
       setLoading(false)
     }
@@ -141,6 +151,10 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
     event.preventDefault()
     setError(undefined)
     setNotice(undefined)
+    if (displayName.trim() === '') {
+      setError('请填写用户名')
+      return
+    }
     if (!isValidEmail(email)) {
       setError('请输入有效的邮箱地址')
       return
@@ -149,33 +163,8 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
       setError('密码长度需为 8–128 位')
       return
     }
-    setLoading(true)
-    try {
-      const result = await register({
-        email: normalizeEmail(email),
-        password,
-        ...(displayName.trim() === '' ? {} : { displayName: displayName.trim() }),
-      })
-      setVerifyEmailValue(result.verification.email)
-      setCode('')
-      setTab('verify')
-      setNotice(
-        `验证邮件已发送至 ${result.verification.email}，请输入 6 位验证码或点击邮件中的链接`,
-      )
-      setCooldown(RESEND_COOLDOWN_SECONDS)
-    } catch (cause) {
-      setError(cause instanceof ApiError ? cause.displayMessage : errorMessage(undefined))
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleVerify = async (event: FormEvent) => {
-    event.preventDefault()
-    setError(undefined)
-    setNotice(undefined)
-    if (!isValidEmail(verifyEmailValue)) {
-      setError('请输入有效的邮箱地址')
+    if (!codeSent) {
+      setError('请先获取邮箱验证码')
       return
     }
     if (!isValidVerificationCode(code)) {
@@ -184,8 +173,10 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
     }
     setLoading(true)
     try {
-      const result = await verifyEmail({
-        email: normalizeEmail(verifyEmailValue),
+      const result = await register({
+        email: normalizeEmail(email),
+        password,
+        displayName: displayName.trim(),
         code: code.trim(),
       })
       completeLogin(result)
@@ -196,129 +187,59 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
     }
   }
 
-  const handleResend = async () => {
-    if (cooldown > 0 || resendLoading) return
-    setError(undefined)
-    setNotice(undefined)
-    if (!isValidEmail(verifyEmailValue)) {
-      setError('请先输入有效的邮箱地址')
-      return
-    }
-    setResendLoading(true)
-    try {
-      await resendVerification(normalizeEmail(verifyEmailValue))
-      setNotice('验证邮件已重新发送，请查收')
-      setCooldown(RESEND_COOLDOWN_SECONDS)
-    } catch (cause) {
-      setError(cause instanceof ApiError ? cause.displayMessage : errorMessage(undefined))
-    } finally {
-      setResendLoading(false)
-    }
-  }
-
   return (
     <section className={styles.card} aria-label="账号认证">
       <div className={styles.head}>
-        <h1 className={styles.title}>{tab === 'verify' ? '验证你的邮箱' : '登录 Hola 账号'}</h1>
+        <h1 className={styles.title}>{tab === 'login' ? '登录 Hola 账号' : '注册 Hola 账号'}</h1>
         <p className={styles.subtitle}>
-          {tab === 'verify'
-            ? '完成邮箱验证后即可进入个人中心与 Hola 工作台'
-            : '统一管理个人资料、邮箱验证与第三方账号绑定'}
+          {tab === 'login'
+            ? '统一管理个人资料、邮箱验证与第三方账号绑定'
+            : '获取邮箱验证码后完成注册'}
         </p>
       </div>
 
-      {tab !== 'verify' ? (
-        <div className={styles.tabs} role="tablist" aria-label="登录与注册">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'login'}
-            className={tab === 'login' ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-            onClick={() => switchTab('login')}
-          >
-            登录
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'register'}
-            className={tab === 'register' ? `${styles.tab} ${styles.tabActive}` : styles.tab}
-            onClick={() => switchTab('register')}
-          >
-            注册
-          </button>
-        </div>
-      ) : null}
+      <div className={styles.tabs} role="tablist" aria-label="登录与注册">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'login'}
+          className={tab === 'login' ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => switchTab('login')}
+        >
+          登录
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'register'}
+          className={tab === 'register' ? `${styles.tab} ${styles.tabActive}` : styles.tab}
+          onClick={() => switchTab('register')}
+        >
+          注册
+        </button>
+      </div>
 
       {notice === undefined ? null : <Notice tone="info">{notice}</Notice>}
       {error === undefined ? null : <Notice tone="error">{error}</Notice>}
 
-      {tab === 'verify' ? (
-        <form className={styles.form} onSubmit={handleVerify} noValidate>
-          <Field htmlFor="verify-email" label="注册邮箱">
-            <input
-              id="verify-email"
-              type="email"
-              autoComplete="email"
-              value={verifyEmailValue}
-              onChange={(event) => setVerifyEmailValue(event.target.value)}
-              placeholder="you@example.com"
-            />
-          </Field>
-          <Field
-            htmlFor="verify-code"
-            label="6 位验证码"
-            hint="也可以直接点击邮件中的验证链接完成验证"
-          >
-            <input
-              id="verify-code"
-              className={styles.codeInput}
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="000000"
-            />
-          </Field>
-          <div className={styles.actions}>
-            <Button type="submit" loading={loading} className={styles.full}>
-              <Mail size={16} aria-hidden="true" />
-              验证邮箱并登录
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={handleResend}
-              loading={resendLoading}
-              disabled={cooldown > 0}
-              className={styles.full}
-            >
-              {cooldown > 0 ? `重新发送（${cooldown}s）` : '重新发送验证邮件'}
-            </Button>
-          </div>
-          <button type="button" className={styles.linkButton} onClick={() => switchTab('login')}>
-            返回登录
-          </button>
-        </form>
-      ) : (
-        <form
-          className={styles.form}
-          onSubmit={tab === 'login' ? handleLogin : handleRegister}
-          noValidate
-        >
-          <Field htmlFor="auth-email" label="邮箱">
-            <input
-              id="auth-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@example.com"
-            />
-          </Field>
-          {tab === 'register' ? (
-            <Field htmlFor="auth-name" label="用户名" hint="可选，之后也可在个人中心修改">
+      <form
+        className={styles.form}
+        onSubmit={tab === 'login' ? handleLogin : handleRegister}
+        noValidate
+      >
+        <Field htmlFor="auth-email" label="邮箱">
+          <input
+            id="auth-email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+          />
+        </Field>
+        {tab === 'register' ? (
+          <>
+            <Field htmlFor="auth-name" label="用户名" hint="之后也可在个人中心修改">
               <input
                 id="auth-name"
                 type="text"
@@ -328,24 +249,69 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
                 placeholder="你的名字"
               />
             </Field>
-          ) : null}
+            <Field htmlFor="auth-password" label="密码" hint="至少 8 位字符">
+              <input
+                id="auth-password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="请输入密码"
+              />
+            </Field>
+            <Field htmlFor="register-code" label="邮箱验证码">
+              <div className={styles.codeRow} data-testid="register-code-field">
+                <input
+                  id="register-code"
+                  className={styles.codeInput}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  data-testid="register-code"
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="000000"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className={styles.codeButton}
+                  loading={sendingCode}
+                  disabled={!isValidEmail(email) || sendingCode || cooldown > 0}
+                  data-testid="send-register-code"
+                  onClick={() => void handleSendCode()}
+                >
+                  <Mail size={16} aria-hidden="true" />
+                  {sendingCode
+                    ? '发送中…'
+                    : cooldown > 0
+                      ? `重新发送（${cooldown}s）`
+                      : codeSent
+                        ? '重新发送验证码'
+                        : '发送验证码'}
+                </Button>
+              </div>
+            </Field>
+          </>
+        ) : (
           <Field htmlFor="auth-password" label="密码" hint="至少 8 位字符">
             <input
               id="auth-password"
               type="password"
-              autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+              autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="请输入密码"
             />
           </Field>
-          <Button type="submit" size="lg" loading={loading} className={styles.full}>
-            {tab === 'login' ? '登录' : '注册并验证邮箱'}
-          </Button>
-        </form>
-      )}
+        )}
+        <Button type="submit" size="lg" loading={loading} className={styles.full}>
+          {tab === 'login' ? '登录' : '注册'}
+        </Button>
+      </form>
 
-      {tab !== 'verify' ? (
+      {tab === 'login' ? (
         <div className={styles.oauthSection}>
           <div className={styles.divider}>
             <span>或使用第三方账号</span>
@@ -374,9 +340,7 @@ export function AuthPage({ onAuthenticated, initialVerifyEmail, redirect }: Auth
             })}
           </div>
           {providers.length > 0 && providers.every((item) => !item.configured) ? (
-            <p className={styles.oauthHint}>
-              第三方登录暂未开放，请使用邮箱密码{tab === 'register' ? '注册' : '登录'}
-            </p>
+            <p className={styles.oauthHint}>第三方登录暂未开放，请使用邮箱密码登录</p>
           ) : null}
         </div>
       ) : null}
