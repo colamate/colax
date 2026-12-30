@@ -176,9 +176,12 @@ export async function resolveOAuthLogin(
   } else {
     const [existing] = await db.select().from(users).where(eq(users.email, profile.email)).limit(1)
     if (existing) {
-      // 邮箱未校验时禁止通过第三方身份冒领已有未验证账号。
+      // 第三方已验证邮箱所有权：可认领未验证账号；清除其预置密码，防止预占者继续用密码登录。
       if (existing.emailVerifiedAt === null) {
-        throw forbidden('Email is not verified', 'EMAIL_NOT_VERIFIED')
+        await db
+          .update(users)
+          .set({ emailVerifiedAt: new Date(), passwordHash: '' })
+          .where(eq(users.id, existing.id))
       }
       userId = existing.id
     } else {

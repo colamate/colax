@@ -9,7 +9,7 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { like } from 'drizzle-orm'
+import { eq, like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -163,10 +163,11 @@ describe('OAuth login / registration', () => {
     expect(again.json().user.id).toBe(userId)
   })
 
-  it('refuses to claim an existing unverified email via OAuth', async () => {
+  it('activates an existing unverified email via verified OAuth and clears preset password', async () => {
     const email = uniqueEmail('oauth-unverified')
+    const userId = randomUUID()
     await db.insert(users).values({
-      id: randomUUID(),
+      id: userId,
       email,
       passwordHash: await hashPassword('password-123'),
       displayName: 'Pending',
@@ -174,17 +175,28 @@ describe('OAuth login / registration', () => {
     })
     googleUser = { ...googleUser, email, sub: `google-unverified-${Date.now()}` }
 
-    const start = await app.inject({
-      method: 'GET',
-      url: '/auth/oauth/google/start?mode=login',
+    const { params } = await startAndCallback('google')
+    const redeemed = await exchangeTicket(params.get('ticket')!)
+    expect(redeemed.statusCode).toBe(200)
+    expect(redeemed.json().user.id).toBe(userId)
+    expect(redeemed.json().user.email).toBe(email)
+    expect(redeemed.json().user.emailVerifiedAt).not.toBeNull()
+
+    const [row] = await db
+      .select({ passwordHash: users.passwordHash, emailVerifiedAt: users.emailVerifiedAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1)
+    expect(row?.emailVerifiedAt).not.toBeNull()
+    expect(row?.passwordHash).toBe('')
+
+    const presetPassword = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email, password: 'password-123' },
     })
-    const state = new URL(start.headers.location!).searchParams.get('state')!
-    const callback = await app.inject({
-      method: 'GET',
-      url: `/auth/oauth/google/callback?code=test-code&state=${encodeURIComponent(state)}`,
-    })
-    expect(callback.statusCode).toBe(403)
-    expect(callback.json().error.code).toBe('EMAIL_NOT_VERIFIED')
+    expect(presetPassword.statusCode).toBe(401)
+    expect(presetPassword.json().error.code).toBe('INVALID_CREDENTIALS')
   })
 })
 

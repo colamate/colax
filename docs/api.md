@@ -59,7 +59,7 @@ Content-Type: application/json
 ### Google / GitHub 登录与绑定
 
 - `GET /auth/oauth/google/start?mode=login&redirect=/` 与 `GET /auth/oauth/github/start?...` 302 到第三方授权页；Google scope 为 `openid email profile`，GitHub 为 `read:user user:email`（以 `/user/emails` 的 `primary && verified` 为准）。
-- 回调校验 HMAC state 与已验证邮箱，按 `(provider, provider_user_id)` → 已验证邮箱 → 新建账号的顺序归并；邮箱未验证时返回 `403 EMAIL_NOT_VERIFIED`，防止冒领。
+- 回调校验 HMAC state 与已验证邮箱，按 `(provider, provider_user_id)` → 已验证邮箱 → 新建账号的顺序归并；若命中存量未验证账号，因邮箱所有权已由第三方证实，自动置为已验证、清空其预置密码并绑定（防止他人预占邮箱），然后登录。
 - 回调 302 到 `${APP_PUBLIC_URL}/auth/callback#ticket=...`，前端用 `POST /auth/oauth/ticket` 一次性换取 `{ user, tokens }`；跳转 fragment 避免 token 进入服务端日志与 Referer。
 - `mode=bind` 需携带当前登录态 Cookie 或 Bearer；同一身份或同一 provider 已绑定时返回 `409 OAUTH_ALREADY_BOUND`。
 
@@ -438,7 +438,7 @@ SSE 每帧为 `data: {"type": ...}`：
 | `INVALID_TOKEN`             | 401     | 访问令牌无效/过期                  |
 | `INVALID_REFRESH_TOKEN`     | 401     | 刷新令牌无效、过期或已使用         |
 | `ACCOUNT_DISABLED`          | 403     | 账号被禁用                         |
-| `EMAIL_NOT_VERIFIED`        | 403     | 邮箱未校验，禁止登录或身份归并     |
+| `EMAIL_NOT_VERIFIED`        | 403     | 邮箱未校验，禁止密码登录           |
 | `MISSING_PERMISSION`        | 403     | 缺少权限                           |
 | `INVALID_VERIFICATION_CODE` | 400     | 6 位码或链接 token 错误            |
 | `VERIFICATION_EXPIRED`      | 400/429 | 校验码过期、已消费或失败次数超限   |

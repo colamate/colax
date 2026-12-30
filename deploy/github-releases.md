@@ -32,8 +32,8 @@
 2. 推送版本标签，工作流校验标签版本必须与根 `package.json` 一致后自动构建并发布正式 Release：
 
 ```sh
-git tag v0.72.3
-git push origin v0.72.3
+git tag v0.72.4
+git push origin v0.72.4
 ```
 
 3. 也可以在 GitHub Actions 页面手动触发 `Desktop Release`（`workflow_dispatch`）：
