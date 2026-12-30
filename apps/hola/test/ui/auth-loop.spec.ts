@@ -1,6 +1,6 @@
 /**
  * @name auth-loop.spec.ts
- * @description 自动化测试：v0.72.1 注册验证码闭环、错误拦截、第三方登录与用户中心。
+ * @description 自动化测试：v0.72.6 登录 target 落地、注册 Tab 置灰、退出回登录页、第三方登录与个人中心入口。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -18,7 +18,6 @@ const TOKENS = {
 
 interface MockOptions {
   readonly ticketFailFirst?: boolean
-  readonly registerFailFirst?: boolean
   readonly emailVerifiedAt?: string | null
   readonly oauth?: readonly { provider: 'google' | 'github'; connected: boolean }[]
 }
@@ -34,8 +33,6 @@ function json(body: unknown, status = 200) {
 /** 全部认证与工作台接口走 page.route mock，用例不依赖真实后端与邮件投递。 */
 async function mockAuthApi(page: Page, options: MockOptions = {}): Promise<void> {
   let ticketAttempts = 0
-  let registerAttempts = 0
-  let lastRegisterBody: Record<string, unknown> = {}
   const verifiedAt =
     options.emailVerifiedAt === undefined ? '2026-01-01T00:00:00Z' : options.emailVerifiedAt
   const oauth = options.oauth ?? [
@@ -58,49 +55,9 @@ async function mockAuthApi(page: Page, options: MockOptions = {}): Promise<void>
       }),
     ),
   )
-  await page.route('**/auth/email/code', (route) => {
-    const body = route.request().postDataJSON() as { email: string }
-    return route.fulfill(
-      json({ verification: { email: body.email, expiresIn: 600, channel: 'code' } }),
-    )
-  })
-  await page.route('**/auth/register', (route) => {
-    lastRegisterBody = route.request().postDataJSON() as Record<string, unknown>
-    registerAttempts += 1
-    if (options.registerFailFirst === true && registerAttempts === 1) {
-      return route.fulfill(
-        json({ error: { code: 'INVALID_VERIFICATION_CODE', message: '验证码错误' } }, 400),
-      )
-    }
-    return route.fulfill(
-      json(
-        {
-          user: {
-            id: 'u-1',
-            email: String(lastRegisterBody.email),
-            displayName: String(lastRegisterBody.displayName ?? lastRegisterBody.username ?? ''),
-            status: 'active',
-            createdAt: '2026-01-01T00:00:00Z',
-            emailVerifiedAt: verifiedAt,
-          },
-          tokens: TOKENS,
-        },
-        201,
-      ),
-    )
-  })
   await page.route('**/auth/login', (route) =>
     route.fulfill(json({ user: { id: 'u-1', email: 'qa@example.com' }, tokens: TOKENS })),
   )
-  await page.route('**/auth/email/verify', (route) =>
-    route.fulfill(
-      json({
-        user: { id: 'u-1', email: 'new@example.com', emailVerifiedAt: '2026-01-01T00:00:00Z' },
-        tokens: TOKENS,
-      }),
-    ),
-  )
-  await page.route('**/auth/email/resend', (route) => route.fulfill({ status: 204, body: '' }))
   await page.route('**/auth/oauth/ticket', (route) => {
     ticketAttempts += 1
     if (options.ticketFailFirst === true && ticketAttempts === 1) {
@@ -166,31 +123,26 @@ const enterWorkspace = async (page: Page): Promise<void> => {
   await expect(page.getByLabel('消息输入框')).toBeVisible({ timeout: 15_000 })
 }
 
-test.describe('Hola 新认证闭环', () => {
-  test('注册页有发送验证码与验证码输入，且无第三方登录入口', async ({ page }) => {
+const submitLogin = async (page: Page): Promise<void> => {
+  await page.locator('#email').fill('qa@example.com')
+  await page.locator('#password').fill('password-123')
+  await page.getByRole('button', { name: '登录', exact: true }).click()
+}
+
+test.describe('Hola 登录闭环', () => {
+  test('注册 Tab 置灰不可切换，不展示验证码输入', async ({ page }) => {
     await mockAuthApi(page)
     await page.goto('/')
+    const registerTab = page.getByRole('tab', { name: '注册' })
+    await expect(registerTab).toBeDisabled()
     await expect(page.getByRole('tab', { name: '验证邮箱' })).toHaveCount(0)
-    await expect(page.getByTestId('oauth-google')).toBeVisible()
-    await expect(page.getByTestId('oauth-github')).toBeDisabled()
-
-    await page.getByRole('tab', { name: '注册' }).click()
-    await expect(page.getByLabel('用户名')).toBeVisible()
-    await expect(page.getByTestId('register-code')).toBeVisible()
-    await expect(page.getByTestId('send-register-code')).toBeDisabled()
-    await expect(page.getByTestId('oauth-google')).toHaveCount(0)
-    await expect(page.getByTestId('oauth-github')).toHaveCount(0)
-
-    await page.locator('#email').fill('new@example.com')
-    await expect(page.getByTestId('send-register-code')).toBeDisabled()
-    await page.locator('#displayName').fill('新用户')
-    await expect(page.getByTestId('send-register-code')).toBeDisabled()
-    await page.locator('#password').fill('password-123')
-    await expect(page.getByTestId('send-register-code')).toBeEnabled()
-    await expect(page.getByText('仅最新一条验证码可用')).toHaveCount(0)
+    await registerTab.click({ force: true })
+    await expect(page.getByRole('heading', { name: '登录 Hola' })).toBeVisible()
+    await expect(page.getByLabel('邮箱验证码')).toHaveCount(0)
+    await expect(page.getByTestId('oauth-google')).toBeEnabled()
   })
 
-  test('移动端登录页第三方按钮在卡片内，注册页按钮后无多余空白', async ({ browser }) => {
+  test('移动端登录页第三方按钮在卡片内，Tab 等分无空白', async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const page = await context.newPage()
     await mockAuthApi(page)
@@ -204,66 +156,46 @@ test.describe('Hola 新认证闭环', () => {
     const tablist = await page.getByRole('tablist').boundingBox()
     const registerTab = await page.getByRole('tab', { name: '注册' }).boundingBox()
     expect(tablist!.x + tablist!.width - (registerTab!.x + registerTab!.width)).toBeLessThan(4)
-
-    await page.getByRole('tab', { name: '注册' }).click()
-    const registerCard = await page.getByTestId('login-card').boundingBox()
-    const registerButton = await page
-      .getByRole('button', { name: '注册', exact: true })
-      .boundingBox()
-    expect(registerButton!.y + registerButton!.height).toBeLessThanOrEqual(
-      registerCard!.y + registerCard!.height,
-    )
-    expect(
-      registerCard!.y + registerCard!.height - (registerButton!.y + registerButton!.height),
-    ).toBeLessThan(36)
     await context.close()
   })
 
-  test('发送验证码后倒计时 1 分钟，携带用户名/邮箱/密码/验证码注册成功', async ({ page }) => {
+  test('登录页 target 为 Hola 地址时登录成功后跳转到 target 地址', async ({ page }) => {
     await mockAuthApi(page)
     await page.goto('/')
-    await page.getByRole('tab', { name: '注册' }).click()
-    await page.locator('#displayName').fill('新用户')
-    await page.locator('#email').fill('new@example.com')
-    await page.locator('#password').fill('password-123')
-
-    const codeRequest = page.waitForRequest((request) => request.url().includes('/auth/email/code'))
-    await page.getByTestId('send-register-code').click()
-    expect((await codeRequest).postDataJSON()).toEqual({ email: 'new@example.com' })
-    await expect(page.getByTestId('send-register-code')).toContainText('重新发送（')
-    await expect(page.getByTestId('send-register-code')).toBeDisabled()
-
-    await page.getByTestId('register-code').fill('123456')
-    const registerRequest = page.waitForRequest((request) =>
-      request.url().includes('/auth/register'),
-    )
-    await page.getByRole('button', { name: '注册', exact: true }).click()
-    expect((await registerRequest).postDataJSON()).toEqual({
-      email: 'new@example.com',
-      password: 'password-123',
-      displayName: '新用户',
-      code: '123456',
-    })
+    const origin = new URL(page.url()).origin
+    await page.goto(`/?target=${encodeURIComponent(`${origin}/`)}`)
+    await submitLogin(page)
     await enterWorkspace(page)
+    expect(page.url()).toBe(`${origin}/`)
   })
 
-  test('验证码错误时注册失败不登录，修正验证码后注册成功', async ({ page }) => {
-    await mockAuthApi(page, { registerFailFirst: true })
+  test('登录页 target 为非法外链时登录后留在本站且清理 target 参数', async ({ page }) => {
+    await mockAuthApi(page)
     await page.goto('/')
-    await page.getByRole('tab', { name: '注册' }).click()
-    await page.locator('#displayName').fill('新用户')
-    await page.locator('#email').fill('new@example.com')
-    await page.locator('#password').fill('password-123')
-    await page.getByTestId('send-register-code').click()
-    await page.getByTestId('register-code').fill('000000')
-    await page.getByRole('button', { name: '注册', exact: true }).click()
-
-    await expect(page.getByRole('alert')).toContainText('验证码')
-    await expect(page.getByLabel('消息输入框')).toHaveCount(0)
-
-    await page.getByTestId('register-code').fill('123456')
-    await page.getByRole('button', { name: '注册', exact: true }).click()
+    const origin = new URL(page.url()).origin
+    await page.goto(`/?target=${encodeURIComponent('https://evil.example.com/steal')}`)
+    await submitLogin(page)
     await enterWorkspace(page)
+    expect(new URL(page.url()).origin).toBe(origin)
+    expect(new URL(page.url()).searchParams.get('target')).toBeNull()
+  })
+
+  test('退出登录后登录页携带 target=Hola 个人页面地址，重新登录后回到该地址', async ({ page }) => {
+    await mockAuthApi(page)
+    await page.goto('/')
+    const origin = new URL(page.url()).origin
+    await submitLogin(page)
+    await enterWorkspace(page)
+
+    await page.getByRole('button', { name: 'qa@example.com' }).click()
+    await page.getByRole('menuitem', { name: '退出登录' }).click()
+    await expect(page.getByRole('heading', { name: '登录 Hola' })).toBeVisible({ timeout: 10_000 })
+    const loginUrl = new URL(page.url())
+    expect(loginUrl.searchParams.get('target')).toBe(`${origin}/`)
+
+    await submitLogin(page)
+    await enterWorkspace(page)
+    expect(page.url()).toBe(`${origin}/`)
   })
 
   test('登录页第三方登录按钮按配置呈现；已配置供应商跳转授权入口', async ({ page }) => {
@@ -297,21 +229,21 @@ test.describe('Hola 新认证闭环', () => {
     await expect(page).not.toHaveURL(/ticket=/)
   })
 
-  test('用户中心展示邮箱验证状态、第三方绑定与个人中心外链', async ({ page }) => {
+  test('个人设置菜单含个人中心入口，用户中心展示验证状态与绑定状态', async ({ page }) => {
     await mockAuthApi(page)
     await page.goto('/')
-    await page.locator('#email').fill('qa@example.com')
-    await page.locator('#password').fill('password-123')
-    await page.getByRole('button', { name: '登录', exact: true }).click()
+    await submitLogin(page)
     await enterWorkspace(page)
 
     await page.getByRole('button', { name: 'qa@example.com' }).click()
+    await expect(page.getByTestId('account-personal-center')).toContainText('个人中心')
     await page.getByRole('menuitem', { name: '设置' }).click()
     await page.getByRole('button', { name: '用户中心' }).click()
 
     await expect(page.getByTestId('account-email-verified')).toHaveText('已验证')
     await expect(page.getByTestId('account-oauth-google')).toHaveText('已绑定')
     await expect(page.getByTestId('account-oauth-github')).toHaveText('未绑定')
+    await expect(page.getByTestId('account-ucenter-link')).toHaveText('个人中心设置')
     await expect(page.getByTestId('account-ucenter-link')).toHaveAttribute(
       'href',
       'http://127.0.0.1:5177/profile',
@@ -322,9 +254,7 @@ test.describe('Hola 新认证闭环', () => {
   test('邮箱未验证的用户中心显示未验证与前往验证入口', async ({ page }) => {
     await mockAuthApi(page, { emailVerifiedAt: null })
     await page.goto('/')
-    await page.locator('#email').fill('qa@example.com')
-    await page.locator('#password').fill('password-123')
-    await page.getByRole('button', { name: '登录', exact: true }).click()
+    await submitLogin(page)
     await enterWorkspace(page)
 
     await page.getByRole('button', { name: 'qa@example.com' }).click()

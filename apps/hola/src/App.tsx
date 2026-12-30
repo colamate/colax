@@ -17,6 +17,11 @@ import { Login } from '@pages/login/login'
 import { DesktopRuntimeGate, DesktopSetup } from '@pages/login/desktop-setup'
 import type { AuthMode, LoginValues } from '@pages/login/interface/types'
 import { clearOAuthTicket, parseOAuthTicket } from '@pages/login/lib/oauth'
+import {
+  applyLoginTarget,
+  consumeLoginTarget,
+  takeRememberedLoginTarget,
+} from '@pages/login/lib/target'
 import { Sessions } from '@pages/sessions/sessions'
 import { api, AUTH_EXPIRED_EVENT, readAuth } from '@widget/api/api'
 import type { AuthState, MeResponse } from '@widget/api/interface/auth'
@@ -77,6 +82,7 @@ export function App(): ReactElement {
       setOauthTicket(null)
       setAuth(next)
       clearOAuthTicket()
+      applyLoginTarget(takeRememberedLoginTarget() ?? consumeLoginTarget())
     } catch (caught: unknown) {
       // 票据一次性消费失败时保留 URL 中的 ticket，让用户可点「重试」。
       setError(describe(caught))
@@ -197,17 +203,12 @@ export function App(): ReactElement {
           : await api.login(values.email, values.password)
       setOauthTicket(null)
       setAuth(next)
+      applyLoginTarget(consumeLoginTarget())
     } catch (caught) {
       setError(describe(caught))
     } finally {
       setBusy(false)
     }
-  }
-
-  const backToLogin = (): void => {
-    setOauthTicket(null)
-    setError(null)
-    clearOAuthTicket()
   }
 
   const signOut = async (): Promise<void> => {
@@ -216,6 +217,9 @@ export function App(): ReactElement {
     setAuth(undefined)
     setAccount(null)
     setOauthTicket(null)
+    // 退出后登录页携带 target=Hola 个人页面地址，重新登录成功即可回到该页面。
+    const personalPage = `${window.location.origin}/`
+    window.history.replaceState(null, '', `/?target=${encodeURIComponent(personalPage)}`)
     setBusy(false)
   }
 
@@ -239,9 +243,7 @@ export function App(): ReactElement {
           <Login
             busy={busy}
             error={error}
-            onSendRegisterCode={(email) => api.sendRegisterCode(email)}
             onSubmit={(mode, values) => void submitAuth(mode, values)}
-            onBackToLogin={backToLogin}
             onRetryOAuth={
               oauthTicket === null || error === null
                 ? undefined

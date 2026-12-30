@@ -228,48 +228,38 @@ test.describe('用户中心认证', () => {
     expect(auth?.value).toContain('access-demo')
   })
 
-  test('注册页发送验证码后倒计时 1 分钟，携带用户名与最新验证码注册并登录', async ({ page }) => {
-    const state = defaultState()
-    state.verified = false
-    state.email = 'new@example.com'
-    await installApiMock(page, state)
+  test('注册 Tab 置灰不可切换，点击不进入注册表单', async ({ page }) => {
+    await installApiMock(page)
     await page.goto('/')
-    await page.getByRole('tab', { name: '注册' }).click()
-    await expect(page.getByRole('button', { name: '使用 Google 继续' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '使用 GitHub 继续' })).toHaveCount(0)
-
-    await page.getByLabel('邮箱', { exact: true }).fill('new@example.com')
-    await expect(page.getByTestId('send-register-code')).toBeDisabled()
-    await page.getByLabel('用户名').fill('新用户')
-    await expect(page.getByTestId('send-register-code')).toBeDisabled()
-    await page.getByLabel('密码').fill('password123')
-    await expect(page.getByTestId('send-register-code')).toBeEnabled()
-    await expect(page.getByText('仅最新一条验证码可用')).toHaveCount(0)
-    await page.getByTestId('send-register-code').click()
-    await expect(page.getByTestId('send-register-code')).toContainText('重新发送（')
-    await expect(page.getByTestId('send-register-code')).toBeDisabled()
-
-    await page.getByTestId('register-code').fill('123456')
-    await page.getByRole('button', { name: '注册', exact: true }).click()
-    await expect(page).toHaveURL(/\/profile$/)
-    await expect(page.getByRole('heading', { name: '个人中心' })).toBeVisible()
-    await expect(page.getByLabel('用户名')).toHaveValue('新用户')
+    const registerTab = page.getByTestId('register-tab')
+    await expect(registerTab).toBeDisabled()
+    await registerTab.click({ force: true })
+    await expect(page.getByRole('heading', { name: '登录 Hola 账号' })).toBeVisible()
+    await expect(page.getByTestId('register-code')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '使用 Google 继续' })).toBeVisible()
   })
 
-  test('注册验证码错误时注册失败且不登录', async ({ page }) => {
-    const state = defaultState()
-    state.verified = false
-    await installApiMock(page, state)
-    await page.goto('/')
-    await page.getByRole('tab', { name: '注册' }).click()
-    await page.getByLabel('邮箱', { exact: true }).fill('wrong@example.com')
-    await page.getByLabel('用户名').fill('新用户')
+  test('登录页 target 为站外 Hola 地址时登录成功后跳转到 target', async ({ page }) => {
+    await installApiMock(page)
+    await page.route('http://127.0.0.1:5175/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>HOLA_TARGET</h1>' }),
+    )
+    await page.goto(`/?target=${encodeURIComponent('http://127.0.0.1:5175/')}`)
+    await page.getByLabel('邮箱', { exact: true }).fill('demo@example.com')
     await page.getByLabel('密码').fill('password123')
-    await page.getByTestId('send-register-code').click()
-    await page.getByTestId('register-code').fill('000000')
-    await page.getByRole('button', { name: '注册', exact: true }).click()
-    await expect(page.getByRole('alert')).toContainText('验证码')
-    await expect(page).toHaveURL(/\/$/)
+    await page
+      .getByRole('region', { name: '账号认证' })
+      .getByRole('button', { name: '登录', exact: true })
+      .click()
+    await expect(page).toHaveURL('http://127.0.0.1:5175/')
+    await expect(page.getByRole('heading', { name: 'HOLA_TARGET' })).toBeVisible()
+  })
+
+  test('登录页 target 为非法外链时登录后回到个人中心', async ({ page }) => {
+    await installApiMock(page)
+    await page.goto(`/?target=${encodeURIComponent('https://evil.example.com/')}`)
+    await login(page)
+    await expect(page).toHaveURL(/\/profile$/)
   })
 
   test('未验证邮箱登录被拦截并给出中文错误', async ({ page }) => {

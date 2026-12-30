@@ -1,6 +1,6 @@
 /**
  * @name login.tsx
- * @description Hola 登录 / 注册页；注册需先获取 6 位邮箱验证码并随表单一并提交，桌面端支持卡片翻转配置 Server 地址。
+ * @description Hola 登录页（邮箱注册入口已关闭）；桌面端支持卡片翻转配置 Server 地址。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,7 +8,7 @@
  */
 
 import { Settings } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactElement } from 'react'
+import { useState, type FormEvent, type ReactElement } from 'react'
 
 import { Alert } from '@widget/ui/alert'
 import { Button } from '@widget/ui/button'
@@ -21,7 +21,6 @@ import { Spinner } from '@widget/ui/spinner'
 import { Brand } from '@widget/module/brand/brand'
 import { APP_VERSION } from '@common/config/app-meta'
 import { cx } from '@widget/lib/cx'
-import { describe } from '@widget/lib/describe-error'
 import { platform } from '@widget/platform'
 import { startLocalRuntime } from '@widget/platform/local-runtime'
 import {
@@ -35,29 +34,18 @@ import type { AuthMode, LoginValues } from '@pages/login/interface/types'
 import styles from '@pages/login/login.module.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const CODE_PATTERN = /^\d{6}$/
-const CODE_COOLDOWN_SECONDS = 60
 
-/** Hola 登录 / 注册页；桌面端支持卡片翻转配置 Server 地址。 */
+/** Hola 登录页；邮箱注册入口置灰关闭，桌面端支持卡片翻转配置 Server 地址。 */
 export function Login(props: {
   busy: boolean
   error: string | null
-  onSendRegisterCode: (email: string) => Promise<unknown>
   onSubmit: (mode: AuthMode, values: LoginValues) => void
-  onBackToLogin: () => void
   onRetryOAuth?: () => void
   /** 登录页保存服务器地址后的回调，用于清理旧的连接错误提示。 */
   onServerChange?: () => void
 }): ReactElement {
-  const [localMode, setLocalMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [displayName, setDisplayName] = useState('')
-  const [code, setCode] = useState('')
-  const [codeSent, setCodeSent] = useState(false)
-  const [codeDelivery, setCodeDelivery] = useState<string | undefined>()
-  const [cooldown, setCooldown] = useState(0)
-  const [sendingCode, setSendingCode] = useState(false)
   const [localError, setLocalError] = useState<string | null>(null)
   const isDesktop = platform.name === 'desktop'
   const [serverOpen, setServerOpen] = useState(false)
@@ -66,19 +54,6 @@ export function Login(props: {
   const [serverSaving, setServerSaving] = useState(false)
 
   const message = localError ?? props.error
-  const emailValid = EMAIL_PATTERN.test(email.trim())
-  const canSendCode =
-    emailValid &&
-    password.length >= 8 &&
-    displayName.trim() !== '' &&
-    !sendingCode &&
-    cooldown === 0
-
-  useEffect(() => {
-    if (cooldown <= 0) return
-    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000)
-    return () => window.clearTimeout(timer)
-  }, [cooldown])
 
   const changeServerOpen = (open: boolean): void => {
     setServerOpen(open)
@@ -88,37 +63,9 @@ export function Login(props: {
     }
   }
 
-  const sendRegisterCode = async (): Promise<void> => {
-    if (!emailValid) {
-      setLocalError('请输入有效邮箱')
-      return
-    }
-    if (displayName.trim() === '') {
-      setLocalError('请填写用户名')
-      return
-    }
-    if (password.length < 8) {
-      setLocalError('密码至少 8 位')
-      return
-    }
-    setLocalError(null)
-    setSendingCode(true)
-    try {
-      const result = (await props.onSendRegisterCode(email.trim())) as
-        { verification?: { delivery?: string } } | undefined
-      setCodeDelivery(result?.verification?.delivery)
-      setCodeSent(true)
-      setCooldown(CODE_COOLDOWN_SECONDS)
-    } catch (caught: unknown) {
-      setLocalError(describe(caught))
-    } finally {
-      setSendingCode(false)
-    }
-  }
-
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault()
-    if (!emailValid) {
+    if (!EMAIL_PATTERN.test(email.trim())) {
       setLocalError('请输入有效邮箱')
       return
     }
@@ -126,26 +73,8 @@ export function Login(props: {
       setLocalError('密码至少 8 位')
       return
     }
-    if (localMode === 'register') {
-      if (displayName.trim() === '') {
-        setLocalError('请填写用户名')
-        return
-      }
-      if (!codeSent) {
-        setLocalError('请先获取邮箱验证码')
-        return
-      }
-      if (!CODE_PATTERN.test(code.trim())) {
-        setLocalError('请输入 6 位邮箱验证码')
-        return
-      }
-    }
     setLocalError(null)
-    props.onSubmit(localMode, {
-      email: email.trim(),
-      password,
-      ...(localMode === 'register' ? { displayName: displayName.trim(), code: code.trim() } : {}),
-    })
+    props.onSubmit('login', { email: email.trim(), password })
   }
 
   const saveServer = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -205,44 +134,25 @@ export function Login(props: {
                         </Button>
                       )}
                     </div>
-                    <h1 className={styles.title}>
-                      {localMode === 'login' ? '登录 Hola' : '注册 Hola 账号'}
-                    </h1>
-                    <p className={styles.subtitle}>
-                      {localMode === 'login'
-                        ? '使用邮箱与密码继续。'
-                        : '获取邮箱验证码后完成注册。'}
-                    </p>
+                    <h1 className={styles.title}>登录 Hola</h1>
+                    <p className={styles.subtitle}>使用邮箱与密码继续。</p>
                   </div>
 
-                  <Tabs
-                    value={localMode}
-                    onValueChange={(value) => {
-                      setLocalMode(value as 'login' | 'register')
-                      setLocalError(null)
-                      props.onBackToLogin()
-                    }}
-                  >
+                  <Tabs value="login">
                     <TabsList className={styles.tabs}>
                       <TabsTrigger value="login">登录</TabsTrigger>
-                      <TabsTrigger value="register">注册</TabsTrigger>
+                      <TabsTrigger
+                        value="register"
+                        disabled
+                        title="邮箱注册暂未开放"
+                        data-testid="register-tab"
+                      >
+                        注册
+                      </TabsTrigger>
                     </TabsList>
                   </Tabs>
 
                   <form className={styles.form} onSubmit={submit} noValidate>
-                    {localMode === 'register' && (
-                      <div className={styles.field}>
-                        <Label htmlFor="displayName">用户名</Label>
-                        <Input
-                          id="displayName"
-                          name="displayName"
-                          autoComplete="nickname"
-                          placeholder="请输入用户名"
-                          value={displayName}
-                          onChange={(event) => setDisplayName(event.target.value)}
-                        />
-                      </div>
-                    )}
                     <div className={styles.field}>
                       <Label htmlFor="email">邮箱</Label>
                       <Input
@@ -259,55 +169,14 @@ export function Login(props: {
                       <PasswordInput
                         id="password"
                         name="password"
-                        autoComplete={localMode === 'login' ? 'current-password' : 'new-password'}
+                        autoComplete="current-password"
                         placeholder="至少 8 位"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                       />
                     </div>
-                    {localMode === 'register' && (
-                      <div className={styles.field} data-testid="register-code-field">
-                        <Label htmlFor="register-code">邮箱验证码</Label>
-                        <div className={styles.codeRow}>
-                          <Input
-                            id="register-code"
-                            name="code"
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={6}
-                            placeholder="6 位验证码"
-                            value={code}
-                            data-testid="register-code"
-                            onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className={styles.codeButton}
-                            disabled={!canSendCode}
-                            data-testid="send-register-code"
-                            onClick={() => void sendRegisterCode()}
-                          >
-                            {sendingCode
-                              ? '发送中…'
-                              : cooldown > 0
-                                ? `重新发送（${cooldown}s）`
-                                : codeSent
-                                  ? '重新发送验证码'
-                                  : '发送验证码'}
-                          </Button>
-                        </div>
-                        {codeSent && (
-                          <p className={styles.serverHint}>
-                            {codeDelivery === 'console'
-                              ? '开发模式：验证码已输出到服务端日志，配置 SMTP/Resend 后可投递到邮箱。'
-                              : '验证码已发送至邮箱，10 分钟内有效。'}
-                          </p>
-                        )}
-                      </div>
-                    )}
                     {message !== null && <Alert variant="destructive">{message}</Alert>}
-                    {localMode === 'login' && props.onRetryOAuth !== undefined && (
+                    {props.onRetryOAuth !== undefined && (
                       <Button
                         type="button"
                         variant="outline"
@@ -319,10 +188,10 @@ export function Login(props: {
                     )}
                     <Button type="submit" className={styles.submit} disabled={props.busy}>
                       {props.busy && <Spinner className={styles.submitSpinner} />}
-                      {props.busy ? '请稍候…' : localMode === 'login' ? '登录' : '注册'}
+                      {props.busy ? '请稍候…' : '登录'}
                     </Button>
                   </form>
-                  {localMode === 'login' && <OAuthButtons />}
+                  <OAuthButtons />
                 </CardContent>
               </Card>
             </div>

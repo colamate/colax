@@ -91,14 +91,11 @@ test('登录页服务器设置可校验并保存服务器地址', async ({ page 
   await expect(page.getByTestId('login-server-back')).toHaveAttribute('aria-hidden', 'false')
 
   const motion = await page.evaluate(() => {
-    const stage = document.querySelector('[data-testid="login-card-stage"]')
     const flip = document.querySelector('[data-testid="login-card-flip"]')
     return {
-      stageTransition: stage ? getComputedStyle(stage).transitionProperty : '',
       flipTransition: flip ? getComputedStyle(flip).transitionProperty : '',
     }
   })
-  expect(motion.stageTransition).toContain('height')
   expect(motion.flipTransition).toContain('transform')
 
   const input = page.getByTestId('login-server-input')
@@ -116,7 +113,7 @@ test('登录页服务器设置可校验并保存服务器地址', async ({ page 
   expect(saved.cloudApiBase).toBe('https://hola.example.com')
 })
 
-test('登录/注册切换通过高度过渡而不是直接抖动', async ({ page }) => {
+test('注册 Tab 置灰关闭，点击不切换登录页且高度稳定', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, '__TAURI_INTERNALS__', {
       value: { invoke: async () => undefined },
@@ -130,16 +127,13 @@ test('登录/注册切换通过高度过渡而不是直接抖动', async ({ page
   const stage = page.getByTestId('login-card-stage')
   const loginHeight = await stage.evaluate((element) => element.getBoundingClientRect().height)
 
-  await page.getByRole('tab', { name: '注册' }).click()
-  await expect(page.getByRole('heading', { name: '注册 Hola 账号' })).toBeVisible()
+  const registerTab = page.getByRole('tab', { name: '注册' })
+  await expect(registerTab).toBeDisabled()
+  await registerTab.click({ force: true })
+  await expect(page.getByRole('heading', { name: '登录 Hola' })).toBeVisible()
   await page.waitForTimeout(400)
-  const registerHeight = await stage.evaluate((element) => element.getBoundingClientRect().height)
-  expect(registerHeight).toBeGreaterThan(loginHeight)
-
-  await page.getByRole('tab', { name: '登录' }).click()
-  await page.waitForTimeout(400)
-  const backHeight = await stage.evaluate((element) => element.getBoundingClientRect().height)
-  expect(backHeight).toBeCloseTo(loginHeight, 1)
+  const afterClickHeight = await stage.evaluate((element) => element.getBoundingClientRect().height)
+  expect(afterClickHeight).toBeCloseTo(loginHeight, 1)
 })
 
 test('桌面云版本登录后可在关于设置查看并确认切换到本地版本', async ({ page, request }) => {

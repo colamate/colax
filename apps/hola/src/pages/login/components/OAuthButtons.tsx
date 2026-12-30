@@ -15,6 +15,7 @@ import type { OAuthProviderId, OAuthProviderInfo } from '@widget/api/interface/a
 import { oauthStartUrl } from '@widget/api/endpoints/auth'
 import { describe } from '@widget/lib/describe-error'
 import { platform } from '@widget/platform'
+import { readLoginTarget, rememberLoginTarget } from '@pages/login/lib/target'
 import styles from '@pages/login/components/OAuthButtons.module.css'
 
 const PROVIDERS: readonly { readonly id: OAuthProviderId; readonly label: string }[] = [
@@ -22,8 +23,9 @@ const PROVIDERS: readonly { readonly id: OAuthProviderId; readonly label: string
   { id: 'github', label: 'GitHub' },
 ]
 
-/** 跳转到云端第三方授权入口。 */
+/** 跳转到云端第三方授权入口，并记住登录成功后的 target 落地地址。 */
 function startOAuth(provider: OAuthProviderId): void {
+  rememberLoginTarget(readLoginTarget())
   platform.openUrl(oauthStartUrl(provider, 'login', '/'))
 }
 

@@ -18,7 +18,11 @@ import {
   writeAuth,
   type AuthSession,
 } from '@widget/api/api'
-import { navigate, safeRedirectTarget } from '@widget/lib/router'
+import {
+  landToLoginTarget,
+  safeRedirectTarget,
+  takeRememberedLoginTarget,
+} from '@widget/lib/router'
 import { Button } from '@widget/ui/Button'
 import { Notice } from '@widget/ui/Notice'
 
@@ -48,6 +52,7 @@ export function OAuthCallbackPage({ onAuthenticated, onNotice }: OAuthCallbackPa
   const redirect = safeRedirectTarget(params.get('redirect'), '/profile')
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
   const [message, setMessage] = useState('正在完成第三方账号登录，请稍候…')
+  const [landingTarget, setLandingTarget] = useState(redirect)
 
   useEffect(() => {
     let timer: number | undefined
@@ -67,6 +72,8 @@ export function OAuthCallbackPage({ onAuthenticated, onNotice }: OAuthCallbackPa
         const session = sessionFromAuthResult(result)
         writeAuth(session)
         onAuthenticated(session)
+        const landing = takeRememberedLoginTarget() ?? redirect
+        setLandingTarget(landing)
         const providerLabel =
           provider === 'google' ? 'Google' : provider === 'github' ? 'GitHub' : '第三方账号'
         const successText =
@@ -74,7 +81,7 @@ export function OAuthCallbackPage({ onAuthenticated, onNotice }: OAuthCallbackPa
         if (mode === 'bind') onNotice?.(successText)
         setStatus('success')
         setMessage(successText)
-        timer = window.setTimeout(() => navigate(redirect, true), SUCCESS_REDIRECT_DELAY_MS)
+        timer = window.setTimeout(() => landToLoginTarget(landing), SUCCESS_REDIRECT_DELAY_MS)
       } catch (cause) {
         if (!active) return
         setStatus('error')
@@ -98,7 +105,7 @@ export function OAuthCallbackPage({ onAuthenticated, onNotice }: OAuthCallbackPa
       {status === 'error' ? <Notice tone="error">{message}</Notice> : null}
       <div className={styles.actions}>
         {status === 'success' ? (
-          <Button onClick={() => navigate(redirect, true)}>进入个人中心</Button>
+          <Button onClick={() => landToLoginTarget(landingTarget)}>进入个人中心</Button>
         ) : null}
         {status === 'error' ? (
           <>

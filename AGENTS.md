@@ -177,6 +177,7 @@ pnpm build
 - v0.72.3 修复注册 Tab 右侧空白：登录卡片 `.tabs` 从遗留的 3 列改回 2 列等分，补充移动端几何回归断言与外部服务配置清单。见 `docs/prd/v0.72.3_修复注册Tab等分布局.md`、`docs/setup/外部服务配置清单.md`。
 - v0.72.4 修复 OAuth 登录冲突：第三方已验证邮箱命中存量未验证账号时自动激活、清空预置密码并绑定后登录（修复 GitHub EMAIL_NOT_VERIFIED）；`.env` 中 Google Client ID 去除误带的 `ID` 前缀后重启 Server 修复 invalid_client。见 `docs/prd/v0.72.4_修复OAuth认领未验证账号与GoogleClientID.md`。
 - v0.72.5 修复 OAuth 经代理访问与网络异常：Server 的 `dev`/`start` 启用 `NODE_USE_ENV_PROXY=1` 让 Node fetch 遵循 `HTTPS_PROXY`（修复本机代理访问 Google 回调 `500 INTERNAL_ERROR`）；OAuth 请求经 `providerFetch` 把网络失败转为 `502 OAUTH_EXCHANGE_FAILED`。见 `docs/prd/v0.72.5_修复OAuth经代理访问与网络异常处理.md`。
+- v0.72.6 登录 target 跳转与关闭邮箱注册：Hola/ucenter 登录页支持白名单 `target` 落地地址（含 OAuth 记忆），Hola 退出后登录页 URL 自动携带 `target=Hola个人页面地址`；侧栏账户菜单与设置抽屉新增「个人中心」入口；两端登录页「注册」Tab 置灰禁用不可切换。见 `docs/prd/v0.72.6_登录target跳转与关闭邮箱注册.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
 - v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
   工作目录与会话默认目录，`/openbot/fs/directories` 支持列举与新建，云端项目/会话路径按个人目录隔离校验，
@@ -740,6 +741,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.72.3_修复注册Tab等分布局.md`：注册 Tab 等分布局修复与外部服务配置清单，并 bump `0.72.3`。
 - `docs/prd/v0.72.4_修复OAuth认领未验证账号与GoogleClientID.md`：OAuth 认领未验证账号与 Google Client ID 前缀修复，并 bump `0.72.4`。
 - `docs/prd/v0.72.5_修复OAuth经代理访问与网络异常处理.md`：Node fetch 遵循代理与 OAuth 网络异常处理，并 bump `0.72.5`。
+- `docs/prd/v0.72.6_登录target跳转与关闭邮箱注册.md`：登录 target 落地、退出回跳、个人中心入口与关闭邮箱注册，并 bump `0.72.6`。
 - `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`：通过物理按键 `code` 匹配与录制快捷键，修复 macOS Option 组合失配及输入框聚焦拦截，并 bump `0.69.1`。
 - `docs/prd/v0.69.2_修复Hola云端工作目录与注册失败.md`：云端每用户个人目录与工作目录、注册/登录 503 修复（PBKDF2 + Argon2id 兼容重哈希）、错误文案按错误码映射，并 bump `0.69.2`。
 

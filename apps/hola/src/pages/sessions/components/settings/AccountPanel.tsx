@@ -126,7 +126,7 @@ export function AccountPanel(props: {
         data-testid="account-ucenter-link"
         onClick={openExternal(UCENTER_PROFILE_URL)}
       >
-        管理个人资料 / 账号安全
+        个人中心设置
         <ExternalLink className={styles.externalIcon} aria-hidden />
       </a>
 
