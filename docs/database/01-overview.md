@@ -21,7 +21,7 @@ flowchart LR
     HolaWorker["colax-hola Worker\n静态资源 + /colax-api 反代"]
     ManagerWorker["colax-manager Worker\n静态资源 + /colax-api 反代"]
     ApiWorker["colax-api Worker\nFastify-lite 路由 + 边缘对话"]
-    D1[("D1 colax-cloud\n25 张产品表")]
+    D1[("D1 colax-cloud\n26 张产品表")]
     HolaWorker --> ApiWorker
     ManagerWorker --> ApiWorker
     ApiWorker --> D1
@@ -54,8 +54,8 @@ flowchart TD
   Route["biz/**/*.routes.ts\n参数校验 / 鉴权 / HTTP 错误出口"]
   Service["widgets/**/*.service.ts\n领域规则 / 事务 / 归属过滤"]
   SchemaFacade["common/database/schema.ts\n按 STORAGE_DRIVER 选择 schema.mysql / schema.sqlite"]
-  SchemaMySQL["schema.mysql.ts\n25 张表 + relations"]
-  SchemaSQLite["schema.sqlite.ts\n25 张表 + triggers"]
+  SchemaMySQL["schema.mysql.ts\n26 张表 + relations"]
+  SchemaSQLite["schema.sqlite.ts\n26 张表 + triggers"]
   Client["common/database/client.ts\nMySQL pool / node:sqlite / sqlite-proxy"]
   D1Client["worker/d1-client.ts\nD1 binding + raw() 数组行映射"]
   DB[("MySQL / SQLite / D1")]
@@ -89,7 +89,7 @@ sequenceDiagram
   participant R as core_refresh_tokens
   C->>A: POST /auth/login 或 /manager/auth/login
   A->>S: loginUser / loginManager
-  S->>T: 按 email 查询 + Argon2id 校验
+  S->>T: 按 email 查询 + PBKDF2 校验（兼容存量 Argon2id）
   S->>R: 写入 SHA-256(token) + 过期时间
   S-->>C: accessToken(JWT) + refreshToken
   C->>A: POST /auth/refresh
@@ -164,7 +164,7 @@ sequenceDiagram
 
 | 环境        | 初始化命令                                                                               | 说明                                                               |
 | ----------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| MySQL       | `pnpm --filter @colax/server db:seed`                                                    | drizzle 迁移 0000–0014 + seed 4 角色 / 16 权限 / 默认 admin 管理员 |
+| MySQL       | `pnpm --filter @colax/server db:seed`                                                    | drizzle 迁移 0000–0017 + seed 4 角色 / 16 权限 / 默认 admin 管理员 |
 | 本地 SQLite | Server 启动时自动执行 `SQLITE_SCHEMA_STATEMENTS` + `seedDatabase()`                      | 同一进程内幂等建表与 RBAC 种子                                     |
 | D1          | `wrangler d1 execute colax-cloud --remote --file=apps/server/d1/schema.sql` + `seed.sql` | schema 由 `scripts/dump-d1-schema.ts` 从 `sqlite-schema.ts` 导出   |
 
@@ -179,5 +179,5 @@ seed 默认角色：
 1. **产品会话归属**：`hola_sessions.owner_id = JWT.sub`；所有会话、事件、文件、附件查询先按 owner 校验，他人资源返回 404。
 2. **管理端与产品端隔离**：`admin_managers` 与 `core_users` 是两套账号表；JWT audience 区分 `user` / `manager`，不能混用；Manager 登录态存自己的 `colax.manager.session.v1`。
 3. **Harness 层隔离**：DSH 无多用户模式，因此每个登录用户一个独立 `dsh web` 进程 + 独立 `DSH_HOME`；MySQL 中通过 `COLAX_USER_SCOPE` 写入 `dsh_sessions.user_id`，所有查询带 `user_id` 条件。
-4. **密钥保护**：`core_users.password_hash` / `admin_managers.password_hash` 存 Argon2id PHC 字符串；`core_refresh_tokens` 只存 SHA-256 哈希；`hola_ai_providers.api_key_cipher` 存 AES-256-GCM 密文，响应永不返回。
+4. **密钥保护**：`core_users.password_hash` / `admin_managers.password_hash` 存 PBKDF2-SHA256 哈希（`$pbkdf2-sha256$i=100000$...`），存量 Argon2id 兼容校验并在登录成功后重哈希；`core_refresh_tokens` 只存 SHA-256 哈希；`hola_ai_providers.api_key_cipher` 存 AES-256-GCM 密文，响应永不返回。
 5. **软删除**：`hola_sessions.deleted_at` 只打标记并清理托管工作区，不物理删除会话行；读取默认过滤 `deleted_at IS NULL`。

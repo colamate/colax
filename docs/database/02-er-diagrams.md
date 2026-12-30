@@ -15,6 +15,7 @@ erDiagram
   core_roles ||--o{ admin_manager_roles : "1:N (CASCADE)"
 
   core_users ||--o{ hola_projects : "1:N (CASCADE)"
+  core_users ||--o{ hola_workspaces : "1:N (CASCADE)"
   core_users ||--o{ hola_sessions : "1:N (CASCADE)"
   hola_projects |o--o{ hola_sessions : "0..1:N (project_id, SET NULL)"
   hola_sessions ||--o{ hola_session_events : "1:N (CASCADE)"
@@ -384,6 +385,7 @@ erDiagram
 ```mermaid
 erDiagram
   core_users ||--o{ hola_projects : "owner_id (CASCADE)"
+  core_users ||--o{ hola_workspaces : "owner_id (CASCADE)"
   core_users ||--o{ hola_skills : "owner_id (CASCADE)"
   core_users ||--o{ hola_mcp_servers : "owner_id (CASCADE)"
   core_users ||--o{ hola_agents : "owner_id (CASCADE)"
@@ -402,6 +404,16 @@ erDiagram
     varchar path "(owner_id,path) 唯一"
     varchar description
     enum status "active|archived"
+    timestamp created_at
+    timestamp updated_at
+  }
+  hola_workspaces {
+    varchar id PK
+    varchar owner_id FK
+    varchar name
+    varchar path "(owner_id,path) 唯一"
+    varchar parent_path
+    enum kind "personal|directory|session"
     timestamp created_at
     timestamp updated_at
   }
@@ -482,7 +494,8 @@ erDiagram
 
 要点：
 
-- `hola_projects.path` 为 `varchar(700)`：为 `(owner_id, path)` 唯一索引在 utf8mb4 下不超 InnoDB 3072 字节上限而设。
+- `hola_projects.path` / `hola_workspaces.path` 为 `varchar(700)`：为 `(owner_id, path)` 唯一索引在 utf8mb4 下不超 InnoDB 3072 字节上限而设。
+- `hola_workspaces` 仅在云端 D1 启用，用来持久化个人目录、工作目录与会话默认目录，按 `owner_id` 隔离。
 - `hola_skills` / `hola_mcp_servers` / `hola_agents` 均按 `(owner_id, name)` 唯一。
 - `hola_automations` 与应用内 30 秒扫描器配合；每次运行写入 `hola_automation_runs`。
 

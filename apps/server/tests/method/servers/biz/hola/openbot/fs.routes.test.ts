@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { inArray } from 'drizzle-orm'
@@ -77,5 +77,38 @@ describe('GET /openbot/fs/directories', () => {
     expect(body.directories.map((entry) => entry.name)).toContain('workspace')
     expect(body.parent).toEqual(expect.any(String))
     expect(body.home).toEqual(expect.any(String))
+  })
+
+  it('登录后可在指定目录下新建子目录，并拒绝重复或非法名称', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/openbot/fs/directories',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { parentPath: root, name: 'new-folder' },
+    })
+    expect(created.statusCode).toBe(201)
+    expect(created.json().directory).toEqual({
+      name: 'new-folder',
+      path: join(await realpath(root), 'new-folder'),
+    })
+    expect((await stat(join(root, 'new-folder'))).isDirectory()).toBe(true)
+
+    const duplicate = await app.inject({
+      method: 'POST',
+      url: '/openbot/fs/directories',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { parentPath: root, name: 'new-folder' },
+    })
+    expect(duplicate.statusCode).toBe(409)
+    expect(duplicate.json().error.code).toBe('WORKSPACE_PATH_TAKEN')
+
+    const invalid = await app.inject({
+      method: 'POST',
+      url: '/openbot/fs/directories',
+      headers: { authorization: `Bearer ${token}` },
+      payload: { parentPath: root, name: 'a/b' },
+    })
+    expect(invalid.statusCode).toBe(400)
+    expect(invalid.json().error.code).toBe('WORKSPACE_NAME_INVALID')
   })
 })

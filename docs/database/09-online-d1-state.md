@@ -8,7 +8,7 @@
 ## 1. Schema 状态
 
 - 建表脚本：`apps/server/d1/schema.sql`（由 `apps/server/scripts/dump-d1-schema.ts` 生成）
-- 包含：**25 张产品表**、**29 个索引/唯一索引**、**13 个 `updated_at` 触发器**
+- 包含：**26 张产品表**、**32 个索引/唯一索引**、**14 个 `updated_at` 触发器**
 - RBAC 种子：`apps/server/d1/seed.sql`（4 角色 / 16 权限 / 36 角色权限映射）
 - 命名迁移：已执行 `apps/server/d1/migrations/0001_scope_rename.sql`（18 张表改为 `core_*` / `admin_*` / `hola_*`）+ 新 `d1/schema.sql` 重建索引/触发器；线上旧表名已不存在
 - **不包含**：`dsh_sessions`、`dsh_session_events`、`__drizzle_migrations`
@@ -40,6 +40,7 @@
 | `hola_resources`           |            0 | 资源                                               |
 | `hola_session_agents`      |            2 | 会话成员                                           |
 | `hola_automations`         |            1 | 自动化规则                                         |
+| `hola_workspaces`          |            0 | 云端个人/工作目录（v0.69.2 新增）                  |
 | `hola_automation_runs`     |          395 | 自动化运行记录                                     |
 | `hola_session_files`       |           21 | 上传文件（base64）                                 |
 | `hola_session_attachments` |           21 | 附件索引                                           |
@@ -50,7 +51,7 @@
 
 | 项目                                    | MySQL 源库（迁移时）                       | D1 线上现状                            |
 | --------------------------------------- | ------------------------------------------ | -------------------------------------- |
-| 产品表                                  | 25 张                                      | 25 张                                  |
+| 产品表                                  | 26 张                                      | 26 张                                  |
 | DSH 日志表                              | `dsh_sessions` / `dsh_session_events` 存在 | 不迁移                                 |
 | `core_refresh_tokens`                   | 约 18k 条历史令牌                          | 不迁移历史令牌，仅保留新登录产生的令牌 |
 | `hola_sessions` / `hola_session_events` | 迁移快照                                   | 已导入，后续云端测试新增事件           |

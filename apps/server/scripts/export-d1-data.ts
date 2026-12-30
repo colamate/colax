@@ -33,6 +33,7 @@ const TABLE_ORDER = [
   'hola_agents',
   'hola_ai_providers',
   'hola_ai_provider_models',
+  'hola_workspaces',
   'hola_projects',
   'hola_tasks',
   'hola_resources',

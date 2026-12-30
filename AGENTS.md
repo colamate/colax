@@ -170,6 +170,11 @@ pnpm build
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
 - v0.69.0 官网首页重设计：以「正在运行的技术工作台」为视觉概念，重写 `apps/website` 首页为真实场景（开发排障/资料研究/例程自动化）+ 非对称能力面板 + 本地 SQLite/云端 MySQL 可切换数据流向图 + 下载/FAQ；首屏工作台循环演示、场景切换、SVG 流线与减少动效降级；见 `docs/prd/v0.69.0_Hola官网首页重设计.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
+- v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
+  工作目录与会话默认目录，`/openbot/fs/directories` 支持列举与新建，云端项目/会话路径按个人目录隔离校验，
+  文件浏览/终端在边缘返回 `400 WORKSPACE_CLOUD_UNSUPPORTED`；密码新哈希改为 WebCrypto `PBKDF2-SHA256`
+  （Worker 与 Node 通用，存量 Argon2id 经 `hash-wasm` 兼容校验并在登录后重哈希）修复注册/登录 503；
+  前端错误文案按错误码优先映射；见 `docs/prd/v0.69.2_修复Hola云端工作目录与注册失败.md`。
 - v0.68.2：Manager v0.66.6–v0.66.11 视觉/交互修复与 v0.66.5 草稿切换模型合入 v0.68.1 主干，保留 Skills/MCP 市场能力，全仓统一版本 0.68.2；见 `docs/prd/v0.68.2_合入Manager视觉与权限优化.md`。
 - Manager v0.66.11 权限页签去重与页面视觉优化：`pageHead` 收紧为无底边单行标题（中性图标 + 标题 + 竖线副标题）；权限管理移除页内 Tabs（桌面走侧栏三级菜单、移动端走顶部二级导航）；新建角色/角色清单复选框与首行文字顶对齐、权限码弱化；会话详情改为标题摘要 + 四列统计条 + 固定标签宽度字段表（时间不折行），预览元信息支持整行换行；首页改为头像身份区 + 双列/单列元信息；主题设置改为「颜色/尺寸/风格」紧凑字段行与限高 JSON 区；见 `docs/prd/v0.66.11_修复Manager权限页签重复与页面视觉优化.md`。
 - Manager v0.66.10 全端视觉与多屏适配：关闭 Antd 表头竖向分隔线；6 个列表页在 `<=1023px` 使用紧凑列（手机/平板隐藏次要信息列，操作列为 36px 图标按钮固定右侧）；会话/运营商看板 `<=1023px` 取消固定列宽与横向滚动、手机指标卡双列并隐藏截断提示、筛选框 `<=900px` 全宽；移动端设置抽屉改为底部面板（菜单自适应高度、主题编辑 `85dvh` 滚动）；逐页完成 1440/820/390 三视口截图审计；见 `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`。
@@ -498,7 +503,7 @@ Manager 前端是独立的 `apps/manager` Vite 应用，直接请求 `/manager/*
 
 ## 数据归属
 
-- Drizzle 管的表：`core_users`、`admin_managers`、RBAC（`core_roles` / `core_permissions` / `core_role_permissions` / `core_user_roles` / `admin_manager_roles`）、`core_refresh_tokens`、`core_operators`、`core_audit_logs`、`hola_sessions`、`hola_session_events`、`hola_session_files`、`hola_session_attachments`、`hola_session_agents`、`hola_ai_providers`、`hola_ai_provider_models`、`hola_skills`、`hola_mcp_servers`、`hola_agents`、`hola_projects`、`hola_tasks`、`hola_resources`、`hola_automations`、`hola_automation_runs`。表名必须遵循 `docs/database/00-naming-standard.md` 的 scope 规范（`core_` / `hola_` / `admin_` / `dsh_`）；改表走 `pnpm db:generate` + 提交 SQL，并同步 `d1/schema.sql` 与文档。
+- Drizzle 管的表：`core_users`、`admin_managers`、RBAC（`core_roles` / `core_permissions` / `core_role_permissions` / `core_user_roles` / `admin_manager_roles`）、`core_refresh_tokens`、`core_operators`、`core_audit_logs`、`hola_sessions`、`hola_session_events`、`hola_session_files`、`hola_session_attachments`、`hola_session_agents`、`hola_ai_providers`、`hola_ai_provider_models`、`hola_skills`、`hola_mcp_servers`、`hola_agents`、`hola_workspaces`、`hola_projects`、`hola_tasks`、`hola_resources`、`hola_automations`、`hola_automation_runs`。表名必须遵循 `docs/database/00-naming-standard.md` 的 scope 规范（`core_` / `hola_` / `admin_` / `dsh_`）；改表走 `pnpm db:generate` + 提交 SQL，并同步 `d1/schema.sql` 与文档。
 - `dsh_sessions` / `dsh_session_events` **不归 Drizzle**：由 `session-persistence-mysql`（云端）或
   `session-persistence-sqlite`（本地 SQLite）在挂载时自建。别往 `schema.ts` / `schema.sqlite.ts` 里加它们。
 - `pnpm db:seed` 幂等，会先跑迁移；管理端种子账号来自 `SEED_MANAGER_*`。
@@ -720,6 +725,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
   `.app` 签名，工作流增加 `codesign --verify --deep --strict` 校验，修复下载 DMG 打开提示“已损坏”，并 bump `0.68.3`。
 - `docs/prd/v0.69.0_Hola官网首页重设计.md`：官网首页改为真实场景驱动的工作台视觉，含首屏动画、场景切换、双存储流向图与三端响应式，并 bump `0.69.0`。
 - `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`：通过物理按键 `code` 匹配与录制快捷键，修复 macOS Option 组合失配及输入框聚焦拦截，并 bump `0.69.1`。
+- `docs/prd/v0.69.2_修复Hola云端工作目录与注册失败.md`：云端每用户个人目录与工作目录、注册/登录 503 修复（PBKDF2 + Argon2id 兼容重哈希）、错误文案按错误码映射，并 bump `0.69.2`。
 
 ## 不要做
 

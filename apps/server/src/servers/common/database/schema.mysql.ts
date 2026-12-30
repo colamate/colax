@@ -189,6 +189,30 @@ export const auditLogs = mysqlTable(
 )
 
 /** OpenBot projects: a named working directory owned by one product user. */
+/**
+ * 云端用户工作目录：D1 没有持久磁盘，用表记录每用户的个人根目录、
+ * 自建工作目录与会话默认目录，路径统一以 `/workspaces/<ownerId>` 为根。
+ */
+export const holaWorkspaces = mysqlTable(
+  'hola_workspaces',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    ownerId: varchar('owner_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 128 }).notNull(),
+    // 700 与 hola_projects.path 对齐，保证 (owner_id, path) 唯一索引不超 InnoDB 3072 字节上限。
+    path: varchar('path', { length: 700 }).notNull(),
+    parentPath: varchar('parent_path', { length: 700 }),
+    kind: mysqlEnum('kind', ['personal', 'directory', 'session']).notNull().default('directory'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hola_workspaces_owner_path_uq').on(table.ownerId, table.path),
+    index('hola_workspaces_owner_parent_idx').on(table.ownerId, table.parentPath),
+  ],
+)
+
 export const openbotProjects = mysqlTable(
   'hola_projects',
   {

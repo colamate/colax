@@ -81,21 +81,24 @@ Authorization: Bearer <accessToken>
 **不接受请求体/查询参数传入**；所有查询都带 `owner_id` 条件，其它用户的会话按 404 处理，
 不会泄露会话是否存在。
 
-| 方法   | 路径                     | 说明                                                                                                                                                                 |
-| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/sessions`              | 当前用户的会话列表，可按 `?status=active\|archived` 过滤；软删除的会话不返回                                                                                         |
-| POST   | `/sessions`              | 创建会话：`{ title?, providerKind?, model?, projectId?, workspaceDir?, agentIds?, attachments? }`；`title` 省略时用「新对话」，首条 `chat/user` 写入后自动取前 20 字 |
-| GET    | `/sessions/:id`          | 会话详情（仅本人），含 `agentIds[]` 与 `attachments[]`                                                                                                               |
-| PATCH  | `/sessions/:id`          | 修改标题/状态/项目/目录/成员/附件，以及 `providerKind`/`model`/`reasoningEffort`/`contextWindow`/`maxOutput` 会话级模型参数（仅本人，数组为整组替换）                |
-| DELETE | `/sessions/:id`          | 软删除会话（仅本人，204）：写 `deleted_at`，删除会话专属目录，事件与附件保留审计                                                                                     |
-| POST   | `/sessions/batch-delete` | 批量软删除 `{ ids: string[] }` → `{ deleted, ids }`；不属于本人的 id 静默忽略                                                                                        |
-| GET    | `/sessions/:id/events`   | 事件日志（仅本人）                                                                                                                                                   |
-| POST   | `/sessions/:id/events`   | 追加事件 `{ type, payload }`，seq 自动递增（仅本人）                                                                                                                 |
-| GET    | `/sessions/search`       | 全文搜索 `{ q, limit? }`，按标题与聊天消息内容返回会话及 `searchMatch` 命中片段（仅本人）                                                                            |
-| POST   | `/sessions/:id/branch`   | 以 `{ beforeEventId }` 指向的 `chat/user` 事件为锚点创建分支会话：只复制锚点前历史、附件与成员，源会话不变；返回 `201 { session }`（仅本人）                         |
+| 方法   | 路径                     | 说明                                                                                                                                                                                                                     |
+| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/sessions`              | 当前用户的会话列表，可按 `?status=active\|archived` 过滤；软删除的会话不返回                                                                                                                                             |
+| POST   | `/sessions`              | 创建会话：`{ title?, providerKind?, model?, projectId?, workspaceDir?, agentIds?, attachments? }`；`title` 省略时用「新对话」，首条 `chat/user` 写入后自动取前 20 字；云端省略 `workspaceDir` 时分配个人目录下的会话目录 |
+| GET    | `/sessions/:id`          | 会话详情（仅本人），含 `agentIds[]` 与 `attachments[]`                                                                                                                                                                   |
+| PATCH  | `/sessions/:id`          | 修改标题/状态/项目/目录/成员/附件，以及 `providerKind`/`model`/`reasoningEffort`/`contextWindow`/`maxOutput` 会话级模型参数（仅本人，数组为整组替换）                                                                    |
+| DELETE | `/sessions/:id`          | 软删除会话（仅本人，204）：写 `deleted_at`，删除会话专属目录，事件与附件保留审计                                                                                                                                         |
+| POST   | `/sessions/batch-delete` | 批量软删除 `{ ids: string[] }` → `{ deleted, ids }`；不属于本人的 id 静默忽略                                                                                                                                            |
+| GET    | `/sessions/:id/events`   | 事件日志（仅本人）                                                                                                                                                                                                       |
+| POST   | `/sessions/:id/events`   | 追加事件 `{ type, payload }`，seq 自动递增（仅本人）                                                                                                                                                                     |
+| GET    | `/sessions/search`       | 全文搜索 `{ q, limit? }`，按标题与聊天消息内容返回会话及 `searchMatch` 命中片段（仅本人）                                                                                                                                |
+| POST   | `/sessions/:id/branch`   | 以 `{ beforeEventId }` 指向的 `chat/user` 事件为锚点创建分支会话：只复制锚点前历史、附件与成员，源会话不变；返回 `201 { session }`（仅本人）                                                                             |
 
-- 未传 `workspaceDir` 的会话会在 `HOLA_SESSION_WORKSPACE_ROOT`（默认 `<repo>/.dsh/workspaces`）
-  下获得一个专属目录；删除时只清理这个托管目录，用户自选的项目目录不会被删除。
+- 未传 `workspaceDir` 的会话会在 `HOLA_SESSION_WORKSPACE_ROOT`（本地默认 `<repo>/.dsh/workspaces`，
+  云端默认 `/workspaces`）下获得一个专属目录；删除时只清理这个托管目录，用户自选的项目目录不会被删除。
+- 云端（`STORAGE_DRIVER=d1`）个人目录为 `/workspaces/<ownerId>`；显式 `workspaceDir` 或项目 `path`
+  必须位于个人目录内且已存在（越界 `403 WORKSPACE_PATH_OUTSIDE_PERSONAL`，不存在
+  `404 WORKSPACE_DIRECTORY_NOT_FOUND`）。
 
 ### 会话工作区文件（右侧栏）
 
@@ -111,6 +114,19 @@ Authorization: Bearer <accessToken>
   会话无目录 `400 SESSION_WORKSPACE_MISSING`。
 - 路径支持工作区相对路径或绝对路径，但解析后必须落在根内；符号链接按真实路径校验。
 - 二进制与超限只返回元信息，不返回内容；预览不写入磁盘。
+- 云端 D1 不提供真实磁盘文件与子进程：上述接口返回 `400 WORKSPACE_CLOUD_UNSUPPORTED`，前端展示中文指引。
+
+## 目录选择与新建（`/openbot/fs/directories`）
+
+| 方法 | 路径                            | 说明                                                                                                                                                                                  |
+| ---- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET  | `/openbot/fs/directories?path=` | 列举目录。本地模式默认用户主目录并从磁盘读取子目录；云端默认 `/workspaces/<ownerId>`，从 `hola_workspaces` 读取 `kind=directory` 的子目录，返回 `{ path, parent, home, directories }` |
+| POST | `/openbot/fs/directories`       | 新建工作目录 `{ parentPath?, name }` → `201 { directory: { name, path } }`；本地模式在磁盘执行 `mkdir`，云端写入 `hola_workspaces` 并限制在个人目录内                                 |
+
+- 目录名不允许为空、超过 128 字符或包含 `/`、`\`、空字节与控制字符（`400 WORKSPACE_NAME_INVALID`）；
+  已存在返回 `409 WORKSPACE_PATH_TAKEN`；父目录不存在返回 `404 FS_DIRECTORY_NOT_FOUND`。
+- 云端禁止 `..`、相对路径、反斜杠与访问其他用户的个人目录，越界返回 `403 WORKSPACE_PATH_OUTSIDE_PERSONAL`。
+- 目录选择器在初始路径失效时（例如云端会话曾保存本机路径）自动回退到个人目录/主目录。
 
 ## Harness 用户 Host
 
@@ -267,8 +283,10 @@ Host 进程自身还暴露两个同源只读接口（`@colax/hola-host`，不带
 | GET    | `/openbot/webcli/install-info`          | Chrome 扩展源目录、安装目录、版本与「加载已解压的扩展程序」步骤                                                                                                                                                         |
 | POST   | `/openbot/webcli/install`               | 复制扩展到 `~/.hola/chrome-plugin/webcli/extension`（桌面端由 Tauri 命令复制到应用数据目录并打开 Chrome 扩展页）                                                                                                        |
 
-- `workspaceDir`、项目 `path` 必须是绝对路径；`/hosts/ensure` 传目录时会校验存在性（400
-  `WORKSPACE_DIR_MISSING` / `INVALID_WORKSPACE_DIR`）。
+- `workspaceDir`、项目 `path` 必须是绝对路径；本地模式保持宽松校验；云端必须位于当前用户个人目录
+  `/workspaces/<ownerId>` 内且已登记于 `hola_workspaces`（越界 `403 WORKSPACE_PATH_OUTSIDE_PERSONAL`，
+  不存在 `404 WORKSPACE_DIRECTORY_NOT_FOUND`）。
+  `/hosts/ensure` 传目录时会校验存在性（400 `WORKSPACE_DIR_MISSING` / `INVALID_WORKSPACE_DIR`）。
 - 附件只存路径与元数据（`{ name, path, kind, size? }`），不上传文件字节。
 - 新增错误码：`SKILL_NAME_TAKEN`、`MCP_NAME_TAKEN`、`MCP_SERVER_NAME_TAKEN`、`AGENT_NAME_TAKEN`、
   `PROJECT_PATH_TAKEN`（409）；`SKILL_NOT_FOUND`、`MCP_NOT_FOUND`、`AGENT_NOT_FOUND`、

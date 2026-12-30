@@ -20,3 +20,14 @@ export interface DirectoryListing {
   readonly home: string
   readonly directories: readonly DirectoryOption[]
 }
+
+/** 新建目录请求参数。 */
+export interface CreateDirectoryInput {
+  readonly parentPath?: string
+  readonly name: string
+}
+
+/** 新建目录结果。 */
+export interface CreateDirectoryResult {
+  readonly directory: DirectoryOption
+}

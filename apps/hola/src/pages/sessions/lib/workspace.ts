@@ -12,9 +12,14 @@ import type { ProjectItem } from '@widget/api/interface/projects'
 /** 会话配置弹窗中表示“默认工作区”的选项值。 */
 export const NO_PROJECT_VALUE = '__none'
 
+/** 云端会话默认目录：`/workspaces/<ownerId>/<sessionId>`，末段为 UUID。 */
+const CLOUD_SESSION_WORKSPACE = /^\/workspaces\/[^/]+\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /** 托管会话目录标记：命中则视为服务端托管，不展示原始绝对路径。 */
 export function isManagedWorkspace(path: string | null): boolean {
-  return path !== null && path.includes('/.dsh/workspaces/')
+  if (path === null) return false
+  const trimmed = path.replace(/\/+$/, '')
+  return trimmed.includes('/.dsh/workspaces/') || CLOUD_SESSION_WORKSPACE.test(trimmed)
 }
 
 /** 切换工作区选择时，工作目录输入框应同步显示的目录；默认工作区返回空串。 */
