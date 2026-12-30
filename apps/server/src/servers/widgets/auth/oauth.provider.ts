@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { badRequest } from '@common/libs/app-error.js'
+import { AppError, badRequest } from '@common/libs/app-error.js'
 import { env } from '@common/libs/env.js'
 
 export type OAuthProvider = 'google' | 'github'
@@ -76,6 +76,19 @@ export function buildAuthorizeUrl(provider: OAuthProvider, state: string): strin
   return url.toString()
 }
 
+/** 统一请求第三方 OAuth 端点：网络不可达（超时/连接失败）转为稳定的 502 错误，避免裸 500。 */
+async function providerFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch {
+    throw new AppError(
+      502,
+      'OAUTH_EXCHANGE_FAILED',
+      'Unable to reach OAuth provider; check network or proxy settings',
+    )
+  }
+}
+
 interface GoogleTokenResponse {
   access_token?: string
 }
@@ -88,7 +101,7 @@ interface GoogleUserInfo {
 }
 
 async function fetchGoogleProfile(code: string): Promise<OAuthProfile> {
-  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+  const tokenResponse = await providerFetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -103,7 +116,7 @@ async function fetchGoogleProfile(code: string): Promise<OAuthProfile> {
   const token = (await tokenResponse.json()) as GoogleTokenResponse
   if (!token.access_token) throw badRequest('Google token exchange failed', 'OAUTH_EXCHANGE_FAILED')
 
-  const infoResponse = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+  const infoResponse = await providerFetch('https://openidconnect.googleapis.com/v1/userinfo', {
     headers: { authorization: `Bearer ${token.access_token}` },
   })
   if (!infoResponse.ok) throw badRequest('Google profile fetch failed', 'OAUTH_EXCHANGE_FAILED')
@@ -138,7 +151,7 @@ interface GithubEmail {
 }
 
 async function fetchGithubProfile(code: string): Promise<OAuthProfile> {
-  const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+  const tokenResponse = await providerFetch('https://github.com/login/oauth/access_token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
     body: new URLSearchParams({
@@ -157,7 +170,7 @@ async function fetchGithubProfile(code: string): Promise<OAuthProfile> {
     accept: 'application/vnd.github+json',
     'user-agent': 'colax-hola',
   }
-  const userResponse = await fetch('https://api.github.com/user', { headers })
+  const userResponse = await providerFetch('https://api.github.com/user', { headers })
   if (!userResponse.ok) throw badRequest('GitHub profile fetch failed', 'OAUTH_EXCHANGE_FAILED')
   const user = (await userResponse.json()) as GithubUser
   if (user.id === undefined || (!user.email && !user.login)) {
@@ -167,7 +180,7 @@ async function fetchGithubProfile(code: string): Promise<OAuthProfile> {
   // GitHub /user 的 email 字段不携带验证状态，需以 /user/emails 的 primary+verified 为准。
   let email = user.email ?? ''
   let emailVerified = false
-  const emailsResponse = await fetch('https://api.github.com/user/emails', { headers })
+  const emailsResponse = await providerFetch('https://api.github.com/user/emails', { headers })
   if (emailsResponse.ok) {
     const emails = (await emailsResponse.json()) as GithubEmail[]
     const primary = emails.find((item) => item.primary === true && item.verified === true)

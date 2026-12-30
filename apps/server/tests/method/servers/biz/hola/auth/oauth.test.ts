@@ -17,6 +17,7 @@ import { env } from '@common/libs/env.js'
 import { db } from '@common/database/client.js'
 import { users } from '@common/database/schema.js'
 import { hashPassword } from '@common/libs/password.js'
+import { exchangeOAuthProfile } from '@widget/auth/oauth.provider.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
 
 const DOMAIN = '@colax.oauth.test'
@@ -134,6 +135,21 @@ afterAll(async () => {
 })
 
 describe('OAuth login / registration', () => {
+  it('maps provider network failures to a stable 502 error instead of an uncaught exception', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('fetch failed'))),
+    )
+    try {
+      await expect(exchangeOAuthProfile('google', 'test-code')).rejects.toMatchObject({
+        statusCode: 502,
+        code: 'OAUTH_EXCHANGE_FAILED',
+      })
+    } finally {
+      vi.stubGlobal('fetch', mockFetch())
+    }
+  })
+
   it('creates a verified account for a new Google identity and redeems a one-time ticket', async () => {
     const { params } = await startAndCallback('google')
     expect(params.get('provider')).toBe('google')
