@@ -585,6 +585,9 @@ importers:
 
   packages/desktop-runtime:
     dependencies:
+      '@colax/chat-stream-bridge':
+        specifier: workspace:*
+        version: link:../../apps/hola/harness-plugins/chat-stream-bridge
       '@colax/hola-account':
         specifier: workspace:*
         version: link:../../apps/hola/harness-plugins/hola-account

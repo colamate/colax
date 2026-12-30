@@ -12,6 +12,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { pruneRuntime, slimNodeBinary } from './prune-desktop-runtime.mjs'
 import { pnpmInvocation } from './pnpm-runner.mjs'
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -38,6 +39,7 @@ for (const plugin of [
   '@colax/hola-brand',
   '@colax/hola-account',
   '@colax/hola-host',
+  '@colax/chat-stream-bridge',
   '@colax/hola-webcli',
   '@colax/session-persistence-mysql',
   '@colax/session-persistence-sqlite',
@@ -84,7 +86,11 @@ const nodeTarget = resolve(runtimeDir, 'bin', nodeName)
 mkdirSync(dirname(nodeTarget), { recursive: true })
 cpSync(process.execPath, nodeTarget)
 if (process.platform !== 'win32') {
+  const nodeSlim = slimNodeBinary(nodeTarget)
   chmodSync(nodeTarget, 0o755)
+  console.log(
+    `[desktop-runtime] node slim: ${(nodeSlim.before / 1048576).toFixed(1)} MB → ${(nodeSlim.after / 1048576).toFixed(1)} MB`,
+  )
 }
 
 // 5. 放置 DSH profile 模板；运行时按 STORAGE_DRIVER 自动选择 MySQL 或 SQLite 后端。
@@ -115,5 +121,14 @@ cpSync(
     recursive: true,
   },
 )
+
+// 7. P0～P2 精简：去掉开发产物、跨平台残留、未使用的上游 Web/Office/语音包，并去重 Server 依赖。
+if (process.env.HOLA_DESKTOP_RUNTIME_KEEP_FULL !== '1') {
+  const report = pruneRuntime(runtimeDir)
+  console.log(
+    `[desktop-runtime] prune: ${report.prune.paths} 项（释放 ${(report.prune.bytes / 1048576).toFixed(1)} MB）；` +
+      `server 去重 ${report.dedupe.paths} 项（释放 ${(report.dedupe.bytes / 1048576).toFixed(1)} MB）`,
+  )
+}
 
 console.log(`[desktop-runtime] ready: ${runtimeDir}`)
