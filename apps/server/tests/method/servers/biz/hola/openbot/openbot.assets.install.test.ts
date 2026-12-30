@@ -19,6 +19,7 @@ import { db } from '@common/database/client.js'
 import { mcpServers, skills, users } from '@common/database/schema.js'
 import { ensureUserDshHome } from '@widget/host/host.service.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `openbot-assets-install-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -66,18 +67,13 @@ function bearer(token: string): Record<string, string> {
 }
 
 async function register(suffix: string) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${suffix}@colax.openbot.qa.test`,
-      password: 'password-123',
-      displayName: `Assets Install ${suffix}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${suffix}@colax.openbot.qa.test`,
+    'password-123',
+    `Assets Install ${suffix}`,
+  )
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 async function exists(path: string): Promise<boolean> {

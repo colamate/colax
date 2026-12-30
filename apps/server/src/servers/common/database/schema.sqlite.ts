@@ -56,12 +56,74 @@ export const users = sqliteTable(
     operatorId: text('operator_id').references(() => operators.id, { onDelete: 'set null' }),
     emailVerifiedAt: integer('email_verified_at', { mode: 'timestamp_ms' }),
     lastLoginAt: integer('last_login_at', { mode: 'timestamp_ms' }),
+    /** 个人中心资料字段；经历以 JSON 文本保存，与 MySQL/D1 保持同形。 */
+    githubUrl: text('github_url'),
+    country: text('country'),
+    workExperience: text('work_experience'),
+    education: text('education'),
+    bio: text('bio'),
     ...timestamps,
   },
   (table) => [
     uniqueIndex('core_users_email_uq').on(table.email),
     index('core_users_operator_idx').on(table.operatorId),
   ],
+)
+
+/** 邮箱验证码与验证链接的一次性凭据。 */
+export const emailVerifications = sqliteTable(
+  'core_email_verifications',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    purpose: text('purpose').$type<'register' | 'change_email'>().notNull(),
+    codeHash: text('code_hash').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    consumedAt: integer('consumed_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [
+    index('core_email_verifications_email_idx').on(table.email),
+    index('core_email_verifications_user_idx').on(table.userId),
+  ],
+)
+
+/** Google / GitHub 身份与产品用户的绑定关系。 */
+export const oauthIdentities = sqliteTable(
+  'core_oauth_identities',
+  {
+    id: text('id').primaryKey(),
+    provider: text('provider').$type<'google' | 'github'>().notNull(),
+    providerUserId: text('provider_user_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('core_oauth_identities_provider_user_uq').on(table.provider, table.providerUserId),
+    uniqueIndex('core_oauth_identities_provider_owner_uq').on(table.provider, table.userId),
+  ],
+)
+
+/** OAuth 登录回调后交给前端换取 tokens 的一次性票据。 */
+export const oauthTickets = sqliteTable(
+  'core_oauth_tickets',
+  {
+    id: text('id').primaryKey(),
+    tokenHash: text('token_hash').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    consumedAt: integer('consumed_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [uniqueIndex('core_oauth_tickets_hash_uq').on(table.tokenHash)],
 )
 
 export const managers = sqliteTable(

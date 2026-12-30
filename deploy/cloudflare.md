@@ -1,11 +1,12 @@
 # Cloudflare 部署（colamuse.com）
 
-本仓库在 Cloudflare 上运行四个 Worker 与一个 D1 数据库：
+本仓库在 Cloudflare 上运行五个 Worker 与一个 D1 数据库：
 
 | 产品          | 源码             | Worker          | 域名 / 绑定                                     |
 | ------------- | ---------------- | --------------- | ----------------------------------------------- |
 | 官网          | `apps/website`   | `colax-website` | `colamuse.com`、`www.colamuse.com`（www 308）   |
 | Hola 前端     | `apps/hola`      | `colax-hola`    | `hola.colamuse.com`，`/colax-api/*` 反代 API    |
+| 用户中心      | `apps/ucenter`   | `colax-ucenter` | `ucenter.colamuse.com`，`/colax-api/*` 反代 API |
 | Manager 前端  | `apps/manager`   | `colax-manager` | `manager.colamuse.com`，`/colax-api/*` 反代 API |
 | Hola 云端 API | `apps/server`    | `colax-api`     | `api.colamuse.com`，绑定 D1 `DB`                |
 | 数据库        | `apps/server/d1` | —               | D1 `colax-cloud`（SQLite 语义）                 |
@@ -126,6 +127,34 @@ pnpm deploy:manager        # = pnpm --filter @colax/manager deploy:cloudflare
 
 `apps/server/wrangler.jsonc` 的 `CORS_ORIGINS` 已包含 `https://manager.colamuse.com`。
 
+## 用户中心 `apps/ucenter`（v0.72.0）
+
+- `apps/ucenter/wrangler.jsonc`：Workers Static Assets（SPA 回退）+ Worker 同源反代 `/colax-api/*` → `https://api.colamuse.com`。
+- 承载登录/注册、邮箱校验、Google/GitHub 绑定与个人资料管理；部署域名下 `colax.auth.v1` Cookie 使用父域 `colamuse.com`，与 `hola.colamuse.com` 共享登录态。
+
+```sh
+pnpm deploy:ucenter    # = pnpm --filter @colax/ucenter deploy:cloudflare
+```
+
+### D1 邮箱校验与第三方登录升级
+
+```sh
+pnpm exec wrangler d1 execute colax-cloud --remote --file=apps/server/d1/migrations/0003_auth_profile.sql
+```
+
+`apps/server/wrangler.jsonc` 已配置 `APP_PUBLIC_URL=https://ucenter.colamuse.com`、
+`OAUTH_PUBLIC_BASE_URL=https://api.colamuse.com`、`MAIL_DRIVER=resend` 与 ucenter CORS。需在 `colax-api` Worker 设置密钥：
+
+```sh
+for key in RESEND_API_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET; do
+  grep "^${key}=" .env | cut -d= -f2- | tr -d '\n' | \
+    pnpm --filter @colax/server exec wrangler secret put "$key" --config wrangler.jsonc
+done
+```
+
+Google OAuth 回调地址：`https://api.colamuse.com/auth/oauth/google/callback`；
+GitHub OAuth 回调地址：`https://api.colamuse.com/auth/oauth/github/callback`。
+
 ## 验证
 
 ```sh
@@ -137,6 +166,8 @@ curl -s https://hola.colamuse.com/ | head
 curl -s https://hola.colamuse.com/colax-api/healthz
 curl -s https://manager.colamuse.com/ | head
 curl -s https://manager.colamuse.com/colax-api/healthz
+curl -s https://ucenter.colamuse.com/ | head
+curl -s https://ucenter.colamuse.com/colax-api/healthz
 ```
 
 API Worker 上同时提供 Hola 与 Manager 接口，Manager 登录：

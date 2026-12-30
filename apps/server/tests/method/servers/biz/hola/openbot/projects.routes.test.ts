@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { openbotProjects, users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `openbot-api-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -29,18 +30,13 @@ function bearer(token: string): Record<string, string> {
 }
 
 async function register(suffix: string) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${suffix}@colax.openbot.qa.test`,
-      password: 'password-123',
-      displayName: `OpenBot API ${suffix}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${suffix}@colax.openbot.qa.test`,
+    'password-123',
+    `OpenBot API ${suffix}`,
+  )
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 function createPayload(label: string, overrides: Record<string, unknown> = {}) {

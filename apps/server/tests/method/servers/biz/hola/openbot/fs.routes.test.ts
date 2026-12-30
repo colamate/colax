@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `fs-api-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -30,19 +31,14 @@ beforeAll(async () => {
   app = await buildTestApp()
   root = await mkdtemp(join(tmpdir(), 'colax-fs-api-'))
   await mkdir(join(root, 'workspace'))
-  const registered = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}@colax.fs.test`,
-      password: 'password-123',
-      displayName: '目录选择回归',
-    },
-  })
-  expect(registered.statusCode).toBe(201)
-  const body = registered.json()
-  ownerIds.push(body.user.id)
-  token = body.tokens.accessToken
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}@colax.fs.test`,
+    'password-123',
+    '目录选择回归',
+  )
+  ownerIds.push(registered.id)
+  token = registered.accessToken
 })
 
 afterAll(async () => {

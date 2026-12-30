@@ -20,6 +20,7 @@ import { hashPassword, needsPasswordRehash, verifyPassword } from '@common/libs/
 import { createRefreshToken, hashRefreshToken } from '@common/libs/refresh-token.js'
 import type { RequestContext } from '@common/libs/request-context.js'
 import { loadSubjectAccess, type SubjectKind } from '@widget/access/access.service.js'
+import { VERIFICATION_TTL_SECONDS } from '@widget/auth/email-verification.service.js'
 
 export interface AuthTokens {
   accessToken: string
@@ -35,9 +36,10 @@ export interface PublicAccount {
   status: string
   createdAt: Date
   avatarUrl?: string | null
+  emailVerifiedAt: Date | null
 }
 
-interface AccessSubject {
+export interface AccessSubject {
   kind: SubjectKind
   id: string
   roles: string[]
@@ -46,11 +48,11 @@ interface AccessSubject {
 
 const DEFAULT_USER_ROLE = 'user'
 
-function tokens(subject: AccessSubject, context: RequestContext): Promise<AuthTokens> {
-  return issueTokens(subject, context)
-}
-
-async function issueTokens(subject: AccessSubject, context: RequestContext): Promise<AuthTokens> {
+/** 为已通过校验的主体签发 access token 并落库一次性 refresh token。 */
+export async function issueTokens(
+  subject: AccessSubject,
+  context: RequestContext,
+): Promise<AuthTokens> {
   const accessToken = await signAccessToken({
     sub: subject.id,
     kind: subject.kind,
@@ -79,7 +81,8 @@ async function issueTokens(subject: AccessSubject, context: RequestContext): Pro
   }
 }
 
-async function accessOrThrow(kind: SubjectKind, id: string): Promise<AccessSubject> {
+/** 校验主体存在且未禁用，并返回其角色与权限。 */
+export async function accessOrThrow(kind: SubjectKind, id: string): Promise<AccessSubject> {
   const access = await loadSubjectAccess(kind, id)
 
   if (access.status === 'missing') {
@@ -99,10 +102,12 @@ export interface RegisterUserInput {
   displayName?: string
 }
 
-export async function registerUser(
-  input: RegisterUserInput,
-  context: RequestContext,
-): Promise<{ user: PublicAccount; tokens: AuthTokens }> {
+export interface RegisterResult {
+  user: PublicAccount
+  verification: { email: string; expiresIn: number; channel: 'code-and-link' }
+}
+
+export async function registerUser(input: RegisterUserInput): Promise<RegisterResult> {
   const [existing] = await db
     .select({ id: users.id })
     .from(users)
@@ -123,6 +128,7 @@ export async function registerUser(
       email: input.email,
       passwordHash,
       displayName,
+      emailVerifiedAt: null,
     })
 
     await tx.insert(userRoles).values({ userId: id, roleCode: DEFAULT_USER_ROLE })
@@ -134,11 +140,13 @@ export async function registerUser(
     throw unauthorized('Account no longer exists', 'ACCOUNT_MISSING')
   }
 
-  const subject = await accessOrThrow('user', id)
-
   return {
     user: toPublicAccount(row),
-    tokens: await tokens(subject, context),
+    verification: {
+      email: row.email,
+      expiresIn: VERIFICATION_TTL_SECONDS,
+      channel: 'code-and-link',
+    },
   }
 }
 
@@ -157,6 +165,11 @@ export async function loginUser(
     throw forbidden('Account is disabled', 'ACCOUNT_DISABLED')
   }
 
+  // 邮箱未完成校验前不签发任何登录态，防止冒领未确认邮箱。
+  if (row.emailVerifiedAt === null) {
+    throw forbidden('Email is not verified', 'EMAIL_NOT_VERIFIED')
+  }
+
   const rehashed = needsPasswordRehash(row.passwordHash)
   await db
     .update(users)
@@ -169,7 +182,7 @@ export async function loginUser(
 
   return {
     user: toPublicAccount(row),
-    tokens: await tokens(subject, context),
+    tokens: await issueTokens(subject, context),
   }
 }
 
@@ -200,7 +213,7 @@ export async function loginManager(
 
   return {
     manager: toPublicAccount(row),
-    tokens: await tokens(subject, context),
+    tokens: await issueTokens(subject, context),
   }
 }
 
@@ -233,7 +246,7 @@ export async function refreshSession(
 
   await db.update(refreshTokens).set({ revokedAt: now }).where(eq(refreshTokens.id, row.id))
 
-  return tokens(subject, context)
+  return issueTokens(subject, context)
 }
 
 export async function revokeSession(refreshToken: string): Promise<void> {
@@ -280,6 +293,7 @@ function toPublicAccount(row: {
   status: string
   avatarUrl?: string | null
   createdAt: Date
+  emailVerifiedAt?: Date | null
 }): PublicAccount {
   return {
     id: row.id,
@@ -288,5 +302,6 @@ function toPublicAccount(row: {
     status: row.status,
     createdAt: row.createdAt,
     avatarUrl: row.avatarUrl ?? null,
+    emailVerifiedAt: row.emailVerifiedAt ? new Date(row.emailVerifiedAt) : null,
   }
 }

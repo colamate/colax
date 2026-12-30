@@ -29,24 +29,36 @@ import {
   writeDesktopRuntimeConfig,
 } from '@widget/platform/runtime-config'
 
-import type { AuthMode, LoginValues } from '@pages/login/interface/types'
+import { OAuthButtons } from '@pages/login/components/OAuthButtons'
+import { VerifyPanel } from '@pages/login/components/VerifyPanel'
+import type {
+  AuthMode,
+  LoginValues,
+  VerificationTarget,
+  VerifyValues,
+} from '@pages/login/interface/types'
 import styles from '@pages/login/login.module.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** Hola 登录 / 注册页；桌面端支持卡片翻转配置 Server 地址。 */
+/** Hola 登录 / 注册 / 邮箱验证页；桌面端支持卡片翻转配置 Server 地址。 */
 export function Login(props: {
   busy: boolean
   error: string | null
+  verification: VerificationTarget | null
   onSubmit: (mode: AuthMode, values: LoginValues) => void
+  onVerify: (values: VerifyValues) => void
+  onBackToLogin: () => void
+  onRetryOAuth?: () => void
   /** 登录页保存服务器地址后的回调，用于清理旧的连接错误提示。 */
   onServerChange?: () => void
 }): ReactElement {
-  const [mode, setMode] = useState<AuthMode>('login')
+  const [localMode, setLocalMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+  const mode: AuthMode = props.verification !== null ? 'verify' : localMode
   const isDesktop = platform.name === 'desktop'
   const [serverOpen, setServerOpen] = useState(false)
   const [serverDraft, setServerDraft] = useState(() => readDesktopRuntimeConfig().cloudApiBase)
@@ -167,68 +179,105 @@ export function Login(props: {
                       )}
                     </div>
                     <h1 className={styles.title}>
-                      {mode === 'login' ? '登录 Hola' : '注册 Hola 账号'}
+                      {mode === 'verify'
+                        ? '验证你的邮箱'
+                        : mode === 'login'
+                          ? '登录 Hola'
+                          : '注册 Hola 账号'}
                     </h1>
                     <p className={styles.subtitle}>
-                      {mode === 'login' ? '使用邮箱与密码继续。' : '创建一个新账号开始使用产品端。'}
+                      {mode === 'verify'
+                        ? '完成邮箱验证后即可登录 Hola。'
+                        : mode === 'login'
+                          ? '使用邮箱与密码继续。'
+                          : '创建账号后需验证邮箱才能登录。'}
                     </p>
                   </div>
 
                   <Tabs
                     value={mode}
                     onValueChange={(value) => {
-                      setMode(value as AuthMode)
+                      if (value === 'verify') return
+                      setLocalMode(value as 'login' | 'register')
                       setLocalError(null)
+                      if (props.verification !== null) props.onBackToLogin()
                     }}
                   >
                     <TabsList className={styles.tabs}>
                       <TabsTrigger value="login">登录</TabsTrigger>
                       <TabsTrigger value="register">注册</TabsTrigger>
+                      <TabsTrigger value="verify" disabled={props.verification === null}>
+                        验证邮箱
+                      </TabsTrigger>
                     </TabsList>
                   </Tabs>
 
-                  <form className={styles.form} onSubmit={submit} noValidate>
-                    {mode === 'register' && (
-                      <div className={styles.field}>
-                        <Label htmlFor="displayName">显示名称</Label>
-                        <Input
-                          id="displayName"
-                          name="displayName"
-                          autoComplete="nickname"
-                          placeholder="可选"
-                          value={displayName}
-                          onChange={(event) => setDisplayName(event.target.value)}
-                        />
-                      </div>
-                    )}
-                    <div className={styles.field}>
-                      <Label htmlFor="email">邮箱</Label>
-                      <Input
-                        id="email"
-                        name="email"
-                        autoComplete="username"
-                        placeholder="you@example.com"
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <Label htmlFor="password">密码</Label>
-                      <PasswordInput
-                        id="password"
-                        name="password"
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        placeholder="至少 8 位"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                      />
-                    </div>
-                    {message !== null && <Alert variant="destructive">{message}</Alert>}
-                    <Button type="submit" className={styles.submit} disabled={props.busy}>
-                      {props.busy && <Spinner className={styles.submitSpinner} />}
-                      {props.busy ? '请稍候…' : mode === 'login' ? '登录' : '注册并登录'}
-                    </Button>
-                  </form>
+                  {mode === 'verify' && props.verification !== null ? (
+                    <VerifyPanel
+                      target={props.verification}
+                      busy={props.busy}
+                      error={props.error}
+                      onVerify={props.onVerify}
+                      onBack={props.onBackToLogin}
+                      onRetryOAuth={props.onRetryOAuth}
+                    />
+                  ) : (
+                    <>
+                      <form className={styles.form} onSubmit={submit} noValidate>
+                        {mode === 'register' && (
+                          <div className={styles.field}>
+                            <Label htmlFor="displayName">显示名称</Label>
+                            <Input
+                              id="displayName"
+                              name="displayName"
+                              autoComplete="nickname"
+                              placeholder="可选"
+                              value={displayName}
+                              onChange={(event) => setDisplayName(event.target.value)}
+                            />
+                          </div>
+                        )}
+                        <div className={styles.field}>
+                          <Label htmlFor="email">邮箱</Label>
+                          <Input
+                            id="email"
+                            name="email"
+                            autoComplete="username"
+                            placeholder="you@example.com"
+                            value={email}
+                            onChange={(event) => setEmail(event.target.value)}
+                          />
+                        </div>
+                        <div className={styles.field}>
+                          <Label htmlFor="password">密码</Label>
+                          <PasswordInput
+                            id="password"
+                            name="password"
+                            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                            placeholder="至少 8 位"
+                            value={password}
+                            onChange={(event) => setPassword(event.target.value)}
+                          />
+                        </div>
+                        {message !== null && <Alert variant="destructive">{message}</Alert>}
+                        {props.onRetryOAuth !== undefined && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={props.onRetryOAuth}
+                          >
+                            重试第三方登录
+                          </Button>
+                        )}
+                        <Button type="submit" className={styles.submit} disabled={props.busy}>
+                          {props.busy && <Spinner className={styles.submitSpinner} />}
+                          {props.busy ? '请稍候…' : mode === 'login' ? '登录' : '注册并发送验证码'}
+                        </Button>
+                      </form>
+                      <OAuthButtons />
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </div>

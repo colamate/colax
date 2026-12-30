@@ -73,12 +73,74 @@ export const users = mysqlTable(
     }),
     emailVerifiedAt: timestamp('email_verified_at'),
     lastLoginAt: timestamp('last_login_at'),
+    /** 个人中心资料字段；经历以 JSON 文本保存，与 SQLite/D1 保持同形。 */
+    githubUrl: varchar('github_url', { length: 512 }),
+    country: varchar('country', { length: 100 }),
+    workExperience: text('work_experience'),
+    education: text('education'),
+    bio: text('bio'),
     ...timestamps,
   },
   (table) => [
     uniqueIndex('core_users_email_uq').on(table.email),
     index('core_users_operator_idx').on(table.operatorId),
   ],
+)
+
+/** 邮箱验证码与验证链接的一次性凭据。 */
+export const emailVerifications = mysqlTable(
+  'core_email_verifications',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    email: varchar('email', { length: 254 }).notNull(),
+    userId: varchar('user_id', { length: 36 }).references(() => users.id, { onDelete: 'cascade' }),
+    purpose: mysqlEnum('purpose', ['register', 'change_email']).notNull(),
+    codeHash: varchar('code_hash', { length: 255 }).notNull(),
+    tokenHash: varchar('token_hash', { length: 255 }).notNull(),
+    expiresAt: timestamp('expires_at').notNull(),
+    attempts: int('attempts').notNull().default(0),
+    consumedAt: timestamp('consumed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('core_email_verifications_email_idx').on(table.email),
+    index('core_email_verifications_user_idx').on(table.userId),
+  ],
+)
+
+/** Google / GitHub 身份与产品用户的绑定关系。 */
+export const oauthIdentities = mysqlTable(
+  'core_oauth_identities',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    provider: mysqlEnum('provider', ['google', 'github']).notNull(),
+    providerUserId: varchar('provider_user_id', { length: 255 }).notNull(),
+    userId: varchar('user_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    email: varchar('email', { length: 254 }).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('core_oauth_identities_provider_user_uq').on(table.provider, table.providerUserId),
+    uniqueIndex('core_oauth_identities_provider_owner_uq').on(table.provider, table.userId),
+  ],
+)
+
+/** OAuth 登录回调后交给前端换取 tokens 的一次性票据。 */
+export const oauthTickets = mysqlTable(
+  'core_oauth_tickets',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    tokenHash: varchar('token_hash', { length: 255 }).notNull(),
+    userId: varchar('user_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at').notNull(),
+    consumedAt: timestamp('consumed_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('core_oauth_tickets_hash_uq').on(table.tokenHash)],
 )
 
 /** Admin-side accounts (Manager). */

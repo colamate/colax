@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const TEST_EMAIL_DOMAIN = '@colax.hosts.test'
 let app: FastifyInstance
@@ -36,16 +37,13 @@ describe('/hosts/ensure', () => {
   })
 
   it('reports that the process launcher is disabled in tests', async () => {
-    const registered = await app.inject({
-      method: 'POST',
-      url: '/auth/register',
-      payload: {
-        email: `hosts-${Date.now()}${TEST_EMAIL_DOMAIN}`,
-        password: 'password-123',
-        displayName: 'Hosts',
-      },
-    })
-    const token = registered.json().tokens.accessToken as string
+    const registered = await registerVerifiedUser(
+      app,
+      `hosts-${Date.now()}${TEST_EMAIL_DOMAIN}`,
+      'password-123',
+      'Hosts',
+    )
+    const token = registered.accessToken
 
     const response = await app.inject({
       method: 'POST',
@@ -64,17 +62,13 @@ function authCookie(userId: string, accessToken: string): string {
 }
 
 async function registerRouteUser(): Promise<{ userId: string; token: string }> {
-  const registered = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `route-${Date.now()}${TEST_EMAIL_DOMAIN}`,
-      password: 'password-123',
-      displayName: 'Route',
-    },
-  })
-  const body = registered.json()
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `route-${Date.now()}${TEST_EMAIL_DOMAIN}`,
+    'password-123',
+    'Route',
+  )
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 describe('/hosts/route', () => {

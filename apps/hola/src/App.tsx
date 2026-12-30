@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { Toaster } from 'sonner'
 
 import { TooltipProvider } from '@widget/ui/tooltip'
@@ -15,9 +15,16 @@ import { GlobalLoading } from '@widget/module/global-loading/global-loading'
 
 import { Login } from '@pages/login/login'
 import { DesktopRuntimeGate, DesktopSetup } from '@pages/login/desktop-setup'
-import type { AuthMode, LoginValues } from '@pages/login/interface/types'
+import type {
+  AuthMode,
+  LoginValues,
+  VerificationTarget,
+  VerifyValues,
+} from '@pages/login/interface/types'
+import { clearOAuthTicket, parseOAuthTicket } from '@pages/login/lib/oauth'
 import { Sessions } from '@pages/sessions/sessions'
 import { api, AUTH_EXPIRED_EVENT, readAuth } from '@widget/api/api'
+import { isEmailNotVerified } from '@widget/api/endpoints/auth'
 import type { AuthState, MeResponse } from '@widget/api/interface/auth'
 import {
   readPreferences,
@@ -38,6 +45,16 @@ function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
+interface OAuthTicketState {
+  readonly ticket: string
+}
+
+function readInitialOAuthTicket(): OAuthTicketState | null {
+  if (typeof window === 'undefined') return null
+  const found = parseOAuthTicket(window.location.href)
+  return found === undefined ? null : { ticket: found.ticket }
+}
+
 /** 应用入口：解析登录态、持久化外观偏好并挂载产品工作台。 */
 export function App(): ReactElement {
   const [plugins] = useState(createSessionPluginRegistry)
@@ -55,6 +72,32 @@ export function App(): ReactElement {
   const [busy, setBusy] = useState(false)
   const [booting, setBooting] = useState(() => readAuth() !== undefined)
   const [error, setError] = useState<string | null>(null)
+  const [verification, setVerification] = useState<VerificationTarget | null>(null)
+  const [oauthTicket, setOauthTicket] = useState<OAuthTicketState | null>(readInitialOAuthTicket)
+  const attemptedTicket = useRef<string | null>(null)
+
+  const consumeOAuthTicket = useCallback(async (ticket: string): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      const next = await api.consumeOAuthTicket(ticket)
+      setVerification(null)
+      setOauthTicket(null)
+      setAuth(next)
+      clearOAuthTicket()
+    } catch (caught: unknown) {
+      // 票据一次性消费失败时保留 URL 中的 ticket，让用户可点「重试」。
+      setError(describe(caught))
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (oauthTicket === null || attemptedTicket.current === oauthTicket.ticket) return
+    attemptedTicket.current = oauthTicket.ticket
+    void consumeOAuthTicket(oauthTicket.ticket)
+  }, [oauthTicket, consumeOAuthTicket])
 
   const startRuntime = useCallback(async (): Promise<void> => {
     const config = readDesktopRuntimeConfig()
@@ -156,10 +199,34 @@ export function App(): ReactElement {
     setBusy(true)
     setError(null)
     try {
-      const next =
-        mode === 'login'
-          ? await api.login(values.email, values.password)
-          : await api.register(values.email, values.password, values.displayName)
+      if (mode === 'register') {
+        // 注册不再直接下发 token，转入待验证阶段等待邮箱验证码。
+        const result = await api.register(values.email, values.password, values.displayName)
+        setVerification({ email: result.verification.email, reason: 'register' })
+        return
+      }
+      const next = await api.login(values.email, values.password)
+      setVerification(null)
+      setOauthTicket(null)
+      setAuth(next)
+    } catch (caught) {
+      if (mode === 'login' && isEmailNotVerified(caught)) {
+        setVerification({ email: values.email, reason: 'login' })
+        return
+      }
+      setError(describe(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submitVerification = async (values: VerifyValues): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      const next = await api.verifyEmail(values.email, values.code, values.token)
+      setVerification(null)
+      setOauthTicket(null)
       setAuth(next)
     } catch (caught) {
       setError(describe(caught))
@@ -168,11 +235,20 @@ export function App(): ReactElement {
     }
   }
 
+  const backToLogin = (): void => {
+    setVerification(null)
+    setOauthTicket(null)
+    setError(null)
+    clearOAuthTicket()
+  }
+
   const signOut = async (): Promise<void> => {
     setBusy(true)
     await api.logout()
     setAuth(undefined)
     setAccount(null)
+    setVerification(null)
+    setOauthTicket(null)
     setBusy(false)
   }
 
@@ -196,7 +272,15 @@ export function App(): ReactElement {
           <Login
             busy={busy}
             error={error}
+            verification={verification}
             onSubmit={(mode, values) => void submitAuth(mode, values)}
+            onVerify={(values) => void submitVerification(values)}
+            onBackToLogin={backToLogin}
+            onRetryOAuth={
+              oauthTicket === null || error === null
+                ? undefined
+                : () => void consumeOAuthTicket(oauthTicket.ticket)
+            }
             onServerChange={() => setError(null)}
           />
         ) : booting && account === null ? (

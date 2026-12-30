@@ -115,7 +115,7 @@
 .tabs {
   display: grid;
   width: 100%;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .form {
@@ -141,8 +141,8 @@
 }
 
 .submitSpinner {
-  width: 14px;
-  height: 14px;
+  width: var(--icon-md);
+  height: var(--icon-md);
 }
 
 .dialogActions {

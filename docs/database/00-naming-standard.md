@@ -110,6 +110,9 @@
 | -------------------------- | ------- | ---------------------- | ---------------- | ---------------------------------- | ------------------------------------------------------- |
 | `users`                    | `core`  | 公共身份               | 是               | `core_users`                       | 产品注册账号，被全部产品使用                            |
 | `refresh_tokens`           | `core`  | 公共认证               | 是               | `core_refresh_tokens`              | `user` / `manager` 多态令牌                             |
+| —（v0.72.0 新增）          | `core`  | 公共认证               | 是               | `core_email_verifications`         | 邮箱 6 位码与一次性验证链接凭据                         |
+| —（v0.72.0 新增）          | `core`  | 公共认证               | 是               | `core_oauth_identities`            | Google/GitHub 身份与产品用户绑定                        |
+| —（v0.72.0 新增）          | `core`  | 公共认证               | 是               | `core_oauth_tickets`               | OAuth 回调一次性登录票据                                |
 | `roles`                    | `core`  | 公共 RBAC              | 是               | `core_roles`                       | 用户与管理员共用角色目录                                |
 | `permissions`              | `core`  | 公共 RBAC              | 是               | `core_permissions`                 | 权限点目录                                              |
 | `role_permissions`         | `core`  | 公共 RBAC              | 是               | `core_role_permissions`            | 角色-权限关联                                           |

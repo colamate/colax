@@ -17,6 +17,7 @@ import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `probe-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -31,13 +32,8 @@ beforeAll(async () => {
   await prepareDatabase()
   app = await buildTestApp()
   const email = `${PREFIX}@colax.test`
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: { email, password: 'password-123', displayName: '探针' },
-  })
-  expect(response.statusCode).toBe(201)
-  token = response.json().tokens.accessToken as string
+  const registered = await registerVerifiedUser(app, email, 'password-123', '探针')
+  token = registered.accessToken as string
 })
 
 afterAll(async () => {

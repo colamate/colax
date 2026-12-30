@@ -16,6 +16,9 @@ import { requestContext } from '@common/libs/request-context.js'
 import { parseInput } from '@common/libs/validation.js'
 import { API_ROUTES } from '@biz/router.js'
 import { LoginSchema, RefreshSchema, RegisterSchema } from '@biz/hola/auth/auth.schemas.js'
+import { rejectLocalAuth } from '@biz/hola/auth/local-guard.js'
+import { isMailConfigured } from '@widget/auth/mail.service.js'
+import { issueEmailVerification } from '@widget/auth/email-verification.service.js'
 import {
   loginUser,
   refreshSession,
@@ -23,22 +26,17 @@ import {
   revokeSession,
 } from '@widget/auth/auth.service.js'
 
-function rejectLocalAuth(): never {
-  throw new AppError(
-    503,
-    'CLOUD_AUTH_ONLY',
-    '本地版本不提供本地注册或登录，请通过云端认证接口完成注册与登录',
-  )
-}
-
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post(API_ROUTES.auth.path.register, async (request, reply) => {
     if (isSqliteStorage) rejectLocalAuth()
     const input = parseInput(RegisterSchema, request.body)
+    if (!isMailConfigured()) {
+      throw new AppError(503, 'MAIL_NOT_CONFIGURED', '邮箱验证邮件渠道尚未配置')
+    }
     await enforceRateLimit(`rl:register:${request.ip}:${input.email}`, 5, 60)
 
-    const result = await registerUser(input, requestContext(request))
-
+    const result = await registerUser(input)
+    await issueEmailVerification(input.email, result.user.id, 'register')
     return reply.code(201).send(result)
   })
 

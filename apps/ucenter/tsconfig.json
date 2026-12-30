@@ -1,0 +1,22 @@
+{
+  "extends": "../../packages/config/tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@common/*": ["src/common/*"],
+      "@pages/*": ["src/pages/*"],
+      "@widget/*": ["src/widgets/*"],
+      "@test/*": ["test/*"],
+      "@root/*": ["./*"]
+    }
+  },
+  "include": ["src", "test", "worker", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
+}

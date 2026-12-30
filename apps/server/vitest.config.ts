@@ -23,5 +23,6 @@ export default defineConfig({
   },
   test: {
     globalSetup: ['./tests/support/global-setup.ts'],
+    setupFiles: ['./tests/support/mail-capture.ts'],
   },
 })

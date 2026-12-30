@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { holaSessions, users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `v0212-chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const INTERNAL_TOKENS = [
@@ -62,19 +63,14 @@ function parseFrames(body: string): SseFrame[] {
 beforeAll(async () => {
   await prepareDatabase()
   app = await buildTestApp()
-  const registered = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}@colax.regress.v0212.test`,
-      password: 'password-123',
-      displayName: '模型可用性回归',
-    },
-  })
-  expect(registered.statusCode).toBe(201)
-  const body = registered.json()
-  ownerIds.push(body.user.id)
-  token = body.tokens.accessToken
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}@colax.regress.v0212.test`,
+    'password-123',
+    '模型可用性回归',
+  )
+  ownerIds.push(registered.id)
+  token = registered.accessToken
 })
 
 afterAll(async () => {

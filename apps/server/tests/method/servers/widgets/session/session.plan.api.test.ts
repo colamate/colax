@@ -15,6 +15,7 @@ import { db } from '@common/database/client.js'
 import { holaSessions, users } from '@common/database/schema.js'
 import { saveSessionPlan } from '@widget/session/session.service.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `v035-session-plan-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -31,19 +32,14 @@ function bearer(value = token): Record<string, string> {
 }
 
 async function register(tag: string): Promise<{ userId: string; token: string }> {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${tag}@colax.regress.v035.test`,
-      password: 'password-123',
-      displayName: `计划回归 ${tag}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  ownerIds.push(body.user.id)
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${tag}@colax.regress.v035.test`,
+    'password-123',
+    `计划回归 ${tag}`,
+  )
+  ownerIds.push(registered.id as string)
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 beforeAll(async () => {

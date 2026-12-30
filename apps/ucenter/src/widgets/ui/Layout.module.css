@@ -1,0 +1,175 @@
+/**
+ * @name Layout.module.css
+ * @description 顶栏与页面容器样式：实底回退、移动紧凑与令牌间距。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-height: var(--nav-h);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.navInner {
+  max-width: var(--max-w);
+  min-height: var(--nav-h);
+  margin: 0 auto;
+  padding: 0 var(--sp-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-fg);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: var(--lh-none);
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
+  border-radius: var(--r-sm);
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
+  font-weight: 700;
+  line-height: var(--lh-none);
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  font-size: var(--fs-md);
+}
+
+.links a {
+  color: var(--c-fg-2);
+  font-weight: 500;
+}
+
+.links a:hover {
+  color: var(--c-fg);
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-fg-2);
+}
+
+.iconButton:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.displayName {
+  max-width: var(--auth-w);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-sm);
+  color: var(--c-fg-2);
+}
+
+.navAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  min-height: var(--ctrl-h-sm);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-fg);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.navAction:hover {
+  background: var(--c-hover);
+}
+
+.page {
+  min-height: calc(100dvh - var(--nav-h));
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: var(--sp-10) var(--sp-6) var(--sp-16);
+  flex: 1;
+}
+
+.narrow {
+  max-width: var(--auth-w);
+  padding-top: var(--sp-12);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  max-width: var(--max-w);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-6);
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-3);
+}
+
+@media (max-width: 600px) {
+  .navInner,
+  .main,
+  .footer {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+
+  .links {
+    gap: var(--sp-3);
+    font-size: var(--fs-sm);
+  }
+
+  .displayName {
+    display: none;
+  }
+
+  .main {
+    padding-top: var(--sp-6);
+  }
+}

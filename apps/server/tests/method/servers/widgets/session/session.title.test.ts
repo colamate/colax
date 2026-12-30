@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { holaSessions, users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `v051-title-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const UUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
@@ -36,19 +37,14 @@ function bearer(): Record<string, string> {
 }
 
 async function register() {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}@colax.regress.v051.test`,
-      password: 'password-123',
-      displayName: '标题回归',
-    },
-  })
-  expect(response.statusCode, '注册测试账号失败，无法继续标题用例').toBe(201)
-  const body = response.json()
-  ownerIds.push(body.user.id)
-  return body.tokens.accessToken as string
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}@colax.regress.v051.test`,
+    'password-123',
+    '标题回归',
+  )
+  ownerIds.push(registered.id)
+  return registered.accessToken
 }
 
 async function createSession(title = '新对话'): Promise<string> {

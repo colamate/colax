@@ -21,6 +21,7 @@ import { assetCapabilities } from '@widget/openbot/assets/asset.runtime.js'
 import { buildMarketMcpItem } from '@widget/openbot/assets/market.mcp.js'
 import { clearMarketCache } from '@widget/openbot/assets/market.http.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `market-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -51,19 +52,14 @@ function jsonResponse(payload: unknown, status = 200): Response {
 beforeAll(async () => {
   await prepareDatabase()
   app = await buildTestApp()
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}@colax.market.test`,
-      password: 'password-123',
-      displayName: 'Market Tester',
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  ownerId = body.user.id as string
-  token = body.tokens.accessToken as string
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}@colax.market.test`,
+    'password-123',
+    'Market Tester',
+  )
+  ownerId = registered.id as string
+  token = registered.accessToken as string
 })
 
 afterEach(() => {

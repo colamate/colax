@@ -12,6 +12,8 @@ import type { FastifyInstance } from 'fastify'
 import { registerAuthGuards } from '@biz/auth-guard.js'
 import { accountRoutes } from '@biz/hola/auth/account.routes.js'
 import { authRoutes } from '@biz/hola/auth/auth.routes.js'
+import { authEmailRoutes } from '@biz/hola/auth/auth.email.routes.js'
+import { authOAuthRoutes } from '@biz/hola/auth/auth.oauth.routes.js'
 import { automationRoutes } from '@biz/hola/openbot/automations.routes.js'
 import { assetRoutes } from '@biz/hola/openbot/assets.routes.js'
 import { fsRoutes } from '@biz/hola/openbot/fs.routes.js'
@@ -42,6 +44,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   registerAuthGuards(app)
 
   await mountRouteGroup(app, API_ROUTES.auth, authRoutes)
+  await mountRouteGroup(app, API_ROUTES.auth, authEmailRoutes)
+  await mountRouteGroup(app, API_ROUTES.auth, authOAuthRoutes)
   await mountRouteGroup(app, API_ROUTES.account, accountRoutes)
   await mountRouteGroup(app, API_ROUTES.sessions, sessionRoutes)
   await mountRouteGroup(app, API_ROUTES.fs, fsRoutes)

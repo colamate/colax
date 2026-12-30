@@ -16,7 +16,10 @@
     "JWT_ISSUER": "colax",
     "ACCESS_TOKEN_TTL_SECONDS": "900",
     "REFRESH_TOKEN_TTL_SECONDS": "604800",
-    "CORS_ORIGINS": "https://hola.colamuse.com,https://manager.colamuse.com,https://colamuse.com,https://www.colamuse.com,https://hola.colajs.com",
+    "CORS_ORIGINS": "https://hola.colamuse.com,https://manager.colamuse.com,https://ucenter.colamuse.com,https://colamuse.com,https://www.colamuse.com,https://hola.colajs.com",
+    "APP_PUBLIC_URL": "https://ucenter.colamuse.com",
+    "OAUTH_PUBLIC_BASE_URL": "https://api.colamuse.com",
+    "MAIL_DRIVER": "resend",
   },
   "d1_databases": [
     {
