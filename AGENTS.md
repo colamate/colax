@@ -169,6 +169,7 @@ pnpm build
   数据表新增 `core_operators` 与 `core_users.operator_id`（迁移 0014，表名按 scope 规范）。测试在
   `tests/method/servers/biz/manager/{admin,hola-admin}.test.ts`、`apps/manager/test/{unit,ui}`。
 - v0.69.0 官网首页重设计：以「正在运行的技术工作台」为视觉概念，重写 `apps/website` 首页为真实场景（开发排障/资料研究/例程自动化）+ 非对称能力面板 + 本地 SQLite/云端 MySQL 可切换数据流向图 + 下载/FAQ；首屏工作台循环演示、场景切换、SVG 流线与减少动效降级；见 `docs/prd/v0.69.0_Hola官网首页重设计.md`。
+- v0.70.0 桌面运行时瘦身（P0～P3）：`apps/hola/scripts/prune-desktop-runtime.mjs` 清理开发产物、跨平台残留、未使用的上游 Web/Office/语音包并去重 Server 依赖，随包 Node 去符号并重签；同时补齐 `@colax/chat-stream-bridge` 与 `@colax/hola-webcli` 部署。runtime 1.0G → 280M，`Hola.app` 1.1G → 255.96 MiB、DMG 280M → 78.93 MiB；`HOLA_DESKTOP_RUNTIME_KEEP_FULL=1` 可跳过精简。见 `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`。
 - v0.68.2：Manager v0.66.6–v0.66.11 视觉/交互修复与 v0.66.5 草稿切换模型合入 v0.68.1 主干，保留 Skills/MCP 市场能力，全仓统一版本 0.68.2；见 `docs/prd/v0.68.2_合入Manager视觉与权限优化.md`。
 - Manager v0.66.11 权限页签去重与页面视觉优化：`pageHead` 收紧为无底边单行标题（中性图标 + 标题 + 竖线副标题）；权限管理移除页内 Tabs（桌面走侧栏三级菜单、移动端走顶部二级导航）；新建角色/角色清单复选框与首行文字顶对齐、权限码弱化；会话详情改为标题摘要 + 四列统计条 + 固定标签宽度字段表（时间不折行），预览元信息支持整行换行；首页改为头像身份区 + 双列/单列元信息；主题设置改为「颜色/尺寸/风格」紧凑字段行与限高 JSON 区；见 `docs/prd/v0.66.11_修复Manager权限页签重复与页面视觉优化.md`。
 - Manager v0.66.10 全端视觉与多屏适配：关闭 Antd 表头竖向分隔线；6 个列表页在 `<=1023px` 使用紧凑列（手机/平板隐藏次要信息列，操作列为 36px 图标按钮固定右侧）；会话/运营商看板 `<=1023px` 取消固定列宽与横向滚动、手机指标卡双列并隐藏截断提示、筛选框 `<=900px` 全宽；移动端设置抽屉改为底部面板（菜单自适应高度、主题编辑 `85dvh` 滚动）；逐页完成 1440/820/390 三视口截图审计；见 `docs/prd/v0.66.10_修复Manager全端视觉与多屏适配.md`。
@@ -718,6 +719,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.68.3_修复Hola_Online_macOS已损坏.md`：macOS 平台配置启用 ad-hoc `signingIdentity: "-"` 为整个
   `.app` 签名，工作流增加 `codesign --verify --deep --strict` 校验，修复下载 DMG 打开提示“已损坏”，并 bump `0.68.3`。
 - `docs/prd/v0.69.0_Hola官网首页重设计.md`：官网首页改为真实场景驱动的工作台视觉，含首屏动画、场景切换、双存储流向图与三端响应式，并 bump `0.69.0`。
+- `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`：P0～P3 精简桌面本地运行时（开发产物/跨平台/未用上游包/Server 去重/Node 瘦身）并补齐流式桥部署，并 bump `0.70.0`。
 
 ## 不要做
 

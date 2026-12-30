@@ -1,6 +1,6 @@
 {
   "name": "@colax/desktop-runtime",
-  "version": "0.69.0",
+  "version": "0.70.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -9,6 +9,7 @@
     "README.md"
   ],
   "dependencies": {
+    "@colax/chat-stream-bridge": "workspace:*",
     "@colax/hola-account": "workspace:*",
     "@colax/hola-brand": "workspace:*",
     "@colax/hola-host": "workspace:*",

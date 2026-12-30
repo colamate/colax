@@ -26,7 +26,7 @@ export interface McpProbeResult {
 }
 
 const PROTOCOL_VERSION = '2025-06-18'
-const CLIENT_INFO = { name: 'hola', version: '0.69.0' }
+const CLIENT_INFO = { name: 'hola', version: '0.70.0' }
 const MAX_TOOL_PAGES = 5
 
 class ProbeError extends Error {

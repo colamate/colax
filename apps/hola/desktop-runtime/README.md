@@ -1,13 +1,10 @@
-# Hola desktop runtime resources
+# @colax/desktop-runtime
 
-本目录保存桌面端本地模式所需的 profile 模板与说明：
+桌面本地运行时打包时的依赖聚合包：把 DeepSeek Harness 与 Hola 自研插件一起部署到
+`apps/hola/src-tauri/resources/runtime`，供 Tauri sidecar 启动本地 SQLite 服务与 Harness Host。
+该包自身没有源码或构建产物，只声明运行时依赖。
 
-- `profiles/web`：每用户 Harness Web profile 的 patch，按 `STORAGE_DRIVER` 选择 MySQL 或 SQLite 持久化插件，
-  并挂载 `hola-brand` / `hola-account` / `hola-host`。
-- `profiles/sdk`：内嵌对话使用的 headless SDK profile，同样按 `STORAGE_DRIVER` 选择持久化后端。
-
-打包时由 `apps/hola/scripts/prepare-desktop-runtime.mjs` 将这些 profile 与 `@colax/desktop-runtime`
-依赖、Server 生产依赖、当前平台 Node 二进制、`packages/chrome-plugin/webcli`（WebCli_PRO Chrome 扩展、
-本地 daemon 与 CLI）一起复制到 `src-tauri/resources/runtime`。Rust
-`local_runtime.rs` 以 `COLAX_RUNTIME_ROOT=<resources/runtime>` 启动本地 Server，并把 SQLite 文件与工作区
-放在应用数据目录的 `local-data/` 下。
+`apps/hola/scripts/prepare-desktop-runtime.mjs` 在部署后调用
+`prune-desktop-runtime.mjs` 精简 P0～P2 内容（开发产物、跨平台残留、本地 SDK 模式未使用的
+Office/Web/语音包、Server 重复依赖），并对随包 Node 执行 P3 去符号与 ad-hoc 重签。
+排查完整依赖树时可设置 `HOLA_DESKTOP_RUNTIME_KEEP_FULL=1` 跳过 P0～P2 精简。
