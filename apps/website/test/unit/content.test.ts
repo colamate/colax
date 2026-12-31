@@ -69,6 +69,7 @@ describe('Hola website content', () => {
   })
 
   it('links GitHub repository and release downloads', () => {
+    expect(SITE.hubUrl).toBe('https://hub.colamuse.com')
     expect(SITE.githubUrl).toBe('https://github.com/colamate/colax')
     expect(SITE.releasesUrl).toBe('https://github.com/colamate/colax/releases')
     expect(SITE.latestReleaseUrl).toBe('https://github.com/colamate/colax/releases/latest')

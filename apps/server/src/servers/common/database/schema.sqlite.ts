@@ -599,3 +599,191 @@ export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => 
     references: [permissions.code],
   }),
 }))
+
+/** Hub 官方验证资产目录：与 MySQL 同字段、同约束。 */
+export const hubAssets = sqliteTable(
+  'hub_assets',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind').$type<'agent' | 'skill' | 'mcp' | 'template'>().notNull(),
+    name: text('name').notNull(),
+    displayName: text('display_name').notNull(),
+    description: text('description').notNull().default(''),
+    category: text('category').notNull().default('general'),
+    tags: text('tags', { mode: 'json' }).$type<string[]>().notNull(),
+    version: text('version').notNull().default('1.0.0'),
+    manifest: text('manifest', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    sourceUrl: text('source_url'),
+    checksum: text('checksum'),
+    capabilities: text('capabilities', { mode: 'json' }).$type<string[]>().notNull(),
+    surface: text('surface').$type<'cloud' | 'desktop' | 'both'>().notNull().default('both'),
+    verificationLevel: text('verification_level')
+      .$type<'official' | 'verified' | 'experimental'>()
+      .notNull()
+      .default('experimental'),
+    status: text('status')
+      .$type<'draft' | 'pending_review' | 'published' | 'rejected' | 'deprecated'>()
+      .notNull()
+      .default('draft'),
+    reviewNote: text('review_note'),
+    installCount: integer('install_count').notNull().default(0),
+    publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
+    authorId: text('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hub_assets_kind_name_uq').on(table.kind, table.name),
+    index('hub_assets_status_kind_idx').on(table.status, table.kind, table.updatedAt),
+    index('hub_assets_author_idx').on(table.authorId),
+  ],
+)
+
+export const hubAssetVersions = sqliteTable(
+  'hub_asset_versions',
+  {
+    id: text('id').primaryKey(),
+    assetId: text('asset_id')
+      .notNull()
+      .references(() => hubAssets.id, { onDelete: 'cascade' }),
+    version: text('version').notNull(),
+    manifest: text('manifest', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    checksum: text('checksum'),
+    changelog: text('changelog'),
+    publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [uniqueIndex('hub_asset_versions_asset_version_uq').on(table.assetId, table.version)],
+)
+
+export const hubAssetReviews = sqliteTable(
+  'hub_asset_reviews',
+  {
+    id: text('id').primaryKey(),
+    assetId: text('asset_id')
+      .notNull()
+      .references(() => hubAssets.id, { onDelete: 'cascade' }),
+    versionId: text('version_id')
+      .notNull()
+      .references(() => hubAssetVersions.id, { onDelete: 'cascade' }),
+    reviewerId: text('reviewer_id')
+      .notNull()
+      .references(() => managers.id, { onDelete: 'cascade' }),
+    decision: text('decision').$type<'approve' | 'reject'>().notNull(),
+    comment: text('comment'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [index('hub_asset_reviews_asset_idx').on(table.assetId, table.createdAt)],
+)
+
+export const hubInstallations = sqliteTable(
+  'hub_installations',
+  {
+    id: text('id').primaryKey(),
+    assetId: text('asset_id')
+      .notNull()
+      .references(() => hubAssets.id, { onDelete: 'cascade' }),
+    versionId: text('version_id')
+      .notNull()
+      .references(() => hubAssetVersions.id, { onDelete: 'cascade' }),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    targetKind: text('target_kind').notNull(),
+    targetId: text('target_id').notNull(),
+    installedVersion: text('installed_version').notNull(),
+    syncedAt: integer('synced_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hub_installations_owner_asset_uq').on(table.ownerId, table.assetId),
+    index('hub_installations_owner_idx').on(table.ownerId, table.updatedAt),
+    index('hub_installations_asset_idx').on(table.assetId),
+  ],
+)
+
+export const hubRequirements = sqliteTable(
+  'hub_requirements',
+  {
+    id: text('id').primaryKey(),
+    platform: text('platform').$type<'hola' | 'hub'>().notNull(),
+    module: text('module').notNull(),
+    title: text('title').notNull(),
+    description: text('description').notNull(),
+    status: text('status')
+      .$type<'open' | 'triaged' | 'planned' | 'in_progress' | 'released' | 'declined'>()
+      .notNull()
+      .default('open'),
+    priority: text('priority').$type<'p0' | 'p1' | 'p2' | 'p3'>().notNull().default('p2'),
+    prdRef: text('prd_ref'),
+    submitterId: text('submitter_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    assigneeId: text('assignee_id').references(() => managers.id, { onDelete: 'set null' }),
+    voteCount: integer('vote_count').notNull().default(0),
+    closedAt: integer('closed_at', { mode: 'timestamp_ms' }),
+    ...timestamps,
+  },
+  (table) => [
+    index('hub_requirements_board_idx').on(table.platform, table.status, table.priority),
+    index('hub_requirements_submitter_idx').on(table.submitterId),
+    index('hub_requirements_updated_idx').on(table.updatedAt),
+  ],
+)
+
+export const hubRequirementVotes = sqliteTable(
+  'hub_requirement_votes',
+  {
+    requirementId: text('requirement_id')
+      .notNull()
+      .references(() => hubRequirements.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [primaryKey({ columns: [table.requirementId, table.userId] })],
+)
+
+export const hubRequirementComments = sqliteTable(
+  'hub_requirement_comments',
+  {
+    id: text('id').primaryKey(),
+    requirementId: text('requirement_id')
+      .notNull()
+      .references(() => hubRequirements.id, { onDelete: 'cascade' }),
+    authorId: text('author_id').notNull(),
+    authorRole: text('author_role').$type<'user' | 'manager'>().notNull(),
+    body: text('body').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(NOW_MS),
+  },
+  (table) => [index('hub_requirement_comments_req_idx').on(table.requirementId, table.createdAt)],
+)
+
+export const holaTemplates = sqliteTable(
+  'hola_templates',
+  {
+    id: text('id').primaryKey(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    scene: text('scene').$type<'dev' | 'work' | 'study' | 'fun'>().notNull(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    manifest: text('manifest', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+    prompt: text('prompt').notNull(),
+    variables: text('variables', { mode: 'json' }).$type<string[]>().notNull(),
+    recommendedModel: text('recommended_model'),
+    assetRefs: text('asset_refs', { mode: 'json' }).$type<string[]>().notNull(),
+    permissionPreset: text('permission_preset'),
+    source: text('source').$type<'builtin' | 'user' | 'hub'>().notNull().default('builtin'),
+    hubAssetId: text('hub_asset_id'),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hola_templates_owner_scene_name_uq').on(table.ownerId, table.scene, table.name),
+    index('hola_templates_owner_scene_idx').on(table.ownerId, table.scene),
+  ],
+)

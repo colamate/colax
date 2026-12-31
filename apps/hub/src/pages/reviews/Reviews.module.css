@@ -1,0 +1,71 @@
+/**
+ * @name Reviews.module.css
+ * @description 审核台与管理员登录样式：紧凑字段、评审意见与详情分栏。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.loginWrap {
+  max-width: 440px;
+  margin: var(--sp-8) auto;
+}
+
+.loginForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  border-bottom: 1px solid var(--c-border);
+  margin-bottom: var(--sp-5);
+}
+
+.tab {
+  min-height: var(--ctrl-h);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--c-fg-2);
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.tab:hover {
+  color: var(--c-fg);
+}
+
+.active {
+  border-bottom-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--sp-5);
+}
+
+.reviewActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+@media (max-width: 900px) {
+  .detailGrid {
+    grid-template-columns: 1fr;
+  }
+}

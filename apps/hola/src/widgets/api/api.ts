@@ -15,6 +15,7 @@ import { fsApi } from '@widget/api/endpoints/fs'
 import { harnessApi } from '@widget/api/endpoints/harness'
 import { healthApi } from '@widget/api/endpoints/health'
 import { hostApi } from '@widget/api/endpoints/host'
+import { hubApi } from '@widget/api/endpoints/hub'
 import { projectsApi } from '@widget/api/endpoints/projects'
 import { providersApi } from '@widget/api/endpoints/providers'
 import { resourcesApi } from '@widget/api/endpoints/resources'
@@ -42,6 +43,7 @@ export const api = {
   ...resourcesApi,
   ...harnessApi,
   ...webcliApi,
+  ...hubApi,
   ...healthApi,
 }
 

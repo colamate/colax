@@ -1,0 +1,171 @@
+/**
+ * @name SceneTemplatesDialog.module.css
+ * @description 场景模版弹窗：双栏模版列表与变量表单，窄屏降级为单栏。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.content {
+  width: min(760px, calc(100vw - var(--sp-8)));
+  max-width: min(760px, calc(100vw - var(--sp-8)));
+  max-height: min(640px, 85vh);
+  overflow-y: auto;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.loading,
+.empty {
+  display: flex;
+  min-height: var(--sp-16);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-base);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.loading {
+  flex-direction: row;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+.list {
+  display: flex;
+  max-height: 360px;
+  flex-direction: column;
+  gap: var(--sp-2);
+  overflow-y: auto;
+  padding-right: var(--sp-1);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  padding: var(--sp-3);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.card:hover {
+  background: var(--c-hover);
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.card[data-active='true'] {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.cardName {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
+}
+
+.officialBadge {
+  border-radius: var(--r-full);
+  background: var(--c-accent-soft);
+  padding: var(--sp-0) var(--sp-2);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-tight);
+  color: var(--c-accent);
+}
+
+.cardDescription {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.form {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.formTitle {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  line-height: var(--lh-none);
+  color: var(--c-fg);
+}
+
+.noVariables {
+  font-size: var(--fs-md);
+  line-height: var(--lh-snug);
+  color: var(--c-fg-2);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-sunken);
+  padding: var(--sp-3);
+}
+
+.previewLabel {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+  color: var(--c-fg-2);
+}
+
+.previewText {
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  color: var(--c-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list {
+    max-height: var(--sp-16);
+  }
+}

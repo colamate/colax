@@ -1,6 +1,6 @@
 {
   "name": "colax",
-  "version": "0.72.8",
+  "version": "0.73.0",
   "private": true,
   "type": "module",
   "description": "CodeX: an integrated AI scenario platform. Hola (product) + Manager (admin).",
@@ -30,7 +30,8 @@
     "deploy:hola": "pnpm --filter @colax/hola deploy:cloudflare",
     "deploy:api": "pnpm --filter @colax/server deploy:cloudflare",
     "deploy:manager": "pnpm --filter @colax/manager deploy:cloudflare",
-    "deploy:ucenter": "pnpm --filter @colax/ucenter deploy:cloudflare"
+    "deploy:ucenter": "pnpm --filter @colax/ucenter deploy:cloudflare",
+    "deploy:hub": "pnpm --filter @colax/hub deploy:cloudflare"
   },
   "devDependencies": {
     "@deepseek-ai/dsh": "0.2.2-rc.5",

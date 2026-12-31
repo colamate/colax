@@ -80,6 +80,9 @@ export function TopNav({ authenticated, displayName, onLogout }: TopNavProps) {
           <a href="https://hola.colamuse.com" target="_blank" rel="noopener noreferrer">
             Hola
           </a>
+          <a href="https://hub.colamuse.com" target="_blank" rel="noopener noreferrer">
+            Hub
+          </a>
           <a href="https://colamuse.com" target="_blank" rel="noopener noreferrer">
             官网
           </a>

@@ -413,6 +413,32 @@ SSE 每帧为 `data: {"type": ...}`：
 - 会话 `workspaceDir` 是运行时 cwd；修改后下一条消息会重启该会话的运行时。
 - 审批请求默认拒绝、工具提问默认取消，避免无 UI 时挂死；这是当前单轮对话的安全默认值。
 
+## Hub 官方验证平台（v0.73.0）
+
+前缀 `/hub`（完整规则与校验口径见 `docs/prd/v0.73.0_Hub管理平台.md`）。匿名可读 `published` 目录与需求池；用户写操作用 `user` JWT（或父域 `colax.auth.v1` Cookie 经同源反代），管理审核用 `manager` JWT，**两种令牌禁止混用**。全部写操作写 `core_audit_logs`，归属永远取 JWT `sub`。
+
+| 方法                        | 路径                                                               | 鉴权        | 说明                                                                                      |
+| --------------------------- | ------------------------------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------- |
+| GET                         | `/hub/assets`                                                      | 可选        | `kind`/`q`/`category`/`tag`/`surface`/`sort`/`mine`/`page`/`pageSize`；匿名仅 `published` |
+| GET                         | `/hub/assets/:id`                                                  | 可选        | 资产详情、版本历史与脱敏 manifest；非公开仅作者/管理员可读                                |
+| POST                        | `/hub/assets`                                                      | user        | 创建草稿（10 次/分）；校验 manifest、密钥占位符、语义化版本与 https 私网拦截              |
+| PATCH / DELETE              | `/hub/assets/:id`                                                  | 作者        | 编辑草稿/驳回资产或删除未发布资产                                                         |
+| POST                        | `/hub/assets/:id/submit`                                           | 作者        | `draft`/`rejected` → `pending_review`（10 次/分）                                         |
+| POST                        | `/hub/assets/:id/versions`                                         | 作者        | 已发布资产发布严格更高的新版本并重新送审                                                  |
+| POST                        | `/hub/assets/:id/install`                                          | user        | 一键安装到个人 `hola_*`，重复安装幂等（30 次/分）                                         |
+| GET                         | `/hub/installations`                                               | user        | 我的安装与 `updateAvailable` 提示                                                         |
+| POST / DELETE               | `/hub/installations/:id`                                           | user        | 升级（`keep_local`/`overwrite`）或卸载；累计安装量不自减                                  |
+| GET / POST                  | `/hub/requirements`                                                | 可选 / user | 需求看板与提交                                                                            |
+| POST                        | `/hub/requirements/:id/vote`                                       | user        | 幂等切换投票（60 次/分）                                                                  |
+| GET / POST                  | `/hub/requirements/:id/comments`                                   | 可选 / user | 评论读取与发表（60 次/分）                                                                |
+| GET                         | `/hub/admin/reviews`                                               | manager     | 待审/历史审核列表                                                                         |
+| POST                        | `/hub/admin/reviews/:assetId`                                      | manager     | `approve`/`reject`，驳回意见必填；通过可设 `verificationLevel`                            |
+| POST                        | `/hub/admin/assets/:id/deprecate`                                  | manager     | 下架资产，停止新安装与升级提示                                                            |
+| PATCH / DELETE              | `/hub/admin/requirements/:id`                                      | manager     | 状态流转、分诊与 `prd_ref` 关联；`declined` 必须填原因                                    |
+| GET / POST / PATCH / DELETE | `/hub/templates`、`/hub/templates/:id`、`/hub/templates/:id/start` | user        | 四场景模版、自定义模版与一键起会话并装配资产                                              |
+
+稳定错误码：`HUB_ASSET_NAME_TAKEN`、`HUB_SECRET_PLAINTEXT`、`HUB_URL_FORBIDDEN`、`HUB_VERSION_NOT_INCREASING`、`HUB_ASSET_NOT_FOUND`、`HUB_INSTALL_UNSUPPORTED_SURFACE`、`HUB_REVIEW_COMMENT_REQUIRED`、`HUB_REQUIREMENT_REASON_REQUIRED`、`HUB_STATUS_INVALID`。
+
 ## 健康检查
 
 | 方法 | 路径       | 说明                                                              |

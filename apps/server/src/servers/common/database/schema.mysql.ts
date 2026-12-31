@@ -681,3 +681,204 @@ export const rolePermissionsRelations = relations(rolePermissions, ({ one }) => 
     references: [permissions.code],
   }),
 }))
+
+/** Hub 官方验证资产目录：Agent / Skill / MCP / Template 的发布与生命周期。 */
+export const hubAssets = mysqlTable(
+  'hub_assets',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    kind: mysqlEnum('kind', ['agent', 'skill', 'mcp', 'template']).notNull(),
+    name: varchar('name', { length: 128 }).notNull(),
+    displayName: varchar('display_name', { length: 80 }).notNull(),
+    description: varchar('description', { length: 500 }).notNull().default(''),
+    category: varchar('category', { length: 32 }).notNull().default('general'),
+    tags: json('tags').$type<string[]>().notNull(),
+    version: varchar('version', { length: 32 }).notNull().default('1.0.0'),
+    manifest: json('manifest').$type<Record<string, unknown>>().notNull(),
+    sourceUrl: text('source_url'),
+    checksum: varchar('checksum', { length: 64 }),
+    capabilities: json('capabilities').$type<string[]>().notNull(),
+    surface: mysqlEnum('surface', ['cloud', 'desktop', 'both']).notNull().default('both'),
+    verificationLevel: mysqlEnum('verification_level', ['official', 'verified', 'experimental'])
+      .notNull()
+      .default('experimental'),
+    status: mysqlEnum('status', ['draft', 'pending_review', 'published', 'rejected', 'deprecated'])
+      .notNull()
+      .default('draft'),
+    reviewNote: text('review_note'),
+    installCount: int('install_count').notNull().default(0),
+    publishedAt: timestamp('published_at'),
+    authorId: varchar('author_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hub_assets_kind_name_uq').on(table.kind, table.name),
+    index('hub_assets_status_kind_idx').on(table.status, table.kind, table.updatedAt),
+    index('hub_assets_author_idx').on(table.authorId),
+  ],
+)
+
+/** Hub 资产版本历史：保留每次发布的 manifest、校验和与变更说明。 */
+export const hubAssetVersions = mysqlTable(
+  'hub_asset_versions',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    assetId: varchar('asset_id', { length: 36 })
+      .notNull()
+      .references(() => hubAssets.id, { onDelete: 'cascade' }),
+    version: varchar('version', { length: 32 }).notNull(),
+    manifest: json('manifest').$type<Record<string, unknown>>().notNull(),
+    checksum: varchar('checksum', { length: 64 }),
+    changelog: text('changelog'),
+    publishedAt: timestamp('published_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('hub_asset_versions_asset_version_uq').on(table.assetId, table.version)],
+)
+
+/** Hub 资产审核决定与意见；所有审核同时写 core_audit_logs。 */
+export const hubAssetReviews = mysqlTable(
+  'hub_asset_reviews',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    assetId: varchar('asset_id', { length: 36 })
+      .notNull()
+      .references(() => hubAssets.id, { onDelete: 'cascade' }),
+    versionId: varchar('version_id', { length: 36 })
+      .notNull()
+      .references(() => hubAssetVersions.id, { onDelete: 'cascade' }),
+    reviewerId: varchar('reviewer_id', { length: 36 })
+      .notNull()
+      .references(() => managers.id, { onDelete: 'cascade' }),
+    decision: mysqlEnum('decision', ['approve', 'reject']).notNull(),
+    comment: text('comment'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('hub_asset_reviews_asset_idx').on(table.assetId, table.createdAt)],
+)
+
+/** 用户安装到个人 hola_* 资产的 Hub 版本关联与升级锁定。 */
+export const hubInstallations = mysqlTable(
+  'hub_installations',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    assetId: varchar('asset_id', { length: 36 })
+      .notNull()
+      .references(() => hubAssets.id, { onDelete: 'cascade' }),
+    versionId: varchar('version_id', { length: 36 })
+      .notNull()
+      .references(() => hubAssetVersions.id, { onDelete: 'cascade' }),
+    ownerId: varchar('owner_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    targetKind: varchar('target_kind', { length: 32 }).notNull(),
+    targetId: varchar('target_id', { length: 36 }).notNull(),
+    installedVersion: varchar('installed_version', { length: 32 }).notNull(),
+    syncedAt: timestamp('synced_at'),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hub_installations_owner_asset_uq').on(table.ownerId, table.assetId),
+    index('hub_installations_owner_idx').on(table.ownerId, table.updatedAt),
+    index('hub_installations_asset_idx').on(table.assetId),
+  ],
+)
+
+/** Hub / Hola 平台需求池与状态流转。 */
+export const hubRequirements = mysqlTable(
+  'hub_requirements',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    platform: mysqlEnum('platform', ['hola', 'hub']).notNull(),
+    module: varchar('module', { length: 64 }).notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    description: text('description').notNull(),
+    status: mysqlEnum('status', [
+      'open',
+      'triaged',
+      'planned',
+      'in_progress',
+      'released',
+      'declined',
+    ])
+      .notNull()
+      .default('open'),
+    priority: mysqlEnum('priority', ['p0', 'p1', 'p2', 'p3']).notNull().default('p2'),
+    prdRef: varchar('prd_ref', { length: 255 }),
+    submitterId: varchar('submitter_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    assigneeId: varchar('assignee_id', { length: 36 }).references(() => managers.id, {
+      onDelete: 'set null',
+    }),
+    voteCount: int('vote_count').notNull().default(0),
+    closedAt: timestamp('closed_at'),
+    ...timestamps,
+  },
+  (table) => [
+    index('hub_requirements_board_idx').on(table.platform, table.status, table.priority),
+    index('hub_requirements_submitter_idx').on(table.submitterId),
+    index('hub_requirements_updated_idx').on(table.updatedAt),
+  ],
+)
+
+/** 需求投票：同一用户同一需求仅一票，再次点击取消。 */
+export const hubRequirementVotes = mysqlTable(
+  'hub_requirement_votes',
+  {
+    requirementId: varchar('requirement_id', { length: 36 })
+      .notNull()
+      .references(() => hubRequirements.id, { onDelete: 'cascade' }),
+    userId: varchar('user_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.requirementId, table.userId] })],
+)
+
+/** 需求评论与管理员分诊说明。 */
+export const hubRequirementComments = mysqlTable(
+  'hub_requirement_comments',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    requirementId: varchar('requirement_id', { length: 36 })
+      .notNull()
+      .references(() => hubRequirements.id, { onDelete: 'cascade' }),
+    authorId: varchar('author_id', { length: 36 }).notNull(),
+    authorRole: mysqlEnum('author_role', ['user', 'manager']).notNull(),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [index('hub_requirement_comments_req_idx').on(table.requirementId, table.createdAt)],
+)
+
+/** 个人场景模版：四场景一键起会话并装配已验证资产。 */
+export const holaTemplates = mysqlTable(
+  'hola_templates',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    ownerId: varchar('owner_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    scene: mysqlEnum('scene', ['dev', 'work', 'study', 'fun']).notNull(),
+    name: varchar('name', { length: 128 }).notNull(),
+    description: varchar('description', { length: 500 }).notNull().default(''),
+    manifest: json('manifest').$type<Record<string, unknown>>().notNull(),
+    prompt: text('prompt').notNull(),
+    variables: json('variables').$type<string[]>().notNull(),
+    recommendedModel: varchar('recommended_model', { length: 128 }),
+    assetRefs: json('asset_refs').$type<string[]>().notNull(),
+    permissionPreset: varchar('permission_preset', { length: 32 }),
+    source: mysqlEnum('source', ['builtin', 'user', 'hub']).notNull().default('builtin'),
+    hubAssetId: varchar('hub_asset_id', { length: 36 }),
+    enabled: boolean('enabled').notNull().default(true),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex('hola_templates_owner_scene_name_uq').on(table.ownerId, table.scene, table.name),
+    index('hola_templates_owner_scene_idx').on(table.ownerId, table.scene),
+  ],
+)

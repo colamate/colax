@@ -1,0 +1,238 @@
+/**
+ * @name Layout.module.css
+ * @description Hub 顶栏与页面容器：实底回退、移动导航等分与令牌间距。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.navInner {
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 var(--sp-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: var(--nav-h);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2-5);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-fg);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: var(--lh-none);
+  white-space: nowrap;
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
+  border-radius: var(--r-sm);
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
+  font-weight: 700;
+  line-height: var(--lh-none);
+}
+
+.navBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  flex: 1;
+  min-width: 0;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  min-height: var(--ctrl-h);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  color: var(--c-fg-2);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.navLink:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+  text-decoration: none;
+}
+
+.active {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctrl-h-sm);
+  height: var(--ctrl-h-sm);
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-fg-2);
+}
+
+.iconButton:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.badge {
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-full);
+  background: var(--c-surface-2);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-2);
+  white-space: nowrap;
+}
+
+.navAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  min-height: var(--ctrl-h-sm);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-fg);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.navAction:hover {
+  background: var(--c-hover);
+}
+
+.page {
+  min-height: calc(100dvh - var(--nav-h));
+  display: flex;
+  flex-direction: column;
+}
+
+.main {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-6) var(--sp-16);
+  flex: 1;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  max-width: var(--max-w);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--sp-5) var(--sp-6);
+  border-top: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+  color: var(--c-fg-3);
+}
+
+.footerLinks {
+  display: flex;
+  gap: var(--sp-4);
+}
+
+@media (max-width: 900px) {
+  .navInner {
+    padding: 0 var(--sp-4);
+    flex-wrap: wrap;
+    row-gap: var(--sp-0);
+  }
+
+  .navBar {
+    width: 100%;
+    order: 2;
+    border-top: 1px solid var(--c-border);
+    min-height: var(--ctrl-h-lg);
+    justify-content: space-between;
+  }
+
+  .links {
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .linkItem {
+    flex: 1;
+    display: flex;
+  }
+
+  .navLink {
+    flex: 1;
+    justify-content: center;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-sm);
+  }
+
+  .main,
+  .footer {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+
+  .main {
+    padding-top: var(--sp-6);
+  }
+
+  .badge {
+    display: none;
+  }
+}

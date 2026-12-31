@@ -14,15 +14,20 @@ import type { SessionItem } from '@widget/api/interface/sessions'
 import type { SessionArchiveFilter, SessionView } from '@common/config/preferences'
 import type { SessionGroup } from '@widget/lib/session-groups'
 import { useContributions } from '@widget/plugins/react'
+import type { SceneId } from '@pages/sessions/lib/scene'
 import { assetPanelEntries } from '@pages/sessions/lib/sidebar-registry'
 import { CollapsedRail } from '@pages/sessions/components/CollapsedRail'
 import { SidebarShell } from '@pages/sessions/components/SidebarShell'
+import { SceneSwitcher } from '@pages/sessions/components/SceneSwitcher'
 import { AssetNav } from '@pages/sessions/components/AssetNav'
 import { WorkspaceBrowser } from '@pages/sessions/components/WorkspaceBrowser'
 
 /** 左侧栏属性：外壳 + 全局面板导航 + 工作区浏览器共用同一会话数据源。 */
 export interface LeftSiderProps {
   email: string
+  scene: SceneId
+  onSceneChange: (scene: SceneId) => void
+  onOpenTemplates: () => void
   sessions: SessionItem[]
   groups: SessionGroup[]
   projects: ProjectItem[]
@@ -89,6 +94,7 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
         onToggleCollapse={props.onToggleCollapse}
         onNewChat={props.onNewChat}
         onOpenAssets={props.onOpenAssets}
+        onOpenTemplates={props.onOpenTemplates}
         onCreateProject={props.onCreateProject}
         onOpenSearch={() => {
           props.onToggleCollapse()
@@ -111,6 +117,11 @@ export function LeftSider(props: LeftSiderProps): ReactElement {
       onOpenShortcuts={props.onOpenShortcuts}
       onSignOut={props.onSignOut}
     >
+      <SceneSwitcher
+        scene={props.scene}
+        onSceneChange={props.onSceneChange}
+        onOpenTemplates={props.onOpenTemplates}
+      />
       <AssetNav
         items={assetPanelEntries(
           {

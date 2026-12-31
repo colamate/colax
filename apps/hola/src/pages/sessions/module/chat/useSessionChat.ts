@@ -81,6 +81,8 @@ export function useSessionChat(options: {
   startDraft: (projectId: string | null, workspaceDir: string | null) => void
   resetForSelect: () => void
   send: (textOverride?: string) => Promise<void>
+  /** 模版一键起会话：向服务端已创建的指定会话发送首条提示词。 */
+  sendToSession: (sessionId: string, text: string) => Promise<void>
   editAndResend: (sourceId: string, beforeEventId: number, textOverride: string) => Promise<boolean>
   stopGeneration: () => Promise<void>
   regenerate: () => Promise<void>
@@ -244,6 +246,13 @@ export function useSessionChat(options: {
     startDraft,
     resetForSelect,
     send: stream.send,
+    /** 跳过新会话的历史拉取，直接把模版提示词作为首条用户消息发送。 */
+    sendToSession: (sessionId, text) =>
+      stream.send(text, undefined, {
+        targetSessionId: sessionId,
+        preserveDraft: true,
+        skipAttachments: true,
+      }),
     editAndResend: stream.editAndResend,
     stopGeneration: stream.stopGeneration,
     regenerate: stream.regenerate,

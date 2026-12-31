@@ -9,7 +9,7 @@
 
 import type { ReactElement } from 'react'
 
-import { Blocks, CirclePlus, FolderPlus, PanelLeftOpen, Search } from 'lucide-react'
+import { Blocks, CirclePlus, FolderPlus, LayoutTemplate, PanelLeftOpen, Search } from 'lucide-react'
 
 import { Button } from '@widget/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@widget/ui/tooltip'
@@ -24,6 +24,7 @@ export function CollapsedRail(props: {
   onToggleCollapse: () => void
   onNewChat: () => void
   onOpenAssets: () => void
+  onOpenTemplates: () => void
   onCreateProject: () => void
   onOpenSearch: () => void
   onOpenSettings: () => void
@@ -84,6 +85,21 @@ export function CollapsedRail(props: {
             </Button>
           </TooltipTrigger>
           <TooltipContent side="right">扩展管理</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={styles.railButton}
+              aria-label="从模版开始"
+              data-testid="open-template-dialog"
+              onClick={props.onOpenTemplates}
+            >
+              <LayoutTemplate />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">从模版开始</TooltipContent>
         </Tooltip>
       </div>
 

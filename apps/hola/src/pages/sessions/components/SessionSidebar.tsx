@@ -11,11 +11,15 @@ import type { ReactElement } from 'react'
 
 import type { useSessionData } from '@pages/sessions/module/data/useSessionData'
 import type { useSessionMutations } from '@pages/sessions/module/mutations/useSessionMutations'
+import type { SceneId } from '@pages/sessions/lib/scene'
 import { LeftSider } from '@pages/sessions/components/LeftSider'
 
 /** 工作台左侧栏装配：把会话数据与变更动作映射为 LeftSider 的 props。 */
 export function SessionSidebar(props: {
   authEmail: string
+  scene: SceneId
+  onSceneChange: (scene: SceneId) => void
+  onOpenTemplates: () => void
   data: ReturnType<typeof useSessionData>
   mutations: ReturnType<typeof useSessionMutations>
   mobile: boolean
@@ -27,6 +31,9 @@ export function SessionSidebar(props: {
   return (
     <LeftSider
       email={props.authEmail}
+      scene={props.scene}
+      onSceneChange={props.onSceneChange}
+      onOpenTemplates={props.onOpenTemplates}
       sessions={data.sessions}
       groups={data.groups}
       projects={data.projects}

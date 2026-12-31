@@ -58,4 +58,5 @@ apps/manager/playwright-report/
 apps/website/test-results/
 apps/website/playwright-report/
 apps/ucenter/test-results/
+apps/hub/test-results/
 apps/ucenter/playwright-report/

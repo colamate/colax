@@ -1,0 +1,123 @@
+/**
+ * @name RequirementsPage.module.css
+ * @description 需求看板样式：列表/泳道切换、投票按钮与提交表单。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.viewToggle {
+  display: inline-flex;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+
+.viewButton {
+  min-height: var(--ctrl-h-sm);
+  padding: 0 var(--sp-3);
+  border: 0;
+  background: var(--c-surface);
+  color: var(--c-fg-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.viewButton + .viewButton {
+  border-left: 1px solid var(--c-border);
+}
+
+.viewActive {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.lane {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-2);
+  padding: var(--sp-3);
+  min-height: var(--card-min-h);
+}
+
+.laneHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--c-fg);
+}
+
+.laneCount {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.laneItems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.laneCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  padding: var(--sp-3);
+}
+
+.voteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: var(--ctrl-h-sm);
+  padding: 0 var(--sp-2-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-fg-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.voteButton:hover {
+  background: var(--c-hover);
+}
+
+.voted {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+@media (max-width: 1024px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .board {
+    grid-template-columns: 1fr;
+  }
+}

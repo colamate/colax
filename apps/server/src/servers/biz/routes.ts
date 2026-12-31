@@ -29,6 +29,8 @@ import { sessionRoutes } from '@biz/hola/session/session.routes.js'
 import { adminRoutes } from '@biz/manager/admin.routes.js'
 import { managerRoutes } from '@biz/manager/auth.routes.js'
 import { holaRoutes } from '@biz/manager/hola.routes.js'
+import { hubAdminRoutes } from '@biz/hub/hub.admin.routes.js'
+import { hubRoutes } from '@biz/hub/hub.routes.js'
 import { API_ROUTES, mountRouteGroup } from '@biz/router.js'
 
 /**
@@ -62,4 +64,6 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await mountRouteGroup(app, API_ROUTES.manager, managerRoutes)
   await mountRouteGroup(app, API_ROUTES.manager, adminRoutes)
   await mountRouteGroup(app, API_ROUTES.manager, holaRoutes)
+  await mountRouteGroup(app, API_ROUTES.hub, hubRoutes)
+  await mountRouteGroup(app, API_ROUTES.hub, hubAdminRoutes)
 }

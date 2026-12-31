@@ -570,19 +570,100 @@ Hola 对话会话元数据。
 
 ---
 
+## v0.73.0 Hub 官方验证资产与场景模版（9 张）
+
+| 表                         | 说明                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `hub_assets`               | 官方验证资产目录，kind 为 agent/skill/mcp/template，含版本、manifest、校验和、surface、验证等级与审核状态 |
+| `hub_asset_versions`       | 语义化版本历史，保留每次发布的 manifest、checksum 与变更说明                                              |
+| `hub_asset_reviews`        | 管理员审核决定与意见，同步写 `core_audit_logs`                                                            |
+| `hub_installations`        | 用户安装到个人 `hola_*` 的版本锁定与升级关联                                                              |
+| `hub_requirements`         | Hola / Hub 需求池，状态机 open→triaged→planned→in_progress→released/declined                              |
+| `hub_requirement_votes`    | 需求投票，主键 `(requirement_id, user_id)`，幂等切换                                                      |
+| `hub_requirement_comments` | 需求评论与管理员分诊说明                                                                                  |
+| `hola_templates`           | 个人场景模版（内置四场景 / 自定义 / Hub 安装），一键起会话并装配资产                                      |
+
+### `hub_assets`
+
+| 字段                        | MySQL 类型                                                           | 约束 / 默认                            | 说明                          |
+| --------------------------- | -------------------------------------------------------------------- | -------------------------------------- | ----------------------------- |
+| `id`                        | `varchar(36)`                                                        | PK                                     | UUID                          |
+| `kind`                      | `enum('agent','skill','mcp','template')`                             | NOT NULL                               | 资产类型                      |
+| `name`                      | `varchar(128)`                                                       | NOT NULL                               | `^[a-z0-9][a-z0-9._-]{1,63}$` |
+| `display_name`              | `varchar(80)`                                                        | NOT NULL                               | 展示名                        |
+| `description`               | `varchar(500)`                                                       | NOT NULL DEFAULT ''                    | 简介                          |
+| `category`                  | `varchar(32)`                                                        | NOT NULL DEFAULT 'general'             | 分类                          |
+| `tags`                      | `json`                                                               | NOT NULL                               | 标签数组，≤8 个               |
+| `version`                   | `varchar(32)`                                                        | NOT NULL DEFAULT '1.0.0'               | 语义化版本                    |
+| `manifest`                  | `json`                                                               | NOT NULL                               | 资产声明，禁止明文密钥        |
+| `source_url`                | `text`                                                               | NULL                                   | 仅 https 且禁止私网           |
+| `checksum`                  | `varchar(64)`                                                        | NULL                                   | manifest SHA-256              |
+| `capabilities`              | `json`                                                               | NOT NULL                               | 能力标签数组                  |
+| `surface`                   | `enum('cloud','desktop','both')`                                     | NOT NULL DEFAULT 'both'                | 支持运行端                    |
+| `verification_level`        | `enum('official','verified','experimental')`                         | NOT NULL DEFAULT 'experimental'        | 官方验证等级                  |
+| `status`                    | `enum('draft','pending_review','published','rejected','deprecated')` | NOT NULL DEFAULT 'draft'               | 发布状态机                    |
+| `review_note`               | `text`                                                               | NULL                                   | 审核意见                      |
+| `install_count`             | `int`                                                                | NOT NULL DEFAULT 0                     | 累计安装量，卸载不自减        |
+| `published_at`              | `timestamp`                                                          | NULL                                   | 首次发布时间                  |
+| `author_id`                 | `varchar(36)`                                                        | NOT NULL, FK → `core_users.id` CASCADE | 作者                          |
+| `created_at` / `updated_at` | `timestamp`                                                          | NOT NULL                               | 时间戳                        |
+
+- 唯一索引：`hub_assets_kind_name_uq`（`(kind, name)`）；索引：`hub_assets_status_kind_idx`、`hub_assets_author_idx`。
+- 归属：`widgets/hub/hub.service.ts`。
+
+### `hub_asset_versions`
+
+- `id`、`asset_id`（FK → `hub_assets.id` CASCADE）、`version`、`manifest`、`checksum`、`changelog`、`published_at`、`created_at`。
+- 唯一索引：`hub_asset_versions_asset_version_uq`（`(asset_id, version)`）。
+
+### `hub_asset_reviews`
+
+- `id`、`asset_id`、`version_id`、`reviewer_id`（FK → `admin_managers.id` CASCADE）、`decision`（`approve`/`reject`）、`comment`、`created_at`。
+- 索引：`hub_asset_reviews_asset_idx`（`(asset_id, created_at)`）。
+
+### `hub_installations`
+
+- `id`、`asset_id`、`version_id`、`owner_id`（FK → `core_users.id` CASCADE）、`target_kind`、`target_id`、`installed_version`、`synced_at`、`created_at`、`updated_at`。
+- 唯一索引：`hub_installations_owner_asset_uq`（`(owner_id, asset_id)`）；索引：`hub_installations_owner_idx`、`hub_installations_asset_idx`。
+- 归属：`widgets/hub/hub.install.service.ts`；重复安装幂等，升级默认保留本地配置。
+
+### `hub_requirements`
+
+- `id`、`platform`（`hola`/`hub`）、`module`、`title`、`description`、`status`、`priority`（`p0`–`p3`）、`prd_ref`、`submitter_id`（FK → `core_users.id`）、`assignee_id`（FK → `admin_managers.id` SET NULL）、`vote_count`、`closed_at`、`created_at`、`updated_at`。
+- 索引：`hub_requirements_board_idx`（`(platform, status, priority)`）、`hub_requirements_submitter_idx`、`hub_requirements_updated_idx`。
+
+### `hub_requirement_votes`
+
+- 主键 `(requirement_id, user_id)`，均带 CASCADE 外键；`created_at`。投票幂等切换。
+
+### `hub_requirement_comments`
+
+- `id`、`requirement_id`（FK CASCADE）、`author_id`、`author_role`（`user`/`manager`）、`body`、`created_at`。
+- 索引：`hub_requirement_comments_req_idx`（`(requirement_id, created_at)`）。
+
+### `hola_templates`
+
+- `id`、`owner_id`（FK → `core_users.id` CASCADE）、`scene`（`dev`/`work`/`study`/`fun`）、`name`、`description`、`manifest`、`prompt`、`variables`、`recommended_model`、`asset_refs`、`permission_preset`、`source`（`builtin`/`user`/`hub`）、`hub_asset_id`、`enabled`、`created_at`、`updated_at`。
+- 唯一索引：`hola_templates_owner_scene_name_uq`；索引：`hola_templates_owner_scene_idx`。
+- 归属：`widgets/hub/template.service.ts`。
+
+---
+
 ## 附：表关系速查
 
-| 父表                | 子表                                                                                                                                                                                    | 外键列              | 删除行为 |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------- |
-| `core_operators`    | `core_users`                                                                                                                                                                            | `operator_id`       | SET NULL |
-| `core_users`        | `core_user_roles`                                                                                                                                                                       | `user_id`           | CASCADE  |
-| `core_roles`        | `core_user_roles` / `admin_manager_roles` / `core_role_permissions`                                                                                                                     | `role_code`         | CASCADE  |
-| `core_permissions`  | `core_role_permissions`                                                                                                                                                                 | `permission_code`   | CASCADE  |
-| `admin_managers`    | `admin_manager_roles`                                                                                                                                                                   | `manager_id`        | CASCADE  |
-| `core_users`        | `hola_workspaces` / `hola_projects` / `hola_sessions` / `hola_ai_providers` / `hola_skills` / `hola_mcp_servers` / `hola_agents` / `hola_tasks` / `hola_resources` / `hola_automations` | `owner_id`          | CASCADE  |
-| `hola_projects`     | `hola_sessions` / `hola_tasks` / `hola_resources`                                                                                                                                       | `project_id`        | SET NULL |
-| `hola_agents`       | `hola_tasks`                                                                                                                                                                            | `assignee_agent_id` | SET NULL |
-| `hola_agents`       | `hola_session_agents`                                                                                                                                                                   | `agent_id`          | CASCADE  |
-| `hola_sessions`     | `hola_session_events` / `hola_session_files` / `hola_session_attachments` / `hola_session_agents`                                                                                       | `session_id`        | CASCADE  |
-| `hola_ai_providers` | `hola_ai_provider_models`                                                                                                                                                               | `provider_id`       | CASCADE  |
-| `hola_automations`  | `hola_automation_runs`                                                                                                                                                                  | `automation_id`     | CASCADE  |
+| 父表                | 子表                                                                                                                                                                                    | 外键列                                          | 删除行为 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------- |
+| `core_operators`    | `core_users`                                                                                                                                                                            | `operator_id`                                   | SET NULL |
+| `core_users`        | `core_user_roles`                                                                                                                                                                       | `user_id`                                       | CASCADE  |
+| `core_roles`        | `core_user_roles` / `admin_manager_roles` / `core_role_permissions`                                                                                                                     | `role_code`                                     | CASCADE  |
+| `core_permissions`  | `core_role_permissions`                                                                                                                                                                 | `permission_code`                               | CASCADE  |
+| `admin_managers`    | `admin_manager_roles`                                                                                                                                                                   | `manager_id`                                    | CASCADE  |
+| `core_users`        | `hola_workspaces` / `hola_projects` / `hola_sessions` / `hola_ai_providers` / `hola_skills` / `hola_mcp_servers` / `hola_agents` / `hola_tasks` / `hola_resources` / `hola_automations` | `owner_id`                                      | CASCADE  |
+| `hola_projects`     | `hola_sessions` / `hola_tasks` / `hola_resources`                                                                                                                                       | `project_id`                                    | SET NULL |
+| `hola_agents`       | `hola_tasks`                                                                                                                                                                            | `assignee_agent_id`                             | SET NULL |
+| `hola_agents`       | `hola_session_agents`                                                                                                                                                                   | `agent_id`                                      | CASCADE  |
+| `hola_sessions`     | `hola_session_events` / `hola_session_files` / `hola_session_attachments` / `hola_session_agents`                                                                                       | `session_id`                                    | CASCADE  |
+| `hola_ai_providers` | `hola_ai_provider_models`                                                                                                                                                               | `provider_id`                                   | CASCADE  |
+| `hola_automations`  | `hola_automation_runs`                                                                                                                                                                  | `automation_id`                                 | CASCADE  |
+| `core_users`        | `hola_templates` / `hub_assets` / `hub_installations` / `hub_requirements` / `hub_requirement_votes`                                                                                    | `owner_id`/`author_id`/`submitter_id`/`user_id` | CASCADE  |
+| `hub_assets`        | `hub_asset_versions` / `hub_asset_reviews` / `hub_installations`                                                                                                                        | `asset_id`                                      | CASCADE  |

@@ -18,6 +18,7 @@ import { Sheet, SheetContent } from '@widget/ui/sheet'
 import { Spinner } from '@widget/ui/spinner'
 import { copyText } from '@widget/lib/clipboard'
 import { cx } from '@widget/lib/cx'
+import { api } from '@widget/api/api'
 import type { AuthState, MeResponse } from '@widget/api/interface/auth'
 import type { Preferences } from '@common/config/preferences'
 import { buildConversation } from '@widget/lib/chat-turns'
@@ -58,6 +59,8 @@ import { QuestionPanel } from '@pages/sessions/components/QuestionPanel'
 import { GoalPanel } from '@pages/sessions/components/GoalPanel'
 import { FeedbackDialog } from '@pages/sessions/components/FeedbackDialog'
 import { ExportDialog } from '@pages/sessions/components/ExportDialog'
+import { SceneTemplatesDialog } from '@pages/sessions/components/SceneTemplatesDialog'
+import { readScene, writeScene, type SceneId } from '@pages/sessions/lib/scene'
 import { useSessionFeedback } from '@pages/sessions/module/chat/useSessionFeedback'
 import { useSessionSubagents } from '@pages/sessions/module/chat/useSessionSubagents'
 import { useSessionJobs } from '@pages/sessions/module/chat/useSessionJobs'
@@ -95,6 +98,8 @@ export function Sessions(props: {
     format?: SessionExportFormat
   } | null>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [scene, setScene] = useState<SceneId>(() => readScene())
+  const [templatesOpen, setTemplatesOpen] = useState(false)
   const [editing, setEditing] = useState<{
     readonly messageId: number
     readonly text: string
@@ -133,6 +138,20 @@ export function Sessions(props: {
     },
     onOpenShortcuts: () => setShortcutsOpen(true),
   })
+
+  const changeScene = (next: SceneId): void => {
+    // 场景仅影响工作台视角与模版推荐，不切换会话，保留当前会话与草稿。
+    setScene(next)
+    writeScene(next)
+  }
+
+  /** 模版后端已建好会话与资产；选中并跳过冗余历史拉取后直接发送渲染后的首条提示词。 */
+  const startFromTemplate = async (sessionId: string, prompt: string): Promise<void> => {
+    const result = await api.getSession(sessionId)
+    data.claimCreatedSession(result.session)
+    chat.resetForSelect()
+    await chat.sendToSession(sessionId, prompt)
+  }
 
   const openExport = (sessionId: string, format?: SessionExportFormat): void => {
     const session =
@@ -422,6 +441,9 @@ export function Sessions(props: {
           >
             <SessionSidebar
               authEmail={props.auth.email}
+              scene={scene}
+              onSceneChange={changeScene}
+              onOpenTemplates={() => setTemplatesOpen(true)}
               data={data}
               mutations={mutations}
               mobile={shell.mobile}
@@ -437,6 +459,9 @@ export function Sessions(props: {
         >
           <SessionSidebar
             authEmail={props.auth.email}
+            scene={scene}
+            onSceneChange={changeScene}
+            onOpenTemplates={() => setTemplatesOpen(true)}
             data={data}
             mutations={mutations}
             mobile={shell.mobile}
@@ -522,6 +547,7 @@ export function Sessions(props: {
             mode="welcome"
             composer={composerSlot}
             onUseSuggestion={(text) => chat.setDraft(text)}
+            onOpenTemplates={() => setTemplatesOpen(true)}
           />
         ) : shell.view === 'trajectory' ? (
           <TrajectoryPanel
@@ -614,6 +640,13 @@ export function Sessions(props: {
       </main>
 
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+
+      <SceneTemplatesDialog
+        open={templatesOpen}
+        scene={scene}
+        onOpenChange={setTemplatesOpen}
+        onStart={startFromTemplate}
+      />
 
       <RightSidebar
         open={shell.rightbarOpen}

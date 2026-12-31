@@ -44,6 +44,9 @@ export function Footer(props: { version: string }): ReactElement {
           >
             GitHub 仓库
           </a>
+          <a className={styles.link} href={SITE.hubUrl} target="_blank" rel="noreferrer noopener">
+            Hub 应用
+          </a>
           <a
             className={styles.link}
             href={SITE.releasesUrl}

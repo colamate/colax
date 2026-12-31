@@ -1,0 +1,37 @@
+/**
+ * @name Field.module.css
+ * @description Hub 表单字段样式：标签与错误紧贴控件，避免常驻阴影。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1-5);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+}
+
+.hint {
+  color: var(--c-fg-3);
+}
+
+.error {
+  color: var(--c-danger);
+}

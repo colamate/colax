@@ -34,6 +34,17 @@ export function Header(): ReactElement {
 
         <div className={styles.actions}>
           <a
+            className={styles.link}
+            href={SITE.hubUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label="Hola Hub 官方验证应用"
+            data-testid="header-hub-link"
+          >
+            Hub 应用
+          </a>
+
+          <a
             className={styles.github}
             href={SITE.githubUrl}
             target="_blank"

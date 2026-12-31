@@ -55,7 +55,15 @@ const EXPECTED_TABLES = [
   'hola_sessions',
   'hola_skills',
   'hola_tasks',
+  'hola_templates',
   'hola_workspaces',
+  'hub_asset_reviews',
+  'hub_asset_versions',
+  'hub_assets',
+  'hub_installations',
+  'hub_requirement_comments',
+  'hub_requirement_votes',
+  'hub_requirements',
 ] as const
 
 const LEGACY_TABLES = [
@@ -79,7 +87,7 @@ const LEGACY_TABLES = [
   'agents',
 ] as const
 
-const ALLOWED_SCOPES = ['core_', 'hola_', 'admin_', 'dsh_'] as const
+const ALLOWED_SCOPES = ['core_', 'hola_', 'admin_', 'dsh_', 'hub_'] as const
 
 const EXPECTED_DSH_TABLES = ['dsh_sessions', 'dsh_session_events'] as const
 
@@ -98,7 +106,7 @@ const DOC_FILES = [
 ] as const
 
 describe('database docs consistency', () => {
-  it('keeps MySQL and SQLite schemas aligned on all 29 product tables', () => {
+  it('keeps MySQL and SQLite schemas aligned on all 37 product tables', () => {
     const mysqlTables = tableNames(
       resolve(repoRoot, 'apps/server/src/servers/common/database/schema.mysql.ts'),
     )
@@ -110,7 +118,7 @@ describe('database docs consistency', () => {
     for (const table of [...mysqlTables, ...EXPECTED_DSH_TABLES]) {
       expect(
         ALLOWED_SCOPES.some((scope) => table.startsWith(scope)),
-        `表 ${table} 必须带 core_/hola_/admin_/dsh_ scope 前缀`,
+        `表 ${table} 必须带 core_/hola_/admin_/dsh_/hub_ scope 前缀`,
       ).toBe(true)
       expect(table, `表 ${table} 必须为小写 snake_case`).toMatch(/^[a-z][a-z0-9_]*$/)
     }

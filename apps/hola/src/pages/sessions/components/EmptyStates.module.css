@@ -77,6 +77,10 @@
   text-wrap: balance;
 }
 
+.templateAction {
+  margin-top: var(--sp-4);
+}
+
 .suggestions {
   display: grid;
   gap: var(--sp-2);
