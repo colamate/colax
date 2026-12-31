@@ -39,7 +39,7 @@
 
 ## 表清单总览
 
-### 产品表（Drizzle，29 张）
+### 产品表（Drizzle，37 张）
 
 | 领域           | 表                                                                                                                                                                                                                                                      |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,6 +50,8 @@
 | OpenBot 工作区 | `hola_workspaces`、`hola_projects`、`hola_tasks`、`hola_resources`                                                                                                                                                                                      |
 | 扩展资产       | `hola_skills`、`hola_mcp_servers`、`hola_agents`                                                                                                                                                                                                        |
 | 自动化         | `hola_automations`、`hola_automation_runs`                                                                                                                                                                                                              |
+| 场景模版       | `hola_templates`                                                                                                                                                                                                                                        |
+| Hub 官方验证   | `hub_assets`、`hub_asset_versions`、`hub_asset_reviews`、`hub_installations`、`hub_requirements`、`hub_requirement_votes`、`hub_requirement_comments`                                                                                                   |
 
 ### Harness 插件表（2 张）
 
@@ -68,9 +70,11 @@
 
 | 存储                        | 产品表 | DSH 表                  | 系统表                    | 合计 |
 | --------------------------- | ------ | ----------------------- | ------------------------- | ---- |
-| MySQL（云端 Server / 测试） | 29     | 2（插件挂载时创建）     | `__drizzle_migrations`    | 32   |
-| 桌面本地 SQLite             | 29     | 2（同一 SQLite 文件）   | —（SQLite 用内嵌 schema） | 31   |
-| Cloudflare D1               | 29     | 0（边缘对话不经过 DSH） | —                         | 29   |
+| MySQL（云端 Server / 测试） | 37     | 2（插件挂载时创建）     | `__drizzle_migrations`    | 32   |
+| 桌面本地 SQLite             | 37     | 2（同一 SQLite 文件）   | —（SQLite 用内嵌 schema） | 31   |
+| Cloudflare D1               | 37     | 0（边缘对话不经过 DSH） | —                         | 29   |
+
+v0.73.0 新增：`hub_*`（官方验证资产目录、版本、审核、安装与需求池）与 `hola_templates`（四场景模版），三端同构迁移见 `apps/server/d1/migrations/0004_hub.sql`。
 
 v0.72.0 新增：`core_email_verifications`（6 位码与链接哈希、过期与尝试次数）、`core_oauth_identities`（Google/GitHub 身份绑定）、`core_oauth_tickets`（OAuth 回调一次性登录票据）；`core_users` 扩展个人资料字段并启用既有 `email_verified_at` 作为登录校验门。
 

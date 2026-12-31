@@ -36,7 +36,7 @@ const EnvSchema = z.object({
   CORS_ORIGINS: z
     .string()
     .default(
-      'https://local.hola.colajs.com,https://login.local.hola.colajs.com,https://hola.colajs.com,https://login.hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com,https://ucenter.colamuse.com',
+      'https://local.hola.colajs.com,https://login.local.hola.colajs.com,https://hola.colajs.com,https://login.hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com,https://ucenter.colamuse.com,https://hub.colamuse.com',
     ),
   /** 存储驱动：云端 MySQL、本地 SQLite 或 Cloudflare D1（SQLite 语义）。 */
   STORAGE_DRIVER: z.enum(['mysql', 'sqlite', 'd1']).default('mysql'),

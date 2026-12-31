@@ -2,10 +2,10 @@
   "name": "dsh-profile-web",
   "private": true,
   "dependencies": {
-    "@colax/hola-account": "0.72.8",
-    "@colax/hola-brand": "0.72.8",
-    "@colax/session-persistence-mysql": "0.72.8",
-    "@colax/hola-host": "0.72.8"
+    "@colax/hola-account": "0.73.0",
+    "@colax/hola-brand": "0.73.0",
+    "@colax/session-persistence-mysql": "0.73.0",
+    "@colax/hola-host": "0.73.0"
   },
   "dsh": {
     "profile": {

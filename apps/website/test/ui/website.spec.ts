@@ -20,6 +20,10 @@ test('首页展示 Hola 真实场景、能力、双模式与下载入口', async
   await expect(page.getByTestId('download-options').locator('article')).toHaveCount(2)
   await expect(page.getByTestId('faq-list').locator('details')).toHaveCount(6)
   await expect(page.getByTestId('header-web-link')).toHaveAttribute('href', /^https:\/\//)
+  await expect(page.getByTestId('header-hub-link')).toHaveAttribute(
+    'href',
+    'https://hub.colamuse.com',
+  )
   await expect(page.getByTestId('header-github-link')).toHaveAttribute(
     'href',
     'https://github.com/colamate/colax',

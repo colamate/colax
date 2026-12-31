@@ -211,7 +211,7 @@ export class MysqlSessionHandle implements SessionHandle {
     private readonly pool: Pool,
     /** This process's lease identity, also stamped on rows it owns. */
     private readonly ownerId: string,
-    private readonly leaseSeconds: number,
+    leaseSeconds: number,
     private readonly maxPendingEvents: number,
     readonly id: SessionId,
     readonly header: SessionHeader,

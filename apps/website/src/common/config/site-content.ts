@@ -72,6 +72,7 @@ export const SITE = {
   description:
     'Hola 是 Colax 推出的 AI 工作台：在项目里读写文件、运行终端、调用 Skills / MCP / Agent，并把过程留在可回溯的会话里。桌面端支持本地 SQLite 与云端 MySQL 两种存储。',
   webUrl: 'https://hola.colamuse.com',
+  hubUrl: 'https://hub.colamuse.com',
   githubUrl: 'https://github.com/colamate/colax',
   releasesUrl: 'https://github.com/colamate/colax/releases',
   latestReleaseUrl: 'https://github.com/colamate/colax/releases/latest',

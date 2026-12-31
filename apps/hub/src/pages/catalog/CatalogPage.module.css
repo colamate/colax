@@ -1,0 +1,25 @@
+/**
+ * @name CatalogPage.module.css
+ * @description 资源目录页样式：卡片角标、筛选提示与安装反馈。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.installed {
+  color: var(--c-success);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.notice {
+  margin-bottom: var(--sp-4);
+}

@@ -18,6 +18,7 @@ import {
   roles,
 } from '@common/database/schema.js'
 import { hashPassword } from '@common/libs/password.js'
+import { seedOfficialHubAssets } from '@common/database/hub-seed.js'
 import { randomUUID } from 'node:crypto'
 
 interface RoleSeed {
@@ -183,6 +184,8 @@ export async function seedDatabase(): Promise<SeedSummary> {
       .values({ managerId, roleCode: 'super_admin' })
       .onDuplicateKeyUpdate({ set: { roleCode: 'super_admin' } })
   }
+
+  await seedOfficialHubAssets()
 
   return {
     roles: ROLES.length,

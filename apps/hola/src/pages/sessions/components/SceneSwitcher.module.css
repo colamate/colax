@@ -1,0 +1,120 @@
+/**
+ * @name SceneSwitcher.module.css
+ * @description 四场景分段控件与模版入口：扁平描边、令牌驱动、窄侧栏降级为纯图标。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-0) 0 var(--sp-2);
+}
+
+.segment {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-0);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-sunken);
+  padding: var(--sp-0);
+}
+
+.scene {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-0);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  padding: var(--sp-1) var(--sp-0);
+  line-height: var(--lh-none);
+  color: var(--c-fg-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.scene:hover {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.scene:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.scene[data-active='true'] {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-fg);
+  font-weight: 500;
+}
+
+.sceneIcon {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  flex-shrink: 0;
+}
+
+.scene[data-active='true'] .sceneIcon {
+  color: var(--c-accent);
+}
+
+.sceneLabel {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-tight);
+}
+
+.templateButton {
+  display: flex;
+  height: var(--row-h);
+  width: 100%;
+  align-items: center;
+  gap: var(--sp-1-5);
+  border-radius: var(--r-md);
+  padding: 0 var(--sp-2-5);
+  text-align: left;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: var(--lh-snug);
+  color: var(--c-fg);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease);
+}
+
+.templateButton:hover {
+  background: var(--c-hover);
+}
+
+.templateButton:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+.templateButton svg {
+  width: var(--sp-4);
+  height: var(--sp-4);
+  flex-shrink: 0;
+  color: var(--c-fg-2);
+}
+
+@media (max-width: 260px) {
+  .sceneLabel {
+    display: none;
+  }
+}

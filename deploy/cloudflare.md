@@ -160,6 +160,24 @@ done
 Google OAuth 回调地址：`https://api.colamuse.com/auth/oauth/google/callback`；
 GitHub OAuth 回调地址：`https://api.colamuse.com/auth/oauth/github/callback`。
 
+## Hub 门户 `apps/hub`（v0.73.0）
+
+- `apps/hub/wrangler.jsonc`：Workers Static Assets（含 `not_found_handling: "single-page-application"` 与 `run_worker_first: ["/colax-api/*"]`）+ Worker 同源反代 `/colax-api/*` → `https://api.colamuse.com`，绑定域名 `hub.colamuse.com`。
+- 承载官方验证资产目录、发布审核、一键安装、心愿需求池与审核台；用户态复用父域 `colax.auth.v1` Cookie，管理员审核台在 Hub 内以 manager JWT 独立登录。
+
+```sh
+# 1. D1 迁移（新增 hub_* 与 hola_templates）
+pnpm exec wrangler d1 execute colax-cloud --remote --file=apps/server/d1/migrations/0004_hub.sql
+# 1.1 写入幂等 RBAC 与 7 个官方认证 Hub 资产
+pnpm exec wrangler d1 execute colax-cloud --remote --file=apps/server/d1/seed.sql
+# 2. 部署 API（含 /hub/* 与 hub.colamuse.com CORS）
+pnpm deploy:api
+# 3. 部署 Hub 门户
+pnpm deploy:hub
+```
+
+`apps/server/wrangler.jsonc` 的 `CORS_ORIGINS` 已包含 `https://hub.colamuse.com`。
+
 ## 验证
 
 ```sh
@@ -173,6 +191,8 @@ curl -s https://manager.colamuse.com/ | head
 curl -s https://manager.colamuse.com/colax-api/healthz
 curl -s https://ucenter.colamuse.com/ | head
 curl -s https://ucenter.colamuse.com/colax-api/healthz
+curl -s https://hub.colamuse.com/ | head
+curl -s https://hub.colamuse.com/colax-api/hub/assets
 ```
 
 API Worker 上同时提供 Hola 与 Manager 接口，Manager 登录：
@@ -198,6 +218,8 @@ curl -s https://hola.colamuse.com/colax-api/sessions -H "authorization: Bearer $
 - `apps/website/wrangler.jsonc`、`apps/website/worker/index.ts`
 - `apps/hola/wrangler.jsonc`、`apps/hola/worker/index.ts`
 - `apps/manager/wrangler.jsonc`、`apps/manager/worker/index.ts`
+- `apps/ucenter/wrangler.jsonc`、`apps/ucenter/worker/index.ts`
+- `apps/hub/wrangler.jsonc`、`apps/hub/worker/index.ts`
 - `apps/server/wrangler.jsonc`、`apps/server/worker/*`、`apps/server/d1/{schema,seed}.sql`
 - `apps/server/scripts/{dump-d1-schema,export-d1-data}.ts`
 - 单元测试：`apps/website/test/unit/cloudflare.test.ts`、

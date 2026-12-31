@@ -87,7 +87,11 @@ export function useChatStream(options: {
   questions: readonly PendingQuestionInfo[]
   answerQuestion: (questionId: string, answers: readonly QuestionAnswer[]) => Promise<void>
   holdQuestion: (questionId: string) => Promise<void>
-  send: (textOverride?: string) => Promise<void>
+  send: (
+    textOverride?: string,
+    queued?: { messageId: number },
+    sendOptions?: { targetSessionId?: string; preserveDraft?: boolean; skipAttachments?: boolean },
+  ) => Promise<void>
   /** 以指定用户消息为锚点创建分支会话，并在分支中发送编辑后的文本。 */
   editAndResend: (sourceId: string, beforeEventId: number, textOverride: string) => Promise<boolean>
   stopGeneration: () => Promise<void>
@@ -360,6 +364,10 @@ export function useChatStream(options: {
     sendOptions?: { targetSessionId?: string; preserveDraft?: boolean; skipAttachments?: boolean },
   ): Promise<void> => {
     const text = (textOverride ?? draftApi.draft).trim()
+    // 指定目标会话时同步 ref：React 状态尚未重渲染，避免首帧被判为旧会话而丢弃。
+    if (sendOptions?.targetSessionId !== undefined) {
+      selectedIdRef.current = sendOptions.targetSessionId
+    }
     if (readiness.state === 'unconfigured') {
       setError(readiness.message)
       return

@@ -49,6 +49,7 @@ import { AssetGrid, type AssetGridItem } from '@pages/assets/components/AssetGri
 import { AssetImportDialog } from '@pages/assets/components/AssetImportDialog'
 import { AssetMarket } from '@pages/assets/components/AssetMarket'
 import { PluginMarket } from '@pages/assets/components/PluginMarket'
+import { HubMarket } from '@pages/assets/components/HubMarket'
 import styles from '@pages/assets/assets.module.css'
 
 const DEFAULT_FORM: AssetFormValues = {
@@ -423,6 +424,9 @@ export function Assets(): ReactElement {
               <TabsTrigger value="mcps">MCPs</TabsTrigger>
               <TabsTrigger value="plugins">Plugin</TabsTrigger>
               <TabsTrigger value="market">市场</TabsTrigger>
+              <TabsTrigger value="hub" data-testid="hub-tab">
+                Hub
+              </TabsTrigger>
             </TabsList>
           </Tabs>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
@@ -440,7 +444,7 @@ export function Assets(): ReactElement {
               导入
             </Button>
           )}
-          {tab !== 'plugins' && tab !== 'market' && (
+          {tab !== 'plugins' && tab !== 'market' && tab !== 'hub' && (
             <Button
               size="sm"
               onClick={() =>
@@ -529,6 +533,9 @@ export function Assets(): ReactElement {
             capabilities={capabilities}
             onImported={() => load(true)}
           />
+        </TabsContent>
+        <TabsContent value="hub" className={styles.tabContent}>
+          <HubMarket />
         </TabsContent>
       </Tabs>
 

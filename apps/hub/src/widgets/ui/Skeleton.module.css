@@ -1,0 +1,54 @@
+/**
+ * @name Skeleton.module.css
+ * @description Hub 骨架屏样式：必要加载动画在减少动效下仍保留。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--sp-4);
+}
+
+.skeleton {
+  background: var(--c-sunken);
+  border-radius: var(--r-sm);
+  animation: pulse var(--dur-slow) ease-in-out infinite alternate;
+}
+
+.line {
+  height: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+
+.title {
+  height: var(--sp-5);
+  width: 42%;
+  margin-bottom: var(--sp-4);
+}
+
+.card {
+  min-height: var(--card-min-h);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  padding: var(--sp-5);
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation-duration: 1.2s;
+  }
+}

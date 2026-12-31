@@ -1,0 +1,57 @@
+/**
+ * @name MePage.module.css
+ * @description 我的发布与安装页样式：分区切换、状态提示与升级策略选择。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.tabs {
+  display: flex;
+  gap: var(--sp-1);
+  border-bottom: 1px solid var(--c-border);
+  margin-bottom: var(--sp-5);
+}
+
+.tab {
+  min-height: var(--ctrl-h);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--c-fg-2);
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.tab:hover {
+  color: var(--c-fg);
+}
+
+.active {
+  border-bottom-color: var(--c-accent);
+  color: var(--c-accent);
+}
+
+.strategy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.radioRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.radioRow input {
+  width: auto;
+  min-height: auto;
+  margin-top: var(--sp-1);
+}

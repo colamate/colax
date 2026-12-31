@@ -141,7 +141,21 @@
 
 统计：27 张表 → 9 张保持不变（7 张 `hola_*` + 2 张 `dsh_*`），18 张进入候选重命名（其中 15 张无前缀 + 3 张 `openbot_*`）。
 
-后续新增表示例：`hola_workspaces`（v0.69.2，Hola 云端个人/工作目录，scope `hola`，非公共）。
+后续新增表示例：`hola_workspaces`（v0.69.2，Hola 云端个人/工作目录，scope `hola`，非公共）、`hola_templates`（v0.73.0，四场景模版，scope `hola`，非公共）。
+
+### 4.1 Hub 平台专属 scope（`hub_`）
+
+v0.73.0 引入 `hub_` 作为官方验证应用与需求池的公共平台 scope，与 `core_` / `hola_` / `admin_` / `dsh_` 并列：
+
+| 表                         | 归属         | 说明                                                  |
+| -------------------------- | ------------ | ----------------------------------------------------- |
+| `hub_assets`               | Hub 公共目录 | 已发布资产对外可读；草稿与被驳回资产仅作者/管理员可见 |
+| `hub_asset_versions`       | Hub 资产版本 | 语义化版本与校验和                                    |
+| `hub_asset_reviews`        | Hub 审核     | `reviewer_id` 指向 `admin_managers.id`                |
+| `hub_installations`        | Hub 个人安装 | `owner_id` 指向 `core_users.id`，锁定版本             |
+| `hub_requirements`         | Hub 需求池   | 平台/模块/状态/优先级与 PRD 关联                      |
+| `hub_requirement_votes`    | Hub 需求投票 | `(requirement_id, user_id)` 主键                      |
+| `hub_requirement_comments` | Hub 需求评论 | user / manager 多态作者                               |
 
 ### 5.1 跨 Scope 依赖说明
 
