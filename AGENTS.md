@@ -180,6 +180,7 @@ pnpm build
 - v0.72.6 登录 target 跳转与关闭邮箱注册：Hola/ucenter 登录页支持白名单 `target` 落地地址（含 OAuth 记忆），Hola 退出后登录页 URL 自动携带 `target=Hola个人页面地址`；侧栏账户菜单与设置抽屉新增「个人中心」入口；两端登录页「注册」Tab 置灰禁用不可切换。见 `docs/prd/v0.72.6_登录target跳转与关闭邮箱注册.md`。
 - v0.72.7 注册 Tab 文案明确提示暂未开放：置灰的注册 Tab 文案改为「注册（暂未开放）」，版本同步 `0.72.7` 用于 Cloudflare 部署与 GitHub Release 构建。见 `docs/prd/v0.72.7_修复注册Tab文案.md`。
 - v0.72.8 修复 ucenter 深链接 404：`apps/ucenter/wrangler.jsonc` 增加 `not_found_handling: "single-page-application"`，修复线上 `/auth/callback`、`/profile`、`/verify-email` 404；补充 wrangler 配置回归单测与 GitHub 生产回调说明。见 `docs/prd/v0.72.8_修复ucenter深链接404与生产OAuth回调说明.md`。
+- v0.73.1 修复 D1 迁移空语句：`0004_hub.sql` 去除 `;;`，补充迁移文件回归单测与版本同步。见 `docs/prd/v0.73.1_修复D1迁移空语句.md`。
 - v0.73.0 P0 核心闭环（Hub 官方验证平台与四场景模版）：新增 `apps/hub`（`hub.colamuse.com`，目录/发布/审核台/需求看板与 Worker 同源反代）、`hub_*` 八表与 `hola_templates`（MySQL/SQLite/D1 三端迁移 `0019`/`0004_hub.sql`）、`/hub/*` 路由与 `widgets/hub/*`（manifest 校验、密钥占位、SSRF 拦截、审核状态机、一键安装/升级/卸载复用 `hola_*` 管线、需求池与投票评论、四场景内置模版与一键起会话）；Hola 扩展管理新增「Hub」页签、四场景工作台与模版入口，官网/ucenter 新增 Hub 入口。见 `docs/prd/产品架构总设计.md`、`docs/prd/P0_P1落地规划.md` 与 `docs/prd/v0.73.0_Hub管理平台.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
 - v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
@@ -747,6 +748,7 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.72.6_登录target跳转与关闭邮箱注册.md`：登录 target 落地、退出回跳、个人中心入口与关闭邮箱注册，并 bump `0.72.6`。
 - `docs/prd/v0.72.7_修复注册Tab文案.md`：注册 Tab 文案明确提示暂未开放，并 bump `0.72.7`。
 - `docs/prd/v0.72.8_修复ucenter深链接404与生产OAuth回调说明.md`：ucenter SPA 回退与 GitHub 生产回调说明，并 bump `0.72.8`。
+- `docs/prd/v0.73.1_修复D1迁移空语句.md`：D1 增量迁移空语句修复与回归单测，并 bump `0.73.1`。
 - `docs/prd/产品架构总设计.md`：Hola 个人 AI 伙伴、官方验证 Hub、三端与 TOB 总架构。
 - `docs/prd/P0_P1落地规划.md`：依总架构制定的 P0/P1 分阶段任务、依赖与验收口径。
 - `docs/prd/v0.73.0_Hub管理平台.md`：Hub 平台需求、数据模型、API 契约与验收标准。

@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -147,7 +147,7 @@ describe('database docs consistency', () => {
     for (const table of LEGACY_TABLES) {
       expect(namingDoc, `00-naming-standard.md 迁移映射缺少旧表 ${table}`).toContain(`\`${table}\``)
     }
-    for (const scope of ['core_', 'hola_', 'admin_', 'dsh_']) {
+    for (const scope of ['core_', 'hola_', 'admin_', 'dsh_', 'hub_']) {
       expect(namingDoc).toContain(scope)
     }
   })
@@ -159,5 +159,13 @@ describe('database docs consistency', () => {
       .filter((name): name is string => name !== undefined)
       .sort()
     expect(tables).toEqual([...EXPECTED_TABLES].sort())
+  })
+
+  it('D1 增量迁移不含空语句，避免 wrangler d1 execute 报 SQL code did not contain a statement', () => {
+    const dir = resolve(repoRoot, 'apps/server/d1/migrations')
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.sql'))) {
+      const sql = readFileSync(resolve(dir, file), 'utf8')
+      expect(sql, `${file} 含 ;; 空语句`).not.toContain(';;')
+    }
   })
 })
