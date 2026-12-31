@@ -7,6 +7,9 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import worker, { API_PREFIX, isApiPath, resolveApiTarget } from '@root/worker/index'
@@ -103,5 +106,17 @@ describe('worker.fetch', () => {
     })
     expect(response.status).toBe(502)
     expect(await response.json()).toMatchObject({ error: { code: 'API_UNAVAILABLE' } })
+  })
+})
+
+describe('wrangler 静态资源与深链接配置', () => {
+  it('启用 SPA 回退，确保 /auth/callback、/profile 等前端路由不会 404', () => {
+    const raw = readFileSync(resolve(import.meta.dirname, '../../wrangler.jsonc'), 'utf8')
+    // wrangler.jsonc 允许尾逗号，去掉后再按 JSON 解析。
+    const config = JSON.parse(raw.replace(/,\s*([}\]])/g, '$1')) as {
+      assets?: { not_found_handling?: string; run_worker_first?: string[] }
+    }
+    expect(config.assets?.not_found_handling).toBe('single-page-application')
+    expect(config.assets?.run_worker_first).toEqual(['/colax-api/*'])
   })
 })
