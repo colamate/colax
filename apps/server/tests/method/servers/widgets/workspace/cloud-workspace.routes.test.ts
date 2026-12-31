@@ -15,6 +15,7 @@ import { db } from '@common/database/client.js'
 import { holaWorkspaces, users } from '@common/database/schema.js'
 import { env } from '@common/libs/env.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `cloud-ws-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const ORIGINAL_DRIVER = env.STORAGE_DRIVER
@@ -31,18 +32,13 @@ function bearer(token: string): Record<string, string> {
 }
 
 async function register(suffix: string) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${suffix}@colax.cloud-ws.test`,
-      password: 'password-123',
-      displayName: `云端目录 ${suffix}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${suffix}@colax.cloud-ws.test`,
+    'password-123',
+    `云端目录 ${suffix}`,
+  )
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 async function withCloud<T>(task: () => Promise<T>): Promise<T> {

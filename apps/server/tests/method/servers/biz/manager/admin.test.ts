@@ -22,6 +22,7 @@ import {
   users,
 } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `mgr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const USER_EMAIL = `${PREFIX}-user@colax.manager.test`
@@ -59,14 +60,14 @@ beforeAll(async () => {
   expect(adminLogin.statusCode).toBe(200)
   adminToken = adminLogin.json().tokens.accessToken
 
-  const registered = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: { email: USER_EMAIL, password: 'password-123', displayName: 'Manager Test User' },
-  })
-  expect(registered.statusCode).toBe(201)
-  userId = registered.json().user.id
-  userToken = registered.json().tokens.accessToken
+  const registered = await registerVerifiedUser(
+    app,
+    USER_EMAIL,
+    'password-123',
+    'Manager Test User',
+  )
+  userId = registered.id
+  userToken = registered.accessToken
   createdUserIds.push(userId)
 })
 

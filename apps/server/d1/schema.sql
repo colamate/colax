@@ -346,6 +346,11 @@ CREATE TABLE IF NOT EXISTS `core_users` (
 	`operator_id` text,
 	`email_verified_at` integer,
 	`last_login_at` integer,
+	`github_url` text,
+	`country` text,
+	`work_experience` text,
+	`education` text,
+	`bio` text,
 	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	FOREIGN KEY (`operator_id`) REFERENCES `core_operators`(`id`) ON UPDATE no action ON DELETE set null
@@ -366,3 +371,40 @@ CREATE TRIGGER IF NOT EXISTS trg_core_operators_updated_at AFTER UPDATE ON `core
 CREATE TRIGGER IF NOT EXISTS trg_hola_ai_provider_models_updated_at AFTER UPDATE ON `hola_ai_provider_models` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_ai_provider_models` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS trg_hola_skills_updated_at AFTER UPDATE ON `hola_skills` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `hola_skills` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
 CREATE TRIGGER IF NOT EXISTS trg_core_users_updated_at AFTER UPDATE ON `core_users` FOR EACH ROW WHEN NEW.updated_at = OLD.updated_at BEGIN UPDATE `core_users` SET updated_at = (unixepoch() * 1000) WHERE id = NEW.id; END;
+CREATE TABLE IF NOT EXISTS `core_email_verifications` (
+	`id` text PRIMARY KEY NOT NULL,
+	`email` text NOT NULL,
+	`user_id` text,
+	`purpose` text NOT NULL,
+	`code_hash` text NOT NULL,
+	`token_hash` text NOT NULL,
+	`expires_at` integer NOT NULL,
+	`attempts` integer DEFAULT 0 NOT NULL,
+	`consumed_at` integer,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
+);;
+CREATE INDEX IF NOT EXISTS `core_email_verifications_email_idx` ON `core_email_verifications` (`email`);;
+CREATE INDEX IF NOT EXISTS `core_email_verifications_user_idx` ON `core_email_verifications` (`user_id`);;
+CREATE TABLE IF NOT EXISTS `core_oauth_identities` (
+	`id` text PRIMARY KEY NOT NULL,
+	`provider` text NOT NULL,
+	`provider_user_id` text NOT NULL,
+	`user_id` text NOT NULL,
+	`email` text NOT NULL,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
+);;
+CREATE UNIQUE INDEX IF NOT EXISTS `core_oauth_identities_provider_user_uq` ON `core_oauth_identities` (`provider`,`provider_user_id`);;
+CREATE UNIQUE INDEX IF NOT EXISTS `core_oauth_identities_provider_owner_uq` ON `core_oauth_identities` (`provider`,`user_id`);;
+CREATE TABLE IF NOT EXISTS `core_oauth_tickets` (
+	`id` text PRIMARY KEY NOT NULL,
+	`token_hash` text NOT NULL,
+	`user_id` text NOT NULL,
+	`expires_at` integer NOT NULL,
+	`consumed_at` integer,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `core_users`(`id`) ON UPDATE no action ON DELETE cascade
+);;
+CREATE UNIQUE INDEX IF NOT EXISTS `core_oauth_tickets_hash_uq` ON `core_oauth_tickets` (`token_hash`);;

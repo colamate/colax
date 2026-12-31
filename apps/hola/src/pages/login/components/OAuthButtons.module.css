@@ -1,0 +1,72 @@
+/**
+ * @name OAuthButtons.module.css
+ * @description 第三方登录按钮组样式：分隔线与供应商未配置提示。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--c-border);
+}
+
+.buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.button {
+  width: 100%;
+  min-width: 0;
+}
+
+.icon {
+  flex: 0 0 auto;
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.hint {
+  font-size: var(--fs-xs);
+  color: var(--c-fg-3);
+  text-align: center;
+}
+
+.error {
+  font-size: var(--fs-xs);
+  color: var(--c-danger);
+}
+
+@media (max-width: 480px) {
+  .buttons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

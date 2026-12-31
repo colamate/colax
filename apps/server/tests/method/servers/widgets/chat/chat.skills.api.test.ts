@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { holaSessions, users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `v031-chat-skills-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -116,19 +117,14 @@ beforeAll(async () => {
   server = mock.server
   baseUrl = mock.baseUrl
 
-  const registered = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}@colax.regress.v031.test`,
-      password: 'password-123',
-      displayName: '技能命令回归',
-    },
-  })
-  expect(registered.statusCode).toBe(201)
-  const body = registered.json()
-  ownerIds.push(body.user.id)
-  token = body.tokens.accessToken
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}@colax.regress.v031.test`,
+    'password-123',
+    '技能命令回归',
+  )
+  ownerIds.push(registered.id)
+  token = registered.accessToken
 
   const provider = await app.inject({
     method: 'POST',

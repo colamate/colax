@@ -80,6 +80,48 @@
   font-family: var(--font-mono);
 }
 
+.success {
+  color: var(--c-success);
+}
+
+.warn {
+  color: var(--c-warn);
+}
+
+.verifyLink {
+  flex-shrink: 0;
+  font-size: var(--fs-sm);
+  color: var(--c-accent);
+}
+
+.verifyLink:hover {
+  text-decoration: underline;
+}
+
+.ucenterLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--ctrl-h);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: var(--c-fg);
+}
+
+.ucenterLink:hover {
+  background: var(--c-hover);
+}
+
+.externalIcon {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--c-fg-2);
+}
+
 .signOut {
   width: 100%;
   color: var(--c-danger);

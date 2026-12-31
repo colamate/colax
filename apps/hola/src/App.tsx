@@ -7,7 +7,7 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { Toaster } from 'sonner'
 
 import { TooltipProvider } from '@widget/ui/tooltip'
@@ -16,6 +16,12 @@ import { GlobalLoading } from '@widget/module/global-loading/global-loading'
 import { Login } from '@pages/login/login'
 import { DesktopRuntimeGate, DesktopSetup } from '@pages/login/desktop-setup'
 import type { AuthMode, LoginValues } from '@pages/login/interface/types'
+import { clearOAuthTicket, parseOAuthTicket } from '@pages/login/lib/oauth'
+import {
+  applyLoginTarget,
+  consumeLoginTarget,
+  takeRememberedLoginTarget,
+} from '@pages/login/lib/target'
 import { Sessions } from '@pages/sessions/sessions'
 import { api, AUTH_EXPIRED_EVENT, readAuth } from '@widget/api/api'
 import type { AuthState, MeResponse } from '@widget/api/interface/auth'
@@ -38,6 +44,16 @@ function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
+interface OAuthTicketState {
+  readonly ticket: string
+}
+
+function readInitialOAuthTicket(): OAuthTicketState | null {
+  if (typeof window === 'undefined') return null
+  const found = parseOAuthTicket(window.location.href)
+  return found === undefined ? null : { ticket: found.ticket }
+}
+
 /** 应用入口：解析登录态、持久化外观偏好并挂载产品工作台。 */
 export function App(): ReactElement {
   const [plugins] = useState(createSessionPluginRegistry)
@@ -55,6 +71,31 @@ export function App(): ReactElement {
   const [busy, setBusy] = useState(false)
   const [booting, setBooting] = useState(() => readAuth() !== undefined)
   const [error, setError] = useState<string | null>(null)
+  const [oauthTicket, setOauthTicket] = useState<OAuthTicketState | null>(readInitialOAuthTicket)
+  const attemptedTicket = useRef<string | null>(null)
+
+  const consumeOAuthTicket = useCallback(async (ticket: string): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      const next = await api.consumeOAuthTicket(ticket)
+      setOauthTicket(null)
+      setAuth(next)
+      clearOAuthTicket()
+      applyLoginTarget(takeRememberedLoginTarget() ?? consumeLoginTarget())
+    } catch (caught: unknown) {
+      // 票据一次性消费失败时保留 URL 中的 ticket，让用户可点「重试」。
+      setError(describe(caught))
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (oauthTicket === null || attemptedTicket.current === oauthTicket.ticket) return
+    attemptedTicket.current = oauthTicket.ticket
+    void consumeOAuthTicket(oauthTicket.ticket)
+  }, [oauthTicket, consumeOAuthTicket])
 
   const startRuntime = useCallback(async (): Promise<void> => {
     const config = readDesktopRuntimeConfig()
@@ -157,10 +198,12 @@ export function App(): ReactElement {
     setError(null)
     try {
       const next =
-        mode === 'login'
-          ? await api.login(values.email, values.password)
-          : await api.register(values.email, values.password, values.displayName)
+        mode === 'register'
+          ? await api.register(values.email, values.password, values.displayName, values.code)
+          : await api.login(values.email, values.password)
+      setOauthTicket(null)
       setAuth(next)
+      applyLoginTarget(consumeLoginTarget())
     } catch (caught) {
       setError(describe(caught))
     } finally {
@@ -173,6 +216,10 @@ export function App(): ReactElement {
     await api.logout()
     setAuth(undefined)
     setAccount(null)
+    setOauthTicket(null)
+    // 退出后登录页携带 target=Hola 个人页面地址，重新登录成功即可回到该页面。
+    const personalPage = `${window.location.origin}/`
+    window.history.replaceState(null, '', `/?target=${encodeURIComponent(personalPage)}`)
     setBusy(false)
   }
 
@@ -197,6 +244,11 @@ export function App(): ReactElement {
             busy={busy}
             error={error}
             onSubmit={(mode, values) => void submitAuth(mode, values)}
+            onRetryOAuth={
+              oauthTicket === null || error === null
+                ? undefined
+                : () => void consumeOAuthTicket(oauthTicket.ticket)
+            }
             onServerChange={() => setError(null)}
           />
         ) : booting && account === null ? (

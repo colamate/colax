@@ -1,6 +1,6 @@
 /**
  * @name web.ts
- * @description Loopback development talks to the Server directly; deployed domains use the
+ * @description Web 平台适配：API 基地址、父域共享 Cookie 与外链跳转。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -14,6 +14,20 @@ function isLoopback(hostname: string): boolean {
 }
 
 const hostname = typeof location === 'undefined' ? '127.0.0.1' : location.hostname
+
+/**
+ * 计算 `colax.auth.v1` 的 Domain 属性。
+ *
+ * 部署在 `colamuse.com` 子域时升到父域，让 Hola、ucenter 与 API 共享登录态；
+ * 本地回环与其它域名保持 host-only，避免把测试 Cookie 发往意外主机。
+ *
+ * @param host 当前页面的 hostname
+ * @returns Cookie Domain；host-only 时返回 undefined
+ */
+export function authCookieDomainForHostname(host: string): string | undefined {
+  if (isLoopback(host)) return undefined
+  return host.endsWith('.colamuse.com') ? 'colamuse.com' : host
+}
 
 /**
  * Loopback development talks to the Server directly; deployed domains use the
@@ -30,7 +44,7 @@ export const webPlatform: PlatformAdapter = {
   apiBase,
   cloudApiBase: apiBase,
   storageMode: 'cloud',
-  authCookieDomain: () => (isLoopback(hostname) ? undefined : hostname),
+  authCookieDomain: () => authCookieDomainForHostname(hostname),
   openUrl: (url) => {
     window.location.assign(url)
   },

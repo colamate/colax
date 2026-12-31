@@ -39,17 +39,17 @@
 
 ## 表清单总览
 
-### 产品表（Drizzle，26 张）
+### 产品表（Drizzle，29 张）
 
-| 领域           | 表                                                                                                                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 身份与 RBAC    | `core_operators`、`core_users`、`admin_managers`、`core_roles`、`core_permissions`、`core_role_permissions`、`core_user_roles`、`admin_manager_roles`、`core_refresh_tokens` |
-| 审计           | `core_audit_logs`                                                                                                                                                            |
-| Hola 会话      | `hola_sessions`、`hola_session_events`、`hola_session_files`、`hola_session_attachments`、`hola_session_agents`                                                              |
-| 供应商与模型   | `hola_ai_providers`、`hola_ai_provider_models`                                                                                                                               |
-| OpenBot 工作区 | `hola_workspaces`、`hola_projects`、`hola_tasks`、`hola_resources`                                                                                                           |
-| 扩展资产       | `hola_skills`、`hola_mcp_servers`、`hola_agents`                                                                                                                             |
-| 自动化         | `hola_automations`、`hola_automation_runs`                                                                                                                                   |
+| 领域           | 表                                                                                                                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 身份与 RBAC    | `core_operators`、`core_users`、`admin_managers`、`core_roles`、`core_permissions`、`core_role_permissions`、`core_user_roles`、`admin_manager_roles`、`core_refresh_tokens`、`core_email_verifications`、`core_oauth_identities`、`core_oauth_tickets` |
+| 审计           | `core_audit_logs`                                                                                                                                                                                                                                       |
+| Hola 会话      | `hola_sessions`、`hola_session_events`、`hola_session_files`、`hola_session_attachments`、`hola_session_agents`                                                                                                                                         |
+| 供应商与模型   | `hola_ai_providers`、`hola_ai_provider_models`                                                                                                                                                                                                          |
+| OpenBot 工作区 | `hola_workspaces`、`hola_projects`、`hola_tasks`、`hola_resources`                                                                                                                                                                                      |
+| 扩展资产       | `hola_skills`、`hola_mcp_servers`、`hola_agents`                                                                                                                                                                                                        |
+| 自动化         | `hola_automations`、`hola_automation_runs`                                                                                                                                                                                                              |
 
 ### Harness 插件表（2 张）
 
@@ -68,9 +68,11 @@
 
 | 存储                        | 产品表 | DSH 表                  | 系统表                    | 合计 |
 | --------------------------- | ------ | ----------------------- | ------------------------- | ---- |
-| MySQL（云端 Server / 测试） | 26     | 2（插件挂载时创建）     | `__drizzle_migrations`    | 29   |
-| 桌面本地 SQLite             | 26     | 2（同一 SQLite 文件）   | —（SQLite 用内嵌 schema） | 28   |
-| Cloudflare D1               | 26     | 0（边缘对话不经过 DSH） | —                         | 26   |
+| MySQL（云端 Server / 测试） | 29     | 2（插件挂载时创建）     | `__drizzle_migrations`    | 32   |
+| 桌面本地 SQLite             | 29     | 2（同一 SQLite 文件）   | —（SQLite 用内嵌 schema） | 31   |
+| Cloudflare D1               | 29     | 0（边缘对话不经过 DSH） | —                         | 29   |
+
+v0.72.0 新增：`core_email_verifications`（6 位码与链接哈希、过期与尝试次数）、`core_oauth_identities`（Google/GitHub 身份绑定）、`core_oauth_tickets`（OAuth 回调一次性登录票据）；`core_users` 扩展个人资料字段并启用既有 `email_verified_at` 作为登录校验门。
 
 ## 阅读约定
 

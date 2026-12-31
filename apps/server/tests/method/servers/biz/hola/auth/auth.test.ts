@@ -1,13 +1,13 @@
 /**
  * @name auth.test.ts
- * @description 自动化测试：POST /auth/register
+ * @description 自动化测试：验证码注册、登录、刷新、登出、未验证拦截与限流。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { like, eq } from 'drizzle-orm'
+import { eq, like } from 'drizzle-orm'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -17,6 +17,7 @@ import { env } from '@common/libs/env.js'
 import { db } from '@common/database/client.js'
 import { users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { mailOutbox } from '@support/mail-capture.js'
 
 interface Tokens {
   accessToken: string
@@ -25,7 +26,7 @@ interface Tokens {
   expiresIn: number
 }
 
-const TEST_EMAIL_DOMAIN = '@colax.test'
+const TEST_EMAIL_DOMAIN = '@colax.auth.test'
 
 let app: FastifyInstance
 
@@ -33,14 +34,20 @@ function uniqueEmail(prefix = 'user'): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}${TEST_EMAIL_DOMAIN}`
 }
 
+/** 走完「发送验证码 → 注册」闭环。 */
 async function register(email: string, password = 'password-123') {
-  const response = await app.inject({
+  mailOutbox.length = 0
+  const sent = await app.inject({
+    method: 'POST',
+    url: '/auth/email/code',
+    payload: { email },
+  })
+  expect(sent.statusCode).toBe(200)
+  return app.inject({
     method: 'POST',
     url: '/auth/register',
-    payload: { email, password, displayName: 'Test User' },
+    payload: { email, password, displayName: 'Test User', code: mailOutbox.at(-1)!.code },
   })
-
-  return response
 }
 
 function bearer(accessToken: string): Record<string, string> {
@@ -59,7 +66,7 @@ afterAll(async () => {
 })
 
 describe('POST /auth/register', () => {
-  it('creates an account and returns tokens', async () => {
+  it('creates a verified account and issues tokens after code validation', async () => {
     const email = uniqueEmail('register')
     const response = await register(email)
 
@@ -67,6 +74,7 @@ describe('POST /auth/register', () => {
     const body = response.json()
     expect(body.user.email).toBe(email)
     expect(body.user.status).toBe('active')
+    expect(body.user.emailVerifiedAt).not.toBeNull()
     expect(body.tokens.accessToken).toEqual(expect.any(String))
     expect(body.tokens.refreshToken).toEqual(expect.any(String))
     expect(body.tokens.tokenType).toBe('Bearer')
@@ -76,7 +84,11 @@ describe('POST /auth/register', () => {
     const email = uniqueEmail('duplicate')
     await register(email)
 
-    const response = await register(email)
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/register',
+      payload: { email, password: 'password-123', code: '123456' },
+    })
     expect(response.statusCode).toBe(409)
     expect(response.json().error.code).toBe('EMAIL_TAKEN')
   })
@@ -90,6 +102,26 @@ describe('POST /auth/register', () => {
 })
 
 describe('POST /auth/login', () => {
+  it('blocks accounts whose email has not been verified', async () => {
+    const email = uniqueEmail('unverified')
+    await db.insert(users).values({
+      id: `unverified-${Date.now()}`,
+      email,
+      passwordHash: await argon2Hash('password-123'),
+      displayName: 'Unverified',
+      emailVerifiedAt: null,
+    })
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email, password: 'password-123' },
+    })
+
+    expect(response.statusCode).toBe(403)
+    expect(response.json().error.code).toBe('EMAIL_NOT_VERIFIED')
+  })
+
   it('rejects wrong credentials', async () => {
     const email = uniqueEmail('wrong')
     await register(email)
@@ -104,9 +136,10 @@ describe('POST /auth/login', () => {
     expect(response.json().error.code).toBe('INVALID_CREDENTIALS')
   })
 
-  it('logs in and exposes the account through /me', async () => {
+  it('logs in a verified account and exposes the account through /me', async () => {
     const email = uniqueEmail('login')
-    await register(email)
+    const registration = await register(email)
+    const { tokens } = registration.json() as { tokens: Tokens }
 
     const login = await app.inject({
       method: 'POST',
@@ -115,25 +148,27 @@ describe('POST /auth/login', () => {
     })
 
     expect(login.statusCode).toBe(200)
-    const { tokens } = login.json() as { tokens: Tokens }
-
     const me = await app.inject({ method: 'GET', url: '/me', headers: bearer(tokens.accessToken) })
     expect(me.statusCode).toBe(200)
     expect(me.json().user.email).toBe(email)
+    expect(me.json().user.emailVerifiedAt).not.toBeNull()
     expect(me.json().roles).toContain('user')
     expect(me.json().permissions).toContain('session:create')
   })
 
   it('rehashes legacy Argon2id hashes to PBKDF2 after a successful login', async () => {
     const email = uniqueEmail('legacy')
-    const registration = await register(email)
-    const userId = (registration.json() as { user: { id: string } }).user.id
+    await register(email)
+    const userId = (
+      await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1)
+    )[0]?.id
+    expect(userId).toBeDefined()
     const legacyHash = await argon2Hash('password-123', {
       memoryCost: 19_456,
       timeCost: 2,
       parallelism: 1,
     })
-    await db.update(users).set({ passwordHash: legacyHash }).where(eq(users.id, userId))
+    await db.update(users).set({ passwordHash: legacyHash }).where(eq(users.id, userId!))
 
     const login = await app.inject({
       method: 'POST',
@@ -145,7 +180,7 @@ describe('POST /auth/login', () => {
     const [row] = await db
       .select({ passwordHash: users.passwordHash })
       .from(users)
-      .where(eq(users.id, userId))
+      .where(eq(users.id, userId!))
       .limit(1)
     expect(row?.passwordHash.startsWith('$pbkdf2-sha256$')).toBe(true)
 
@@ -159,10 +194,11 @@ describe('POST /auth/login', () => {
 
   it('blocks disabled accounts', async () => {
     const email = uniqueEmail('disabled')
-    const registration = await register(email)
-    const userId = (registration.json() as { user: { id: string } }).user.id
-
-    await db.update(users).set({ status: 'disabled' }).where(eq(users.id, userId))
+    await register(email)
+    const userId = (
+      await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1)
+    )[0]?.id
+    await db.update(users).set({ status: 'disabled' }).where(eq(users.id, userId!))
 
     const login = await app.inject({
       method: 'POST',
@@ -177,8 +213,7 @@ describe('POST /auth/login', () => {
 
 describe('refresh tokens', () => {
   it('rotates the refresh token and invalidates the previous one', async () => {
-    const email = uniqueEmail('refresh')
-    const registration = await register(email)
+    const registration = await register(uniqueEmail('refresh'))
     const { tokens } = registration.json() as { tokens: Tokens }
 
     const first = await app.inject({
@@ -208,8 +243,7 @@ describe('refresh tokens', () => {
   })
 
   it('revokes the refresh token on logout', async () => {
-    const email = uniqueEmail('logout')
-    const registration = await register(email)
+    const registration = await register(uniqueEmail('logout'))
     const { tokens } = registration.json() as { tokens: Tokens }
 
     const logout = await app.inject({
@@ -262,11 +296,7 @@ describe('manager authentication', () => {
 
     const { tokens } = login.json() as { tokens: Tokens }
 
-    const me = await app.inject({
-      method: 'GET',
-      url: '/me',
-      headers: bearer(tokens.accessToken),
-    })
+    const me = await app.inject({ method: 'GET', url: '/me', headers: bearer(tokens.accessToken) })
 
     expect(me.statusCode).toBe(401)
   })

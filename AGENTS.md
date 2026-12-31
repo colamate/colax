@@ -171,6 +171,13 @@ pnpm build
 - v0.69.0 官网首页重设计：以「正在运行的技术工作台」为视觉概念，重写 `apps/website` 首页为真实场景（开发排障/资料研究/例程自动化）+ 非对称能力面板 + 本地 SQLite/云端 MySQL 可切换数据流向图 + 下载/FAQ；首屏工作台循环演示、场景切换、SVG 流线与减少动效降级；见 `docs/prd/v0.69.0_Hola官网首页重设计.md`。
 - v0.70.0 桌面运行时瘦身（P0～P3）：`apps/hola/scripts/prune-desktop-runtime.mjs` 清理开发产物、跨平台残留、未使用的上游 Web/Office/语音包并去重 Server 依赖，随包 Node 去符号并重签；同时补齐 `@colax/chat-stream-bridge` 与 `@colax/hola-webcli` 部署。runtime 1.0G → 280M，`Hola.app` 1.1G → 255.96 MiB、DMG 280M → 78.93 MiB；`HOLA_DESKTOP_RUNTIME_KEEP_FULL=1` 可跳过精简。见 `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`。
 - v0.71.0 Hola 入口收敛、长标题遮挡修复与 Codex 风格优化：`entry-ownership.ts` 声明唯一入口归属；删除会话/归档等会话管理动作仅留在会话列表「更多」，应用设置与快捷键仅留在个人菜单，移除会话顶栏「更多操作」与冗余 `SessionPanel`（环境/子代理/后台任务并入会话属性）；修复长标题 hover 覆盖尾部按钮；按 Codex 指南更新设计令牌（三区宽度、46/36/40/30/28 行高、13/14px 字体与爬升圆角、3 层浮层阴影与菜单毛玻璃）。见 `docs/prd/v0.71.0_Hola入口收敛与Codex风格优化.md`。
+- v0.72.0 第三方登录、邮箱校验与用户中心：`core_users` 启用 `email_verified_at` 并扩展个人资料字段，新增 `core_email_verifications` / `core_oauth_identities` / `core_oauth_tickets`（MySQL/SQLite/D1 三端同步）；注册不再签发 token，须经 6 位验证码或验证链接校验后登录，换邮箱同样需校验；Google/GitHub OAuth 登录注册、身份归并与绑定解绑，回调经一次性 ticket 换取登录态；新增 `apps/ucenter`（`ucenter.colamuse.com`，端口 5177）个人中心网站，管理用户名、邮箱、GitHub 地址、所在国家、工作/教育经历、个人详情与第三方绑定；Hola 登录/设置入口同步接入。见 `docs/prd/v0.72.0_第三方登录邮箱校验与用户中心.md`。
+- v0.72.1 修复注册邮箱验证码流程：注册改为「先 `/auth/email/code` 发 6 位码（不建号、60 秒冷却）→ 提交用户名/邮箱/密码/验证码到 `/auth/register`」，后端仅校验同一邮箱最新验证码，通过后才创建已验证账号；移除注册页「验证邮箱」Tab 与第三方登录按钮。见 `docs/prd/v0.72.1_修复注册邮箱验证码流程.md`。
+- v0.72.2 修复注册页视觉、实时置灰与真实邮件投递：移除登录卡片 JS 固定高度测量消除注册按钮后空白、修复移动端 GitHub 按钮溢出边框、发送验证码按钮实时校验全部前置条件并置灰、新增 Node SMTP 投递驱动并在 console 模式明确提示日志投递、删除「仅最新一条验证码可用」文案。见 `docs/prd/v0.72.2_修复注册页视觉与邮件投递.md`。
+- v0.72.3 修复注册 Tab 右侧空白：登录卡片 `.tabs` 从遗留的 3 列改回 2 列等分，补充移动端几何回归断言与外部服务配置清单。见 `docs/prd/v0.72.3_修复注册Tab等分布局.md`、`docs/setup/外部服务配置清单.md`。
+- v0.72.4 修复 OAuth 登录冲突：第三方已验证邮箱命中存量未验证账号时自动激活、清空预置密码并绑定后登录（修复 GitHub EMAIL_NOT_VERIFIED）；`.env` 中 Google Client ID 去除误带的 `ID` 前缀后重启 Server 修复 invalid_client。见 `docs/prd/v0.72.4_修复OAuth认领未验证账号与GoogleClientID.md`。
+- v0.72.5 修复 OAuth 经代理访问与网络异常：Server 的 `dev`/`start` 启用 `NODE_USE_ENV_PROXY=1` 让 Node fetch 遵循 `HTTPS_PROXY`（修复本机代理访问 Google 回调 `500 INTERNAL_ERROR`）；OAuth 请求经 `providerFetch` 把网络失败转为 `502 OAUTH_EXCHANGE_FAILED`。见 `docs/prd/v0.72.5_修复OAuth经代理访问与网络异常处理.md`。
+- v0.72.6 登录 target 跳转与关闭邮箱注册：Hola/ucenter 登录页支持白名单 `target` 落地地址（含 OAuth 记忆），Hola 退出后登录页 URL 自动携带 `target=Hola个人页面地址`；侧栏账户菜单与设置抽屉新增「个人中心」入口；两端登录页「注册」Tab 置灰禁用不可切换。见 `docs/prd/v0.72.6_登录target跳转与关闭邮箱注册.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
 - v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
   工作目录与会话默认目录，`/openbot/fs/directories` 支持列举与新建，云端项目/会话路径按个人目录隔离校验，
@@ -728,6 +735,13 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.69.0_Hola官网首页重设计.md`：官网首页改为真实场景驱动的工作台视觉，含首屏动画、场景切换、双存储流向图与三端响应式，并 bump `0.69.0`。
 - `docs/prd/v0.70.0_Hola桌面运行时瘦身.md`：P0～P3 精简桌面本地运行时（开发产物/跨平台/未用上游包/Server 去重/Node 瘦身）并补齐流式桥部署，并 bump `0.70.0`。
 - `docs/prd/v0.71.0_Hola入口收敛与Codex风格优化.md`：入口唯一性归属、长标题 hover 遮挡修复与 Codex 设计令牌落地，并 bump `0.71.0`。
+- `docs/prd/v0.72.0_第三方登录邮箱校验与用户中心.md`：Google/GitHub 登录注册、邮箱校验门与 ucenter 个人中心站，并 bump `0.72.0`。
+- `docs/prd/v0.72.1_修复注册邮箱验证码流程.md`：注册页发码与最新验证码校验闭环、移除注册页第三方入口，并 bump `0.72.1`。
+- `docs/prd/v0.72.2_修复注册页视觉与邮件投递.md`：注册卡片高度与移动端溢出修复、实时置灰与 SMTP 投递，并 bump `0.72.2`。
+- `docs/prd/v0.72.3_修复注册Tab等分布局.md`：注册 Tab 等分布局修复与外部服务配置清单，并 bump `0.72.3`。
+- `docs/prd/v0.72.4_修复OAuth认领未验证账号与GoogleClientID.md`：OAuth 认领未验证账号与 Google Client ID 前缀修复，并 bump `0.72.4`。
+- `docs/prd/v0.72.5_修复OAuth经代理访问与网络异常处理.md`：Node fetch 遵循代理与 OAuth 网络异常处理，并 bump `0.72.5`。
+- `docs/prd/v0.72.6_登录target跳转与关闭邮箱注册.md`：登录 target 落地、退出回跳、个人中心入口与关闭邮箱注册，并 bump `0.72.6`。
 - `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`：通过物理按键 `code` 匹配与录制快捷键，修复 macOS Option 组合失配及输入框聚焦拦截，并 bump `0.69.1`。
 - `docs/prd/v0.69.2_修复Hola云端工作目录与注册失败.md`：云端每用户个人目录与工作目录、注册/登录 503 修复（PBKDF2 + Argon2id 兼容重哈希）、错误文案按错误码映射，并 bump `0.69.2`。
 

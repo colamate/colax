@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { holaSessions, users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `v052-session-branch-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 const PIXEL = Buffer.from(
@@ -38,19 +39,14 @@ function bearer(value = token): Record<string, string> {
 }
 
 async function register(tag: string): Promise<string> {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${tag}@colax.regress.v052.test`,
-      password: 'password-123',
-      displayName: `分支回归 ${tag}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  ownerIds.push(body.user.id)
-  return body.tokens.accessToken as string
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${tag}@colax.regress.v052.test`,
+    'password-123',
+    `分支回归 ${tag}`,
+  )
+  ownerIds.push(registered.id)
+  return registered.accessToken
 }
 
 async function append(type: string, payload: Record<string, unknown>): Promise<number> {

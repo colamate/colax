@@ -1,6 +1,6 @@
 {
   "name": "@colax/hola-webcli",
-  "version": "0.71.0",
+  "version": "0.72.6",
   "private": true,
   "type": "module",
   "license": "MIT",

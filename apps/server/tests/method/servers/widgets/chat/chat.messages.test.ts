@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { holaSessions, users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `v051-msg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -35,19 +36,14 @@ function bearer(): Record<string, string> {
 }
 
 async function register() {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}@colax.regress.v051.test`,
-      password: 'password-123',
-      displayName: '消息回归',
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  ownerIds.push(body.user.id)
-  return body.tokens.accessToken as string
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}@colax.regress.v051.test`,
+    'password-123',
+    '消息回归',
+  )
+  ownerIds.push(registered.id)
+  return registered.accessToken
 }
 
 async function createSession(): Promise<string> {

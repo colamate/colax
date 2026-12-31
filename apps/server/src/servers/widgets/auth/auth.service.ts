@@ -20,6 +20,7 @@ import { hashPassword, needsPasswordRehash, verifyPassword } from '@common/libs/
 import { createRefreshToken, hashRefreshToken } from '@common/libs/refresh-token.js'
 import type { RequestContext } from '@common/libs/request-context.js'
 import { loadSubjectAccess, type SubjectKind } from '@widget/access/access.service.js'
+import { consumeVerification } from '@widget/auth/email-verification.service.js'
 
 export interface AuthTokens {
   accessToken: string
@@ -35,9 +36,10 @@ export interface PublicAccount {
   status: string
   createdAt: Date
   avatarUrl?: string | null
+  emailVerifiedAt: Date | null
 }
 
-interface AccessSubject {
+export interface AccessSubject {
   kind: SubjectKind
   id: string
   roles: string[]
@@ -46,11 +48,11 @@ interface AccessSubject {
 
 const DEFAULT_USER_ROLE = 'user'
 
-function tokens(subject: AccessSubject, context: RequestContext): Promise<AuthTokens> {
-  return issueTokens(subject, context)
-}
-
-async function issueTokens(subject: AccessSubject, context: RequestContext): Promise<AuthTokens> {
+/** 为已通过校验的主体签发 access token 并落库一次性 refresh token。 */
+export async function issueTokens(
+  subject: AccessSubject,
+  context: RequestContext,
+): Promise<AuthTokens> {
   const accessToken = await signAccessToken({
     sub: subject.id,
     kind: subject.kind,
@@ -79,7 +81,8 @@ async function issueTokens(subject: AccessSubject, context: RequestContext): Pro
   }
 }
 
-async function accessOrThrow(kind: SubjectKind, id: string): Promise<AccessSubject> {
+/** 校验主体存在且未禁用，并返回其角色与权限。 */
+export async function accessOrThrow(kind: SubjectKind, id: string): Promise<AccessSubject> {
   const access = await loadSubjectAccess(kind, id)
 
   if (access.status === 'missing') {
@@ -97,8 +100,19 @@ export interface RegisterUserInput {
   email: string
   password: string
   displayName?: string
+  username?: string
+  code?: string
+  token?: string
 }
 
+/**
+ * 校验同一邮箱最新验证码后创建已验证账号并签发登录态；验证码错误时不创建用户。
+ *
+ * @param input 用户名、邮箱、密码与 6 位验证码（或一次性链接 token）
+ * @param context 请求上下文，用于落库 refresh token
+ * @returns 已验证用户与登录 tokens
+ * @throws 邮箱已存在、验证码错误/过期/超限时抛出 AppError
+ */
 export async function registerUser(
   input: RegisterUserInput,
   context: RequestContext,
@@ -113,9 +127,12 @@ export async function registerUser(
     throw conflict('Email is already registered', 'EMAIL_TAKEN')
   }
 
+  await consumeVerification(input.email, 'register', input.code, input.token)
+
   const id = randomUUID()
   const passwordHash = await hashPassword(input.password)
-  const displayName = input.displayName ?? input.email.split('@')[0] ?? 'Hola user'
+  const displayName =
+    input.displayName ?? input.username ?? input.email.split('@')[0] ?? 'Hola user'
 
   await db.transaction(async (tx) => {
     await tx.insert(users).values({
@@ -123,6 +140,7 @@ export async function registerUser(
       email: input.email,
       passwordHash,
       displayName,
+      emailVerifiedAt: new Date(),
     })
 
     await tx.insert(userRoles).values({ userId: id, roleCode: DEFAULT_USER_ROLE })
@@ -135,10 +153,9 @@ export async function registerUser(
   }
 
   const subject = await accessOrThrow('user', id)
-
   return {
     user: toPublicAccount(row),
-    tokens: await tokens(subject, context),
+    tokens: await issueTokens(subject, context),
   }
 }
 
@@ -157,6 +174,11 @@ export async function loginUser(
     throw forbidden('Account is disabled', 'ACCOUNT_DISABLED')
   }
 
+  // 邮箱未完成校验前不签发任何登录态，防止冒领未确认邮箱。
+  if (row.emailVerifiedAt === null) {
+    throw forbidden('Email is not verified', 'EMAIL_NOT_VERIFIED')
+  }
+
   const rehashed = needsPasswordRehash(row.passwordHash)
   await db
     .update(users)
@@ -169,7 +191,7 @@ export async function loginUser(
 
   return {
     user: toPublicAccount(row),
-    tokens: await tokens(subject, context),
+    tokens: await issueTokens(subject, context),
   }
 }
 
@@ -200,7 +222,7 @@ export async function loginManager(
 
   return {
     manager: toPublicAccount(row),
-    tokens: await tokens(subject, context),
+    tokens: await issueTokens(subject, context),
   }
 }
 
@@ -233,7 +255,7 @@ export async function refreshSession(
 
   await db.update(refreshTokens).set({ revokedAt: now }).where(eq(refreshTokens.id, row.id))
 
-  return tokens(subject, context)
+  return issueTokens(subject, context)
 }
 
 export async function revokeSession(refreshToken: string): Promise<void> {
@@ -280,6 +302,7 @@ function toPublicAccount(row: {
   status: string
   avatarUrl?: string | null
   createdAt: Date
+  emailVerifiedAt?: Date | null
 }): PublicAccount {
   return {
     id: row.id,
@@ -288,5 +311,6 @@ function toPublicAccount(row: {
     status: row.status,
     createdAt: row.createdAt,
     avatarUrl: row.avatarUrl ?? null,
+    emailVerifiedAt: row.emailVerifiedAt ? new Date(row.emailVerifiedAt) : null,
   }
 }

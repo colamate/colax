@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@common/database/client.js'
 import { users } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 import { resolveChatProvider } from '@widget/openbot/providers/providers.service.js'
 
 const TEST_EMAIL_DOMAIN = '@colax.providers.test'
@@ -24,13 +25,8 @@ function uniqueEmail(prefix: string): string {
 }
 
 async function register(prefix: string): Promise<string> {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: { email: uniqueEmail(prefix), password: 'password-123', displayName: prefix },
-  })
-  expect(response.statusCode).toBe(201)
-  return response.json().tokens.accessToken as string
+  const registered = await registerVerifiedUser(app, uniqueEmail(prefix), 'password-123', prefix)
+  return registered.accessToken
 }
 
 function bearer(token: string): Record<string, string> {

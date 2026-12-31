@@ -7,17 +7,18 @@
  * @copyright (c) colajs.com All rights reserved.
  */
 
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { config } from 'dotenv'
 import { z } from 'zod'
 
+// drizzle-kit 的 CJS 转换环境没有 import.meta.dirname，故用 import.meta.url 推导目录。
+const currentDir = dirname(fileURLToPath(import.meta.url))
+
 // 先加载仓库根 .env，再加载包内 .env；默认不覆盖已有进程环境。
 config({
-  path: [
-    resolve(import.meta.dirname, '../../../../../../.env'),
-    resolve(import.meta.dirname, '../../../../.env'),
-  ],
+  path: [resolve(currentDir, '../../../../../../.env'), resolve(currentDir, '../../../../.env')],
   quiet: true,
 })
 
@@ -35,7 +36,7 @@ const EnvSchema = z.object({
   CORS_ORIGINS: z
     .string()
     .default(
-      'https://local.hola.colajs.com,https://login.local.hola.colajs.com,https://hola.colajs.com,https://login.hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com',
+      'https://local.hola.colajs.com,https://login.local.hola.colajs.com,https://hola.colajs.com,https://login.hola.colajs.com,https://local.manager.colajs.com,https://manager.colajs.com,https://ucenter.colamuse.com',
     ),
   /** 存储驱动：云端 MySQL、本地 SQLite 或 Cloudflare D1（SQLite 语义）。 */
   STORAGE_DRIVER: z.enum(['mysql', 'sqlite', 'd1']).default('mysql'),
@@ -138,6 +139,28 @@ const EnvSchema = z.object({
   WEBCLI_PRO_ROOT: z.string().default(''),
   /** 扩展安装目录；为空时使用 `~/.hola/chrome-plugin/webcli/extension`。 */
   WEBCLI_INSTALL_DIR: z.string().default(''),
+
+  // 邮箱校验与第三方 OAuth 登录/注册（Node 与 Cloudflare Workers 同构）。
+  /** 验证链接与 OAuth 回调落地的前端基地址；为空时按开发环境回退。 */
+  APP_PUBLIC_URL: z.string().default(''),
+  /** OAuth redirect_uri 基地址；为空时回退 APP_PUBLIC_URL。 */
+  OAUTH_PUBLIC_BASE_URL: z.string().default(''),
+  /** 邮件投递驱动：console 仅写日志（开发），resend/webhook 走 HTTP 接口。 */
+  MAIL_DRIVER: z.enum(['console', 'smtp', 'resend', 'webhook']).default('console'),
+  MAIL_FROM: z.string().default('Hola <no-reply@colamuse.com>'),
+  /** SMTP 投递（仅 Node Server 支持；Cloudflare Worker 请使用 resend/webhook）。 */
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: booleanFromEnv.default(false),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASS: z.string().default(''),
+  RESEND_API_KEY: z.string().default(''),
+  MAIL_WEBHOOK_URL: z.string().default(''),
+  MAIL_WEBHOOK_SECRET: z.string().default(''),
+  GOOGLE_CLIENT_ID: z.string().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().default(''),
+  GITHUB_CLIENT_ID: z.string().default(''),
+  GITHUB_CLIENT_SECRET: z.string().default(''),
 })
 
 export type Env = z.infer<typeof EnvSchema>

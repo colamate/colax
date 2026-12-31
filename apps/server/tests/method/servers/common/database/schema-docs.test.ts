@@ -30,6 +30,9 @@ const EXPECTED_TABLES = [
   'admin_manager_roles',
   'admin_managers',
   'core_audit_logs',
+  'core_email_verifications',
+  'core_oauth_identities',
+  'core_oauth_tickets',
   'core_operators',
   'core_permissions',
   'core_refresh_tokens',
@@ -95,7 +98,7 @@ const DOC_FILES = [
 ] as const
 
 describe('database docs consistency', () => {
-  it('keeps MySQL and SQLite schemas aligned on all 26 product tables', () => {
+  it('keeps MySQL and SQLite schemas aligned on all 29 product tables', () => {
     const mysqlTables = tableNames(
       resolve(repoRoot, 'apps/server/src/servers/common/database/schema.mysql.ts'),
     )
