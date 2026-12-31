@@ -147,7 +147,7 @@ export function Login(props: {
                         title="邮箱注册暂未开放"
                         data-testid="register-tab"
                       >
-                        注册
+                        注册（暂未开放）
                       </TabsTrigger>
                     </TabsList>
                   </Tabs>

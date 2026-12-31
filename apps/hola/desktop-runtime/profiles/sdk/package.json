@@ -2,8 +2,8 @@
   "name": "dsh-profile-sdk",
   "private": true,
   "dependencies": {
-    "@colax/session-persistence-mysql": "0.72.6",
-    "@colax/session-persistence-sqlite": "0.72.6"
+    "@colax/session-persistence-mysql": "0.72.7",
+    "@colax/session-persistence-sqlite": "0.72.7"
   },
   "dsh": {
     "profile": {
