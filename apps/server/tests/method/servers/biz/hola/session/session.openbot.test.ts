@@ -20,6 +20,7 @@ import {
   users,
 } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 /**
  * 需求 v0.2.0 会话管理：一个会话可以绑定目录（projectId + workspaceDir）、
@@ -39,18 +40,13 @@ function bearer(token: string): Record<string, string> {
 }
 
 async function register(suffix: string) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${suffix}@colax.openbot.qa.test`,
-      password: 'password-123',
-      displayName: `OpenBot Session ${suffix}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${suffix}@colax.openbot.qa.test`,
+    'password-123',
+    `OpenBot Session ${suffix}`,
+  )
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 async function createProject(token: string, label: string): Promise<string> {

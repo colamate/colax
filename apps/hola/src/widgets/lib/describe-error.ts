@@ -23,6 +23,17 @@ const INTERNAL_TOKENS = [
 /** 服务端稳定错误码到用户文案的优先映射；必须先于状态码兜底，避免 401/403 误伤业务错误。 */
 const CODE_MESSAGES: Record<string, string> = {
   EMAIL_TAKEN: '该邮箱已注册，请直接登录或更换邮箱',
+  EMAIL_NOT_VERIFIED: '邮箱尚未验证，请先完成邮箱验证后再登录',
+  INVALID_VERIFICATION_CODE: '验证码错误，请检查后重新输入',
+  VERIFICATION_EXPIRED: '验证码已过期或尝试次数过多，请重新发送',
+  VERIFICATION_RATE_LIMITED: '发送过于频繁，请稍后再试',
+  MAIL_NOT_CONFIGURED: '邮箱验证邮件渠道尚未配置，请联系管理员',
+  MAIL_DELIVERY_FAILED: '验证邮件发送失败，请稍后重试',
+  OAUTH_PROVIDER_DISABLED: '该第三方登录暂未开放',
+  OAUTH_STATE_INVALID: '第三方登录状态已失效，请重新发起',
+  OAUTH_EXCHANGE_FAILED: '第三方账号授权失败，请重试',
+  OAUTH_EMAIL_UNVERIFIED: '第三方账号邮箱未验证，请先在第三方平台完成验证',
+  OAUTH_ALREADY_BOUND: '该第三方账号已绑定其他账号',
   INVALID_CREDENTIALS: '邮箱或密码不正确',
   ACCOUNT_DISABLED: '该账号已被禁用，请联系管理员',
   ACCOUNT_MISSING: '账号不存在或已被删除，请重新注册',

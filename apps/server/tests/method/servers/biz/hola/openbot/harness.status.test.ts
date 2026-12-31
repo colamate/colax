@@ -17,19 +17,15 @@ import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 let app: FastifyInstance
 let token: string
 
 async function register(): Promise<string> {
   const email = `harness-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@colax.test`
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: { email, password: 'password-123', displayName: 'harness' },
-  })
-  expect(response.statusCode).toBe(201)
-  return response.json().tokens.accessToken as string
+  const registered = await registerVerifiedUser(app, email, 'password-123', 'harness')
+  return registered.accessToken
 }
 
 beforeAll(async () => {

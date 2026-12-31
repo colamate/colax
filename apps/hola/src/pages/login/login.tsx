@@ -1,6 +1,6 @@
 /**
  * @name login.tsx
- * @description Hola 登录 / 注册页；桌面端支持卡片翻转配置 Server 地址。
+ * @description Hola 登录页（邮箱注册入口已关闭）；桌面端支持卡片翻转配置 Server 地址。
  * @author dbxiao@foxmail.com
  * @design dbxiao@foxmail.com
  * @writen llm with agents
@@ -8,7 +8,7 @@
  */
 
 import { Settings } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
+import { useState, type FormEvent, type ReactElement } from 'react'
 
 import { Alert } from '@widget/ui/alert'
 import { Button } from '@widget/ui/button'
@@ -29,54 +29,31 @@ import {
   writeDesktopRuntimeConfig,
 } from '@widget/platform/runtime-config'
 
+import { OAuthButtons } from '@pages/login/components/OAuthButtons'
 import type { AuthMode, LoginValues } from '@pages/login/interface/types'
 import styles from '@pages/login/login.module.css'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** Hola 登录 / 注册页；桌面端支持卡片翻转配置 Server 地址。 */
+/** Hola 登录页；邮箱注册入口置灰关闭，桌面端支持卡片翻转配置 Server 地址。 */
 export function Login(props: {
   busy: boolean
   error: string | null
   onSubmit: (mode: AuthMode, values: LoginValues) => void
+  onRetryOAuth?: () => void
   /** 登录页保存服务器地址后的回调，用于清理旧的连接错误提示。 */
   onServerChange?: () => void
 }): ReactElement {
-  const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [displayName, setDisplayName] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
   const isDesktop = platform.name === 'desktop'
   const [serverOpen, setServerOpen] = useState(false)
   const [serverDraft, setServerDraft] = useState(() => readDesktopRuntimeConfig().cloudApiBase)
   const [serverError, setServerError] = useState<string | null>(null)
   const [serverSaving, setServerSaving] = useState(false)
-  const frontRef = useRef<HTMLDivElement>(null)
-  const backRef = useRef<HTMLDivElement>(null)
-  const [frontHeight, setFrontHeight] = useState<number | undefined>(undefined)
-  const [backHeight, setBackHeight] = useState<number | undefined>(undefined)
 
   const message = localError ?? props.error
-  const activeHeight = serverOpen && isDesktop ? backHeight : frontHeight
-
-  useLayoutEffect(() => {
-    const front = frontRef.current
-    const back = backRef.current
-    const measure = (): void => {
-      if (front !== null) setFrontHeight(front.offsetHeight)
-      if (back !== null) setBackHeight(back.offsetHeight)
-    }
-    measure()
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
-    if (front !== null) observer?.observe(front)
-    if (back !== null) observer?.observe(back)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [isDesktop])
 
   const changeServerOpen = (open: boolean): void => {
     setServerOpen(open)
@@ -97,11 +74,7 @@ export function Login(props: {
       return
     }
     setLocalError(null)
-    props.onSubmit(mode, {
-      email: email.trim(),
-      password,
-      ...(displayName.trim() === '' ? {} : { displayName: displayName.trim() }),
-    })
+    props.onSubmit('login', { email: email.trim(), password })
   }
 
   const saveServer = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -131,18 +104,13 @@ export function Login(props: {
   return (
     <div className={`compt-Login ${styles.page}`}>
       <div className={styles.cardViewport} data-testid="login-card" data-flipped={serverOpen}>
-        <div
-          className={styles.cardStage}
-          data-testid="login-card-stage"
-          style={activeHeight === undefined ? undefined : { height: activeHeight }}
-        >
+        <div className={styles.cardStage} data-testid="login-card-stage">
           <div
             className={styles.cardFlip}
             data-testid="login-card-flip"
             data-flipped={serverOpen ? 'true' : 'false'}
           >
             <div
-              ref={frontRef}
               className={cx(styles.face, styles.faceFront)}
               aria-hidden={serverOpen}
               inert={serverOpen}
@@ -166,41 +134,25 @@ export function Login(props: {
                         </Button>
                       )}
                     </div>
-                    <h1 className={styles.title}>
-                      {mode === 'login' ? '登录 Hola' : '注册 Hola 账号'}
-                    </h1>
-                    <p className={styles.subtitle}>
-                      {mode === 'login' ? '使用邮箱与密码继续。' : '创建一个新账号开始使用产品端。'}
-                    </p>
+                    <h1 className={styles.title}>登录 Hola</h1>
+                    <p className={styles.subtitle}>使用邮箱与密码继续。</p>
                   </div>
 
-                  <Tabs
-                    value={mode}
-                    onValueChange={(value) => {
-                      setMode(value as AuthMode)
-                      setLocalError(null)
-                    }}
-                  >
+                  <Tabs value="login">
                     <TabsList className={styles.tabs}>
                       <TabsTrigger value="login">登录</TabsTrigger>
-                      <TabsTrigger value="register">注册</TabsTrigger>
+                      <TabsTrigger
+                        value="register"
+                        disabled
+                        title="邮箱注册暂未开放"
+                        data-testid="register-tab"
+                      >
+                        注册（暂未开放）
+                      </TabsTrigger>
                     </TabsList>
                   </Tabs>
 
                   <form className={styles.form} onSubmit={submit} noValidate>
-                    {mode === 'register' && (
-                      <div className={styles.field}>
-                        <Label htmlFor="displayName">显示名称</Label>
-                        <Input
-                          id="displayName"
-                          name="displayName"
-                          autoComplete="nickname"
-                          placeholder="可选"
-                          value={displayName}
-                          onChange={(event) => setDisplayName(event.target.value)}
-                        />
-                      </div>
-                    )}
                     <div className={styles.field}>
                       <Label htmlFor="email">邮箱</Label>
                       <Input
@@ -217,25 +169,35 @@ export function Login(props: {
                       <PasswordInput
                         id="password"
                         name="password"
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                        autoComplete="current-password"
                         placeholder="至少 8 位"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                       />
                     </div>
                     {message !== null && <Alert variant="destructive">{message}</Alert>}
+                    {props.onRetryOAuth !== undefined && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={props.onRetryOAuth}
+                      >
+                        重试第三方登录
+                      </Button>
+                    )}
                     <Button type="submit" className={styles.submit} disabled={props.busy}>
                       {props.busy && <Spinner className={styles.submitSpinner} />}
-                      {props.busy ? '请稍候…' : mode === 'login' ? '登录' : '注册并登录'}
+                      {props.busy ? '请稍候…' : '登录'}
                     </Button>
                   </form>
+                  <OAuthButtons />
                 </CardContent>
               </Card>
             </div>
 
             {isDesktop && (
               <div
-                ref={backRef}
                 className={cx(styles.face, styles.faceBack)}
                 data-testid="login-server-back"
                 aria-hidden={!serverOpen}

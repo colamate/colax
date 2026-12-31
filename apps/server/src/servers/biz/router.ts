@@ -95,12 +95,23 @@ export const API_ROUTES = {
   }),
   account: defineRouteGroup('', {
     me: '/me',
+    profile: '/me/profile',
   }),
   auth: defineRouteGroup('/auth', {
     register: '/register',
     login: '/login',
     refresh: '/refresh',
     logout: '/logout',
+    emailCode: '/email/code',
+    emailVerify: '/email/verify',
+    emailResend: '/email/resend',
+    emailChangeRequest: '/email/change-request',
+    emailChangeConfirm: '/email/change-confirm',
+    oauthProviders: '/oauth/providers',
+    oauthTicket: '/oauth/ticket',
+    oauthStart: '/oauth/:provider/start',
+    oauthCallback: '/oauth/:provider/callback',
+    oauthUnbind: '/oauth/:provider',
   }),
   sessions: defineRouteGroup('/sessions', {
     root: '/',

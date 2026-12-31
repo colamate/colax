@@ -15,6 +15,8 @@ interface ImportMetaEnv {
   readonly VITE_DESKTOP_API_BASE?: string
   /** 构建版本：online 仅提供云端在线版桌面端；缺省为统一桌面版（支持云/本地双模式）。 */
   readonly VITE_HOLA_EDITION?: 'online'
+  /** 个人中心独立站点地址；缺省时按当前环境选择生产或本地地址。 */
+  readonly VITE_UCENTER_BASE_URL?: string
 }
 
 interface ImportMeta {

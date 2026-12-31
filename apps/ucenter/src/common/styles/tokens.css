@@ -1,0 +1,144 @@
+/**
+ * @name tokens.css
+ * @description 用户中心设计令牌：安静扁平的冷暖中性色板、字阶、间距、圆角与动效，组件只引用变量。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+:root {
+  --c-bg: #f4f6f8;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8f9fb;
+  --c-sunken: #eceff3;
+  --c-fg: #161a1e;
+  --c-fg-2: #505a64;
+  --c-fg-3: #6a747e;
+  --c-border: rgba(22, 26, 30, 0.12);
+  --c-border-strong: rgba(22, 26, 30, 0.24);
+  --c-hover: rgba(22, 26, 30, 0.045);
+  --c-accent: #0c45ff;
+  --c-accent-strong: #0836d6;
+  --c-accent-soft: rgba(12, 69, 255, 0.09);
+  --c-accent-fg: #ffffff;
+  --c-danger: #c7353a;
+  --c-danger-soft: rgba(199, 53, 58, 0.09);
+  --c-success: #0b7a54;
+  --c-success-soft: rgba(11, 122, 84, 0.1);
+  --c-warn: #986000;
+  --c-warn-soft: rgba(152, 96, 0, 0.1);
+  --c-shadow-float: 0 16px 40px -24px rgba(22, 26, 30, 0.24);
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-panel: 24px;
+  --r-full: 999px;
+
+  --sp-0: 2px;
+  --sp-1: 4px;
+  --sp-1-5: 6px;
+  --sp-2: 8px;
+  --sp-2-5: 10px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  --fs-xs: 11px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --fs-lg: 18px;
+  --fs-xl: 22px;
+  --fs-2xl: 28px;
+
+  --lh-none: 1;
+  --lh-tight: 1.25;
+  --lh-snug: 1.4;
+  --lh-normal: 1.55;
+  --lh-body: 1.65;
+
+  --ctrl-h-sm: 32px;
+  --ctrl-h: 36px;
+  --ctrl-h-lg: 40px;
+  --icon-sm: 16px;
+  --icon-md: 18px;
+  --icon-lg: 22px;
+
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 240ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --shadow-code: var(--c-shadow-float);
+  --max-w: 960px;
+  --auth-w: 440px;
+  --code-cell-w: 40px;
+  --nav-h: 60px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ucenter-theme='light']) {
+    --c-bg: #111518;
+    --c-surface: #181e23;
+    --c-surface-2: #1d242a;
+    --c-sunken: #232b32;
+    --c-fg: #eef2f5;
+    --c-fg-2: #aeb8c1;
+    --c-fg-3: #8b97a1;
+    --c-border: rgba(238, 242, 245, 0.12);
+    --c-border-strong: rgba(238, 242, 245, 0.24);
+    --c-hover: rgba(238, 242, 245, 0.06);
+    --c-accent: #7b99ff;
+    --c-accent-strong: #9bb2ff;
+    --c-accent-soft: rgba(123, 153, 255, 0.16);
+    --c-accent-fg: #0c1322;
+    --c-danger: #ff7378;
+    --c-danger-soft: rgba(255, 115, 120, 0.14);
+    --c-success: #46d39a;
+    --c-success-soft: rgba(70, 211, 154, 0.14);
+    --c-warn: #f2b25d;
+    --c-warn-soft: rgba(242, 178, 93, 0.14);
+    --c-shadow-float: 0 16px 40px -24px rgba(0, 0, 0, 0.72);
+    color-scheme: dark;
+  }
+}
+
+html[data-ucenter-theme='dark'] {
+  --c-bg: #111518;
+  --c-surface: #181e23;
+  --c-surface-2: #1d242a;
+  --c-sunken: #232b32;
+  --c-fg: #eef2f5;
+  --c-fg-2: #aeb8c1;
+  --c-fg-3: #8b97a1;
+  --c-border: rgba(238, 242, 245, 0.12);
+  --c-border-strong: rgba(238, 242, 245, 0.24);
+  --c-hover: rgba(238, 242, 245, 0.06);
+  --c-accent: #7b99ff;
+  --c-accent-strong: #9bb2ff;
+  --c-accent-soft: rgba(123, 153, 255, 0.16);
+  --c-accent-fg: #0c1322;
+  --c-danger: #ff7378;
+  --c-danger-soft: rgba(255, 115, 120, 0.14);
+  --c-success: #46d39a;
+  --c-success-soft: rgba(70, 211, 154, 0.14);
+  --c-warn: #f2b25d;
+  --c-warn-soft: rgba(242, 178, 93, 0.14);
+  --c-shadow-float: 0 16px 40px -24px rgba(0, 0, 0, 0.72);
+  color-scheme: dark;
+}

@@ -22,6 +22,13 @@
       "when": 1798548029884,
       "tag": "0002_add_hola_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798620379147,
+      "tag": "0003_chubby_archangel",
+      "breakpoints": true
     }
   ]
 }

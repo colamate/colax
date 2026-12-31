@@ -105,6 +105,11 @@ const ASSET_COLUMN_UPGRADES: ReadonlyArray<readonly [table: string, column: stri
     ['hola_mcp_servers', 'runtime_capabilities', 'text'],
     ['hola_mcp_servers', 'installed_at', 'integer'],
     ['hola_mcp_servers', 'synced_at', 'integer'],
+    ['core_users', 'github_url', 'text'],
+    ['core_users', 'country', 'text'],
+    ['core_users', 'work_experience', 'text'],
+    ['core_users', 'education', 'text'],
+    ['core_users', 'bio', 'text'],
   ]
 
 function columnNames(database: DatabaseSync, table: string): Set<string> {

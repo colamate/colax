@@ -1,0 +1,91 @@
+/**
+ * @name Button.module.css
+ * @description 按钮样式：扁平描边、令牌字号圆角与轻触回弹。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: var(--lh-none);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.sm {
+  min-height: var(--ctrl-h-sm);
+  padding: 0 var(--sp-3);
+}
+
+.md {
+  min-height: var(--ctrl-h);
+  padding: 0 var(--sp-4);
+}
+
+.lg {
+  min-height: var(--ctrl-h-lg);
+  padding: 0 var(--sp-5);
+}
+
+.primary {
+  background: var(--c-accent);
+  color: var(--c-accent-fg);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--c-accent-strong);
+}
+
+.secondary {
+  background: var(--c-surface);
+  border-color: var(--c-border);
+  color: var(--c-fg);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--c-hover);
+  border-color: var(--c-border-strong);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--c-fg-2);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--c-hover);
+  color: var(--c-fg);
+}
+
+.danger {
+  background: var(--c-danger-soft);
+  color: var(--c-danger);
+  border-color: var(--c-border);
+}
+
+.danger:hover:not(:disabled) {
+  border-color: var(--c-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled) {
+    transform: none;
+  }
+}

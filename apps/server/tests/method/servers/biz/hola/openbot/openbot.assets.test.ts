@@ -22,6 +22,7 @@ import {
   users,
 } from '@common/database/schema.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 /**
  * 需求 v0.2.0 资产管理：Skill / MCP / Agent / 项目 / 任务 / 资源，
@@ -39,18 +40,13 @@ function bearer(token: string): Record<string, string> {
 }
 
 async function register(suffix: string) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${suffix}@colax.openbot.qa.test`,
-      password: 'password-123',
-      displayName: `OpenBot Assets ${suffix}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${suffix}@colax.openbot.qa.test`,
+    'password-123',
+    `OpenBot Assets ${suffix}`,
+  )
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 async function post(token: string, url: string, payload: Record<string, unknown>) {

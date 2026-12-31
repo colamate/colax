@@ -40,13 +40,18 @@ Hola 产品端注册用户。
 | `avatar_url`                | `varchar(512)`              | NULL                                    | 头像地址                                                                       |
 | `status`                    | `enum('active','disabled')` | NOT NULL DEFAULT `active`               | 账号状态                                                                       |
 | `operator_id`               | `varchar(36)`               | NULL, FK → `core_operators.id` SET NULL | 所属运营商                                                                     |
-| `email_verified_at`         | `timestamp`                 | NULL                                    | 邮箱验证时间（预留）                                                           |
+| `email_verified_at`         | `timestamp`                 | NULL                                    | 邮箱校验时间；NULL 时禁止登录与第三方身份归并                                  |
 | `last_login_at`             | `timestamp`                 | NULL                                    | 最近登录时间                                                                   |
+| `github_url`                | `varchar(512)`              | NULL                                    | 个人中心 GitHub 主页地址                                                       |
+| `country`                   | `varchar(100)`              | NULL                                    | 所在国家 / 地区                                                                |
+| `work_experience`           | `text`                      | NULL                                    | 工作经历 JSON 数组（与 SQLite/D1 同形）                                        |
+| `education`                 | `text`                      | NULL                                    | 教育经历 JSON 数组（与 SQLite/D1 同形）                                        |
+| `bio`                       | `text`                      | NULL                                    | 个人详情（≤2000 字符）                                                         |
 | `created_at` / `updated_at` | `timestamp`                 | NOT NULL DEFAULT now()                  | 时间戳                                                                         |
 
 - 索引：`core_users_email_uq`、`core_users_operator_idx`。
-- 归属：`auth.service.ts`、`access.service.ts`、`biz/auth-guard.ts`、`manager/core_users.service.ts`、`manager/hola-metrics.service.ts`、`manager/hola-sessions.service.ts`、`manager/core_operators.service.ts`。
-- 路由：`/auth/*`、`/me`、`/manager/core_users*`、`/manager/hola/*`。
+- 归属：`auth.service.ts`、`email-verification.service.ts`、`oauth.service.ts`、`profile.service.ts`、`access.service.ts`、`biz/auth-guard.ts`、`manager/core_users.service.ts`、`manager/hola-metrics.service.ts`、`manager/hola-sessions.service.ts`、`manager/core_operators.service.ts`。
+- 路由：`/auth/*`、`/me`、`/me/profile`、`/manager/core_users*`、`/manager/hola/*`。
 
 ### `admin_managers`
 
@@ -150,6 +155,58 @@ RBAC 角色目录。
 
 - 索引：`core_refresh_tokens_hash_uq`、`core_refresh_tokens_subject_idx`。
 - 归属：`auth.service.ts`（`issueTokens`/`refreshSession`/`revokeSession`）。D1 数据迁移不迁移历史令牌。
+
+### `core_email_verifications`
+
+注册与换邮箱的 6 位验证码及一次性验证链接凭据（均只存带盐哈希）。
+
+| 字段          | MySQL 类型                        | 约束 / 默认                        | 说明                                 |
+| ------------- | --------------------------------- | ---------------------------------- | ------------------------------------ |
+| `id`          | `varchar(36)`                     | PK                                 | UUID                                 |
+| `email`       | `varchar(254)`                    | NOT NULL                           | 目标邮箱（register 或 change_email） |
+| `user_id`     | `varchar(36)`                     | NULL, FK → `core_users.id` CASCADE | 关联用户                             |
+| `purpose`     | `enum('register','change_email')` | NOT NULL                           | 校验用途                             |
+| `code_hash`   | `varchar(255)`                    | NOT NULL                           | 6 位码带盐 SHA-256 摘要              |
+| `token_hash`  | `varchar(255)`                    | NOT NULL                           | 验证链接一次性 token 的 SHA-256 摘要 |
+| `expires_at`  | `timestamp`                       | NOT NULL                           | 过期时间（10 分钟）                  |
+| `attempts`    | `int`                             | NOT NULL DEFAULT 0                 | 错误尝试次数（5 次作废）             |
+| `consumed_at` | `timestamp`                       | NULL                               | 消费时间；非空即不可复用             |
+| `created_at`  | `timestamp`                       | NOT NULL DEFAULT now()             | 签发时间                             |
+
+- 索引：`core_email_verifications_email_idx`、`core_email_verifications_user_idx`。
+- 归属：`widgets/auth/email-verification.service.ts`；路由 `/auth/email/*`。
+
+### `core_oauth_identities`
+
+Google / GitHub 外部身份与产品用户的绑定关系。
+
+| 字段                        | MySQL 类型                | 约束 / 默认                            | 说明              |
+| --------------------------- | ------------------------- | -------------------------------------- | ----------------- |
+| `id`                        | `varchar(36)`             | PK                                     | UUID              |
+| `provider`                  | `enum('google','github')` | NOT NULL                               | 第三方平台        |
+| `provider_user_id`          | `varchar(255)`            | NOT NULL                               | 第三方稳定用户 ID |
+| `user_id`                   | `varchar(36)`             | NOT NULL, FK → `core_users.id` CASCADE | 产品用户          |
+| `email`                     | `varchar(254)`            | NOT NULL                               | 第三方已验证邮箱  |
+| `created_at` / `updated_at` | `timestamp`               | NOT NULL DEFAULT now()                 | 时间戳            |
+
+- 索引：`core_oauth_identities_provider_user_uq`（provider + provider_user_id）、`core_oauth_identities_provider_owner_uq`（provider + user_id）。
+- 归属：`widgets/auth/oauth.service.ts`；路由 `/auth/oauth/*`。
+
+### `core_oauth_tickets`
+
+OAuth 回调 302 交给前端换取 tokens 的一次性票据，避免 access token 出现在 URL / Referer / 日志。
+
+| 字段          | MySQL 类型     | 约束 / 默认                            | 说明               |
+| ------------- | -------------- | -------------------------------------- | ------------------ |
+| `id`          | `varchar(36)`  | PK                                     | UUID               |
+| `token_hash`  | `varchar(255)` | NOT NULL, UNIQUE                       | 票据 SHA-256 摘要  |
+| `user_id`     | `varchar(36)`  | NOT NULL, FK → `core_users.id` CASCADE | 登录用户           |
+| `expires_at`  | `timestamp`    | NOT NULL                               | 过期时间（5 分钟） |
+| `consumed_at` | `timestamp`    | NULL                                   | 消费时间           |
+| `created_at`  | `timestamp`    | NOT NULL DEFAULT now()                 | 签发时间           |
+
+- 索引：`core_oauth_tickets_hash_uq`。
+- 归属：`widgets/auth/oauth.service.ts`；路由 `POST /auth/oauth/ticket`。
 
 ### `core_audit_logs`
 

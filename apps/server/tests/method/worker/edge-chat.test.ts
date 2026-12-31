@@ -27,6 +27,7 @@ import { ensureUserDshHome } from '@widget/host/host.service.js'
 import { streamEdgeChat } from '@worker/edge-chat.js'
 import { clearEdgeToolCache } from '@worker/edge-tools.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 import type { ChatFrame } from '@widget/chat/chat.types.js'
 
 const PREFIX = `edge-chat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -40,19 +41,14 @@ function bearer(token: string): Record<string, string> {
 }
 
 async function register(suffix: string) {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${suffix}@colax.edge.test`,
-      password: 'password-123',
-      displayName: `Edge ${suffix}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  ownerIds.push(body.user.id as string)
-  return { userId: body.user.id as string, token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${suffix}@colax.edge.test`,
+    'password-123',
+    `Edge ${suffix}`,
+  )
+  ownerIds.push(registered.id as string)
+  return { userId: registered.id, token: registered.accessToken }
 }
 
 async function createProvider(

@@ -127,6 +127,13 @@
       "when": 1798548024007,
       "tag": "0017_add_hola_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1798620375860,
+      "tag": "0018_serious_nextwave",
+      "breakpoints": true
     }
   ]
 }

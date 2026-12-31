@@ -19,6 +19,7 @@ import {
   requestQuestion,
 } from '@widget/chat/chat.questions.js'
 import { buildTestApp, closeTestDatabase, prepareDatabase } from '@support/database.js'
+import { registerVerifiedUser } from '@support/register.js'
 
 const PREFIX = `v033-chat-questions-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -34,19 +35,14 @@ function bearer(value = token): Record<string, string> {
 }
 
 async function register(tag: string): Promise<{ token: string }> {
-  const response = await app.inject({
-    method: 'POST',
-    url: '/auth/register',
-    payload: {
-      email: `${PREFIX}-${tag}@colax.regress.v033.test`,
-      password: 'password-123',
-      displayName: `提问回归 ${tag}`,
-    },
-  })
-  expect(response.statusCode).toBe(201)
-  const body = response.json()
-  ownerIds.push(body.user.id)
-  return { token: body.tokens.accessToken as string }
+  const registered = await registerVerifiedUser(
+    app,
+    `${PREFIX}-${tag}@colax.regress.v033.test`,
+    'password-123',
+    `提问回归 ${tag}`,
+  )
+  ownerIds.push(registered.id)
+  return { token: registered.accessToken as string }
 }
 
 beforeAll(async () => {

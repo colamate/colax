@@ -9,8 +9,10 @@
 
 import type { ReactElement } from 'react'
 
-import { Keyboard, LogOut, Settings } from 'lucide-react'
+import { Keyboard, LogOut, Settings, UserRound } from 'lucide-react'
 
+import { UCENTER_PROFILE_URL } from '@common/config/ucenter'
+import { platform } from '@widget/platform'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,6 +57,13 @@ export function SidebarAccountMenu(props: SidebarAccountMenuProps): ReactElement
         <DropdownMenuItem onSelect={props.onOpenSettings}>
           <Settings />
           设置
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => platform.openUrl(UCENTER_PROFILE_URL)}
+          data-testid="account-personal-center"
+        >
+          <UserRound />
+          个人中心
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={props.onOpenShortcuts}>
           <Keyboard />

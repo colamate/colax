@@ -10,51 +10,60 @@ Base URL：本地 `http://localhost:3000`；生产由网关统一代理。
 { "error": { "code": "SOME_CODE", "message": "human readable", "details": {} } }
 ```
 
-## 认证（产品端 users）
+## 认证（产品端 users，v0.72.1 邮箱验证码注册与第三方登录）
 
-| 方法 | 路径             | 说明                           | 限流                   |
-| ---- | ---------------- | ------------------------------ | ---------------------- |
-| POST | `/auth/register` | 邮箱注册，自动分配 `user` 角色 | 5 次 / 分钟 / IP+邮箱  |
-| POST | `/auth/login`    | 邮箱密码登录                   | 10 次 / 分钟 / IP+邮箱 |
-| POST | `/auth/refresh`  | 刷新令牌轮换（旧令牌立即失效） | 30 次 / 分钟 / IP      |
-| POST | `/auth/logout`   | 撤销 refresh token，返回 204   | —                      |
-| GET  | `/me`            | 当前用户资料、角色、权限       | —                      |
+| 方法   | 路径                             | 说明                                      | 鉴权   | 限流                   |
+| ------ | -------------------------------- | ----------------------------------------- | ------ | ---------------------- |
+| POST   | `/auth/email/code`               | 发送 6 位注册验证码，不创建账号           | 无     | 5 次 / 分钟 / IP+邮箱  |
+| POST   | `/auth/register`                 | 校验同一邮箱最新验证码后创建已验证账号    | 无     | 10 次 / 分钟 / IP+邮箱 |
+| POST   | `/auth/email/verify`             | 存量未验证账号激活（6 位码或链接 token）  | 无     | 20 次 / 分钟 / IP+邮箱 |
+| POST   | `/auth/email/resend`             | 存量未验证账号重发邮件（60 秒冷却）       | 无     | 5 次 / 分钟 / IP+邮箱  |
+| POST   | `/auth/login`                    | 邮箱密码登录；未验证邮箱返回 403          | 无     | 10 次 / 分钟 / IP+邮箱 |
+| POST   | `/auth/refresh`                  | 刷新令牌轮换（旧令牌立即失效）            | 无     | 30 次 / 分钟 / IP      |
+| POST   | `/auth/logout`                   | 撤销 refresh token，返回 204              | 无     | —                      |
+| POST   | `/auth/email/change-request`     | 向拟更换的新邮箱发送校验码                | Bearer | 5 次 / 分钟 / 用户     |
+| POST   | `/auth/email/change-confirm`     | 校验新邮箱后生效                          | Bearer | 20 次 / 分钟 / 用户    |
+| GET    | `/auth/oauth/providers`          | 查询 Google/GitHub 配置与当前绑定状态     | 可选   | —                      |
+| GET    | `/auth/oauth/:provider/start`    | `?mode=login\|bind&redirect=/profile` 302 | 无     | —                      |
+| GET    | `/auth/oauth/:provider/callback` | 校验 state、归并身份并 302 到一次性票据   | 无     | 30 次 / 分钟 / IP      |
+| POST   | `/auth/oauth/ticket`             | 一次性票据换取 `{ user, tokens }`         | 无     | 30 次 / 分钟 / IP      |
+| DELETE | `/auth/oauth/:provider`          | 解绑第三方（须保留至少一种登录方式）      | Bearer | —                      |
+| GET    | `/me`                            | 当前用户、角色、权限、资料与绑定状态      | Bearer | —                      |
+| GET    | `/me/profile`                    | 个人中心资料与第三方绑定状态              | Bearer | —                      |
+| PATCH  | `/me/profile`                    | 更新用户名、GitHub 地址、国家、经历与详情 | Bearer | —                      |
 
-### 注册
+### 注册与邮箱校验（两步闭环）
+
+第一步：请求发送 6 位验证码，此时**不创建账号**；60 秒冷却、每小时 5 次。
+
+```http
+POST /auth/email/code
+Content-Type: application/json
+
+{ "email": "user@example.com" }
+```
+
+`200`：`{ "verification": { "email": "user@example.com", "expiresIn": 600, "channel": "code", "delivery": "smtp" } }`。`delivery` 为实际投递渠道：`console`（开发日志）、`smtp`（Node SMTP）、`resend` / `webhook`（HTTP，Workers 兼容）。
+
+第二步：用户从邮箱复制验证码，随用户名、邮箱、密码一并提交；后端**只校验同一邮箱最新一条未消费验证码**，通过后才创建 `email_verified_at` 非空的账号并返回登录态。
 
 ```http
 POST /auth/register
 Content-Type: application/json
 
-{ "email": "user@example.com", "password": "password-123", "displayName": "Hola" }
+{ "email": "user@example.com", "password": "password-123", "displayName": "Hola", "code": "123456" }
 ```
 
-`201`：
+`201`：`{ "user": { "...": "..." }, "tokens": { "...": "..." } }`。验证码错误或过期返回 `400 INVALID_VERIFICATION_CODE` / `VERIFICATION_EXPIRED` 且**不创建用户**；验证码 10 分钟有效、最多 5 次错误、一次性消费。`/auth/email/verify` 与 `/auth/email/resend` 仅用于存量未验证账号兼容。
 
-```json
-{
-  "user": {
-    "id": "uuid",
-    "email": "user@example.com",
-    "displayName": "Hola",
-    "status": "active",
-    "avatarUrl": null,
-    "createdAt": "2026-11-20T09:00:00.000Z"
-  },
-  "tokens": {
-    "accessToken": "<jwt>",
-    "refreshToken": "<opaque>",
-    "tokenType": "Bearer",
-    "expiresIn": 900
-  }
-}
-```
+### Google / GitHub 登录与绑定
 
-### 登录 / 刷新
+- `GET /auth/oauth/google/start?mode=login&redirect=/` 与 `GET /auth/oauth/github/start?...` 302 到第三方授权页；Google scope 为 `openid email profile`，GitHub 为 `read:user user:email`（以 `/user/emails` 的 `primary && verified` 为准）。
+- 回调校验 HMAC state 与已验证邮箱，按 `(provider, provider_user_id)` → 已验证邮箱 → 新建账号的顺序归并；若命中存量未验证账号，因邮箱所有权已由第三方证实，自动置为已验证、清空其预置密码并绑定（防止他人预占邮箱），然后登录。
+- 回调 302 到 `${APP_PUBLIC_URL}/auth/callback#ticket=...`，前端用 `POST /auth/oauth/ticket` 一次性换取 `{ user, tokens }`；跳转 fragment 避免 token 进入服务端日志与 Referer。
+- `mode=bind` 需携带当前登录态 Cookie 或 Bearer；同一身份或同一 provider 已绑定时返回 `409 OAUTH_ALREADY_BOUND`。
 
-登录返回 `{ user, tokens }`；刷新返回 `{ tokens }`。刷新令牌为一次性轮换，重放旧令牌返回 `401 INVALID_REFRESH_TOKEN`。
-
-### `/me`
+### `/me` 与个人中心资料
 
 ```http
 GET /me
@@ -71,9 +80,31 @@ Authorization: Bearer <accessToken>
     "session:delete",
     "provider:manage",
     "extension:manage"
-  ]
+  ],
+  "profile": {
+    "displayName": "Hola",
+    "githubUrl": "https://github.com/dbxiao",
+    "country": "中国",
+    "workExperience": [
+      { "company": "...", "role": "...", "startDate": "", "endDate": "", "description": "" }
+    ],
+    "education": [
+      {
+        "school": "...",
+        "degree": "",
+        "major": "",
+        "startDate": "",
+        "endDate": "",
+        "description": ""
+      }
+    ],
+    "bio": "..."
+  },
+  "oauth": [{ "provider": "google", "connected": true, "email": "...", "connectedAt": "..." }]
 }
 ```
+
+`PATCH /me/profile` 接受上述 `profile` 中除邮箱外的任意字段；邮箱只能走 `/auth/email/change-request` + `/auth/email/change-confirm` 校验闭环。登录返回 `{ user, tokens }`；刷新返回 `{ tokens }`。刷新令牌为一次性轮换，重放旧令牌返回 `401 INVALID_REFRESH_TOKEN`。
 
 ## 会话（用户隔离）
 
@@ -400,27 +431,37 @@ SSE 每帧为 `data: {"type": ...}`：
 
 ## 错误码
 
-| code                    | HTTP | 含义                               |
-| ----------------------- | ---- | ---------------------------------- |
-| `VALIDATION_ERROR`      | 400  | 请求体校验失败（`details.issues`） |
-| `INVALID_CREDENTIALS`   | 401  | 邮箱或密码错误                     |
-| `INVALID_TOKEN`         | 401  | 访问令牌无效/过期                  |
-| `INVALID_REFRESH_TOKEN` | 401  | 刷新令牌无效、过期或已使用         |
-| `ACCOUNT_DISABLED`      | 403  | 账号被禁用                         |
-| `MISSING_PERMISSION`    | 403  | 缺少权限                           |
-| `EMAIL_TAKEN`           | 409  | 邮箱已注册                         |
-| `USER_NOT_FOUND`        | 404  | 注册用户不存在                     |
-| `MANAGER_NOT_FOUND`     | 404  | 管理员不存在                       |
-| `ROLE_NOT_FOUND`        | 400  | 角色标识不存在                     |
-| `PERMISSION_NOT_FOUND`  | 400  | 权限码不存在                       |
-| `ROLE_SCOPE_MISMATCH`   | 400  | 角色不能分配给该类主体             |
-| `ROLE_EXISTS`           | 409  | 角色标识已存在                     |
-| `ROLE_BUILTIN_READONLY` | 409  | 内置角色不可修改/删除              |
-| `ROLE_IN_USE`           | 409  | 角色仍被分配，不可删除             |
-| `OPERATOR_CODE_TAKEN`   | 409  | 运营商编码已存在                   |
-| `OPERATOR_NOT_FOUND`    | 404  | 运营商不存在                       |
-| `SESSION_NOT_FOUND`     | 404  | 管理端查询的会话不存在             |
-| `RATE_LIMITED`          | 429  | 触发限流                           |
+| code                        | HTTP    | 含义                               |
+| --------------------------- | ------- | ---------------------------------- |
+| `VALIDATION_ERROR`          | 400     | 请求体校验失败（`details.issues`） |
+| `INVALID_CREDENTIALS`       | 401     | 邮箱或密码错误                     |
+| `INVALID_TOKEN`             | 401     | 访问令牌无效/过期                  |
+| `INVALID_REFRESH_TOKEN`     | 401     | 刷新令牌无效、过期或已使用         |
+| `ACCOUNT_DISABLED`          | 403     | 账号被禁用                         |
+| `EMAIL_NOT_VERIFIED`        | 403     | 邮箱未校验，禁止密码登录           |
+| `MISSING_PERMISSION`        | 403     | 缺少权限                           |
+| `INVALID_VERIFICATION_CODE` | 400     | 6 位码或链接 token 错误            |
+| `VERIFICATION_EXPIRED`      | 400/429 | 校验码过期、已消费或失败次数超限   |
+| `VERIFICATION_RATE_LIMITED` | 429     | 重发冷却或每小时次数超限           |
+| `MAIL_NOT_CONFIGURED`       | 503     | 生产环境未配置邮件投递渠道         |
+| `OAUTH_PROVIDER_DISABLED`   | 400/403 | 未配置 Google/GitHub OAuth 凭据    |
+| `OAUTH_STATE_INVALID`       | 400     | OAuth state/票据无效、过期或已使用 |
+| `OAUTH_EMAIL_UNVERIFIED`    | 403     | 第三方账号邮箱未验证               |
+| `OAUTH_ALREADY_BOUND`       | 409     | 第三方身份或 provider 已绑定       |
+| `LAST_LOGIN_METHOD`         | 400     | 不允许解绑最后一个登录方式         |
+| `EMAIL_TAKEN`               | 409     | 邮箱已注册                         |
+| `USER_NOT_FOUND`            | 404     | 注册用户不存在                     |
+| `MANAGER_NOT_FOUND`         | 404     | 管理员不存在                       |
+| `ROLE_NOT_FOUND`            | 400     | 角色标识不存在                     |
+| `PERMISSION_NOT_FOUND`      | 400     | 权限码不存在                       |
+| `ROLE_SCOPE_MISMATCH`       | 400     | 角色不能分配给该类主体             |
+| `ROLE_EXISTS`               | 409     | 角色标识已存在                     |
+| `ROLE_BUILTIN_READONLY`     | 409     | 内置角色不可修改/删除              |
+| `ROLE_IN_USE`               | 409     | 角色仍被分配，不可删除             |
+| `OPERATOR_CODE_TAKEN`       | 409     | 运营商编码已存在                   |
+| `OPERATOR_NOT_FOUND`        | 404     | 运营商不存在                       |
+| `SESSION_NOT_FOUND`         | 404     | 管理端查询的会话不存在             |
+| `RATE_LIMITED`              | 429     | 触发限流                           |
 
 ## 本地版本（SQLite）接口差异（v0.62.0）
 

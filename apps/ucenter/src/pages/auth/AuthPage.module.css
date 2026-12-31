@@ -1,0 +1,169 @@
+/**
+ * @name AuthPage.module.css
+ * @description 认证卡片样式：留白分层、描边分隔与响应式表单。
+ * @author dbxiao@foxmail.com
+ * @design dbxiao@foxmail.com
+ * @writen llm with agents
+ * @copyright (c) colajs.com All rights reserved.
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-8);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-panel);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  color: var(--c-fg);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--fs-md);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-2);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  background: var(--c-sunken);
+  border-radius: var(--r-sm);
+}
+
+.tab {
+  min-height: var(--ctrl-h);
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--c-fg-2);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: var(--lh-none);
+}
+
+.tabActive {
+  background: var(--c-surface);
+  color: var(--c-fg);
+}
+
+.tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.codeInput {
+  letter-spacing: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  text-align: center;
+}
+
+.codeRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+
+.codeRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.codeButton {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.full {
+  width: 100%;
+}
+
+.linkButton {
+  align-self: center;
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--c-accent);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.linkButton:hover {
+  text-decoration: underline;
+}
+
+.oauthSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  color: var(--c-fg-3);
+  font-size: var(--fs-sm);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--c-border);
+}
+
+.oauthButtons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.oauthHint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-normal);
+  color: var(--c-fg-3);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .card {
+    padding: var(--sp-5);
+    border-radius: var(--r-lg);
+  }
+
+  .oauthButtons {
+    grid-template-columns: 1fr;
+  }
+}
