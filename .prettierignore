@@ -13,5 +13,6 @@ packages/chrome-plugin
 .agents
 skills-lock.json
 
-# 产品架构总设计采用紧凑表格写法，避免 Prettier 自动补齐长分隔线
+# 架构与 P0/P1 规划文档采用紧凑表格写法，避免 Prettier 自动补齐长分隔线
 docs/prd/产品架构总设计.md
+docs/prd/P0_P1落地规划.md
