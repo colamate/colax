@@ -12,3 +12,6 @@ packages/chrome-plugin
 # project-installed third-party skills
 .agents
 skills-lock.json
+
+# 产品架构总设计采用紧凑表格写法，避免 Prettier 自动补齐长分隔线
+docs/prd/产品架构总设计.md
