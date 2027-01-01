@@ -19,14 +19,17 @@
 ## 测试
 
 - [ ] 需求：新增了覆盖该需求的自动化用例（正常路径 + 关键边界/失败路径）
-- [ ] 缺陷：新增了**修复前失败、修复后通过**的回归用例
+- [ ] 缺陷：先完成修复再补齐自动化测试，新增**修复前失败、修复后通过**的回归用例
 - [ ] 测试经理已提交对应测试：单元测试、API 自动化、UI 自动化（不适用需写明理由）
+- [ ] 已同时验证增量 bug 与存量 bug：受影响的历史回归用例全量重跑，未删除/跳过/放宽断言
+- [ ] 涉及 Hola 时已同时覆盖 **Online 版本**（Web / Hola Online）与**桌面版本**（Tauri）；涉及桌面原生代码已跑 `cargo test`
 - [ ] 已本地启动 Server 与受影响前端，走通本次改动的入口 / 主路径 / 异常路径（附命令与截图）
 - [ ] 已跑全量回归（不是只跑新用例）：
       `pnpm lint && pnpm format:check && pnpm typecheck && pnpm --filter @colax/server db:seed && pnpm test`
 - [ ] 涉及产物/部署配置时已跑 `pnpm build`
 - [ ] **push 到远程前**已在最新提交上跑完上述自动化测试
 - [ ] **CI `quality` job 在最新 commit 上全绿**（本地通过不能替代，合并前必须满足）
+- [ ] 发布后已通过 `Production Smoke` / `pnpm verify:production:online` 与 `pnpm verify:production:release` 验证生产在线版与桌面版
 
 回归结果（通过 / 失败 / 跳过）：
 

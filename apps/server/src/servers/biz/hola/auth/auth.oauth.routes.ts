@@ -25,6 +25,7 @@ import {
   createOAuthState,
   createOAuthTicket,
   listOAuthProviders,
+  normalizeOAuthLandingApp,
   oauthLandingUrl,
   parseOAuthState,
   resolveOAuthLogin,
@@ -77,9 +78,10 @@ export async function authOAuthRoutes(app: FastifyInstance): Promise<void> {
     if (!isOAuthConfigured(provider)) {
       throw forbidden('OAuth provider is not configured', 'OAUTH_PROVIDER_DISABLED')
     }
-    const query = request.query as { mode?: string; redirect?: string }
+    const query = request.query as { mode?: string; redirect?: string; app?: string }
     const mode: OAuthMode = query.mode === 'bind' ? 'bind' : 'login'
-    const state = await createOAuthState(provider, mode, query.redirect)
+    const landingApp = normalizeOAuthLandingApp(query.app)
+    const state = await createOAuthState(provider, mode, query.redirect, landingApp)
     return reply.code(302).header('location', buildAuthorizeUrl(provider, state)).send()
   })
 
@@ -101,9 +103,10 @@ export async function authOAuthRoutes(app: FastifyInstance): Promise<void> {
       userId = result.user.id
     }
     const ticket = await createOAuthTicket(userId)
+    const landingApp = normalizeOAuthLandingApp(state.a)
     return reply
       .code(302)
-      .header('location', oauthLandingUrl(provider, state.m, ticket, state.r))
+      .header('location', oauthLandingUrl(provider, state.m, ticket, state.r, landingApp))
       .send()
   })
 

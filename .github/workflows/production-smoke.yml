@@ -1,0 +1,133 @@
+name: Production Smoke
+
+on:
+  workflow_run:
+    workflows: ['Desktop Release']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（默认读取 main 根 package.json）'
+        required: false
+        default: ''
+
+concurrency:
+  group: production-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve production version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      run: ${{ steps.resolve.outputs.run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: resolve
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          WORKFLOW_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_run" ] && [ "$WORKFLOW_CONCLUSION" != "success" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          if [ -n "$INPUT_VERSION" ]; then
+            version="${INPUT_VERSION#v}"
+          elif [[ "$WORKFLOW_HEAD_BRANCH" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            version="${WORKFLOW_HEAD_BRANCH#v}"
+          else
+            version="$(node -p "require('./package.json').version")"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  online:
+    name: Production online (Hola / API / ucenter)
+    needs: [resolve]
+    if: needs.resolve.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26.x
+
+      - name: Verify production online endpoints
+        env:
+          EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+        run: node apps/hola/scripts/verify-production.mjs --online
+
+  release:
+    name: Production desktop release (${{ needs.resolve.outputs.version }})
+    needs: [resolve]
+    if: needs.resolve.outputs.run == 'true'
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPECTED_VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26.x
+
+      - name: Verify GitHub Release assets and checksums
+        run: node apps/hola/scripts/verify-production.mjs --release
+
+      - name: Download macOS DMGs and verify production installers
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$EXPECTED_VERSION"
+          tag="v$version"
+          work="$RUNNER_TEMP/release-verify"
+          rm -rf "$work"
+          mkdir -p "$work"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern "SHA256SUMS.txt" \
+            --pattern "Hola_${version}_aarch64.dmg" \
+            --pattern "Hola-Online_${version}_aarch64.dmg" \
+            --dir "$work"
+          cd "$work"
+          grep -E "Hola(_Online)?_${version}_aarch64\.dmg$" SHA256SUMS.txt > SHA256SUMS.macos.txt
+          cat SHA256SUMS.macos.txt
+          shasum -a 256 -c SHA256SUMS.macos.txt
+          for dmg in Hola_"${version}"_aarch64.dmg Hola-Online_"${version}"_aarch64.dmg; do
+            mount="$(mktemp -d)"
+            hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mount" "$dmg"
+            app="$(find "$mount" -maxdepth 2 -name '*.app' -type d | head -n 1)"
+            if [ -z "$app" ]; then
+              echo "No .app bundle found in $dmg" >&2
+              hdiutil detach "$mount" >/dev/null
+              exit 1
+            fi
+            codesign --verify --deep --strict "$app"
+            actual="$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
+            echo "$dmg -> $actual"
+            if [ "$actual" != "$version" ]; then
+              echo "Version mismatch for $dmg: $actual != $version" >&2
+              hdiutil detach "$mount" >/dev/null
+              exit 1
+            fi
+            hdiutil detach "$mount" >/dev/null
+            rmdir "$mount" || true
+          done

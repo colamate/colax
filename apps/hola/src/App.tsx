@@ -16,7 +16,12 @@ import { GlobalLoading } from '@widget/module/global-loading/global-loading'
 import { Login } from '@pages/login/login'
 import { DesktopRuntimeGate, DesktopSetup } from '@pages/login/desktop-setup'
 import type { AuthMode, LoginValues } from '@pages/login/interface/types'
-import { clearOAuthTicket, parseOAuthTicket } from '@pages/login/lib/oauth'
+import {
+  clearOAuthTicket,
+  parseOAuthRedirect,
+  parseOAuthTicket,
+  resolveOAuthLandingTarget,
+} from '@pages/login/lib/oauth'
 import {
   applyLoginTarget,
   consumeLoginTarget,
@@ -79,10 +84,16 @@ export function App(): ReactElement {
     setError(null)
     try {
       const next = await api.consumeOAuthTicket(ticket)
+      const redirect = parseOAuthRedirect(window.location.href)
+      const target = resolveOAuthLandingTarget(
+        takeRememberedLoginTarget(),
+        consumeLoginTarget(),
+        redirect,
+      )
       setOauthTicket(null)
       setAuth(next)
       clearOAuthTicket()
-      applyLoginTarget(takeRememberedLoginTarget() ?? consumeLoginTarget())
+      applyLoginTarget(target)
     } catch (caught: unknown) {
       // 票据一次性消费失败时保留 URL 中的 ticket，让用户可点「重试」。
       setError(describe(caught))

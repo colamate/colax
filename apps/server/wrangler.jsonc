@@ -19,6 +19,7 @@
     "REFRESH_TOKEN_TTL_SECONDS": "604800",
     "CORS_ORIGINS": "https://hola.colamuse.com,https://manager.colamuse.com,https://ucenter.colamuse.com,https://hub.colamuse.com,https://colamuse.com,https://www.colamuse.com,https://hola.colajs.com",
     "APP_PUBLIC_URL": "https://ucenter.colamuse.com",
+    "HOLA_PUBLIC_URL": "https://hola.colamuse.com",
     "OAUTH_PUBLIC_BASE_URL": "https://api.colamuse.com",
     "MAIL_DRIVER": "resend",
   },
