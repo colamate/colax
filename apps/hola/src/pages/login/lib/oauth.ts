@@ -45,6 +45,57 @@ export function parseOAuthTicket(href: string): OAuthCallbackTicket | undefined 
 }
 
 /**
+ * 校验 OAuth 回调携带的站内 redirect 参数，拒绝外链与协议相对地址。
+ *
+ * @param raw 原始 redirect 字符串
+ * @returns 合法的站内绝对路径，否则 undefined
+ */
+export function safeOAuthRedirect(raw: string | null | undefined): string | undefined {
+  if (raw === null || raw === undefined) return undefined
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+    return undefined
+  }
+  return trimmed
+}
+
+/**
+ * 从回调 URL 的 hash 或 query 读取站内 redirect 参数。
+ *
+ * @param href 回调页完整 URL
+ * @returns 合法的站内路径，否则 undefined
+ */
+export function parseOAuthRedirect(href: string): string | undefined {
+  try {
+    const url = new URL(href)
+    const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''))
+    const value = hashParams.get('redirect') ?? url.searchParams.get('redirect')
+    return safeOAuthRedirect(value)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 决定 OAuth 票据兑换成功后进入的 Hola 页面。
+ *
+ * 优先级：之前记住的 target > 当前 URL 的 target > 回调 redirect > `/`。
+ * 即使所有来源都缺失，也明确落到 `/`，避免停留在 `/auth/callback` 或跳到个人中心。
+ *
+ * @param remembered 已校验的记忆 target
+ * @param queryTarget 已校验的登录页 target
+ * @param redirect 已校验的回调 redirect
+ * @returns 登录成功后应落地的地址
+ */
+export function resolveOAuthLandingTarget(
+  remembered: string | undefined,
+  queryTarget: string | undefined,
+  redirect: string | undefined,
+): string {
+  return remembered ?? queryTarget ?? redirect ?? '/'
+}
+
+/**
  * 兑换成功后清理 URL 中的票据参数，避免刷新页面时重复使用一次性票据。
  *
  * @returns 无返回值；仅在浏览器环境执行 `history.replaceState`

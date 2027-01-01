@@ -50,7 +50,13 @@ vi.stubGlobal('window', {
 const { api, readAuth, ApiError } = await import('@widget/api/api')
 const { isEmailNotVerified, mergeMeResponse, oauthStartUrl, toAuthState } =
   await import('@widget/api/endpoints/auth')
-const { clearOAuthTicket, parseOAuthTicket } = await import('@pages/login/lib/oauth')
+const {
+  clearOAuthTicket,
+  parseOAuthRedirect,
+  parseOAuthTicket,
+  resolveOAuthLandingTarget,
+  safeOAuthRedirect,
+} = await import('@pages/login/lib/oauth')
 const { describe: describeError } = await import('@widget/lib/describe-error')
 const { isEmailVerified, oauthBindingOf } =
   await import('@pages/sessions/components/settings/AccountPanel')
@@ -187,12 +193,29 @@ describe('OAuth 与账号状态', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({ ticket: 'ticket-123' })
   })
 
-  it('oauthStartUrl 指向云端登录授权入口', () => {
+  it('oauthStartUrl 指向云端登录授权入口并声明 app=hola 落地', () => {
     expect(oauthStartUrl('google', 'login', '/')).toBe(
-      'https://api.colamuse.com/auth/oauth/google/start?mode=login&redirect=%2F',
+      'https://api.colamuse.com/auth/oauth/google/start?mode=login&redirect=%2F&app=hola',
     )
     expect(oauthStartUrl('github')).toBe(
-      'https://api.colamuse.com/auth/oauth/github/start?mode=login&redirect=%2F',
+      'https://api.colamuse.com/auth/oauth/github/start?mode=login&redirect=%2F&app=hola',
+    )
+  })
+
+  it('OAuth 回调默认落地 Hola 首页，并校验 redirect 与外链', () => {
+    const href = 'https://hola.colamuse.com/auth/callback#ticket=abc&provider=google&redirect=%2F'
+    expect(parseOAuthRedirect(href)).toBe('/')
+    expect(resolveOAuthLandingTarget(undefined, undefined, parseOAuthRedirect(href))).toBe('/')
+    expect(resolveOAuthLandingTarget('https://hola.colamuse.com/workspace', undefined, '/')).toBe(
+      'https://hola.colamuse.com/workspace',
+    )
+    expect(resolveOAuthLandingTarget(undefined, '/?target=1', '/')).toBe('/?target=1')
+    expect(resolveOAuthLandingTarget(undefined, undefined, undefined)).toBe('/')
+    expect(safeOAuthRedirect('https://evil.example.com/')).toBeUndefined()
+    expect(safeOAuthRedirect('//evil.example.com/')).toBeUndefined()
+    expect(safeOAuthRedirect('/\\evil')).toBeUndefined()
+    expect(parseOAuthRedirect('https://hola.colamuse.com/auth/callback#redirect=%2F%2Fevil')).toBe(
+      undefined,
     )
   })
 

@@ -97,8 +97,15 @@ pnpm deploy:api            # = pnpm --filter @colax/server deploy:cloudflare
 ```
 
 `apps/server/wrangler.jsonc` 的 `vars` 包含 `NODE_ENV=production`、`STORAGE_DRIVER=d1`、
-`JWT_ISSUER`、token 有效期与 `CORS_ORIGINS`（含 `hola.colamuse.com`、`colamuse.com`、
-`www.colamuse.com` 以及 Tauri WebView 来源）。
+`JWT_ISSUER`、token 有效期、`CORS_ORIGINS`（含 `hola.colamuse.com`、`colamuse.com`、
+`www.colamuse.com` 以及 Tauri WebView 来源）、`APP_PUBLIC_URL=https://ucenter.colamuse.com` 与
+`HOLA_PUBLIC_URL=https://hola.colamuse.com`（Hola 发起 OAuth 时票据落回 Hola 回调页）。
+
+部署后在仓库根执行生产在线版验证（也会在 `Desktop Release` 完成后由 `Production Smoke` 自动执行）：
+
+```sh
+pnpm verify:production:online
+```
 
 ## Hola 前端 `apps/hola`
 

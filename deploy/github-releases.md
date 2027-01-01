@@ -32,13 +32,24 @@
 2. 推送版本标签，工作流校验标签版本必须与根 `package.json` 一致后自动构建并发布正式 Release：
 
 ```sh
-git tag v0.73.1
-git push origin v0.73.1
+git tag v0.73.2
+git push origin v0.73.2
 ```
 
 3. 也可以在 GitHub Actions 页面手动触发 `Desktop Release`（`workflow_dispatch`）：
    - `version` 留空时使用根 `package.json` 版本；
    - 手动触发默认创建 **draft** Release（可勾选 `prerelease`），构建产物也会保留在对应 Actions 运行中供先下载验证。
+
+4. Release 完成后，`Desktop Release` 会触发 `Production Smoke` 工作流，自动验证生产在线版与 GitHub Release 桌面版：
+
+```sh
+pnpm verify:production:online    # 生产 Hola / API / ucenter 与 OAuth 落地参数
+pnpm verify:production:release   # GitHub Release 统一版 + Online 版安装包、SHA256SUMS、macOS 签名与版本号
+```
+
+工作流在 macOS runner 上下载 `Hola_<version>_aarch64.dmg` 与 `Hola-Online_<version>_aarch64.dmg`，
+校验 `SHA256SUMS.txt`、挂载 DMG 执行 `codesign --verify --deep --strict` 并比对 `CFBundleShortVersionString` 与版本号一致。
+本地也可设置 `GH_TOKEN` 后执行上面的命令复现。
 
 ## 本地构建验证
 

@@ -35,6 +35,8 @@ const TICKET_TTL_MS = 5 * 60 * 1000
 const DEFAULT_USER_ROLE = 'user'
 
 export type OAuthMode = 'login' | 'bind'
+/** OAuth 完成后要回到的前端应用；决定一次性票据落到 Hola 还是 ucenter。 */
+export type OAuthLandingApp = 'hola' | 'ucenter'
 
 interface StatePayload {
   p: OAuthProvider
@@ -42,6 +44,18 @@ interface StatePayload {
   r: string
   n: string
   e: number
+  /** 落地应用；旧 state 没有该字段时按 ucenter 处理，保持向后兼容。 */
+  a?: OAuthLandingApp
+}
+
+/**
+ * 规范化 OAuth 落地应用参数，拒绝未知值并回退 ucenter，避免开放重定向。
+ *
+ * @param raw 查询参数中的 app 值
+ * @returns 受支持的落地应用标识
+ */
+export function normalizeOAuthLandingApp(raw: string | undefined): OAuthLandingApp {
+  return raw === 'hola' ? 'hola' : 'ucenter'
 }
 
 /** 限制回调后的跳转目标，仅允许站内相对路径，防止开放重定向。 */
@@ -57,6 +71,7 @@ export async function createOAuthState(
   provider: OAuthProvider,
   mode: OAuthMode,
   redirect: string | undefined,
+  app: OAuthLandingApp = 'ucenter',
 ): Promise<string> {
   const payload: StatePayload = {
     p: provider,
@@ -64,6 +79,7 @@ export async function createOAuthState(
     r: safeRedirectTarget(redirect),
     n: randomToken(12),
     e: Date.now() + STATE_TTL_MS,
+    a: normalizeOAuthLandingApp(app),
   }
   const encoded = btoa(JSON.stringify(payload))
     .replace(/\+/g, '-')
@@ -296,14 +312,30 @@ export async function listOAuthProviders(userId?: string) {
   }))
 }
 
-/** 绑定流程完成后跳转回前端的落地地址（一次性票据放在 fragment）。 */
+/**
+ * 解析 OAuth 完成后跳转的前端基地址。
+ *
+ * Hola 登录必须回到 Hola 自身（Web 在线版或桌面 WebView 拦截后的应用内回调页），
+ * 不能落到 ucenter 个人中心；ucenter 登录/绑定保持回 ucenter。
+ *
+ * @param app 落地应用
+ * @returns 去掉结尾斜杠的前端基地址
+ */
+export function oauthLandingBaseUrl(app: OAuthLandingApp = 'ucenter'): string {
+  const fallback = app === 'hola' ? 'http://127.0.0.1:5175' : 'http://127.0.0.1:5177'
+  const configured = app === 'hola' ? env.HOLA_PUBLIC_URL : env.APP_PUBLIC_URL
+  return (configured || fallback).replace(/\/+$/, '')
+}
+
+/** OAuth 回调完成后跳转回前端的落地地址（一次性票据放在 fragment）。 */
 export function oauthLandingUrl(
   provider: OAuthProvider,
   mode: OAuthMode,
   ticket: string,
   redirect: string,
+  app: OAuthLandingApp = 'ucenter',
 ): string {
-  const base = (env.APP_PUBLIC_URL || 'http://127.0.0.1:5177').replace(/\/+$/, '')
+  const base = oauthLandingBaseUrl(app)
   const target = safeRedirectTarget(redirect)
   const fragment = new URLSearchParams({ ticket, provider, mode, redirect: target })
   return `${base}/auth/callback#${fragment.toString()}`

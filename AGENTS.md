@@ -42,16 +42,29 @@ CodeX（Hola 产品端 + Manager 管理端 + Server）的单仓 monorepo。当�
 
 ### 3. 每个需求/缺陷都必须有自动化测试（测试经理负责）
 
-- 最低覆盖三类，缺一不可：
-  - **单元测试**：纯函数、Token 映射、参数校验、工具函数。
+- 最低覆盖四类，缺一不可：
+  - **单元测试**：纯函数、Token 映射、参数校验、工具函数、配置与发布脚本。
   - **API 自动化**：鉴权、成功、参数错误、权限不足、边界条件。
   - **UI 自动化**：登录，以及本次改动的入口、切换、持久化、退出等关键路径。
+  - **端形态覆盖**：同一改动涉及 Hola 时必须同时覆盖 **Online 版本**（Web / Hola Online 云端形态）与**桌面版本**（Tauri WebView 形态，含统一版与 Online 版共享前端）；桌面端原生行为（Rust 导航、打包配置等）必须有 Rust 单测或等价可执行测试。
 - 测试文件放在**被测模块自己的测试目录**：
   - `apps/server`：按 v0.0.2 §13 与源码同目录 `<name>.test.ts`（规范明确禁止新建 `tests/`）；跨模块 API 用例放模块根 `<module>.test.ts`。
   - `apps/manager`、`apps/hola`：`test/unit/`、`test/api/`（涉及接口时）、`test/ui/`（Playwright）。
   - `packages/*`、`apps/hola/harness-plugins/*`：`test/<target>.test.ts`。
 - 测试经理在同一分支提交用例并 Review 断言；开发不得删除、跳过或放宽断言来让流水线变绿。
 - 需求 PR 无新增/更新用例、缺陷 PR 无「修复前失败、修复后通过」的回归用例，一律不予合并。
+
+### 3.1 缺陷强制闭环规则（MUST）
+
+- **所有缺陷必须先修复再补齐自动化测试**：修复完成不等于交付完成，必须提交覆盖该缺陷的回归用例并跑通；缺少回归用例的缺陷 PR 禁止合并。
+- **每个需求与缺陷迭代必须验证增量 bug 与存量 bug**：
+  - 增量：本次新增/修改逻辑的正常路径、失败路径与边界条件。
+  - 存量：受影响的既有功能与历史缺陷回归用例必须全量重跑，不得只跑新用例；不得删除、跳过或放宽历史断言。
+- **测试必须覆盖 Online 版本与桌面版本**：任何影响 Hola 登录/会话/路由/构建的改动，PR 必须列出 Online（Web 或 Hola Online）与桌面（Tauri）两侧的用例与结果；仅覆盖一侧不予合并。
+- **每次 GitHub 发布新桌面版本或 Cloudflare 部署新版本后，必须自动验证生产环境的桌面版与在线版**：
+  - 在线版：`pnpm verify:production:online` / `Production Smoke` 工作流校验生产域名、健康探针、OAuth 落地参数与配置。
+  - 桌面版：`pnpm verify:production:release` / `Production Smoke` 工作流校验 GitHub Release 的统一版与 Online 版全部安装包、`SHA256SUMS.txt`、哈希以及 macOS 应用签名与版本号。
+  - 验证结果必须留痕在 PR、Release 或部署记录中；生产验证失败按缺陷处理并补回归用例。
 
 ### 4. 合并主干或推送到远程前必须执行自动化测试
 
@@ -64,6 +77,19 @@ pnpm typecheck
 pnpm --filter @colax/server db:seed   # 涉及 server 或 DB 时
 pnpm test
 pnpm build
+```
+
+- 涉及 Rust 桌面端（`apps/hola/src-tauri`）时追加：
+
+```sh
+cargo test --manifest-path apps/hola/src-tauri/Cargo.toml
+```
+
+- 涉及 Cloudflare 部署或 GitHub Release 时，发布后执行生产验证：
+
+```sh
+pnpm verify:production:online
+pnpm verify:production:release
 ```
 
 - CI 必须在 PR 最新 commit 上全绿；本地通过不能替代 CI。
@@ -181,6 +207,17 @@ pnpm build
 - v0.72.7 注册 Tab 文案明确提示暂未开放：置灰的注册 Tab 文案改为「注册（暂未开放）」，版本同步 `0.72.7` 用于 Cloudflare 部署与 GitHub Release 构建。见 `docs/prd/v0.72.7_修复注册Tab文案.md`。
 - v0.72.8 修复 ucenter 深链接 404：`apps/ucenter/wrangler.jsonc` 增加 `not_found_handling: "single-page-application"`，修复线上 `/auth/callback`、`/profile`、`/verify-email` 404；补充 wrangler 配置回归单测与 GitHub 生产回调说明。见 `docs/prd/v0.72.8_修复ucenter深链接404与生产OAuth回调说明.md`。
 - v0.73.1 修复 D1 迁移空语句：`0004_hub.sql` 去除 `;;`，补充迁移文件回归单测与版本同步。见 `docs/prd/v0.73.1_修复D1迁移空语句.md`。
+- v0.73.2 修复 Hola 桌面端 OAuth 登录跳转到个人中心：
+  - Server OAuth state 增加签名 `app`（`hola|ucenter`），`/auth/oauth/:provider/start` 接受 `app=hola`，
+    回调按 `HOLA_PUBLIC_URL` 落到 `hola.colamuse.com/auth/callback#ticket=...`；ucenter 默认行为不变。
+  - Hola `oauthStartUrl` 固定携带 `app=hola`；OAuth 票据兑换后按 `remembered target > query target > 回调 redirect > /`
+    落到 Hola 首页，并清理回调 URL 中的票据与 `redirect`。
+  - 桌面端新增 `apps/hola/src-tauri/src/oauth_navigation.rs`：Tauri `on_navigation` 插件拦截外部
+    `/auth/callback` 并改写到应用自身 origin 根路径，让桌面统一版与 Hola Online 在 WebView 内完成票据兑换。
+  - 新增生产验证脚本 `apps/hola/scripts/verify-production.mjs`、`.github/workflows/production-smoke.yml`
+    与 `verify:production:online|release` 命令；`AGENTS.md` 强制缺陷修复后补自动化测试、每次迭代验证增量/存量缺陷、
+    覆盖 Online 与桌面版本，并在 GitHub 桌面发布与 Cloudflare 部署后验证生产桌面版与在线版。
+  - 见 `docs/prd/v0.73.2_修复Hola桌面端OAuth跳转个人中心.md`。
 - v0.73.0 P0 核心闭环（Hub 官方验证平台与四场景模版）：新增 `apps/hub`（`hub.colamuse.com`，目录/发布/审核台/需求看板与 Worker 同源反代）、`hub_*` 八表与 `hola_templates`（MySQL/SQLite/D1 三端迁移 `0019`/`0004_hub.sql`）、`/hub/*` 路由与 `widgets/hub/*`（manifest 校验、密钥占位、SSRF 拦截、审核状态机、一键安装/升级/卸载复用 `hola_*` 管线、需求池与投票评论、四场景内置模版与一键起会话）；Hola 扩展管理新增「Hub」页签、四场景工作台与模版入口，官网/ucenter 新增 Hub 入口。见 `docs/prd/产品架构总设计.md`、`docs/prd/P0_P1落地规划.md` 与 `docs/prd/v0.73.0_Hub管理平台.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
 - v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
@@ -749,6 +786,8 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.72.7_修复注册Tab文案.md`：注册 Tab 文案明确提示暂未开放，并 bump `0.72.7`。
 - `docs/prd/v0.72.8_修复ucenter深链接404与生产OAuth回调说明.md`：ucenter SPA 回退与 GitHub 生产回调说明，并 bump `0.72.8`。
 - `docs/prd/v0.73.1_修复D1迁移空语句.md`：D1 增量迁移空语句修复与回归单测，并 bump `0.73.1`。
+- `docs/prd/v0.73.2_修复Hola桌面端OAuth跳转个人中心.md`：OAuth 按 `app` 回落地 Hola/ucenter、桌面 WebView 回调改道、
+  生产在线版与桌面 Release 自动验证，并强化缺陷/增量/存量/Online/桌面自动化测试规范，bump `0.73.2`。
 - `docs/prd/产品架构总设计.md`：Hola 个人 AI 伙伴、官方验证 Hub、三端与 TOB 总架构。
 - `docs/prd/P0_P1落地规划.md`：依总架构制定的 P0/P1 分阶段任务、依赖与验收口径。
 - `docs/prd/v0.73.0_Hub管理平台.md`：Hub 平台需求、数据模型、API 契约与验收标准。

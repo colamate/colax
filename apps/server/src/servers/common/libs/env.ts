@@ -141,8 +141,10 @@ const EnvSchema = z.object({
   WEBCLI_INSTALL_DIR: z.string().default(''),
 
   // 邮箱校验与第三方 OAuth 登录/注册（Node 与 Cloudflare Workers 同构）。
-  /** 验证链接与 OAuth 回调落地的前端基地址；为空时按开发环境回退。 */
+  /** 验证链接与 ucenter OAuth 回调落地的前端基地址；为空时按开发环境回退。 */
   APP_PUBLIC_URL: z.string().default(''),
+  /** Hola OAuth 回调落地的前端基地址；为空时回退本地 Hola 开发地址。 */
+  HOLA_PUBLIC_URL: z.string().default(''),
   /** OAuth redirect_uri 基地址；为空时回退 APP_PUBLIC_URL。 */
   OAUTH_PUBLIC_BASE_URL: z.string().default(''),
   /** 邮件投递驱动：console 仅写日志（开发），resend/webhook 走 HTTP 接口。 */

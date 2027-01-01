@@ -8,12 +8,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod local_runtime;
+mod oauth_navigation;
 mod webcli;
 
 use tauri::RunEvent;
 
 fn main() {
     let app = tauri::Builder::default()
+        .plugin(oauth_navigation::plugin())
         .manage(local_runtime::LocalRuntimeState::default())
         .invoke_handler(tauri::generate_handler![
             local_runtime::start_local_runtime,

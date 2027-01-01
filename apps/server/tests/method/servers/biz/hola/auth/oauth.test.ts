@@ -29,6 +29,7 @@ const originalEnv = {
   GITHUB_CLIENT_ID: env.GITHUB_CLIENT_ID,
   GITHUB_CLIENT_SECRET: env.GITHUB_CLIENT_SECRET,
   APP_PUBLIC_URL: env.APP_PUBLIC_URL,
+  HOLA_PUBLIC_URL: env.HOLA_PUBLIC_URL,
   OAUTH_PUBLIC_BASE_URL: env.OAUTH_PUBLIC_BASE_URL,
 }
 
@@ -82,10 +83,13 @@ async function startAndCallback(
   provider: 'google' | 'github',
   mode: 'login' | 'bind' = 'login',
   cookie?: string,
+  landingApp?: string,
 ): Promise<{ location: string | undefined; params: URLSearchParams }> {
+  const query = new URLSearchParams({ mode, redirect: '/profile' })
+  if (landingApp !== undefined) query.set('app', landingApp)
   const start = await app.inject({
     method: 'GET',
-    url: `/auth/oauth/${provider}/start?mode=${mode}&redirect=%2Fprofile`,
+    url: `/auth/oauth/${provider}/start?${query.toString()}`,
     ...(cookie ? { headers: { cookie } } : {}),
   })
   expect(start.statusCode).toBe(302)
@@ -114,6 +118,7 @@ beforeAll(async () => {
   env.GITHUB_CLIENT_ID = 'test-github-client'
   env.GITHUB_CLIENT_SECRET = 'test-github-secret'
   env.APP_PUBLIC_URL = 'http://127.0.0.1:5177'
+  env.HOLA_PUBLIC_URL = 'http://127.0.0.1:5175'
   env.OAUTH_PUBLIC_BASE_URL = 'http://127.0.0.1:3000'
   googleUser = {
     sub: `google-sub-${Date.now()}`,
@@ -148,6 +153,23 @@ describe('OAuth login / registration', () => {
     } finally {
       vi.stubGlobal('fetch', mockFetch())
     }
+  })
+
+  it('lands Hola-initiated OAuth on Hola callback instead of ucenter', async () => {
+    const hola = await startAndCallback('google', 'login', undefined, 'hola')
+    expect(hola.location).toMatch(/^http:\/\/127\.0\.0\.1:5175\/auth\/callback#/)
+    expect(hola.params.get('redirect')).toBe('/profile')
+    expect(hola.params.get('mode')).toBe('login')
+
+    const redeemed = await exchangeTicket(hola.params.get('ticket')!)
+    expect(redeemed.statusCode).toBe(200)
+    expect(redeemed.json().user.email).toBe(googleUser.email)
+
+    const ucenter = await startAndCallback('google')
+    expect(ucenter.location).toMatch(/^http:\/\/127\.0\.0\.1:5177\/auth\/callback#/)
+
+    const unknown = await startAndCallback('google', 'login', undefined, 'https://evil.example.com')
+    expect(unknown.location).toMatch(/^http:\/\/127\.0\.0\.1:5177\/auth\/callback#/)
   })
 
   it('creates a verified account for a new Google identity and redeems a one-time ticket', async () => {

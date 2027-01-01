@@ -214,7 +214,34 @@ test.describe('Hola 登录闭环', () => {
     )
     await page.getByTestId('oauth-google').click()
     const apiBase = process.env.HOLA_API_URL ?? 'http://127.0.0.1:3000'
-    expect((await start).url()).toBe(`${apiBase}/auth/oauth/google/start?mode=login&redirect=%2F`)
+    expect((await start).url()).toBe(
+      `${apiBase}/auth/oauth/google/start?mode=login&redirect=%2F&app=hola`,
+    )
+  })
+
+  test('Online 版点击 Google 登录后经 Hola 回调页回到 Hola 工作台，不再进入个人中心', async ({
+    page,
+  }) => {
+    await mockAuthApi(page)
+    await page.goto('/')
+    await page.route('**/auth/oauth/google/start*', (route) =>
+      route.fulfill({
+        status: 302,
+        headers: {
+          location: new URL(
+            '/auth/callback#ticket=google-online-ticket&provider=google&mode=login&redirect=%2F',
+            page.url(),
+          ).toString(),
+        },
+      }),
+    )
+    await page.getByTestId('oauth-google').click()
+
+    await enterWorkspace(page)
+    const url = new URL(page.url())
+    expect(url.pathname).toBe('/')
+    expect(url.hash).toBe('')
+    expect(url.searchParams.get('ticket')).toBeNull()
   })
 
   test('OAuth 回调票据写入登录态并清理 URL；失败时保留重试入口', async ({ page }) => {

@@ -61,7 +61,8 @@ export function oauthStartUrl(
   mode: 'login' | 'bind' = 'login',
   redirect = '/',
 ): string {
-  const query = new URLSearchParams({ mode, redirect })
+  // `app=hola` 让云端把一次性票据落回 Hola 而不是 ucenter 个人中心。
+  const query = new URLSearchParams({ mode, redirect, app: 'hola' })
   return `${platform.cloudApiBase.replace(/\/+$/, '')}/auth/oauth/${provider}/start?${query.toString()}`
 }
 
