@@ -218,6 +218,14 @@ pnpm verify:production:release
     与 `verify:production:online|release` 命令；`AGENTS.md` 强制缺陷修复后补自动化测试、每次迭代验证增量/存量缺陷、
     覆盖 Online 与桌面版本，并在 GitHub 桌面发布与 Cloudflare 部署后验证生产桌面版与在线版。
   - 见 `docs/prd/v0.73.2_修复Hola桌面端OAuth跳转个人中心.md`。
+- v0.73.3 修复生产验证 Release 统一版资产命名与 Cloudflare Bot 拦截：
+  - `verify-production.mjs` 的 `expectedReleaseAssets` 统一版改为 Tauri 实际产物
+    `Hola_<version>_{aarch64.dmg,amd64.deb,x64-setup.exe}`，Online 版仍为 `Hola-Online_<version>_...`。
+  - `production-smoke.test.ts` 对 6 个资产名做字面量断言并新增拒绝旧连字符命名回归用例；
+    `desktop-release.test.ts` 使用真实 Tauri 夹具并校验收集产物与验证期望完全一致（修复前失败、修复后通过）。
+  - 关闭 `colamuse.com` 的 Bot Fight Mode（`fight_mode:false`），避免 GitHub Actions runner 访问生产域名
+    被 403；`deploy/cloudflare.md` 同步约束与部署后验证流程。
+  - 见 `docs/prd/v0.73.3_修复生产验证资产命名与Bot拦截.md`。
 - v0.73.0 P0 核心闭环（Hub 官方验证平台与四场景模版）：新增 `apps/hub`（`hub.colamuse.com`，目录/发布/审核台/需求看板与 Worker 同源反代）、`hub_*` 八表与 `hola_templates`（MySQL/SQLite/D1 三端迁移 `0019`/`0004_hub.sql`）、`/hub/*` 路由与 `widgets/hub/*`（manifest 校验、密钥占位、SSRF 拦截、审核状态机、一键安装/升级/卸载复用 `hola_*` 管线、需求池与投票评论、四场景内置模版与一键起会话）；Hola 扩展管理新增「Hub」页签、四场景工作台与模版入口，官网/ucenter 新增 Hub 入口。见 `docs/prd/产品架构总设计.md`、`docs/prd/P0_P1落地规划.md` 与 `docs/prd/v0.73.0_Hub管理平台.md`。
 - v0.69.1 修复 Hola 快捷键无法使用：快捷键匹配与录制优先使用物理按键 `code`，兼容 macOS Option 改写 `event.key`；移除输入框聚焦时对带修饰键快捷键的拦截并忽略长按重复；见 `docs/prd/v0.69.1_修复Hola快捷键无法使用.md`。
 - v0.69.2 修复 Hola 云端个人工作目录与注册 503：新增 `hola_workspaces`（D1）持久化每用户个人目录 `/workspaces/<ownerId>`、
@@ -788,6 +796,8 @@ Rust 使用 `//`、HTML 使用 `<!-- ... -->`，保持同样的六项字段。
 - `docs/prd/v0.73.1_修复D1迁移空语句.md`：D1 增量迁移空语句修复与回归单测，并 bump `0.73.1`。
 - `docs/prd/v0.73.2_修复Hola桌面端OAuth跳转个人中心.md`：OAuth 按 `app` 回落地 Hola/ucenter、桌面 WebView 回调改道、
   生产在线版与桌面 Release 自动验证，并强化缺陷/增量/存量/Online/桌面自动化测试规范，bump `0.73.2`。
+- `docs/prd/v0.73.3_修复生产验证资产命名与Bot拦截.md`：修正统一版 Release 资产期望命名为 `Hola_`、
+  关闭生产 Zone 的 Bot Fight Mode 修复 GitHub runner 403，并补充字面量与收集一致性回归测试，bump `0.73.3`。
 - `docs/prd/产品架构总设计.md`：Hola 个人 AI 伙伴、官方验证 Hub、三端与 TOB 总架构。
 - `docs/prd/P0_P1落地规划.md`：依总架构制定的 P0/P1 分阶段任务、依赖与验收口径。
 - `docs/prd/v0.73.0_Hub管理平台.md`：Hub 平台需求、数据模型、API 契约与验收标准。

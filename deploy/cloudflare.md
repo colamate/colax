@@ -14,6 +14,9 @@
 ## 前置条件
 
 - Cloudflare 账号下的 `colamuse.com` Zone 已激活（NS 指向 Cloudflare）。
+- `colamuse.com` Zone 必须保持 **Bot Fight Mode 关闭**（`bot_management.fight_mode = false`）。
+  Bot Fight Mode 无法被 WAF 跳过规则豁免，开启后 GitHub Actions 托管 runner 执行
+  `Production Smoke` 访问生产域名会被挑战并返回 HTTP 403，导致生产验证误报失败。
 - 本机已登录 Cloudflare，或提供环境变量：
 
 ```sh
@@ -105,6 +108,14 @@ pnpm deploy:api            # = pnpm --filter @colax/server deploy:cloudflare
 
 ```sh
 pnpm verify:production:online
+```
+
+发布 GitHub Release 新桌面版本后，还需验证桌面安装包资产（统一版 `Hola_<version>_...` 与
+Online 版 `Hola-Online_<version>_...` 共 6 个安装包及 `SHA256SUMS.txt`），并确认
+`Production Smoke` 的 online / release 两个 job 全部通过：
+
+```sh
+pnpm verify:production:release
 ```
 
 ## Hola 前端 `apps/hola`

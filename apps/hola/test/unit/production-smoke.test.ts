@@ -62,6 +62,15 @@ describe('生产验证：Release 资产与校验文件', () => {
   const version = '1.2.3'
 
   it('要求统一版与 Online 版三平台安装包齐全', () => {
+    expect(expectedReleaseAssets(version)).toEqual([
+      'Hola_1.2.3_aarch64.dmg',
+      'Hola_1.2.3_amd64.deb',
+      'Hola_1.2.3_x64-setup.exe',
+      'Hola-Online_1.2.3_aarch64.dmg',
+      'Hola-Online_1.2.3_amd64.deb',
+      'Hola-Online_1.2.3_x64-setup.exe',
+    ])
+
     const assets = expectedReleaseAssets(version).map((name) => ({ name, size: 4096 }))
     assets.push({ name: 'SHA256SUMS.txt', size: 512 })
     expect(validateReleaseAssets(assets, version)).toEqual([])
@@ -70,6 +79,23 @@ describe('生产验证：Release 资产与校验文件', () => {
     const errors = validateReleaseAssets(missingOnline, version)
     expect(errors).toHaveLength(3)
     expect(errors[0]).toContain('Hola-Online_')
+  })
+
+  it('拒绝统一版旧连字符命名，必须与 Tauri 实际产物 Hola_ 一致', () => {
+    const legacyAssets = [
+      'Hola-1.2.3_aarch64.dmg',
+      'Hola-1.2.3_amd64.deb',
+      'Hola-1.2.3_x64-setup.exe',
+      'Hola-Online_1.2.3_aarch64.dmg',
+      'Hola-Online_1.2.3_amd64.deb',
+      'Hola-Online_1.2.3_x64-setup.exe',
+      'SHA256SUMS.txt',
+    ].map((name) => ({ name, size: 4096 }))
+    expect(validateReleaseAssets(legacyAssets, version)).toEqual([
+      '缺少 Release 资产：Hola_1.2.3_aarch64.dmg',
+      '缺少 Release 资产：Hola_1.2.3_amd64.deb',
+      '缺少 Release 资产：Hola_1.2.3_x64-setup.exe',
+    ])
   })
 
   it('解析 sha256sum 输出并拒绝缺漏或引用不存在文件', () => {

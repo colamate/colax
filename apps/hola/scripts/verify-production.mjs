@@ -22,12 +22,16 @@ export const DEFAULT_ENDPOINTS = {
   repo: 'colamate/colax',
 }
 
-/** 每个桌面版本应发布的 6 个安装包（统一版 + Online 版 × 三平台）。 */
+/**
+ * 每个桌面版本应发布的 6 个安装包（统一版 + Online 版 × 三平台）。
+ * 统一版 productName 为 `Hola`，Tauri 直接产出 `Hola_<version>_...`；在线版 productName 为 `Hola Online`，
+ * 收集脚本只把空格替换为 `-`，因此在线版为 `Hola-Online_<version>_...`。
+ */
 export function expectedReleaseAssets(version) {
   return [
-    `Hola-${version}_aarch64.dmg`,
-    `Hola-${version}_amd64.deb`,
-    `Hola-${version}_x64-setup.exe`,
+    `Hola_${version}_aarch64.dmg`,
+    `Hola_${version}_amd64.deb`,
+    `Hola_${version}_x64-setup.exe`,
     `Hola-Online_${version}_aarch64.dmg`,
     `Hola-Online_${version}_amd64.deb`,
     `Hola-Online_${version}_x64-setup.exe`,
