@@ -44,6 +44,13 @@ export function validateOAuthStartLocation(
   expectedRedirect: string,
 ): string[]
 
+export function verifyReleaseAssetDownloadable(
+  url: string,
+  name: string,
+  headers: Record<string, string>,
+  fetchImpl?: typeof fetch,
+): Promise<void>
+
 export function runOnlineChecks(endpoints?: typeof DEFAULT_ENDPOINTS): Promise<void>
 
 export function runReleaseChecks(options?: {

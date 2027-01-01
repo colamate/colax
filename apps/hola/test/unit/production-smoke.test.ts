@@ -26,6 +26,7 @@ import {
   validateChecksumCoverage,
   validateOAuthStartLocation,
   validateReleaseAssets,
+  verifyReleaseAssetDownloadable,
 } from '@root/scripts/verify-production.mjs'
 
 function stateLocation(payload: Record<string, unknown>): string {
@@ -62,6 +63,15 @@ describe('生产验证：Release 资产与校验文件', () => {
   const version = '1.2.3'
 
   it('要求统一版与 Online 版三平台安装包齐全', () => {
+    expect(expectedReleaseAssets(version)).toEqual([
+      'Hola_1.2.3_aarch64.dmg',
+      'Hola_1.2.3_amd64.deb',
+      'Hola_1.2.3_x64-setup.exe',
+      'Hola-Online_1.2.3_aarch64.dmg',
+      'Hola-Online_1.2.3_amd64.deb',
+      'Hola-Online_1.2.3_x64-setup.exe',
+    ])
+
     const assets = expectedReleaseAssets(version).map((name) => ({ name, size: 4096 }))
     assets.push({ name: 'SHA256SUMS.txt', size: 512 })
     expect(validateReleaseAssets(assets, version)).toEqual([])
@@ -70,6 +80,67 @@ describe('生产验证：Release 资产与校验文件', () => {
     const errors = validateReleaseAssets(missingOnline, version)
     expect(errors).toHaveLength(3)
     expect(errors[0]).toContain('Hola-Online_')
+  })
+
+  it('拒绝统一版旧连字符命名，必须与 Tauri 实际产物 Hola_ 一致', () => {
+    const legacyAssets = [
+      'Hola-1.2.3_aarch64.dmg',
+      'Hola-1.2.3_amd64.deb',
+      'Hola-1.2.3_x64-setup.exe',
+      'Hola-Online_1.2.3_aarch64.dmg',
+      'Hola-Online_1.2.3_amd64.deb',
+      'Hola-Online_1.2.3_x64-setup.exe',
+      'SHA256SUMS.txt',
+    ].map((name) => ({ name, size: 4096 }))
+    expect(validateReleaseAssets(legacyAssets, version)).toEqual([
+      '缺少 Release 资产：Hola_1.2.3_aarch64.dmg',
+      '缺少 Release 资产：Hola_1.2.3_amd64.deb',
+      '缺少 Release 资产：Hola_1.2.3_x64-setup.exe',
+    ])
+  })
+
+  it('使用 Range GET 验证安装包可下载，拒绝 HEAD 401 与异常体积', async () => {
+    const calls: Array<{ method?: string; headers?: Record<string, string> }> = []
+    const okFetch = (async (_url: string, init: RequestInit) => {
+      calls.push({ method: init.method, headers: init.headers as Record<string, string> })
+      return new Response(null, {
+        status: 206,
+        headers: { 'content-range': 'bytes 0-1023/2048' },
+      })
+    }) as typeof fetch
+    await verifyReleaseAssetDownloadable(
+      'https://github.com/example/releases/download/v1/Hola_1.2.3_aarch64.dmg',
+      'Hola_1.2.3_aarch64.dmg',
+      { authorization: 'Bearer test' },
+      okFetch,
+    )
+    expect(calls[0]?.method).toBe('GET')
+    expect(calls[0]?.headers?.range).toBe('bytes=0-1023')
+    expect(calls[0]?.headers?.authorization).toBe('Bearer test')
+
+    const unauthorizedFetch = (async () => new Response(null, { status: 401 })) as typeof fetch
+    await expect(
+      verifyReleaseAssetDownloadable(
+        'https://github.com/example/releases/download/v1/Hola_1.2.3_aarch64.dmg',
+        'Hola_1.2.3_aarch64.dmg',
+        {},
+        unauthorizedFetch,
+      ),
+    ).rejects.toThrow('Hola_1.2.3_aarch64.dmg HTTP 401')
+
+    const smallFetch = (async () =>
+      new Response(null, {
+        status: 200,
+        headers: { 'content-length': '512' },
+      })) as typeof fetch
+    await expect(
+      verifyReleaseAssetDownloadable(
+        'https://github.com/example/releases/download/v1/Hola_1.2.3_aarch64.dmg',
+        'Hola_1.2.3_aarch64.dmg',
+        {},
+        smallFetch,
+      ),
+    ).rejects.toThrow('Hola_1.2.3_aarch64.dmg size=512')
   })
 
   it('解析 sha256sum 输出并拒绝缺漏或引用不存在文件', () => {

@@ -22,12 +22,16 @@ export const DEFAULT_ENDPOINTS = {
   repo: 'colamate/colax',
 }
 
-/** 每个桌面版本应发布的 6 个安装包（统一版 + Online 版 × 三平台）。 */
+/**
+ * 每个桌面版本应发布的 6 个安装包（统一版 + Online 版 × 三平台）。
+ * 统一版 productName 为 `Hola`，Tauri 直接产出 `Hola_<version>_...`；在线版 productName 为 `Hola Online`，
+ * 收集脚本只把空格替换为 `-`，因此在线版为 `Hola-Online_<version>_...`。
+ */
 export function expectedReleaseAssets(version) {
   return [
-    `Hola-${version}_aarch64.dmg`,
-    `Hola-${version}_amd64.deb`,
-    `Hola-${version}_x64-setup.exe`,
+    `Hola_${version}_aarch64.dmg`,
+    `Hola_${version}_amd64.deb`,
+    `Hola_${version}_x64-setup.exe`,
     `Hola-Online_${version}_aarch64.dmg`,
     `Hola-Online_${version}_amd64.deb`,
     `Hola-Online_${version}_x64-setup.exe`,
@@ -262,6 +266,35 @@ export async function runOnlineChecks(endpoints = DEFAULT_ENDPOINTS) {
   }
 }
 
+/**
+ * 使用带 Range 的 GET 验证 Release 安装包可下载且体积正常。
+ * GitHub 对 HEAD 请求签发的重定向地址仅适配 HEAD，跨域跟随会返回 401，因此统一改用 Range GET。
+ *
+ * @param {string} url 安装包下载地址（browser_download_url）
+ * @param {string} name 安装包文件名
+ * @param {Record<string, string>} headers 初始请求头
+ * @param {typeof fetch} [fetchImpl] 可注入请求实现，默认使用 httpFetch
+ */
+export async function verifyReleaseAssetDownloadable(url, name, headers, fetchImpl = httpFetch) {
+  const response = await fetchImpl(url, {
+    method: 'GET',
+    headers: { ...headers, range: 'bytes=0-1023' },
+  })
+  if (response.status !== 206 && response.status !== 200) {
+    await response.body?.cancel()
+    throw new Error(`${name} HTTP ${response.status}`)
+  }
+  let total = 0
+  if (response.status === 206) {
+    const match = (response.headers.get('content-range') ?? '').match(/\/(\d+)$/)
+    total = match ? Number(match[1]) : 0
+  } else {
+    total = Number(response.headers.get('content-length') ?? '0')
+  }
+  await response.body?.cancel()
+  assert(total > 1024, `${name} size=${total}`)
+}
+
 /** 验证 GitHub Release 的桌面安装包清单、校验和与可下载性。 */
 export async function runReleaseChecks(options = {}) {
   const version = options.version ?? readRootVersion()
@@ -309,10 +342,7 @@ export async function runReleaseChecks(options = {}) {
     for (const name of expected) {
       const asset = (release.assets ?? []).find((item) => item.name === name)
       assert(asset, `缺少资产：${name}`)
-      const head = await httpFetch(asset.browser_download_url, { method: 'HEAD', headers })
-      assert(head.status === 200, `${name} HEAD HTTP ${head.status}`)
-      const length = Number(head.headers.get('content-length') ?? '0')
-      assert(length > 1024, `${name} content-length=${length}`)
+      await verifyReleaseAssetDownloadable(asset.browser_download_url, name, headers)
     }
   })
 
